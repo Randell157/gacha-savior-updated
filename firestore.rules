@@ -51,8 +51,16 @@ service cloud.firestore {
       allow get: if request.auth != null;
       // Only at sign-up: the profile doesn't exist yet and is created in the
       // same transaction with this name, so each account gets one claim.
+      // The same limits as usernameProblem (src/lib/usernames.ts): no "@" (login
+      // reads those as emails) and at most 64 characters ("/" can't be in an ID).
+      // `matches` checks the whole string, and a negated class also matches line
+      // breaks, which ".*" wouldn't, so a name with a newline can't hide an "@".
+      // Sign-up trims the name, so a claim can't start or end with a space either.
       allow create: if request.auth != null
                     && username == username.lower()
+                    && username.size() <= 64
+                    && username.matches('[^@]*')
+                    && username == username.trim()
                     && request.resource.data.uid == request.auth.uid
                     && request.resource.data.keys().hasOnly(["uid"])
                     && !exists(/databases/$(database)/documents/users/$(request.auth.uid))

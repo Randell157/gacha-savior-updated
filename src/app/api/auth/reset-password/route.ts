@@ -24,7 +24,8 @@ import { emailFrom, usernameFrom } from "@/lib/usernames";
 //   request gets the same "paused" answer, known account or not.
 
 const SENT = { ok: true };
-const TOO_MANY = "Too many tries. Wait a few minutes and try again.";
+// Also the answer while the route's ceiling is full, which can last up to an hour.
+const TOO_MANY = "Too many tries right now. Please try again later.";
 const PAUSED = "Password resets are paused until tomorrow. Please try again then.";
 const INVALID_EMAIL = "That email address doesn't look right. Check it and try again.";
 const PER_ACCOUNT = 3;

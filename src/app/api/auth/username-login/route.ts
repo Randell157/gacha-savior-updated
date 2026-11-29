@@ -21,9 +21,19 @@ const BAD_CREDENTIALS = new Set([
 ]);
 
 const invalid = () => NextResponse.json({ error: INVALID }, { status: 401 });
+// This route's own limits (src/lib/rateLimit.ts). With the route's ceiling
+// full the pause can last up to an hour; logging in with an email skips it.
 const tooMany = () =>
   NextResponse.json(
-    { error: "Too many login attempts. Please wait a minute and try again." },
+    { error: "Too many login attempts right now. Try again later, or log in with your email." },
+    { status: 429 }
+  );
+// Firebase's own lock on one account after failed tries, which email login
+// shares, so it doesn't point there. (A 429 already differed from an unknown
+// name's 401 before 1.3.1, so the wording tells a stranger nothing new.)
+const accountLocked = () =>
+  NextResponse.json(
+    { error: "Too many tries for this account. Wait a while, or reset your password." },
     { status: 429 }
   );
 
@@ -51,7 +61,7 @@ export async function POST(request: Request) {
       siteOrigin(request)
     );
     if (!result.ok) {
-      if (result.message.startsWith("TOO_MANY_ATTEMPTS")) return tooMany();
+      if (result.message.startsWith("TOO_MANY_ATTEMPTS")) return accountLocked();
       if (BAD_CREDENTIALS.has(result.message.split(" ")[0])) return invalid();
       throw new Error(`Password check failed: ${result.message}`);
     }

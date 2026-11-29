@@ -3,7 +3,7 @@ import "server-only";
 import { createHmac } from "node:crypto";
 import type { DocumentReference } from "firebase-admin/firestore";
 import { adminDb } from "@/lib/firebaseAdmin";
-import { takeHit } from "@/lib/rateWindow";
+import { MemoryWindows, routeAllows, takeHit } from "@/lib/rateWindow";
 
 // Limits for the signed-out auth routes, counted in Firestore so every server
 // instance shares one count and a restart doesn't reset it (security audit
@@ -12,11 +12,12 @@ import { takeHit } from "@/lib/rateWindow";
 // window) and an `expiresAt`, so a Firestore TTL policy on that field can clear
 // old ones.
 //
-// A copy of each count is also kept in memory, checked first: a flood from one
-// IP is turned away without touching Firestore, whose free plan allows 50,000
-// reads a day for the whole site. So Firestore sees at most `max` tries per
-// window per IP from each instance (more only just after the memory fills up
-// with 10,000 live keys and is cleared).
+// A copy of each count is also kept in memory (`MemoryWindows`), checked first:
+// a flood from one IP is turned away without touching Firestore, whose free
+// plan allows 50,000 reads and 20,000 writes a day for the whole site. So
+// Firestore sees at most `max` tries per window per IP from each instance (more
+// only just after the memory fills up with 10,000 live keys and is cleared),
+// and at most `ROUTE_CEILING_PER_HOUR` per route from each instance in all.
 //
 // On Vercel the IP headers come from Vercel itself, which overwrites what the
 // client sends, so a client can't fake a new IP per request. Off Vercel (the
@@ -30,22 +31,34 @@ function clientIp(request: Request) {
   );
 }
 
-const MAX_KEYS = 10_000;
-// Each key's recent tries, and when the last of them leaves its window.
-const memory = new Map<string, { hits: number[]; until: number }>();
+const memory = new MemoryWindows();
+// Kept apart, so a flood of new IPs that fills `memory` and clears it can't
+// clear the ceilings too.
+const ceilings = new MemoryWindows(100);
 
-/** The in-memory copy: counts a try, false if it's over (nothing counted then). */
-function takeHitInMemory(key: string, max: number, windowMs: number) {
-  const now = Date.now();
-  if (memory.size >= MAX_KEYS) {
-    for (const [k, entry] of memory) if (entry.until <= now) memory.delete(k);
-    if (memory.size >= MAX_KEYS) memory.clear();
-  }
-  const result = takeHit(memory.get(key)?.hits, now, max, windowMs);
-  const last = result.hits[result.hits.length - 1] ?? now;
-  memory.set(key, { hits: result.hits, until: last + windowMs });
-  return result.allowed;
-}
+/**
+ * A ceiling for each route across all IPs, per server instance (version 1.3.1,
+ * security audit run 4 lead 3). The per-IP limits write to Firestore on every
+ * allowed try, so many IPs together could use up the free plan's 20,000 writes
+ * a day and take the whole site down until midnight Pacific. Past this, the
+ * route answers "too many" for everyone on that instance until the hour moves
+ * on, without touching Firestore.
+ *
+ * The trade-off, accepted on purpose: someone pacing tries from a few IPs can
+ * fill it and pause username login or resets for up to an hour (email login
+ * goes straight to Firebase and keeps working), instead of using up the quota
+ * the whole site needs. The site's real use is a few tries a day.
+ *
+ * It's per instance, not site-wide: 80 an hour is about 1,920 tries a day per
+ * route per instance, so about 3,840 limiter writes a day for both routes
+ * (reset adds a few for known accounts, at most 100 a day for the daily cap).
+ * Five instances running all day stay under the free plan's 20,000 writes.
+ * Vercel's dashboard on the Hobby plan doesn't show instance counts, so the
+ * number was set low enough not to depend on them (security audit run 5).
+ * With it, one IP pacing 10 tries a minute fills the login ceiling in 8 minutes.
+ */
+export const ROUTE_CEILING_PER_HOUR = 80;
+const HOUR = 60 * 60_000;
 
 /**
  * Counts one try in `field` of `ref`; false if `max` tries were already made
@@ -72,7 +85,11 @@ export async function isRateLimited(request: Request, name: string, max: number,
   const secret = process.env.FIREBASE_SERVICE_ACCOUNT_KEY ?? "local";
   const ip = createHmac("sha256", secret).update(clientIp(request)).digest("hex").slice(0, 32);
   const key = `${name}:${ip}`;
-  if (!takeHitInMemory(key, max, windowMs)) return true;
+  const now = Date.now();
+  // Both are checked before either counts (`routeAllows`): a try refused by
+  // one costs nothing in the other.
+  const limit = { max, windowMs };
+  if (!routeAllows(memory, ceilings, name, ip, now, limit, { max: ROUTE_CEILING_PER_HOUR, windowMs: HOUR })) return true;
   try {
     return !(await takeHitIn(adminDb.collection("rateLimits").doc(key), "hits", max, windowMs));
   } catch (error) {

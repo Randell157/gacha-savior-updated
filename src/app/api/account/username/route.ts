@@ -8,6 +8,12 @@ import { usernameProblem } from "@/lib/usernames";
 // comes from the verified ID token, never from the request's content.
 
 const TAKEN = "That username is taken. Try another.";
+const DENIED = "Log out, log back in, and try again.";
+
+// The form asks for the password and signs in again just before calling this
+// (1.3.1), so an old token left in an unattended browser isn't enough. Same
+// window as the delete route.
+const MAX_SIGN_IN_AGE_SECONDS = 5 * 60;
 const FAILED = "Couldn't change your username. Please try again.";
 
 /** Thrown inside the transaction to stop it and show the player a message. */
@@ -25,10 +31,14 @@ export async function POST(request: Request) {
   const token = header.startsWith("Bearer ") ? header.slice("Bearer ".length) : "";
   let uid: string;
   try {
-    uid = (await adminAuth.verifyIdToken(token, true)).uid;
+    const decoded = await adminAuth.verifyIdToken(token, true);
+    if (Date.now() / 1000 - decoded.auth_time > MAX_SIGN_IN_AGE_SECONDS) {
+      return NextResponse.json({ error: DENIED }, { status: 401 });
+    }
+    uid = decoded.uid;
   } catch (error) {
     console.error("Couldn't verify the sign-in:", error);
-    return NextResponse.json({ error: "Log out, log back in, and try again." }, { status: 401 });
+    return NextResponse.json({ error: DENIED }, { status: 401 });
   }
 
   const body = await request.json().catch(() => null);

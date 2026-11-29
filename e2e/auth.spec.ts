@@ -295,9 +295,10 @@ test.describe("deleting", () => {
 });
 
 test.describe("changing a username", () => {
-  const change = async (page: Page, name: string) => {
+  const change = async (page: Page, name: string, password: string) => {
     await page.getByRole("button", { name: "Change username" }).click();
     await page.getByLabel("New username").fill(name);
+    await page.getByLabel("Current password").fill(password);
     await page.getByRole("button", { name: "Save username" }).click();
   };
 
@@ -328,16 +329,20 @@ test.describe("changing a username", () => {
     await logIn(page, user);
     await page.goto("/profile");
 
-    await change(page, "has/slash");
+    await change(page, "has/slash", user.password);
     await expect(page.getByRole("alert").filter({ hasText: "Usernames can't" })).toBeVisible();
     await page.getByRole("button", { name: "Cancel changing username" }).click();
 
-    await change(page, other.username.toUpperCase());
+    await change(page, uniqueName("wrongpw"), "not-the-password");
+    await expect(page.getByRole("alert").filter({ hasText: "That password isn't right." })).toBeVisible();
+    await page.getByRole("button", { name: "Cancel changing username" }).click();
+
+    await change(page, other.username.toUpperCase(), user.password);
     await expect(page.getByRole("alert").filter({ hasText: "taken" })).toBeVisible();
     await page.getByRole("button", { name: "Cancel changing username" }).click();
 
     const renamed = uniqueName("renamed");
-    await change(page, renamed);
+    await change(page, renamed, user.password);
     await expect(page.getByText("Your username was changed.")).toBeVisible();
     await expect(page.getByRole("button", { name: renamed })).toBeVisible();
 

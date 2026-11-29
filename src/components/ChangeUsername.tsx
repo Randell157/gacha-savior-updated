@@ -1,6 +1,8 @@
 "use client";
 
 import { useRef, useState } from "react";
+import { EmailAuthProvider, reauthenticateWithCredential } from "firebase/auth";
+import { FirebaseError } from "firebase/app";
 import { auth } from "@/lib/firebase";
 import { useAuth } from "@/contexts/AuthContext";
 import { Button } from "@/components/ui/button";
@@ -8,20 +10,30 @@ import { Input } from "@/components/ui/input";
 
 const FAILED = "Couldn't change your username. Please try again.";
 
+// Firebase's answers to a wrong or throttled password, as Delete account words them.
+const PASSWORD_ERRORS: Record<string, string> = {
+  "auth/invalid-credential": "That password isn't right.",
+  "auth/wrong-password": "That password isn't right.",
+  "auth/too-many-requests": "Too many tries. Wait a few minutes and try again.",
+};
+
 /** Profile's Username row: the name and a Change link that opens the form. */
 export default function ChangeUsername() {
   const { username } = useAuth();
   const [isOpen, setIsOpen] = useState(false);
   const [next, setNext] = useState("");
+  const [password, setPassword] = useState("");
   const [isSaving, setIsSaving] = useState(false);
   const [error, setError] = useState("");
   const [changed, setChanged] = useState(false);
   const toggle = useRef<HTMLButtonElement>(null);
+  const passwordInput = useRef<HTMLInputElement>(null);
+  const nameInput = useRef<HTMLInputElement>(null);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     const user = auth.currentUser;
-    if (!user) {
+    if (!user?.email) {
       setError("Log out, log back in, and try again.");
       return;
     }
@@ -29,7 +41,10 @@ export default function ChangeUsername() {
     setIsSaving(true);
     setError("");
     try {
-      const token = await user.getIdToken();
+      // A recent sign-in, so a browser left signed in isn't enough to rename
+      // the account; the route refuses tokens from older sign-ins (1.3.1).
+      await reauthenticateWithCredential(user, EmailAuthProvider.credential(user.email, password));
+      const token = await user.getIdToken(true);
       const response = await fetch("/api/account/username", {
         method: "POST",
         headers: { Authorization: `Bearer ${token}`, "Content-Type": "application/json" },
@@ -38,17 +53,28 @@ export default function ChangeUsername() {
       if (!response.ok) {
         const result = await response.json().catch(() => ({}));
         setError(result.error ?? FAILED);
+        // Mostly a name that's taken or not allowed; focus fell to the page.
+        nameInput.current?.focus();
         return;
       }
       // The new name reaches the page through AuthContext's listener.
       setNext("");
+      setPassword("");
       setIsOpen(false);
       setChanged(true);
       // The button that had focus just went away with the form.
       toggle.current?.focus();
     } catch (error) {
-      setError(FAILED);
-      console.error("Changing username failed:", error);
+      const known = error instanceof FirebaseError ? PASSWORD_ERRORS[error.code] : undefined;
+      setError(known ?? FAILED);
+      if (known) {
+        // The button was disabled while saving, so focus fell to the page.
+        setPassword("");
+        passwordInput.current?.focus();
+      } else {
+        console.error("Changing username failed:", error);
+        nameInput.current?.focus();
+      }
     } finally {
       setIsSaving(false);
     }
@@ -66,6 +92,7 @@ export default function ChangeUsername() {
           aria-label={isOpen ? "Cancel changing username" : "Change username"}
           onClick={() => {
             setNext("");
+            setPassword("");
             setError("");
             setChanged(false);
             setIsOpen((open) => !open);
@@ -90,14 +117,32 @@ export default function ChangeUsername() {
               New username
             </label>
             <Input
+              ref={nameInput}
               id="new-username"
               type="text"
-              autoComplete="username"
+              // Not "username": beside a current-password field, password
+              // managers would fill in the old name and offer to update the login.
+              autoComplete="off"
               required
               autoFocus
               placeholder="New username"
               value={next}
               onChange={(e) => setNext(e.target.value)}
+            />
+          </div>
+          <div>
+            <label htmlFor="rename-password" className="sr-only">
+              Current password
+            </label>
+            <Input
+              ref={passwordInput}
+              id="rename-password"
+              type="password"
+              autoComplete="current-password"
+              required
+              placeholder="Current password"
+              value={password}
+              onChange={(e) => setPassword(e.target.value)}
             />
           </div>
           {error && (
