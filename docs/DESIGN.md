@@ -48,7 +48,7 @@ Each phase builds on the one before it. Phase 2 comes first so later phases buil
 | 6 | Version 1.1: showcase and build card, upload changes, material planner, wish additions | 3, 4, 5 | **Done** (2026-11-13, released as v1.1.0) |
 | 7 | Version 1.2: today's farming list, artifact cleanup, notes and tags, spare weapon copies, quick search, year in review, coming-soon characters, splash art on character pages | 6 | **Done** (2026-11-27, released as v1.2.0) |
 | 1.2.1 | Security fixes from audit run 3: shared rate limits, a daily reset-email cap, hardening | 7 | **Done** (2026-11-27, released as v1.2.1) |
-| 8 | Version 1.3: a redesign of the whole site (look, layout and navigation) | 7 | Planned (2026-11-27) |
+| 8 | Version 1.3: a redesign of the whole site (look, layout and navigation) | 7 | **Done** (2026-11-28, released as v1.3.0) |
 | 9 | Version 1.4: features (account timeline, collection progress and others), to be planned | 8 | Not planned yet |
 
 ---
@@ -790,7 +790,7 @@ A step is finished only when every box is checked. Each check is verified (run, 
 
 ## Phase 8: Version 1.3: redesign
 
-> **Planned (2026-11-27).** The user wants a major change from today's look, which they find generic and "AI-generated", and not game-like enough. This is the one planned exception to "keep the current look" (goal 4). It covers the look, the page layout and the navigation of every page. Features don't change: every page keeps what it does today and only changes how it looks and how you get to it. The feature ideas first meant for 1.3 move to version 1.4 ([Phase 9](#phase-9-version-14-features)).
+> **Done (2026-11-28, released as v1.3.0; planned 2026-11-27).** The user wants a major change from today's look, which they find generic and "AI-generated", and not game-like enough. This is the one planned exception to "keep the current look" (goal 4). It covers the look, the page layout and the navigation of every page. Features don't change: every page keeps what it does today and only changes how it looks and how you get to it. The feature ideas first meant for 1.3 move to version 1.4 ([Phase 9](#phase-9-version-14-features)).
 
 ### What the user decided (2026-11-27)
 
@@ -837,7 +837,7 @@ A step is finished only when every box is checked. Each check is verified (run, 
    - [x] The user decides whether the account menu's "Game theme (preview)" stays in 1.3, is limited to development, or is removed (2026-11-28: **development only**. `GAME_THEME_PREVIEW` in `src/components/ThemeControls.tsx` hides the menu items in a production build, and the live site reads Codex even with a choice stored on the device)
    - [x] `docs/ARCHITECTURE.md`'s UI conventions, `CLAUDE.md`'s rules and `PRODUCT.md`'s brand commitments describe the new design; the UI style section here points to the design system (2026-11-28: UI conventions, accessibility, dark mode and the top bar's game theme rewritten for Codex, and the older indigo, grey and green descriptions of the roster, Artifacts and upload alert corrected; `CLAUDE.md` drops the old-look rules; `PRODUCT.md`'s brand commitment describes Codex and its capabilities list the 1.2 features, with 1.4 as what's planned; `DESIGN_SYSTEM.md` no longer says pages may still be on the old look)
    > Security audit run 4 (2026-11-28, quick and scoped to the 1.2.1 fixes and the 1.3 changes): no confirmed vulnerabilities, three leads that need console checks (recorded under Later), and hardening fixed at the user's choice: the delete route keeps its marker once the login is gone, the reset route answers the same when Firebase refuses to send, URL keys go through `safeDecode` and `ownEntry`, and `.vercelignore` / `.gitignore` now cover every `.env` file, `.claude/` and `.impeccable/`.
-   - [ ] The usual release steps from `docs/RELEASE.md`: security audit, "Version 1.3" on the About timeline, README version line, tests after the bump, the user's test build, then commit, tag, deploy, live checks and the GitHub release, each when the user says
+   - [x] The usual release steps from `docs/RELEASE.md`: security audit, "Version 1.3" on the About timeline, README version line, tests after the bump, the user's test build, then commit, tag, deploy, live checks and the GitHub release, each when the user says (2026-11-28: About step "Version 1.3, November 2026", README "**Version 1.3.0**", `npm version 1.3.0 --no-git-tag-version`; 198 unit tests, lint, type check and build pass; the user approved the test build; commit `40eccfb` tagged `v1.3.0` and pushed; `npx vercel --prod` Ready; live: `/`, `/about`, `/features`, `/login`, `/genshin/characters` and `/genshin/weapons/constructor` 200, `/dev/design` 404, the About page shows the 1.3 step, the wish page renders Codex with no console errors; GitHub release v1.3.0 published)
 
 **Done when:** every page is on the new design in both themes, axe-core finds no violations on the main pages, and the user has approved the result on the test build.
 
