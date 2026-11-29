@@ -1,6 +1,6 @@
 # Gacha Savior: Roadmap and Design
 
-Status: draft · Last updated: 2026-11-15
+Status: draft · Last updated: 2026-11-28
 
 This document describes what comes next for Gacha Savior and how each piece will be built. For how the app works today, see [CLAUDE.md](../CLAUDE.md).
 
@@ -49,7 +49,7 @@ Each phase builds on the one before it. Phase 2 comes first so later phases buil
 | 7 | Version 1.2: today's farming list, artifact cleanup, notes and tags, spare weapon copies, quick search, year in review, coming-soon characters, splash art on character pages | 6 | **Done** (2026-11-27, released as v1.2.0) |
 | 1.2.1 | Security fixes from audit run 3: shared rate limits, a daily reset-email cap, hardening | 7 | **Done** (2026-11-27, released as v1.2.1) |
 | 8 | Version 1.3: a redesign of the whole site (look, layout and navigation) | 7 | **Done** (2026-11-28, released as v1.3.0) |
-| 9 | Version 1.4: features (account timeline, collection progress and others), to be planned | 8 | Not planned yet |
+| 9 | Version 1.4: daily-reset countdown, spreadsheet export, materials tab, collection progress, account timeline, build card shapes, wide-screen sides | 8 | Planned (2026-11-28), in progress on `phase-9` |
 
 ---
 
@@ -843,7 +843,59 @@ A step is finished only when every box is checked. Each check is verified (run, 
 
 ## Phase 9: Version 1.4: features
 
-> **Not planned yet.** The features first meant for 1.3, moved here on 2026-11-27 when the user chose to do the redesign first. Each still needs the usual questions before it's written up as steps. Candidates, from [Later](#later): the **account timeline**, **collection progress**, the **spreadsheet export** and the **daily-reset countdown**.
+> **Planned 2026-11-28; in progress on the `phase-9` branch** (so `main` keeps matching the live 1.3.0 and a hotfix can go straight on it; merged by rebase when 1.4 ships). The four features first meant for 1.3, plus what the user added while planning: the year in review's four image shapes for the build card, a Materials tab (added mid-planning) and something in the empty sides on wide screens. The leads from security audit run 4 were planned as step 1, then moved to [version 1.3.1](#version-131-security-fixes) on 2026-11-28: the user wants security work shipped as a patch to the current version, not held for one with new features. Every UI step starts with a mockup in `.mockups/` that the user approves.
+
+### What the user decided (2026-11-28)
+
+- **Daily-reset countdown** beside today's farming list's heading, using the clock the list already uses (`farmingDay`: the wish history's server offset, else local time). No resin timers.
+- **Spreadsheet export** as one `.xlsx` with three sheets: characters, weapons, artifacts. No materials sheet.
+- **Materials tab**: a new tab in the Genshin section showing every material in the upload, grouped by type like the game's bag, with a search box and paged lists. Each item shows its icon, name and count, who uses it (your characters and weapons that need it, linked) and, for talent books and weapon materials, its domain and weekdays.
+- **Collection progress** as its own page under Characters, beside the roster: bars by element, region and rarity, then milestones; each opens the roster filtered to it.
+- **Account timeline** as its own Timeline tab. Each upload saves a small summary point: counts (characters, 5★ characters, weapons, artifacts), Total CV, and levels (characters at 90, average level, constellations total). Accounts from before 1.4 get one point seeded from their current data, dated to that upload. The wish history's 5★ pulls show as small diamonds on the time axis, with portrait and date on hover or focus. **Delete upload** clears the timeline too, and its confirm dialog says so; deleting the account removes it.
+- **Build card shapes**: the character page's build card and the overview's featured card get the year in review's four shapes (Vertical 9:16, Square 1:1, Tablet 4:3, Horizontal 16:9), with the same `Segmented` switch, the same screen-following default and the same file naming.
+- **Wide-screen sides**: what fills the plain parchment beside the 1,180 px column on desktop and tablet is decided with a mockup.
+
+### Steps, and what finished means for each
+
+1. **Daily-reset countdown**
+   - [ ] A mockup of the farming list heading with the countdown, approved by the user
+   - [ ] "Resets in 3h 12m" beside the heading, from the same clock as `farmingDay`, updating at least once a minute and rolling the list over at reset without a reload; screen readers get it without a ticking announcement
+   - [ ] Unit tests for the time left at a few moments on each server offset and with none
+   - [ ] Checked on the emulators in both themes at 375, 768 and 1280 px, with no console errors
+2. **Spreadsheet export**
+   - [ ] A mockup of where the Download spreadsheet control sits, approved by the user
+   - [ ] One `.xlsx` with three sheets, built with `src/lib/xlsx.ts`: **Characters** (level, ascension, constellation, talents, weapon, artifact sets, Total CV, notes, tags), **Weapons** (level, refinement, holder, spare copies), **Artifacts** (set, slot, main stat, substats, CV, holder, Cleanup and Keep marks), all with readable names, never GOOD keys
+   - [ ] Unit tests for the rows built from the sample data; the file opened in a spreadsheet app (or read back with the xlsx reader) with the right row counts
+   - [ ] Checked on the emulators with the test account, no console errors
+3. **Materials tab**
+   - [ ] A mockup of the tab (groups, an item with its users and farm days, search, phone layout), approved by the user
+   - [ ] Every material in the upload shown with its icon, readable name and count, grouped by type, paged within each group; icons fetched for the ones that lack one (`npm run icons:materials` extended, credited)
+   - [ ] Each item lists your characters and weapons that need it (from the planner's cost data, linked to their pages), and talent books and weapon materials show their domain and weekdays
+   - [ ] Search by name works; a material with no users or days says so plainly
+   - [ ] Unit tests for the grouping and the "who uses it" lookup; checked on the emulators in both themes at 375, 768 and 1280 px; axe-core clean; the tab added to the section bar, quick search and `docs/ARCHITECTURE.md`
+4. **Collection progress**
+   - [ ] A mockup of the page (bars by element, region and rarity; milestones), approved by the user
+   - [ ] The page under Characters with percent owned by element, region and rarity, counting the playable roster (coming-soon characters left out, the Traveler counted once)
+   - [ ] Milestones (for example "every Mondstadt character", "all 4★s at C6") shown done or with what's missing, and each bar or milestone opens the roster filtered to it
+   - [ ] Unit tests for the percentages and milestones; checked on the emulators in both themes at three widths; axe-core clean; signed-out view shows the sample
+5. **Account timeline**
+   - [ ] A mockup of the Timeline tab (chart, the numbers it can switch between, 5★ marks, phone layout), approved by the user
+   - [ ] Each upload saves a summary point (counts, Total CV, levels) under the user's Genshin data, covered by the Firestore rules; an account with no points gets one seeded from its current data, dated to that upload, once
+   - [ ] The chart shows the points over time with 5★ pulls from the wish history as diamonds, each with portrait and date on hover or focus; keyboard and screen readers get the same numbers as text
+   - [ ] Delete upload clears the points and its confirm dialog says so; deleting the account removes them (checked on the emulators by reading the documents back)
+   - [ ] Unit tests for the summary and seeding; checked on the emulators with two uploads in both themes at three widths; axe-core clean
+6. **Build card shapes**
+   - [ ] A mockup of the build card in each of the four shapes, approved by the user
+   - [ ] The character page's card and the overview's featured card offer Vertical, Square, Tablet and Horizontal with the same switch and screen-following default as the year in review, saving `gacha-savior-{character}-build-{9x16|1x1|4x3|16x9}.png` (exact name decided in the mockup)
+   - [ ] Each shape's saved picture opened and checked: nothing cut off or overflowing, with a long name and a full set of artifacts
+   - [ ] Checked on the emulators in both themes, no console errors
+7. **Wide-screen sides**
+   - [ ] A mockup with several options for the empty sides on desktop and tablet, the user's pick recorded here
+   - [ ] Built as picked, with nothing changed at phone width and no sideways scroll at 1,024, 1,280 and 1,920 px; honours reduced motion if it moves
+8. **Release**
+   - [ ] The usual release steps from `docs/RELEASE.md`: security audit, "Version 1.4" on the About timeline, README version line, tests after the bump, the user's test build, then merge to `main`, tag, deploy, live checks and the GitHub release, each when the user says
+
+**Done when:** every step above is ticked and the user has approved 1.4 on the test build.
 
 ---
 
@@ -855,21 +907,17 @@ Ideas that came up but aren't scheduled yet:
 - **Per-character artifact scoring**: weighting substats by what each character wants, shown next to CV.
 - **Honkai: Star Rail and Zenless Zone Zero**, using the `games/{gameId}` structure from Phase 1.
 - **Public profiles**: a shareable read-only page for a user's showcase.
-- **Something in the empty sides on wide screens** (the user's idea, 2026-11-28, after 1.3's redesign): on desktop and tablet the 1,180 px column leaves plain parchment on both sides. Something could fill them, for example quiet Codex ornament, art or useful side content. What exactly is still open: decide it with a mockup.
-- **Security audit run 4 leads** (2026-11-28, before 1.3; report outside the repo in `~/security-audit-skill/gacha-savior-updated/run-4/`): three availability leads that need console checks before any code change. (1) The 100-a-day reset cap is one budget for everyone, so someone with a few self-made accounts can pause resets for the day, and Firebase's own `sendOobCode` may be callable directly with the public key: check App Check, email enumeration protection and the key's restrictions in the consoles. (2) The login and reset IP limits trust `x-real-ip` / `x-forwarded-for`, and Firebase sees every user as Vercel's IPs: check on a preview deployment that forged headers are replaced, and consider a per-account failed-login counter. (3) The rate limiter writes to Firestore on every allowed request, so a couple of IPs held at the login limit could use up the free plan's daily writes: check normal usage on the Firestore usage page and any Vercel firewall rule, and consider a global per-route ceiling before the Firestore call. Also from run 4, not done yet: the username create rule doesn't repeat `usernameProblem`'s `@` ban and 64-character cap, and renaming doesn't ask for a recent sign-in.
+- **Security audit run 4 leads**: moved to [Phase 9](#phase-9-version-14-features) step 1 (2026-11-28).
+- **Firebase App Check** (held 2026-11-28, see [version 1.3.1](#version-131-security-fixes)): ready on the local branch `app-check` (commit `c625e08`): Fraud Defense (reCAPTCHA Enterprise) score-based key "Gacha Savior web" in Google Cloud (domain `gacha-savior-updated.vercel.app`), registered in Firebase App Check with a 1-hour token, `NEXT_PUBLIC_RECAPTCHA_SITE_KEY` already in Vercel (Production and Preview, Config) and `.env.local`; the debug provider on localhost; the login and reset routes pass the token on; the badge hidden with Google's notice in the footer (option A from `.mockups/recaptcha-footer.html`). It would also close the direct-call half of the reset-email lead from audit runs 3-5 (`reset-password/per-account-cap-does-not-bound-project-email-quota`, kept here by the user's choice on 2026-11-29: anyone can drain the 100-a-day reset budget, or call Firebase's reset endpoint directly with the public key). Turn it on when the site has real users or sees abuse: rebase the branch, register the debug token, ship, watch the metrics for a few days, then enforce for Authentication and Firestore.
 - **Rest of the run 3 hardening notes:** a full Content-Security-Policy, and the timing difference between known and unknown accounts on the signed-out routes (a fix: answer at once and send in the background with `waitUntil`, or pad every reply to a fixed time). Also from the 1.2.1 commit review: a stricter per-IP daily limit (or App Check) before a reset counts against the 100-a-day cap, so one person with a few IPs can't pause resets for everyone. Details in the run 3 report outside the repo (`~/security-audit-skill/gacha-savior-updated/run-3/REPORT.md`), since the repo is public. The rest is in [version 1.2.1](#version-121-security-fixes).
 
 Kept for a later release from the 1.2 ideas list (2026-11-15):
 
-- **Collection progress**: percent owned by element, region and rarity, with milestones such as "every Mondstadt character" or "all 4★s at C6".
-- **Account timeline**: a small summary saved with each upload (counts, Total CV, levels), shown as a chart of how the account grew, and linked to wish dates. It would also let the year in review show growth.
 - **Pull savings planner**: from your Primogems, fates, pity and guarantee, plus chosen income, estimate how many wishes you'll have by a date. Close to calculator ground, so it needs a decision against PRODUCT.md first.
 - **Imaginarium Theater roster check**: which of your built characters fit this season's elements. The season data would be hand-written each time.
 - **Installable app (PWA)**: add to home screen, with the last-loaded data readable offline.
-- **Spreadsheet export** of the roster and artifacts, using the xlsx code the wish import already has.
 - **Banner timeline with your pulls on it** (paimon.moe has a timeline): past banners with your pulls marked. Needs a banner list as a data source.
 - **Achievement checklist** (paimon.moe): ticked by hand, since GOOD exports have no achievements. Big; a maybe.
-- **Daily-reset countdown** ("Resets in 3h 12m") beside the farming list. No resin timers, which would be calculator ground.
 - **Showcase import by UID** (Enka.Network style): would read the public in-game showcase through a server route, which goes against PRODUCT.md's "the site doesn't connect to game accounts". Only if that rule changes.
 
 ## Open questions
