@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { currentTicks, farmingDay, farmingList, toggleTick, weekdayNames, type FarmingPlan } from "./farming.ts";
+import { currentTicks, farmingDay, farmingList, localResetTime, timeLeft, toggleTick, weekdayNames, type FarmingPlan } from "./farming.ts";
 import { planCharacter, planWeapon, type MaterialCosts } from "./materialPlanner.ts";
 
 const costs: MaterialCosts = JSON.parse(readFileSync("src/data/genshin/materialCosts.json", "utf8"));
@@ -151,4 +151,63 @@ test("ticks clear when the game day changes", () => {
   for (const bad of [undefined, "x", { day: "2026-11-17", done: "1:38" }, { done: ["1:38"] }]) {
     assert.deepEqual(currentTicks(bad, TUESDAY), []);
   }
+});
+
+test("the countdown says the time left until the reset on each server and in local time", () => {
+  const left = (iso: string, offset: number) => {
+    const now = new Date(iso);
+    return timeLeft(farmingDay(now, offset).endsAt, now);
+  };
+  // Asia, UTC+8: 00:48 there leaves 3h 12m until 4 AM.
+  assert.deepEqual(left("2026-11-15T16:48:00Z", 8), { minutes: 192, text: "3h 12m" });
+  // America, UTC−5: 03:18 there leaves 42m; 03:59:30 leaves under a minute.
+  assert.deepEqual(left("2026-11-16T08:18:00Z", -5), { minutes: 42, text: "42m" });
+  assert.deepEqual(left("2026-11-16T08:59:30Z", -5), { minutes: 0, text: "under a minute" });
+  // Right at 4 AM the next day's countdown starts from 24 hours.
+  assert.deepEqual(left("2026-11-16T09:00:00Z", -5), { minutes: 1440, text: "24h 0m" });
+  // Europe, UTC+1: whole hours keep their "0m", and seconds round down.
+  assert.equal(left("2026-11-16T02:00:00Z", 1).text, "1h 0m");
+  assert.equal(left("2026-11-16T02:00:59Z", 1).text, "59m");
+  // Without a UID, 00:48 on the device's clock leaves 3h 12m too.
+  const local = new Date(2026, 10, 16, 0, 48);
+  assert.equal(timeLeft(farmingDay(local, null).endsAt, local).text, "3h 12m");
+  // A moment past the end never goes negative.
+  assert.equal(timeLeft(new Date(0), new Date(60_000)).text, "under a minute");
+});
+
+test("without a UID the day still turns over at 4 AM on the days the clocks change", () => {
+  const zone = process.env.TZ;
+  process.env.TZ = "America/New_York";
+  try {
+    // 2026-03-08: clocks go forward at 2 AM. 04:30 is the new day, with 23h 30m left.
+    const spring = new Date(2026, 2, 8, 4, 30);
+    assert.equal(farmingDay(spring, null).key, "2026-03-08");
+    assert.equal(timeLeft(farmingDay(spring, null).endsAt, spring).text, "23h 30m");
+    assert.equal(farmingDay(new Date(2026, 2, 8, 3, 59), null).key, "2026-03-07");
+    // 2026-11-01: clocks go back at 2 AM. 03:30 is still the old day, with 30m left.
+    const autumn = new Date(2026, 10, 1, 3, 30);
+    assert.equal(farmingDay(autumn, null).key, "2026-10-31");
+    assert.equal(timeLeft(farmingDay(autumn, null).endsAt, autumn).text, "30m");
+    // The day before the clocks go back is 25 hours long.
+    const evening = new Date(2026, 9, 31, 4, 0);
+    assert.equal(timeLeft(farmingDay(evening, null).endsAt, evening).text, "25h 0m");
+  } finally {
+    if (zone === undefined) delete process.env.TZ;
+    else process.env.TZ = zone;
+  }
+});
+
+test("the server's 4 AM is named on the player's own clock", () => {
+  // America (UTC−5) resets at 09:00 UTC: 1 AM in Los Angeles in winter, 2 AM in summer.
+  const america = (iso: string, zone: string) => localResetTime(farmingDay(new Date(iso), -5).endsAt, zone);
+  assert.equal(america("2026-11-29T23:25:00Z", "America/Los_Angeles"), "1 AM");
+  assert.equal(america("2026-07-15T23:25:00Z", "America/Los_Angeles"), "2 AM");
+  assert.equal(america("2026-11-29T23:25:00Z", "America/New_York"), "4 AM");
+  assert.equal(america("2026-07-15T23:25:00Z", "America/New_York"), "5 AM");
+  // Asia (UTC+8) resets at 20:00 UTC: 4 AM in Shanghai, 1:30 AM in Kolkata.
+  const asia = farmingDay(new Date("2026-11-15T16:48:00Z"), 8).endsAt;
+  assert.equal(localResetTime(asia, "Asia/Shanghai"), "4 AM");
+  assert.equal(localResetTime(asia, "Asia/Kolkata"), "1:30 AM");
+  // Europe (UTC+1) resets at 03:00 UTC: 3 AM in London in winter.
+  assert.equal(localResetTime(farmingDay(new Date("2026-11-16T02:00:00Z"), 1).endsAt, "Europe/London"), "3 AM");
 });

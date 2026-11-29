@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
+import { Clock } from "lucide-react";
 import { rowsFor } from "@/components/plannerRows";
 import RarityIcon from "@/components/RarityIcon";
 import { useGenshinData } from "@/hooks/useGenshinData";
@@ -12,6 +13,8 @@ import {
   currentTicks,
   farmingDay,
   farmingList,
+  localResetTime,
+  timeLeft,
   toggleTick,
   weekdayNames,
   type FarmingGroup,
@@ -26,12 +29,34 @@ import { cn, formatCharacterDisplayName } from "@/lib/utils";
 /** How many domains the overview's short list shows before "and N more". */
 const COMPACT_ROWS = 4;
 
-/** The clock, moved on every minute so the list turns over at 4 AM without a reload. */
+/**
+ * The clock, moved on at the start of every minute, so the countdown stays
+ * exact and the list turns over at 4 AM without a reload. It also moves on
+ * when a hidden tab comes back, since browsers slow timers in the background.
+ */
 function useNow() {
   const [now, setNow] = useState(() => new Date());
   useEffect(() => {
-    const timer = setInterval(() => setNow(new Date()), 60_000);
-    return () => clearInterval(timer);
+    let timer: ReturnType<typeof setTimeout>;
+    // A little past the minute, so a timer firing early still lands on the new one.
+    const schedule = () => {
+      timer = setTimeout(tick, 60_000 - (Date.now() % 60_000) + 50);
+    };
+    const tick = () => {
+      setNow(new Date());
+      schedule();
+    };
+    const onVisible = () => {
+      if (document.visibilityState !== "visible") return;
+      clearTimeout(timer);
+      tick();
+    };
+    schedule();
+    document.addEventListener("visibilitychange", onVisible);
+    return () => {
+      clearTimeout(timer);
+      document.removeEventListener("visibilitychange", onVisible);
+    };
   }, []);
   return now;
 }
@@ -56,11 +81,6 @@ function names(list: string[]) {
 /** "Wednesday and Saturday (and Sunday)" */
 function openDays(group: FarmingGroup) {
   return `${weekdayNames(group.days).filter((d) => d !== "Sunday").join(" and ")} (and Sunday)`;
-}
-
-function untilText(endsAt: Date, now: Date) {
-  const minutes = Math.max(1, Math.round((endsAt.getTime() - now.getTime()) / 60_000));
-  return minutes >= 60 ? `in ${Math.floor(minutes / 60)} h` : `in ${minutes} min`;
 }
 
 /**
@@ -94,13 +114,16 @@ export default function FarmingToday({ compact = false }: { compact?: boolean })
   }
   const list = costs ? farmingList(costs, farmingPlans, data.materials, day) : { today: [], later: [], next: null };
   const done = currentTicks(farmingTicks, day);
-  const left = list.today.filter((g) => !done.includes(g.id)).length;
+  const open = list.today.filter((g) => !done.includes(g.id)).length;
   const toggle = (id: string) => setFarmingTicks(toggleTick(farmingTicks, day, id));
 
+  // The server's 4 AM is named on the player's own clock ("1 AM" on the West
+  // Coast on the America server), from the browser's time zone.
   const resets =
     offset === null
-      ? `Resets at 4 AM your time, ${untilText(day.endsAt, now)}`
-      : `Resets at 4 AM server time (UTC${offset >= 0 ? "+" : "−"}${Math.abs(offset)}), ${untilText(day.endsAt, now)}`;
+      ? "Resets at 4 AM your time"
+      : `Resets at ${localResetTime(day.endsAt)} your time (4 AM server time)`;
+  const left = timeLeft(day.endsAt, now);
   const today = WEEKDAYS[day.weekday];
 
   let body: React.ReactNode;
@@ -129,7 +152,7 @@ export default function FarmingToday({ compact = false }: { compact?: boolean })
       </p>
     );
   } else if (compact) {
-    subtitle = `${left} of ${list.today.length} ${list.today.length === 1 ? "domain" : "domains"} left · ${resets}`;
+    subtitle = `${open} of ${list.today.length} ${list.today.length === 1 ? "domain" : "domains"} left · ${resets}`;
     body = (
       <>
         <ul>
@@ -145,7 +168,7 @@ export default function FarmingToday({ compact = false }: { compact?: boolean })
       </>
     );
   } else {
-    subtitle = `${left} of ${list.today.length} ${list.today.length === 1 ? "domain" : "domains"} left · ${resets}${
+    subtitle = `${open} of ${list.today.length} ${list.today.length === 1 ? "domain" : "domains"} left · ${resets}${
       day.weekday === 0 ? " · Every domain is open on Sunday" : ""
     }`;
     body = (
@@ -181,14 +204,14 @@ export default function FarmingToday({ compact = false }: { compact?: boolean })
           </Heading>
           <p className="text-sm text-muted-foreground">{subtitle}</p>
         </div>
-        {compact && (
-          <Link
-            href="/genshin/planner"
-            className="text-sm font-bold text-gold hover:underline"
-          >
-            Open the planner
-          </Link>
-        )}
+        <div className="flex flex-col items-start gap-1.5 sm:items-end">
+          {compact && (
+            <Link href="/genshin/planner" className="text-sm font-bold text-gold hover:underline">
+              Open the planner
+            </Link>
+          )}
+          <ResetCountdown text={left.text} soon={left.minutes < 60} />
+        </div>
       </div>
       {body}
       {showLater && (
@@ -222,6 +245,25 @@ export default function FarmingToday({ compact = false }: { compact?: boolean })
         </p>
       )}
     </section>
+  );
+}
+
+/**
+ * "Resets in 3h 12m" (option A from `.mockups/reset-countdown.html`), gold in
+ * the last hour. Plain text, not a live region, so screen readers read it when
+ * they reach it instead of hearing it every minute.
+ */
+function ResetCountdown({ text, soon }: { text: string; soon: boolean }) {
+  return (
+    <span
+      className={cn(
+        "inline-flex items-center gap-1.5 whitespace-nowrap border bg-background px-2 py-0.5 text-[13px] font-bold tabular-nums",
+        soon ? "border-gold text-gold" : "border-line text-foreground"
+      )}
+    >
+      <Clock aria-hidden className="h-3.5 w-3.5 shrink-0 text-gold" />
+      Resets in {text}
+    </span>
   );
 }
 

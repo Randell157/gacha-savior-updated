@@ -38,13 +38,42 @@ export function farmingDay(now: Date, utcOffset: number | null): FarmingDay {
       endsAt: new Date(start + 86_400_000 - (utcOffset - TURNOVER_HOUR) * 3600_000),
     };
   }
-  const shifted = new Date(now.getTime() - TURNOVER_HOUR * 3600_000);
-  const end = new Date(shifted.getFullYear(), shifted.getMonth(), shifted.getDate() + 1, TURNOVER_HOUR);
+  // Read the wall clock rather than subtracting 4 hours, so a day when the
+  // clocks change (23 or 25 hours long) still turns over at 4 AM.
+  const day = new Date(now.getFullYear(), now.getMonth(), now.getDate() - (now.getHours() < TURNOVER_HOUR ? 1 : 0));
   return {
-    weekday: shifted.getDay(),
-    key: `${shifted.getFullYear()}-${pad(shifted.getMonth() + 1)}-${pad(shifted.getDate())}`,
-    endsAt: end,
+    weekday: day.getDay(),
+    key: `${day.getFullYear()}-${pad(day.getMonth() + 1)}-${pad(day.getDate())}`,
+    endsAt: new Date(day.getFullYear(), day.getMonth(), day.getDate() + 1, TURNOVER_HOUR),
   };
+}
+
+/**
+ * The time left until `endsAt`, for the countdown beside the list's heading:
+ * "3h 12m", "42m", "under a minute". Whole minutes are rounded down, so it
+ * never claims more time than there is.
+ */
+export function timeLeft(endsAt: Date, now: Date): { minutes: number; text: string } {
+  const minutes = Math.max(0, Math.floor((endsAt.getTime() - now.getTime()) / 60_000));
+  const hours = Math.floor(minutes / 60);
+  const text = minutes === 0 ? "under a minute" : hours ? `${hours}h ${minutes % 60}m` : `${minutes}m`;
+  return { minutes, text };
+}
+
+/**
+ * When the reset falls on the player's own clock, for the subtitle: "1 AM",
+ * or "2:30 PM" in a half-hour zone. The server's 4 AM is a different hour in
+ * most places (1 AM in Los Angeles on the America server in winter, 2 AM in
+ * summer, since the servers don't change their clocks). `timeZone` is for the
+ * tests; the page leaves it out and gets the browser's zone.
+ */
+export function localResetTime(endsAt: Date, timeZone?: string): string {
+  const format = (minute: boolean) =>
+    new Intl.DateTimeFormat("en-US", { hour: "numeric", minute: minute ? "2-digit" : undefined, timeZone })
+      .format(endsAt)
+      .replace(/\s/g, " ");
+  const withMinutes = format(true);
+  return /:00 /.test(withMinutes) ? format(false) : withMinutes;
 }
 
 /** The weekdays a set of bits stands for, Monday first ("Monday, Thursday and Sunday"). */

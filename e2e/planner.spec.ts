@@ -55,7 +55,8 @@ test("a character's plan, saved to the Planner tab and added up there", async ({
   const farming = page.getByRole("region", { name: /^Today's farming: (Mon|Tues|Wednes|Thurs|Fri|Satur|Sun)day$/ });
   await expect(farming).toContainText("Pale Forgotten Glory");
   await expect(farming).toContainText(/for Chevreuse/i);
-  await expect(farming).toContainText(/Resets at 4 AM your time, in \d+ (h|min)/);
+  await expect(farming).toContainText("Resets at 4 AM your time");
+  await expect(farming).toContainText(/Resets in (\d+h \d+m|\d+m|under a minute)/);
 
   // Switching Chevreuse off leaves her card but drops her from the totals and the farming list.
   const chevreuseSwitch = page.getByRole("switch", { name: "Count Chevreuse in the totals" });
