@@ -5,6 +5,24 @@ export function cn(...inputs: ClassValue[]) {
   return twMerge(clsx(inputs))
 }
 
+/**
+ * A data table's own entry for a key, never an inherited one: keys can come from
+ * a URL, and a plain object would answer "constructor" with a function
+ * (security audit run 4).
+ */
+export function ownEntry<T>(table: Record<string, T>, key: string): T | undefined {
+  return Object.hasOwn(table, key) ? table[key] : undefined
+}
+
+/** A URL segment decoded, or as it came if it isn't valid percent-encoding. */
+export function safeDecode(segment: string): string {
+  try {
+    return decodeURIComponent(segment)
+  } catch {
+    return segment
+  }
+}
+
 /** Known two-word character display names (normalized key -> "First Second") */
 const CHARACTER_DISPLAY_NAMES: Record<string, string> = {
   hutao: "Hu Tao",

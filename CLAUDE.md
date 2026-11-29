@@ -69,7 +69,7 @@ The details are in [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md). **Before changi
 - **Auth and Firestore:** collections, security rules, login, passwords, account routes, the Admin SDK, profile pictures.
 - **Games:** the hub, each game's section and tabs (Planner and Wishes among them), the material planner's pages, today's farming list and switching plans off, adding a game.
 - **Character names and portraits:** the roster and its coming-soon characters, game data and how to update it after a patch, stat and name helpers, and the Genshin pages (features and sample, the showcase and build card, what changed since the last upload, weapons and each weapon's page with spare copies, artifacts and Crit Value with Cleanup and Keep marks, character page with splash art, notes, tags and the favorites star), the planner's cost and EXP data, shared components, icons.
-- **UI conventions:** read before any UI change: page shells, titles, accessibility, motion, header and its quick search (Ctrl+K), copy, dark mode.
+- **UI conventions:** read before any UI change: the design system's tokens and `/dev/design`, page shells, titles, accessibility, motion, header and its quick search (Ctrl+K), copy, dark mode.
 - **Wish history:** reading UIGF and paimon.moe exports, merging, pity and the 50/50 record, Primogems, the UIGF download, storage, and the year in review (`src/lib/genshin/wishes.ts`, `wishStore.ts`, `yearInReview.ts`, `src/lib/xlsx.ts`).
 - **Unit tests:** the Node test runner, `npm test`, and what's covered.
 - **End-to-end tests:** the Playwright setup, helpers, specs, and checking the parser by hand.
@@ -77,7 +77,7 @@ The details are in [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md). **Before changi
 Rules for every change:
 
 - Data pages are `"use client"` and read data only through `useGenshinData()`. Import types from `src/lib/genshin/types.ts`. Never show a raw GOOD key; use the helpers (`formatStatName`, `weaponName`, `artifactSetName`, `materialName`).
-- Keep the current look; redesigns need the user's approval. Every page uses `PageShell` (or `CenteredPage` / `PageFrame`), and a new route gets a `layout.tsx` with its title.
-- Every hard-coded colour class has a `dark:` partner. Small text is at least `text-gray-500 dark:text-slate-400`. Controls without visible text get an `aria-label`.
+- The site uses the Codex design system in [docs/DESIGN_SYSTEM.md](docs/DESIGN_SYSTEM.md) (since version 1.3); read it before any UI change and use its tokens (`bg-card`, `text-gold`, `border-line`, `.frame`, `.ledger`…) rather than raw colors. Its parts are on `/dev/design` (development only). Other redesigns need the user's approval. Every page uses `PageShell` (or `CenteredPage` / `PageFrame`), and a new route gets a `layout.tsx` with its title.
+- Every hard-coded colour class has a `dark:` partner (theme tokens change on their own and need none). Small text is at least `text-muted-foreground`. Controls without visible text get an `aria-label`.
 - Copy: sentence case, "Log in" as two words, American spelling, "owned" not "obtained".
 - Use the shadcn components and the `@/*` import alias. Keep full-inventory views paged.

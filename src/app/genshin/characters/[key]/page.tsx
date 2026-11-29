@@ -12,7 +12,7 @@ import WeaponIcon from "@/components/WeaponIcon";
 import ArtifactSetBonuses from "@/components/ArtifactSetBonuses";
 import ArtifactSlotCard from "@/components/ArtifactSlotCard";
 import { BaseStats, ChooseElementHint, ConstellationPicker, TalentKindLabel, TalentText } from "@/components/CharacterExtras";
-import CharacterGameInfo, { Stars } from "@/components/CharacterGameInfo";
+import CharacterGameInfo, { ELEMENT_CLASS, Stars } from "@/components/CharacterGameInfo";
 import CharacterStepper from "@/components/CharacterStepper";
 import CharacterPlan from "@/components/CharacterPlan";
 import CharacterNotes from "@/components/CharacterNotes";
@@ -24,19 +24,19 @@ import RequireAuth from "@/components/RequireAuth";
 import { QuickViewBody } from "@/components/CharacterQuickView";
 import SignedOutBanner from "@/components/SignedOutBanner";
 import WeaponPassive from "@/components/WeaponPassive";
-import { cn, formatCharacterDisplayName } from "@/lib/utils";
-import { buildEquipmentIndex } from "@/lib/genshin/equipment";
+import { cn, formatCharacterDisplayName, safeDecode } from "@/lib/utils";
+import { buildEquipmentIndex, ownedCharacterKey } from "@/lib/genshin/equipment";
 import { weaponHref, weaponName } from "@/lib/genshin/weapons";
 import { getWeaponRarity, getWeaponStats } from "@/lib/genshin/weaponDetails";
 import { getCharacterDetails, isTraveler } from "@/lib/genshin/characterDetails";
 import { getSplashArt } from "@/lib/genshin/splashArt";
 import { TALENT_KINDS, type GameText } from "@/lib/genshin/characterExtras";
-import { getCharacterPortrait, getCharacterRarity, rarityBackground } from "@/lib/genshinCharacters";
+import { getCharacterPortrait, getCharacterRarity, rarityEdge } from "@/lib/genshinCharacters";
 import type { GoodArtifact, GoodCharacter, GoodWeapon } from "@/lib/genshin/types";
 
 const SLOT_ORDER = ["flower", "plume", "sands", "goblet", "circlet"];
 
-const PANEL = "bg-white dark:bg-slate-900 shadow sm:rounded-lg p-6 sm:p-8";
+const PANEL = "border border-line bg-card p-5 sm:p-6";
 
 export default function CharacterDetailPage() {
   return (
@@ -50,8 +50,14 @@ export default function CharacterDetailPage() {
 function CharacterDetail({ signedOut = false }: { signedOut?: boolean }) {
   const params = useParams();
   const rawKey = typeof params.key === "string" ? params.key : "";
-  const characterKey = decodeURIComponent(rawKey);
+  const urlKey = safeDecode(rawKey);
   const { data: genshinData, travelerElement } = useGenshinData();
+  // A weapon held by "Traveler" links here as /Traveler even when the export calls
+  // the character "TravelerAnemo", so any Traveler key opens the Traveler you own.
+  const characterKey = useMemo(
+    () => (genshinData ? ownedCharacterKey(urlKey, genshinData.characters.map((c) => c.key)) : urlKey),
+    [genshinData, urlKey]
+  );
 
   const character = useMemo(() => {
     return genshinData?.characters.find((c) => c.key === characterKey) ?? null;
@@ -74,7 +80,7 @@ function CharacterDetail({ signedOut = false }: { signedOut?: boolean }) {
           {signedOut ? (
             <SignedOutBanner>Log in to see your own build and plan for {displayName} here.</SignedOutBanner>
           ) : (
-            <p className="mb-6 rounded-md bg-gray-50 px-3 py-2 text-sm text-gray-700 dark:bg-slate-800/60 dark:text-slate-300">
+            <p className="mb-6 border border-line bg-background px-4 py-3 text-sm text-ink-2">
               You don&apos;t have {displayName} in your latest upload, so this is the game&apos;s own information.
             </p>
           )}
@@ -86,7 +92,7 @@ function CharacterDetail({ signedOut = false }: { signedOut?: boolean }) {
     }
     return (
       <GenshinShell title={displayName}>
-        <p className="text-gray-600 dark:text-slate-400">
+        <p className="text-muted-foreground">
           {signedOut ? "There's no character by that name." : "You don't have this character in your latest upload."}
         </p>
         <div className="mt-8">
@@ -102,7 +108,7 @@ function CharacterDetail({ signedOut = false }: { signedOut?: boolean }) {
     <GenshinShell
       title={displayName}
       titleAside={<FavoriteStar key={`star-${characterKey}`} characterKey={character.key} name={displayName} />}
-      panel="none"
+      panel="ground"
       actions={
         <>
           <Dialog>
@@ -126,8 +132,7 @@ function CharacterDetail({ signedOut = false }: { signedOut?: boolean }) {
         </>
       }
     >
-      {/* Same width and margins as PageShell's own panel, split into several panels. */}
-      <div className="max-w-7xl mx-auto py-4 sm:py-12 sm:px-6 lg:px-8">
+      <div>
         <div className="space-y-6">
           <ProfileCard character={character} name={displayName} />
           <CharacterNotes key={`notes-${characterKey}`} characterKey={character.key} name={displayName} />
@@ -136,7 +141,7 @@ function CharacterDetail({ signedOut = false }: { signedOut?: boolean }) {
           <CharacterPlan key={characterKey} character={character} name={displayName} />
         </div>
         {/* Where you finish reading, so the next character is one press away. */}
-        <div className="mt-8 px-4 empty:hidden sm:px-0">
+        <div className="mt-8 empty:hidden">
           <CharacterStepper data={genshinData} characterKey={characterKey} label="Previous and next character" />
         </div>
       </div>
@@ -146,14 +151,14 @@ function CharacterDetail({ signedOut = false }: { signedOut?: boolean }) {
 
 function Chip({ children }: { children: React.ReactNode }) {
   return (
-    <span className="rounded bg-gray-100 dark:bg-slate-800 px-2 py-0.5 text-sm text-gray-700 dark:text-slate-300">
+    <span className="rounded-sm border border-line px-2 py-px text-[13px] text-ink-2">
       {children}
     </span>
   );
 }
 
 function PanelHeading({ children }: { children: React.ReactNode }) {
-  return <h2 className="mb-3 text-lg font-semibold text-indigo-900 dark:text-indigo-200">{children}</h2>;
+  return <h2 className="mb-3 section-title">{children}</h2>;
 }
 
 /**
@@ -166,8 +171,11 @@ function ProfileCard({ character, name }: { character: GoodCharacter; name: stri
   const { travelerElement, setTravelerElement } = useGenshinData();
   const extras = useCharacterExtras(character.key, travelerElement, character.level, character.ascension ?? 0);
   const splash = getSplashArt(character.key);
+  // The element behind the art: a glow at night, an edge on parchment. The Traveler's is the one chosen.
+  const element = isTraveler(character.key) ? travelerElement : getCharacterDetails(character.key)?.element;
+  const elementClass = (element && ELEMENT_CLASS[element]) || "";
   return (
-    <section aria-label={`About ${name}`} className={PANEL}>
+    <section aria-label={`About ${name}`} className={cn("frame", elementClass)}>
       {/*
         Splash art (design "A" from `.mockups/splash-size.html`, the user's sizes): from `lg` up it
         takes the right 51% and runs beside the info and the numbers, 540 px tall, with the numbers
@@ -183,8 +191,9 @@ function ProfileCard({ character, name }: { character: GoodCharacter; name: stri
         <div className="w-full shrink-0 space-y-3 sm:w-44">
           <div
             className={cn(
-              "relative h-36 w-36 overflow-hidden rounded-xl ring-1 ring-indigo-100 dark:ring-indigo-900 sm:h-44 sm:w-44",
-              rarityBackground(rarity)
+              "relative h-36 w-36 overflow-hidden rounded-br-[14px] border sm:h-44 sm:w-44",
+              rarityEdge(rarity),
+              elementClass ? "el-glow" : "bg-art"
             )}
           >
             <Image
@@ -209,7 +218,7 @@ function ProfileCard({ character, name }: { character: GoodCharacter; name: stri
       </div>
       {splash && (
         // A fixed height, so the page doesn't jump when it loads; any shape fits inside.
-        <div className="relative h-[270px] w-full overflow-hidden sm:h-[440px] lg:col-start-2 lg:row-span-2 lg:row-start-1 lg:h-[540px]">
+        <div className={cn("relative h-[270px] w-full overflow-hidden border border-line sm:h-[440px] lg:col-start-2 lg:row-span-2 lg:row-start-1 lg:h-[540px]", elementClass ? "el-glow" : "bg-art")}>
           <Image
             src={splash}
             alt=""
@@ -241,8 +250,8 @@ function ProfileCard({ character, name }: { character: GoodCharacter; name: stri
   );
 }
 
-const BIG_NUMBER = "text-3xl font-bold tabular-nums text-indigo-900 dark:text-indigo-200";
-const STRIP_BORDER = "border-indigo-100 dark:border-indigo-900";
+const BIG_NUMBER = "font-display text-3xl font-semibold tabular-nums text-gold";
+const STRIP_BORDER = "border-line/60";
 
 /**
  * Level, constellation, ascension and the three talents in one strip. Pressing a talent opens its description.
@@ -278,7 +287,7 @@ function BuildStrip({
     <>
       <div
         className={cn(
-          "grid grid-cols-3 overflow-hidden rounded-lg bg-indigo-50/60 dark:bg-indigo-900/20 ring-1 ring-indigo-100 dark:ring-indigo-900",
+          "grid grid-cols-3 overflow-hidden border border-line bg-background",
           !twoRows && "lg:grid-cols-[repeat(3,minmax(0,0.7fr))_repeat(3,minmax(0,1.2fr))]"
         )}
       >
@@ -291,7 +300,7 @@ function BuildStrip({
               STRIP_BORDER
             )}
           >
-            <p className="text-xs font-semibold uppercase tracking-wide text-gray-600 dark:text-slate-400">
+            <p className="text-xs font-semibold text-muted-foreground">
               {stat.spoken ? (
                 <>
                   <span aria-hidden="true">{stat.label}</span>
@@ -316,7 +325,7 @@ function BuildStrip({
             <span className="block min-w-0">
               <TalentKindLabel kind={TALENT_KINDS[i]} arrow={!!talents} open={open === i} className="lg:justify-center" />
               {talent.name && (
-                <span className="mt-0.5 block text-xs text-gray-600 dark:text-slate-400">{talent.name}</span>
+                <span className="mt-0.5 block text-xs text-muted-foreground">{talent.name}</span>
               )}
             </span>
           );
@@ -336,8 +345,8 @@ function BuildStrip({
               onClick={() => setOpen(open === i ? null : i)}
               className={cn(
                 cell,
-                "hover:bg-indigo-100/70 dark:hover:bg-indigo-900/40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-indigo-500",
-                open === i && "bg-indigo-100 dark:bg-indigo-900/50"
+                "hover:bg-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring",
+                open === i && "bg-accent"
               )}
             >
               {label}
@@ -355,7 +364,7 @@ function BuildStrip({
         <TalentText talent={openTalent} id="character-talent" />
       ) : (
         talents && (
-          <p className="mt-2 text-xs text-gray-500 dark:text-slate-400">Press a talent to read what it does.</p>
+          <p className="mt-2 text-xs text-muted-foreground">Press a talent to read what it does.</p>
         )
       )}
     </>
@@ -371,7 +380,7 @@ function WeaponPanel({ weapon }: { weapon: GoodWeapon | null }) {
     return (
       <section className={PANEL}>
         <PanelHeading>Weapon</PanelHeading>
-        <p className="text-gray-600 dark:text-slate-400">No weapon in your uploaded data.</p>
+        <p className="text-muted-foreground">No weapon in your uploaded data.</p>
       </section>
     );
   }
@@ -387,7 +396,7 @@ function WeaponPanel({ weapon }: { weapon: GoodWeapon | null }) {
             <div>
               <Link
                 href={weaponHref(weapon.key)}
-                className="font-semibold text-indigo-700 hover:underline dark:text-indigo-300"
+                className="font-bold text-gold hover:underline"
               >
                 {weaponName(weapon.key)}
               </Link>
@@ -428,7 +437,7 @@ function ArtifactsPanel({ artifacts }: { artifacts: GoodArtifact[] }) {
     <section className={PANEL}>
       <PanelHeading>Artifacts</PanelHeading>
       {pieces.length === 0 ? (
-        <p className="text-gray-600 dark:text-slate-400">No artifacts equipped.</p>
+        <p className="text-muted-foreground">No artifacts equipped.</p>
       ) : (
         <div className="grid gap-6 lg:grid-cols-[16rem_1fr]">
           <div className="space-y-2 text-sm">

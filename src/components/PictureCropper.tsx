@@ -144,7 +144,7 @@ export default function PictureCropper({
           role="application"
           aria-label="Crop area. The arrow keys move the image."
           style={{ width: FRAME, height: FRAME }}
-          className="relative mx-auto cursor-grab touch-none active:cursor-grabbing select-none overflow-hidden rounded-md bg-gray-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 dark:bg-slate-950"
+          className="relative mx-auto cursor-grab touch-none active:cursor-grabbing select-none overflow-hidden bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
           onPointerDown={(e) => {
             // A second finger is ignored, or the picture would jump to it.
             if (lastPointer.current) return;
@@ -188,7 +188,7 @@ export default function PictureCropper({
           <div className="pointer-events-none absolute inset-0 rounded-full shadow-[0_0_0_400px_rgba(0,0,0,0.35)]" />
           <div className="pointer-events-none absolute inset-0 rounded-md ring-2 ring-inset ring-white" />
         </div>
-        <label className="flex items-center gap-3 text-sm text-gray-600 dark:text-slate-400">
+        <label className="flex items-center gap-3 text-sm text-ink-2">
           Zoom
           <input
             type="range"
@@ -198,15 +198,15 @@ export default function PictureCropper({
             value={view.zoom}
             disabled={maxZoom === 1}
             onChange={(e) => zoomTo(Number(e.target.value))}
-            className="h-6 min-w-0 flex-1 accent-indigo-600 dark:accent-indigo-400"
+            className="h-6 min-w-0 flex-1 accent-[hsl(var(--gold))]"
           />
         </label>
-        <p className="text-sm text-gray-600 dark:text-slate-400">
+        <p className="text-sm text-ink-2">
           Uses {used.toLocaleString()} × {used.toLocaleString()} px of your {width.toLocaleString()} ×{" "}
           {height.toLocaleString()} px image ({percent}%).
         </p>
         {error && (
-          <p role="alert" className="text-sm text-red-600 dark:text-red-300">
+          <p role="alert" className="text-sm text-danger-text">
             {error}
           </p>
         )}

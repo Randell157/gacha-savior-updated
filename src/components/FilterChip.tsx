@@ -2,18 +2,20 @@ import { cn } from "@/lib/utils";
 
 export const WEAPON_TYPES = ["Sword", "Claymore", "Polearm", "Bow", "Catalyst"];
 
-/** Chip colours per rarity, the same pairs as the character page's rarity chip. */
+/** Rarity chips: edged and written in the rarity's color (Codex), plain below 3★. */
 export const RARITY_CHIP: Record<string, string> = {
-  "5": "bg-amber-100 text-amber-800 dark:bg-amber-900/40 dark:text-amber-200 ring-amber-500",
-  "4": "bg-purple-100 text-purple-800 dark:bg-purple-900/40 dark:text-purple-200 ring-purple-500",
-  "3": "bg-blue-100 text-blue-800 dark:bg-blue-900/40 dark:text-blue-200 ring-blue-500",
-  "2": "bg-green-100 text-green-800 dark:bg-green-900/40 dark:text-green-200 ring-green-600",
-  "1": "bg-gray-200 text-gray-800 dark:bg-slate-700 dark:text-slate-200 ring-gray-500",
+  "5": "border-rarity-5 text-rarity-5-text",
+  "4": "border-rarity-4 text-rarity-4-text",
+  "3": "border-rarity-3 text-rarity-3-text",
+  "2": "",
+  "1": "",
 };
 
 /**
- * A toggle chip for filters. Plain chips turn indigo when pressed; `colors`
- * (an element or rarity pair) keeps its colour and gains a ring instead.
+ * A toggle chip for filters: a square chip with a control border, filled with
+ * ink (gold at night) when pressed. `colors` (a rarity edge and text, or an
+ * element class) styles the chip while it isn't pressed; on the hover fill it
+ * turns ink, since those text shades are measured on ground and panel only.
  */
 export function FilterChip({
   pressed,
@@ -32,12 +34,10 @@ export function FilterChip({
       aria-pressed={pressed}
       onClick={onClick}
       className={cn(
-        "press rounded-full px-3 py-1 text-sm font-medium focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500",
-        colors
-          ? cn(colors, pressed && "ring-2 ring-offset-1 dark:ring-offset-slate-900")
-          : pressed
-            ? "bg-indigo-600 text-white"
-            : "bg-gray-100 text-gray-700 hover:bg-indigo-50 dark:bg-slate-800 dark:text-slate-300 dark:hover:bg-indigo-900/40"
+        "press inline-flex items-center gap-1.5 rounded-md border px-3 py-1 text-sm font-semibold focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-1 focus-visible:ring-offset-background",
+        pressed
+          ? "border-primary bg-primary text-primary-foreground"
+          : cn("border-input text-foreground hover:bg-accent", colors, "hover:text-foreground")
       )}
     >
       {children}
@@ -52,7 +52,7 @@ export function ClearFilters({ count, onClick }: { count: number; onClick: () =>
     <button
       type="button"
       onClick={onClick}
-      className="text-sm font-medium text-indigo-600 dark:text-indigo-400 hover:underline underline-offset-2"
+      className="text-sm font-medium text-gold hover:underline underline-offset-2"
     >
       Clear filters ({count})
     </button>
@@ -86,7 +86,7 @@ export function NoMatches({
           <button
             type="button"
             onClick={onClear}
-            className="font-medium text-indigo-600 dark:text-indigo-400 hover:underline underline-offset-2"
+            className="font-medium text-gold hover:underline underline-offset-2"
           >
             {action}
           </button>

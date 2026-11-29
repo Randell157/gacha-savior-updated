@@ -107,7 +107,7 @@ export default function FarmingToday({ compact = false }: { compact?: boolean })
   let subtitle = resets;
   if (plans.length === 0) {
     body = (
-      <p className="rounded-md border border-dashed border-gray-300 p-4 text-sm text-gray-600 dark:border-slate-600 dark:text-slate-400">
+      <p className="border border-dashed border-input p-4 text-sm text-muted-foreground">
         Add a character or weapon to your planner, and the talent books and weapon materials it still needs show here on
         the days their domains are open.
       </p>
@@ -115,7 +115,7 @@ export default function FarmingToday({ compact = false }: { compact?: boolean })
   } else if (list.today.length === 0) {
     const next = list.later[0];
     body = (
-      <p className="rounded-md bg-gray-50 p-4 text-sm text-gray-700 dark:bg-slate-800/60 dark:text-slate-300">
+      <p className="bg-muted p-4 text-sm text-ink-2">
         {list.next && next ? (
           <>
             Nothing on your plans drops today. Next: <strong>{WEEKDAYS[list.next.weekday]}</strong>, {next.domain} for{" "}
@@ -138,7 +138,7 @@ export default function FarmingToday({ compact = false }: { compact?: boolean })
           ))}
         </ul>
         {list.today.length > COMPACT_ROWS && (
-          <p className="mt-2 text-sm text-gray-600 dark:text-slate-400">
+          <p className="mt-2 text-sm text-muted-foreground">
             and {list.today.length - COMPACT_ROWS} more in the planner
           </p>
         )}
@@ -169,22 +169,22 @@ export default function FarmingToday({ compact = false }: { compact?: boolean })
   return (
     <section
       aria-labelledby={compact ? "farming-compact-heading" : "farming-heading"}
-      className="rounded-lg border border-gray-200 bg-white p-4 sm:p-6 dark:border-slate-700 dark:bg-slate-900"
+      className="border border-line bg-card p-4 sm:p-5"
     >
       <div className="mb-3 flex flex-wrap items-start justify-between gap-2">
         <div>
           <Heading
             id={compact ? "farming-compact-heading" : "farming-heading"}
-            className="text-lg font-semibold text-indigo-900 dark:text-indigo-200"
+            className="section-title"
           >
             Today&apos;s farming: {today}
           </Heading>
-          <p className="text-sm text-gray-600 dark:text-slate-400">{subtitle}</p>
+          <p className="text-sm text-muted-foreground">{subtitle}</p>
         </div>
         {compact && (
           <Link
             href="/genshin/planner"
-            className="text-sm font-medium text-indigo-700 hover:underline dark:text-indigo-300"
+            className="text-sm font-bold text-gold hover:underline"
           >
             Open the planner
           </Link>
@@ -193,7 +193,7 @@ export default function FarmingToday({ compact = false }: { compact?: boolean })
       {body}
       {showLater && (
         <details className="mt-3 text-sm">
-          <summary className="cursor-pointer text-indigo-700 dark:text-indigo-300">
+          <summary className="cursor-pointer text-gold">
             Other days ({list.later.length})
           </summary>
           <ul className="mt-1">
@@ -206,9 +206,9 @@ export default function FarmingToday({ compact = false }: { compact?: boolean })
                 </span>
                 <span className="min-w-0 flex-1">
                   <span className="block truncate">
-                    {group.domain} · <span className="text-gray-600 dark:text-slate-400">for {names(group.for)}</span>
+                    {group.domain} · <span className="text-muted-foreground">for {names(group.for)}</span>
                   </span>
-                  <span className="block text-xs text-gray-600 dark:text-slate-400">{openDays(group)}</span>
+                  <span className="block text-xs text-muted-foreground">{openDays(group)}</span>
                 </span>
               </li>
             ))}
@@ -216,7 +216,7 @@ export default function FarmingToday({ compact = false }: { compact?: boolean })
         </details>
       )}
       {!compact && plans.length > 0 && (
-        <p className="mt-4 text-xs text-gray-500 dark:text-slate-400">
+        <p className="mt-4 text-xs text-muted-foreground">
           Only materials your plans are still short of, after adding every plan up. Ticks are saved with your account and
           clear at the reset.
         </p>
@@ -232,7 +232,7 @@ function TickBox({ group, done, onToggle }: { group: FarmingGroup; done: boolean
       checked={done}
       onChange={onToggle}
       aria-label={`${group.domain} done today`}
-      className="h-5 w-5 shrink-0 cursor-pointer accent-indigo-600"
+      className="h-5 w-5 shrink-0 cursor-pointer accent-[hsl(var(--gold))]"
     />
   );
 }
@@ -251,10 +251,8 @@ function FarmingCard({
   return (
     <li
       className={cn(
-        "rounded-lg border p-3",
-        done
-          ? "border-emerald-200 bg-emerald-50/60 dark:border-emerald-900 dark:bg-emerald-950/30"
-          : "border-gray-200 bg-white dark:border-slate-700 dark:bg-slate-900"
+        "border border-line p-3.5",
+        done ? "bg-muted" : "bg-card"
       )}
     >
       <div className="flex items-start gap-3">
@@ -262,8 +260,8 @@ function FarmingCard({
           <TickBox group={group} done={done} onToggle={onToggle} />
         </span>
         <div className={cn("min-w-0 flex-1", done && "opacity-60")}>
-          <h3 className={cn("font-semibold text-gray-900 dark:text-slate-100", done && "line-through")}>{group.domain}</h3>
-          <p className="text-xs text-gray-600 dark:text-slate-400">
+          <h3 className={cn("font-bold text-foreground", done && "line-through decoration-gold")}>{group.domain}</h3>
+          <p className="text-xs text-muted-foreground">
             {group.kind === "weapon" ? "Weapon materials" : "Talent books"} · {group.region}
           </p>
           <ul className="mt-2 flex flex-wrap gap-x-4 gap-y-2">
@@ -271,18 +269,18 @@ function FarmingCard({
               <li key={m.key} className="flex items-center gap-2 text-sm">
                 <RarityIcon src={`/material-icons/${m.key}.webp`} rarity={m.rarity ?? 1} size={32} />
                 <span>
-                  <span className="block leading-tight text-gray-900 dark:text-slate-100">{m.name}</span>
-                  <span className="text-xs font-semibold text-red-700 dark:text-red-300">{m.missing.toLocaleString()} short</span>
+                  <span className="block leading-tight text-foreground">{m.name}</span>
+                  <span className="text-xs font-bold text-foreground">{m.missing.toLocaleString()} short</span>
                 </span>
               </li>
             ))}
           </ul>
-          <div className="mt-2 flex items-center gap-2 text-xs text-gray-600 dark:text-slate-400">
+          <div className="mt-2 flex items-center gap-2 text-xs text-muted-foreground">
             <span className="flex -space-x-1.5">
               {group.for.map((label) => {
                 const picture = pictures.get(label);
                 return (
-                  <span key={label} className="rounded-md ring-2 ring-white dark:ring-slate-900">
+                  <span key={label} className="ring-2 ring-card">
                     <RarityIcon src={picture?.src ?? null} rarity={picture?.rarity} size={24} />
                   </span>
                 );
@@ -298,7 +296,7 @@ function FarmingCard({
 
 function FarmingRow({ group, done, onToggle }: { group: FarmingGroup; done: boolean; onToggle: () => void }) {
   return (
-    <li className="flex items-center gap-3 border-b border-gray-100 py-2 last:border-0 dark:border-slate-800">
+    <li className="flex items-center gap-3 border-b border-line/45 py-2 last:border-0">
       <TickBox group={group} done={done} onToggle={onToggle} />
       <div className={cn("flex shrink-0 gap-1", done && "opacity-50")}>
         {group.materials.map((m) => (
@@ -306,10 +304,10 @@ function FarmingRow({ group, done, onToggle }: { group: FarmingGroup; done: bool
         ))}
       </div>
       <div className={cn("min-w-0 flex-1", done && "opacity-60")}>
-        <p className={cn("truncate text-sm font-medium text-gray-900 dark:text-slate-100", done && "line-through")}>
+        <p className={cn("truncate text-sm font-semibold text-foreground", done && "line-through decoration-gold")}>
           {group.materials.map((m) => `${m.name} ×${m.missing.toLocaleString()}`).join(", ")}
         </p>
-        <p className="truncate text-xs text-gray-600 dark:text-slate-400">
+        <p className="truncate text-xs text-muted-foreground">
           {group.domain}, {group.region} · for {names(group.for)}
         </p>
       </div>

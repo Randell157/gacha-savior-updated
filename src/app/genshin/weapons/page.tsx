@@ -6,7 +6,6 @@ import { ChevronDown, LayoutGrid, Rows3 } from "lucide-react";
 import { useGenshinData } from "@/hooks/useGenshinData";
 import { useRememberedState } from "@/hooks/useRememberedState";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import {
   Select,
   SelectContent,
@@ -33,6 +32,7 @@ import SignedOutBanner, { EmptyList } from "@/components/SignedOutBanner";
 import { SpareCard, allSpares } from "@/components/WeaponSpares";
 import { cn, formatCharacterDisplayName } from "@/lib/utils";
 import { getWeapon, weaponHref, weaponName } from "@/lib/genshin/weapons";
+import { rarityText } from "@/lib/genshinCharacters";
 import type { GoodWeapon } from "@/lib/genshin/types";
 import type { WeaponSpares } from "@/lib/genshin/weaponSpares";
 
@@ -210,7 +210,7 @@ function Weapons({ signedOut = false }: { signedOut?: boolean }) {
               variant="outline"
               aria-expanded={filtersOpen}
               onClick={() => setFiltersOpen((open) => !open)}
-              className={cn("sm:hidden", filterCount > 0 && "border-indigo-500 text-indigo-700 dark:text-indigo-300")}
+              className={cn("sm:hidden", filterCount > 0 && "border-gold text-gold")}
             >
               Filters{filterCount > 0 && ` (${filterCount})`}
               <ChevronDown className={cn("ml-2 h-4 w-4 transition-transform duration-150 ease-out-strong motion-reduce:transition-none", filtersOpen && "rotate-180")} aria-hidden />
@@ -230,12 +230,12 @@ function Weapons({ signedOut = false }: { signedOut?: boolean }) {
             />
             {/* The Spare view has a card per weapon, so grouping and the table don't apply there. */}
             {show !== "spare" && (
-            <label className="-mx-2 flex min-h-11 cursor-pointer items-center gap-2 rounded-md px-2 text-sm hover:bg-gray-100 dark:hover:bg-slate-800">
+            <label className="-mx-2 flex min-h-11 cursor-pointer items-center gap-2 rounded-md px-2 text-sm hover:bg-accent">
               <input
                 type="checkbox"
                 checked={groupCopies}
                 onChange={(e) => setGroupCopies(e.target.checked)}
-                className="h-4 w-4 accent-indigo-600"
+                className="h-4 w-4 accent-[hsl(var(--gold))]"
               />
               Group copies
             </label>
@@ -267,7 +267,7 @@ function Weapons({ signedOut = false }: { signedOut?: boolean }) {
             </div>
             {rarities.length > 0 && (
               <>
-                <span className="h-5 w-px bg-gray-200 dark:bg-slate-700" aria-hidden />
+                <span className="h-5 w-px bg-line" aria-hidden />
                 <div role="group" aria-label="Filter by rarity" className="flex flex-wrap gap-2">
                   {rarities.map((rarity) => (
                     <FilterChip
@@ -289,7 +289,7 @@ function Weapons({ signedOut = false }: { signedOut?: boolean }) {
 
   if (signedOut) {
     return (
-      <GenshinShell title="Weapons">
+      <GenshinShell title="Weapons" panel="ground">
         <SignedOutBanner>Log in and upload your account to see your weapons here.</SignedOutBanner>
         <fieldset disabled className="opacity-50">
           <legend className="sr-only">Weapon filters (log in to use them)</legend>
@@ -301,9 +301,9 @@ function Weapons({ signedOut = false }: { signedOut?: boolean }) {
   }
 
   return (
-    <GenshinShell title="Weapons">
+    <GenshinShell title="Weapons" panel="ground">
       {weapons.length === 0 ? (
-        <p className="text-gray-600 dark:text-slate-400">
+        <p className="text-muted-foreground">
           No weapons yet. Upload your data on the Genshin overview to see them here.
         </p>
       ) : (
@@ -324,7 +324,7 @@ function Weapons({ signedOut = false }: { signedOut?: boolean }) {
             />
           ) : (
           <>
-          <p className="mb-4 text-sm text-gray-500 dark:text-slate-400">
+          <p className="mb-4 text-sm text-muted-foreground">
             {rows.length === 0 ? (
               <NoMatches
                 message="No weapons match these filters."
@@ -381,7 +381,8 @@ function WeaponLink({ weapon, name }: { weapon: GoodWeapon; name: string }) {
   );
 }
 
-const ROW_HOVER = "relative hover:bg-indigo-50 dark:hover:bg-indigo-900/20";
+// The rarity's text shade is measured on ground and panel only, so it turns ink on the hover fill.
+const ROW_HOVER = "group/row relative hover:bg-accent";
 
 /** "Spare" when all of a card's copies are spare, "3 spare" when only some are (the kept one isn't). */
 function spareLabel(row: WeaponRow): string {
@@ -391,7 +392,7 @@ function spareLabel(row: WeaponRow): string {
 function CopiesBadge({ copies }: { copies: number }) {
   if (copies < 2) return null;
   return (
-    <span className="shrink-0 rounded-full bg-indigo-100 dark:bg-indigo-900/50 px-2 py-0.5 text-xs font-semibold text-indigo-700 dark:text-indigo-300">
+    <span className="shrink-0 rounded-sm border border-line bg-accent px-2 py-0.5 text-xs font-bold text-foreground">
       ×{copies}
     </span>
   );
@@ -403,7 +404,7 @@ function WeaponCards({ rows }: { rows: WeaponRow[] }) {
     <>
     {/* The card titles are h3s; this keeps the heading levels in order for screen readers. */}
     <h2 className="sr-only">Weapons</h2>
-    <ul className="divide-y divide-gray-200 dark:divide-slate-700 sm:hidden">
+    <ul className="divide-y divide-line/45 sm:hidden">
       {rows.map((row) => {
         const { id, weapon, name, copies } = row;
         const info = getWeapon(weapon.key);
@@ -411,16 +412,21 @@ function WeaponCards({ rows }: { rows: WeaponRow[] }) {
           <li key={id} className={cn("flex items-center gap-3 py-2", ROW_HOVER)}>
             <WeaponIcon weaponKey={weapon.key} size="sm" />
             <div className="min-w-0 flex-1">
-              <p className="font-semibold leading-tight text-gray-900 dark:text-slate-100">
+              <p className="font-bold leading-tight text-foreground">
                 <WeaponLink weapon={weapon} name={name} />
               </p>
-              <p className="text-xs text-gray-500 dark:text-slate-400">
-                {info && `${info.type} · ${info.rarity}★ · `}Lv. {weapon.level} · R{weapon.refinement}
+              <p className="text-xs text-muted-foreground">
+                {info && (
+                  <>
+                    {info.type} · <span className={cn(rarityText(info.rarity), "group-hover/row:text-foreground")}>{info.rarity}★</span> ·{" "}
+                  </>
+                )}
+                Lv. {weapon.level} · R{weapon.refinement}
                 {row.spare > 0 && ` · ${spareLabel(row)}`}
               </p>
               {/* A phone has no hover to show whose face it is, so the name is written out. */}
               {weapon.location && (
-                <p className="mt-0.5 flex items-center gap-1.5 text-xs text-gray-500 dark:text-slate-400">
+                <p className="mt-0.5 flex items-center gap-1.5 text-xs text-muted-foreground">
                   <CharacterAvatar characterKey={weapon.location} size={18} className="ring-0" />
                   <span>
                     <span className="sr-only">Equipped by </span>
@@ -434,17 +440,35 @@ function WeaponCards({ rows }: { rows: WeaponRow[] }) {
         );
       })}
     </ul>
-    <div className="hidden grid-cols-1 gap-4 sm:grid md:grid-cols-2 lg:grid-cols-3">
+    <ul className="hidden grid-cols-1 gap-3.5 sm:grid md:grid-cols-2 lg:grid-cols-3">
       {rows.map((row) => {
         const { id, weapon, name, copies } = row;
+        const info = getWeapon(weapon.key);
         return (
-        <Card key={id} className={ROW_HOVER}>
-          <CardHeader className="pb-3">
-            <CardTitle className="flex items-center gap-3 text-lg">
-              <WeaponIcon weaponKey={weapon.key} />
-              <span className="min-w-0 flex-1">
+          <li
+            key={id}
+            className={cn("grid grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-3 border border-line bg-card px-3.5 py-3", ROW_HOVER)}
+          >
+            <WeaponIcon weaponKey={weapon.key} />
+            <div className="min-w-0">
+              <h3 className="font-bold leading-tight text-foreground">
                 <WeaponLink weapon={weapon} name={name} />
-              </span>
+              </h3>
+              <p className="mt-0.5 text-[13px] text-muted-foreground">
+                {info && (
+                  <>
+                    {info.type} · <span className={cn(rarityText(info.rarity), "group-hover/row:text-foreground")}>{info.rarity}★</span> ·{" "}
+                  </>
+                )}
+                Lv. {weapon.level} · R{weapon.refinement}
+              </p>
+              {row.spare > 0 && (
+                <span className="mt-1.5 inline-block rounded-sm border border-input px-2 py-px text-xs font-bold text-gold">
+                  {spareLabel(row)}
+                </span>
+              )}
+            </div>
+            <div className="flex items-center gap-1.5">
               {weapon.location && (
                 <CharacterAvatar
                   characterKey={weapon.location}
@@ -452,28 +476,11 @@ function WeaponCards({ rows }: { rows: WeaponRow[] }) {
                 />
               )}
               <CopiesBadge copies={copies} />
-            </CardTitle>
-          </CardHeader>
-          <CardContent className="text-sm">
-            <div className="flex flex-wrap gap-1.5">
-              {getWeapon(weapon.key) && (
-                <span className="rounded bg-gray-100 dark:bg-slate-800 px-2 py-0.5">
-                  {getWeapon(weapon.key)?.type} · {getWeapon(weapon.key)?.rarity}★
-                </span>
-              )}
-              <span className="rounded bg-gray-100 dark:bg-slate-800 px-2 py-0.5">Lv. {weapon.level}</span>
-              <span className="rounded bg-gray-100 dark:bg-slate-800 px-2 py-0.5">R{weapon.refinement}</span>
-              {row.spare > 0 && (
-                <span className="rounded bg-indigo-50 px-2 py-0.5 text-indigo-700 dark:bg-indigo-900/40 dark:text-indigo-300">
-                  {spareLabel(row)}
-                </span>
-              )}
             </div>
-          </CardContent>
-        </Card>
+          </li>
         );
       })}
-    </div>
+    </ul>
     </>
   );
 }
@@ -494,7 +501,7 @@ function WeaponTable({
       <button
         type="button"
         onClick={() => onSort(sort === key && alt ? alt : key)}
-        className={cn("font-medium hover:text-indigo-700 dark:hover:text-indigo-300", active && "text-indigo-700 dark:text-indigo-300")}
+        className={cn("font-medium hover:text-gold", active && "text-gold")}
       >
         {label}
         {active && (sort === "level-asc" ? " ▴" : " ▾")}
@@ -503,7 +510,7 @@ function WeaponTable({
   };
 
   return (
-    <div className="rounded-lg border">
+    <div className="overflow-x-auto border border-line bg-card px-2 pb-2 pt-1">
       <Table>
         <TableHeader>
           <TableRow>
@@ -527,7 +534,7 @@ function WeaponTable({
               </TableCell>
               <TableCell>{weapon.level}</TableCell>
               <TableCell>R{weapon.refinement}</TableCell>
-              <TableCell className={weapon.location || row.spare > 0 ? "" : "text-gray-400 dark:text-slate-500"}>
+              <TableCell className={weapon.location || row.spare > 0 ? "" : "text-muted-foreground"}>
                 {weapon.location ? formatCharacterDisplayName(weapon.location) : row.spare > 0 ? spareLabel(row) : "—"}
               </TableCell>
               <TableCell className="text-right">{copies}</TableCell>
@@ -558,7 +565,7 @@ function SpareView({
   const shown = Math.min(limit, rows.length);
   return (
     <>
-      <p className="mb-4 text-sm text-gray-500 dark:text-slate-400">
+      <p className="mb-4 text-sm text-muted-foreground">
         {rows.length === 0 ? (
           filters || search ? (
             <NoMatches message="No spare copies match these filters." filters={filters} search={search} onClear={onClear} />
@@ -570,7 +577,7 @@ function SpareView({
         )}
       </p>
       <h2 className="sr-only">Weapons with spare copies</h2>
-      <div className="grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-3">
+      <div className="grid grid-cols-1 gap-3.5 md:grid-cols-2 lg:grid-cols-3">
         {rows.slice(0, limit).map(({ row, key, spares }) => (
           <SpareCard key={row.id} weaponKey={key} spares={spares} />
         ))}

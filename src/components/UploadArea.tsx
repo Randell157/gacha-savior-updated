@@ -81,33 +81,33 @@ export function UploadDropZone({
       <div
         {...dropHandlers}
         className={cn(
-          "rounded-xl border-2 border-dashed px-4 py-10 text-center transition-colors",
-          dragging ? "border-indigo-500 bg-indigo-100/60 dark:bg-indigo-900/40" : "border-indigo-300 dark:border-indigo-700 bg-indigo-50/50 dark:bg-indigo-900/20"
+          "border border-dashed px-4 py-10 text-center transition-colors",
+          dragging ? "border-gold bg-accent" : "border-input bg-card"
         )}
       >
         {input}
-        <div className="mx-auto mb-3 flex h-12 w-12 items-center justify-center rounded-full bg-white dark:bg-slate-900 text-indigo-600 dark:text-indigo-400 ring-1 ring-indigo-200 dark:ring-indigo-800">
+        <div className="mx-auto mb-3 flex h-12 w-12 items-center justify-center rounded-full bg-background text-gold ring-1 ring-line">
           <Upload className="h-5 w-5" />
         </div>
-        <p className="font-semibold text-gray-900 dark:text-slate-100">
+        <p className="font-semibold text-foreground">
           {props.disabled ? "Saving to your account..." : title}
         </p>
-        <p className="mt-1 text-sm text-gray-500 dark:text-slate-400">
+        <p className="mt-1 text-sm text-muted-foreground">
           or{" "}
           <button
             type="button"
             onClick={open}
             disabled={props.disabled}
-            className="font-medium text-indigo-600 dark:text-indigo-400 underline underline-offset-2 hover:text-indigo-500 dark:hover:text-indigo-300 disabled:opacity-50"
+            className="font-medium text-gold underline underline-offset-2 hover:text-foreground disabled:opacity-50"
           >
             choose a file
           </button>{" "}
           · {format}
         </p>
       </div>
-      <details className="mt-3 rounded-lg border px-4 py-3 text-sm" open>
-        <summary className="cursor-pointer font-medium text-indigo-900 dark:text-indigo-200">{howToTitle}</summary>
-        <ol className="mt-2 list-decimal space-y-1 pl-5 text-gray-600 dark:text-slate-400">{howTo}</ol>
+      <details className="mt-3 border border-line bg-card px-4 py-3 text-sm" open>
+        <summary className="cursor-pointer font-medium text-foreground">{howToTitle}</summary>
+        <ol className="mt-2 list-decimal space-y-1 pl-5 text-muted-foreground">{howTo}</ol>
       </details>
     </div>
   );
@@ -134,12 +134,12 @@ export function UploadBar({
     <div
       {...dropHandlers}
       className={cn(
-        "-m-2 flex flex-wrap items-center justify-between gap-3 rounded-lg border p-2 transition-colors",
-        dragging ? "border-indigo-500 bg-indigo-50 dark:bg-indigo-900/30" : "border-transparent"
+        "-m-2 flex flex-wrap items-center justify-between gap-3 border p-2 transition-colors",
+        dragging ? "border-gold bg-accent" : "border-transparent"
       )}
     >
       {input}
-      <p className="text-sm text-gray-500 dark:text-slate-400">
+      <p className="text-sm text-muted-foreground">
         {info ?? (lastUploadedAt && `Last uploaded ${formatUploadTime(lastUploadedAt)}`)}
       </p>
       <div className="flex flex-wrap gap-2">

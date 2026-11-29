@@ -38,7 +38,7 @@ export default function NumberButtons({
     <div
       role="group"
       aria-label={label}
-      className="inline-flex rounded-md border border-gray-200 dark:border-slate-700 p-0.5"
+      className="inline-flex rounded-md border border-input p-0.5"
     >
       {Array.from({ length: count }, (_, i) => i + start).map((n) => {
         const marked = isMarked?.(n) ?? false;
@@ -52,14 +52,14 @@ export default function NumberButtons({
             onClick={() => onSelect(n)}
             className={cn(
               // Narrower on phones, so C0 to C6 with stars fit in 375 px.
-              "press inline-flex items-center gap-0.5 rounded px-1.5 py-1 text-xs sm:gap-1 sm:px-2.5 font-medium focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500",
+              "press inline-flex items-center gap-1 rounded-sm px-1.5 py-1 text-xs sm:gap-1.5 sm:px-2.5 font-semibold focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
               pressed
-                ? "bg-indigo-600 text-white"
+                ? "bg-primary text-primary-foreground"
                 : cn(
-                    "hover:bg-indigo-50 dark:hover:bg-indigo-900/40",
+                    "hover:bg-accent",
                     dimUnmarked && !marked
-                      ? "text-gray-500 dark:text-slate-400"
-                      : "text-gray-700 dark:text-slate-300"
+                      ? "text-muted-foreground"
+                      : "text-ink-2"
                   )
             )}
           >
@@ -67,13 +67,11 @@ export default function NumberButtons({
             {n}
             {marked && (
               <>
-                <svg
+                {/* Codex: a small diamond marks the ones you own. */}
+                <span
                   aria-hidden="true"
-                  viewBox="0 0 24 24"
-                  className={cn("h-3.5 w-3.5", pressed ? "fill-white" : "fill-amber-400")}
-                >
-                  <path d="M12 2.5l2.9 6.1 6.6.8-4.9 4.6 1.3 6.6L12 17.3l-5.9 3.3 1.3-6.6-4.9-4.6 6.6-.8z" />
-                </svg>
+                  className={cn("ornament inline-block h-[6px] w-[6px] rotate-45", pressed ? "bg-primary-foreground" : "bg-gold")}
+                />
                 {markLabel && <span className="sr-only">({markLabel})</span>}
               </>
             )}

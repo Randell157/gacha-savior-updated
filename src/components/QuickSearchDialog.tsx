@@ -128,10 +128,10 @@ export default function QuickSearchDialog({
       <CommandItem key={searchItemKey(item)} value={searchItemKey(item)} onSelect={() => choose(item)}>
         <RarityIcon src={item.icon} rarity={item.rarity ?? 1} size={32} />
         <span className="min-w-0 flex-1">
-          <span className="block truncate font-medium text-gray-900 dark:text-slate-100">{item.name}</span>
-          {item.sub && <span className="block truncate text-xs text-gray-600 dark:text-slate-400">{item.sub}</span>}
+          <span className="block truncate font-medium text-foreground">{item.name}</span>
+          {item.sub && <span className="block truncate text-xs text-muted-foreground">{item.sub}</span>}
         </span>
-        {have && <span className="ml-auto shrink-0 whitespace-nowrap text-xs text-gray-600 dark:text-slate-400">{have}</span>}
+        {have && <span className="ml-auto shrink-0 whitespace-nowrap text-xs text-muted-foreground">{have}</span>}
       </CommandItem>
     );
   };
@@ -143,7 +143,7 @@ export default function QuickSearchDialog({
           event.preventDefault();
           onCloseFocus();
         }}
-        className="top-2 max-w-[calc(100%-1rem)] translate-y-0 gap-0 overflow-hidden p-0 data-[state=closed]:slide-out-to-top-2 data-[state=open]:slide-in-from-top-2 sm:top-[4.5rem] sm:max-w-[640px] sm:rounded-xl">
+        className="top-2 max-w-[calc(100%-1rem)] translate-y-0 gap-0 overflow-hidden p-0 data-[state=closed]:slide-out-to-top-2 data-[state=open]:slide-in-from-top-2 sm:top-[4.5rem] sm:max-w-[640px]">
         <DialogTitle className="sr-only">Search</DialogTitle>
         <DialogDescription className="sr-only">
           Find a character, weapon, artifact set or material. Use the arrow keys to move and Enter to open.
@@ -167,7 +167,7 @@ export default function QuickSearchDialog({
                     <CommandGroup key={group.kind} heading={group.label}>
                       {group.items.map(result)}
                       {group.more > 0 && (
-                        <p className="px-2 pb-1 text-xs text-gray-600 dark:text-slate-400">
+                        <p className="px-2 pb-1 text-xs text-muted-foreground">
                           {group.more} more; keep typing to narrow it down
                         </p>
                       )}
@@ -177,7 +177,7 @@ export default function QuickSearchDialog({
               ) : recentItems.length > 0 ? (
                 <CommandGroup heading="Recently opened">{recentItems.map(result)}</CommandGroup>
               ) : (
-                <p className="px-4 py-6 text-center text-sm text-gray-600 dark:text-slate-400">
+                <p className="px-4 py-6 text-center text-sm text-muted-foreground">
                   Type a character, weapon, artifact set or material.
                 </p>
               )}
@@ -195,13 +195,13 @@ export default function QuickSearchDialog({
                     setRecent([]);
                     input.current?.focus();
                   }}
-                  className="relative rounded-md px-1 text-xs font-medium text-indigo-700 after:absolute after:-inset-2 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 dark:text-indigo-300"
+                  className="relative rounded-md px-1 text-xs font-semibold text-gold after:absolute after:-inset-2 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
                 >
                   Clear recent history
                 </button>
               </div>
             )}
-            <div className="hidden gap-4 border-t px-4 py-2 text-xs text-gray-600 dark:text-slate-400 sm:flex">
+            <div className="hidden gap-4 border-t px-4 py-2 text-xs text-muted-foreground sm:flex">
               <span>↑ ↓ to move</span>
               <span>Enter to open</span>
               <span>Esc to close</span>
@@ -249,7 +249,7 @@ function MaterialPanel({
       <button
         type="button"
         onClick={onBack}
-        className="mb-3 inline-flex items-center gap-1 rounded-md text-sm font-medium text-indigo-700 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 dark:text-indigo-300"
+        className="mb-3 inline-flex items-center gap-1 rounded-md text-sm font-semibold text-gold hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
       >
         <ArrowLeft className="h-4 w-4" aria-hidden="true" />
         Back to results
@@ -257,8 +257,8 @@ function MaterialPanel({
       <div className="flex items-center gap-3">
         <RarityIcon src={item.icon} rarity={item.rarity ?? 1} size={48} />
         <div>
-          <p className="font-semibold text-gray-900 dark:text-slate-100">{item.name}</p>
-          <p className="text-xs text-gray-600 dark:text-slate-400">
+          <p className="font-semibold text-foreground">{item.name}</p>
+          <p className="text-xs text-muted-foreground">
             {signedIn ? (count ? `${count.toLocaleString()} owned` : "None in your last upload") : "Log in to see how many you have"}
           </p>
         </div>
@@ -266,13 +266,13 @@ function MaterialPanel({
       <dl className="mt-3 grid grid-cols-[auto_minmax(0,1fr)] gap-x-3 gap-y-1 text-sm">
         {item.sub && (
           <>
-            <dt className="text-gray-600 dark:text-slate-400">Farm at</dt>
+            <dt className="text-muted-foreground">Farm at</dt>
             <dd>{item.sub}</dd>
           </>
         )}
         {signedIn && (
           <>
-            <dt className="text-gray-600 dark:text-slate-400">Your plans</dt>
+            <dt className="text-muted-foreground">Your plans</dt>
             <dd>
               {needs.length
                 ? needs.map((n) => `${n.who} needs ${n.need.toLocaleString()}`).join(" · ")
@@ -285,7 +285,7 @@ function MaterialPanel({
         <Link
           href="/genshin/planner"
           onClick={onClose}
-          className="mt-4 inline-flex h-9 items-center rounded-md border border-gray-300 px-3 text-sm font-medium hover:bg-gray-50 dark:border-slate-600 dark:hover:bg-slate-800"
+          className="mt-4 inline-flex h-9 items-center rounded-md border border-input px-3 text-sm font-semibold hover:bg-accent"
         >
           Open the planner
         </Link>

@@ -25,7 +25,7 @@ export default function ProfilePicture({ size }: { size: number }) {
     <span
       aria-hidden="true"
       style={{ width: size, height: size, fontSize: Math.round(size * 0.45) }}
-      className="inline-flex shrink-0 items-center justify-center rounded-full bg-indigo-100 font-semibold text-indigo-900 dark:bg-indigo-900 dark:text-indigo-200"
+      className="inline-flex shrink-0 items-center justify-center rounded-full border border-rail-gold bg-rail-line font-semibold text-rail-foreground"
     >
       {letter}
     </span>

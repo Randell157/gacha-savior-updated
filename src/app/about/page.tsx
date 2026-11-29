@@ -7,6 +7,7 @@ import GameIcon from "@/components/GameIcon";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { GAMES } from "@/lib/games";
+import { cn } from "@/lib/utils";
 
 const REPO_URL = "https://github.com/Randell157/gacha-savior-updated";
 
@@ -19,6 +20,7 @@ const STORY = [
   { title: "Version 1.0, November 2026", text: "Live, with the code public on GitHub." },
   { title: "Version 1.1, November 2026", text: "Team showcases, build cards and the material planner, plus security fixes." },
   { title: "Version 1.2, November 2026", text: "Today's farming list, artifact cleanup, notes and tags, quick search and the year in review." },
+  { title: "Version 1.3, November 2026", text: "The Codex redesign: a new look across every page, with gold pity bars and a themed year in review." },
 ];
 
 const PLANNED_GAMES = GAMES.filter((game) => !game.href);
@@ -27,21 +29,21 @@ const PLANNED_GAMES = GAMES.filter((game) => !game.href);
 export default function AboutPage() {
   return (
     <PageShell title="About Gacha Savior" panel="none">
-      <div className="max-w-7xl mx-auto grid grid-cols-1 gap-4 px-4 py-4 sm:py-12 sm:px-6 lg:px-8 md:grid-cols-2">
-        <Card className="md:col-span-2 flex flex-wrap items-center gap-6 p-6">
+      <div className="mx-auto grid w-full max-w-page grid-cols-1 gap-4 px-4 pt-5 sm:px-5 sm:pt-6 md:grid-cols-2 lg:px-[30px]">
+        <section className="frame flex flex-wrap items-center gap-6 md:col-span-2">
           <Image
             src="/Pfp.jpg"
             alt="Randell's picture"
             width={128}
             height={128}
-            className="h-32 w-32 shrink-0 rounded-full bg-gray-200 dark:bg-slate-700 object-cover"
+            className="h-[120px] w-[120px] shrink-0 rounded-full border-2 border-gold bg-muted object-cover outline outline-1 outline-offset-4 outline-line"
           />
           <div className="min-w-0 flex-[1_1_16rem]">
-            <h2 className="text-2xl font-semibold text-gray-900 dark:text-slate-100">Hi, I&apos;m Randell</h2>
-            <p className="mt-0.5 text-sm text-gray-500 dark:text-slate-400">
+            <h2 className="font-display text-[26px] font-semibold tracking-[0.03em]">Hi, I&apos;m Randell</h2>
+            <p className="mt-0.5 text-[13px] text-muted-foreground">
               B.S. in Computer Science, Cal State Fullerton
             </p>
-            <p className="mt-3 text-sm text-gray-600 dark:text-slate-400">
+            <p className="mt-3 text-ink-2">
               I&apos;m Randell Lapid. I build Gacha Savior in my free time.
             </p>
             <div className="mt-4 flex flex-wrap gap-2">
@@ -54,7 +56,7 @@ export default function AboutPage() {
               </Button>
             </div>
           </div>
-        </Card>
+        </section>
 
         <AboutCard icon={Gamepad2} title="Why I made it">
           <p>
@@ -69,13 +71,18 @@ export default function AboutPage() {
         </AboutCard>
 
         <AboutCard icon={GraduationCap} title="How it started">
-          <ol className="mt-1 border-l-2 border-gray-200 dark:border-slate-700">
-            {STORY.map((step) => (
-              <li
-                key={step.title}
-                className="relative pb-3 pl-4 last:pb-0 before:absolute before:-left-[6px] before:top-1.5 before:h-2.5 before:w-2.5 before:rounded-full before:bg-indigo-600 dark:before:bg-indigo-400"
-              >
-                <span className="block font-medium text-gray-900 dark:text-slate-100">{step.title}</span>
+          {/* A gold line with a diamond per step; the latest one filled. */}
+          <ol className="relative mt-1 pl-1 before:absolute before:bottom-2 before:left-[7px] before:top-2 before:w-px before:bg-line">
+            {STORY.map((step, i) => (
+              <li key={step.title} className="relative pb-3 pl-[26px] last:pb-0">
+                <span
+                  aria-hidden
+                  className={cn(
+                    "ornament absolute left-0 top-[5px] h-2 w-2 rotate-45 border-[1.5px] border-gold",
+                    i === STORY.length - 1 ? "bg-gold" : "ornament-hollow bg-card"
+                  )}
+                />
+                <span className="block font-bold text-foreground">{step.title}</span>
                 {step.text}
               </li>
             ))}
@@ -84,7 +91,7 @@ export default function AboutPage() {
 
         <AboutCard icon={CodeXml} title="Built with">
           <Tags items={BUILT_WITH} />
-          <p className="!mb-1 !mt-3 text-gray-500 dark:text-slate-400">I also know</p>
+          <p className="!mb-1.5 !mt-3 text-muted-foreground">I also know</p>
           <Tags items={ALSO_KNOW} plain />
         </AboutCard>
 
@@ -93,7 +100,7 @@ export default function AboutPage() {
             Ideas, bugs or just want to say hi? The{" "}
             <Link
               href="/contact"
-              className="font-medium text-indigo-600 dark:text-indigo-400 underline underline-offset-2"
+              className="font-bold text-gold underline underline-offset-2"
             >
               Contact
             </Link>{" "}
@@ -101,15 +108,15 @@ export default function AboutPage() {
           </p>
         </AboutCard>
 
-        {/* Not built yet, so it's dashed and grey like "More games soon" on Features. */}
-        <Card className="md:col-span-2 flex items-center gap-4 border-dashed border-gray-300 bg-transparent px-5 py-4 shadow-none dark:border-slate-600">
+        {/* Not built yet, so it's a dashed strip like "More games soon" on Features. */}
+        <Card className="md:col-span-2 flex flex-wrap items-center gap-x-4 gap-y-2 border-dashed border-input bg-transparent px-5 py-3">
           <div className="flex shrink-0 gap-2">
             {PLANNED_GAMES.map((game) => (
-              <GameIcon key={game.id} game={game} size={28} className="grayscale" />
+              <GameIcon key={game.id} game={game} size={28} className="opacity-75 grayscale" />
             ))}
           </div>
-          <p className="text-sm text-gray-600 dark:text-slate-400">
-            <span className="font-semibold text-gray-700 dark:text-slate-300">What&apos;s next:</span>{" "}
+          <p className="text-sm text-ink-2">
+            <span className="font-bold text-foreground">What&apos;s next:</span>{" "}
             I&apos;m planning to add Honkai: Star Rail and Zenless Zone Zero.
           </p>
         </Card>
@@ -130,10 +137,10 @@ function AboutCard({
   return (
     <Card>
       <CardHeader className="pb-2">
-        <Icon className="h-6 w-6 text-indigo-600 dark:text-indigo-300" aria-hidden />
-        <CardTitle className="pt-2 text-base">{title}</CardTitle>
+        <Icon className="h-6 w-6 text-gold" aria-hidden />
+        <CardTitle className="pt-2 font-display text-base tracking-[0.03em]">{title}</CardTitle>
       </CardHeader>
-      <CardContent className="space-y-2 text-sm text-gray-600 dark:text-slate-400">{children}</CardContent>
+      <CardContent className="space-y-2 text-sm leading-relaxed text-ink-2">{children}</CardContent>
     </Card>
   );
 }
@@ -146,8 +153,8 @@ function Tags({ items, plain = false }: { items: string[]; plain?: boolean }) {
           key={item}
           className={
             plain
-              ? "rounded-full border border-gray-200 dark:border-slate-700 px-2.5 py-0.5 text-gray-600 dark:text-slate-300"
-              : "rounded-full bg-indigo-50 dark:bg-indigo-900/30 px-2.5 py-0.5 font-medium text-indigo-800 dark:text-indigo-200"
+              ? "rounded-sm border border-input px-2.5 py-0.5 text-foreground"
+              : "rounded-sm border border-line bg-accent px-2.5 py-0.5 font-bold text-accent-foreground"
           }
         >
           {item}

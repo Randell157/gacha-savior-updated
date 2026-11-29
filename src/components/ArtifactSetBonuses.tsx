@@ -6,8 +6,8 @@ import type { GoodArtifact } from "@/lib/genshin/types";
 import { cn } from "@/lib/utils";
 
 /**
- * Every set bonus a character's pieces give: an indigo "2-piece · <set>" badge
- * and text for each set with two or more pieces, plus a gold "4-piece" one for
+ * Every set bonus a character's pieces give: an accent "2-piece · <set>" badge
+ * and text for each set with two or more pieces, plus an ink-filled "4-piece" one for
  * a set with four or more. Used on the Artifacts page's Equipped rows and on
  * the character page.
  */
@@ -37,16 +37,16 @@ export default function ArtifactSetBonuses({
   );
 }
 
-/** One set bonus: a badge (gold for 4-piece, indigo for 2-piece) and its text. */
+/** One set bonus: a square badge (ink-filled for 4-piece, accent for 2-piece) and its text. */
 function SetBonus({ pieces, name, text }: { pieces: 2 | 4; name: string; text: string }) {
   return (
     <div>
       <span
         className={cn(
-          "inline-block rounded-full px-2 py-0.5 font-semibold",
+          "inline-block rounded-sm px-2 py-0.5 font-semibold",
           pieces === 4
-            ? "bg-amber-100 dark:bg-amber-900/40 text-amber-800 dark:text-amber-200"
-            : "bg-indigo-100 dark:bg-indigo-900/50 text-indigo-700 dark:text-indigo-300"
+            ? "bg-primary text-primary-foreground"
+            : "border border-line bg-accent text-foreground"
         )}
       >
         {pieces}-piece · {name}
@@ -76,7 +76,7 @@ function SetBonusText({ text }: { text: string }) {
   }, [expanded, text]);
 
   return (
-    <div className="mt-1 leading-snug text-gray-600 dark:text-slate-400">
+    <div className="mt-1 leading-snug text-muted-foreground">
       <p ref={textRef} className={cn(!expanded && "line-clamp-4")}>
         {text}
       </p>
@@ -85,7 +85,7 @@ function SetBonusText({ text }: { text: string }) {
           type="button"
           aria-expanded={expanded}
           onClick={() => setExpanded((v) => !v)}
-          className="mt-0.5 font-medium text-indigo-600 dark:text-indigo-400 hover:underline underline-offset-2"
+          className="mt-0.5 font-medium text-gold hover:underline underline-offset-2"
         >
           {expanded ? "Less" : "More"}
         </button>

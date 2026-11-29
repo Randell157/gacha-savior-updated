@@ -24,7 +24,7 @@ function Portrait({ characterKey, size }: { characterKey: string; size: number }
 
 function ChangeList({ changes }: { changes: BuildChange[] }) {
   return (
-    <p className="text-sm text-gray-600 dark:text-slate-300">
+    <p className="text-sm text-ink-2">
       {changes.map((change, i) => (
         <span key={i}>
           {i > 0 && ", "}
@@ -32,8 +32,8 @@ function ChangeList({ changes }: { changes: BuildChange[] }) {
             <span
               className={
                 change.by > 0
-                  ? "font-semibold text-emerald-700 dark:text-emerald-300"
-                  : "font-semibold text-red-700 dark:text-red-300"
+                  ? "font-bold text-gold"
+                  : "font-bold text-foreground"
               }
             >
               {changeText(change)}
@@ -49,7 +49,7 @@ function ChangeList({ changes }: { changes: BuildChange[] }) {
 
 function SectionTitle({ children }: { children: React.ReactNode }) {
   return (
-    <h4 className="mb-2 mt-5 text-xs font-semibold uppercase tracking-wide text-gray-500 dark:text-slate-400">
+    <h4 className="mb-2 mt-5 text-xs font-semibold text-muted-foreground">
       {children}
     </h4>
   );
@@ -86,14 +86,14 @@ export default function UploadChanges({
   return (
     <section
       aria-labelledby="upload-changes-title"
-      className="fade-up rounded-lg border border-gray-200 bg-white p-4 dark:border-slate-700 dark:bg-slate-900"
+      className="fade-up border border-line bg-card p-4 sm:p-5"
     >
       <div className="mb-3 flex items-start justify-between gap-2">
         <div>
-          <h3 id="upload-changes-title" className="text-lg font-semibold text-gray-900 dark:text-slate-100">
+          <h3 id="upload-changes-title" className="font-display text-lg font-semibold tracking-[0.03em] text-foreground">
             Since your last upload
           </h3>
-          {date && <p className="text-sm text-gray-500 dark:text-slate-400">Compared with {date}</p>}
+          {date && <p className="text-sm text-muted-foreground">Compared with {date}</p>}
         </div>
         {/* after:-inset-1.5 stretches the 32 px button's tappable area to 44 px without changing how it looks. */}
         <Button
@@ -111,10 +111,10 @@ export default function UploadChanges({
         {tally.map(({ count, label }) => (
           <div
             key={label}
-            className="flex flex-col-reverse rounded-md border border-gray-200 bg-gray-50 px-3 py-2 dark:border-slate-700 dark:bg-slate-800/60"
+            className="flex flex-col-reverse border border-line bg-background px-3 py-2"
           >
-            <dt className="text-xs text-gray-600 dark:text-slate-400">{label}</dt>
-            <dd className="text-xl font-semibold tabular-nums text-gray-900 dark:text-slate-100">{n(count)}</dd>
+            <dt className="text-xs text-muted-foreground">{label}</dt>
+            <dd className="text-xl font-semibold tabular-nums text-foreground">{n(count)}</dd>
           </div>
         ))}
       </dl>
@@ -127,7 +127,7 @@ export default function UploadChanges({
               <li key={key} className="w-16">
                 <Link
                   href={characterHref(key)}
-                  className="flex flex-col items-center gap-1 rounded-md text-center text-[11px] leading-tight text-gray-600 hover:text-indigo-700 dark:text-slate-300 dark:hover:text-indigo-300"
+                  className="flex flex-col items-center gap-1 rounded-md text-center text-[11px] leading-tight text-ink-2 hover:text-gold"
                 >
                   <Portrait characterKey={key} size={52} />
                   {formatCharacterDisplayName(key)}
@@ -143,12 +143,12 @@ export default function UploadChanges({
           <SectionTitle>Changed ({n(characters.length)})</SectionTitle>
           <ul className="grid gap-x-6 md:grid-cols-2">
             {shown.map(({ key, changes: list }) => (
-              <li key={key} className="flex min-w-0 gap-2.5 border-t border-gray-200 py-2 dark:border-slate-700">
+              <li key={key} className="flex min-w-0 gap-2.5 border-t border-line/45 py-2">
                 <Portrait characterKey={key} size={32} />
                 <div className="min-w-0">
                   <Link
                     href={characterHref(key)}
-                    className="text-sm font-semibold text-gray-900 hover:text-indigo-700 dark:text-slate-100 dark:hover:text-indigo-300"
+                    className="text-sm font-bold text-foreground hover:text-gold"
                   >
                     {formatCharacterDisplayName(key)}
                   </Link>
@@ -173,10 +173,10 @@ export default function UploadChanges({
               <li key={key}>
                 <Link
                   href={weaponHref(key)}
-                  className="inline-flex items-center gap-1.5 rounded-full bg-gray-100 py-0.5 pl-0.5 pr-2.5 text-xs text-gray-600 hover:bg-indigo-50 dark:bg-slate-800 dark:text-slate-300 dark:hover:bg-indigo-900/40"
+                  className="inline-flex items-center gap-1.5 rounded-sm border border-line py-0.5 pl-0.5 pr-2.5 text-xs text-ink-2 hover:bg-accent"
                 >
                   <RarityIcon src={weaponIcon(key)} rarity={getWeapon(key)?.rarity} size={22} />
-                  <span className="font-semibold text-gray-900 dark:text-slate-100">{weaponName(key)}</span>
+                  <span className="font-semibold text-foreground">{weaponName(key)}</span>
                   {count > 1 && <span>×{count}</span>}
                 </Link>
               </li>
@@ -188,7 +188,7 @@ export default function UploadChanges({
       {removedWeapons.length > 0 && (
         <>
           <SectionTitle>Weapons no longer there ({n(goneWeaponCount)})</SectionTitle>
-          <p className="text-sm text-gray-600 dark:text-slate-300">
+          <p className="text-sm text-ink-2">
             {removedWeapons.map(({ key, count }) => `${weaponName(key)}${count > 1 ? ` ×${count}` : ""}`).join(", ")}.
             Usually used to refine or level another weapon.
           </p>
@@ -196,9 +196,9 @@ export default function UploadChanges({
       )}
 
       <SectionTitle>Artifacts</SectionTitle>
-      <p className="text-sm text-gray-600 dark:text-slate-300">
+      <p className="text-sm text-ink-2">
         {n(artifacts.after)} in all, {artifacts.after >= artifacts.before ? "up" : "down"} from {n(artifacts.before)}:{" "}
-        <span className="font-semibold text-gray-900 dark:text-slate-100">{n(artifacts.added)} new</span>,{" "}
+        <span className="font-semibold text-foreground">{n(artifacts.added)} new</span>,{" "}
         {n(artifacts.removed)} no longer there
         {artifacts.leveled > 0 && `, ${n(artifacts.leveled)} leveled up`}.
       </p>
@@ -206,13 +206,13 @@ export default function UploadChanges({
       {changes.missingCharacters.length > 0 && (
         <>
           <SectionTitle>Not in this export ({n(changes.missingCharacters.length)})</SectionTitle>
-          <p className="text-sm text-gray-600 dark:text-slate-300">
+          <p className="text-sm text-ink-2">
             {changes.missingCharacters.map(formatCharacterDisplayName).join(", ")}. The scanner may have skipped them.
           </p>
         </>
       )}
 
-      <p className="mt-4 text-xs text-gray-500 dark:text-slate-400">
+      <p className="mt-4 text-xs text-muted-foreground">
         This list shows once. Each showcase card keeps its own changes until your next upload.
       </p>
     </section>

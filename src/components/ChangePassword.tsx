@@ -81,13 +81,13 @@ export default function ChangePassword() {
             setChanged(false);
             setIsOpen((open) => !open);
           }}
-          className="-my-3 inline-flex min-h-11 items-center rounded font-medium text-indigo-600 underline-offset-2 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring dark:text-indigo-400"
+          className="-my-3 inline-flex min-h-11 items-center rounded-sm font-bold text-gold underline-offset-2 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
         >
           {isOpen ? "Cancel" : "Change"}
         </button>
       </span>
       {changed && (
-        <p role="status" className="fade-up mt-2 text-green-700 dark:text-green-300">
+        <p role="status" className="fade-up mt-2 font-semibold text-gold">
           Your password was changed.
         </p>
       )}
@@ -137,7 +137,7 @@ export default function ChangePassword() {
             />
           </div>
           {error && (
-            <p role="alert" className="text-red-600 dark:text-red-300">
+            <p role="alert" className="text-danger-text">
               {error}
             </p>
           )}

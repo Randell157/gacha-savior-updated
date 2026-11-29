@@ -64,6 +64,12 @@ export function pityBand(pool: WishPool, pity: number): PityBand {
   return "early";
 }
 
+/** Where `pityBand`'s Soft pity range begins (70, or 60 on Weapon Event); null without hard pity. */
+export function softPityStart(pool: WishPool): number | null {
+  const hard = POOLS.find((p) => p.pool === pool)?.hardPity;
+  return hard ? hard - 20 : null;
+}
+
 const POOL_BY_GACHA_TYPE: Record<string, WishPool> = {
   "100": "beginner",
   "200": "standard",

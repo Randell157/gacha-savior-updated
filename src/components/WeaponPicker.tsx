@@ -94,7 +94,7 @@ export default function WeaponPicker({
           className="max-h-[min(19rem,calc(var(--radix-popover-content-available-height)-5rem))] overflow-y-auto"
         >
           {shown.length === 0 && (
-            <li className="py-6 text-center text-sm text-gray-500 dark:text-slate-400">No weapons match.</li>
+            <li className="py-6 text-center text-sm text-muted-foreground">No weapons match.</li>
           )}
           {shown.map(({ weapon, name, rarity }) => {
             const taken = planned(weapon);
@@ -106,15 +106,15 @@ export default function WeaponPicker({
                   disabled={taken}
                   onClick={() => pick(weapon)}
                   className={cn(
-                    "flex w-full items-center gap-2.5 rounded-md p-1.5 text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-indigo-500",
-                    taken ? "cursor-not-allowed opacity-50" : "hover:bg-indigo-50 dark:hover:bg-indigo-900/40",
-                    first?.weapon === weapon && "bg-indigo-50 ring-2 ring-inset ring-indigo-500 dark:bg-indigo-900/40"
+                    "flex w-full items-center gap-2.5 rounded-md p-1.5 text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring",
+                    taken ? "cursor-not-allowed opacity-50" : "hover:bg-accent",
+                    first?.weapon === weapon && "bg-accent ring-2 ring-inset ring-ring"
                   )}
                 >
                   <RarityIcon src={weaponIcon(weapon.key)} rarity={rarity || undefined} size={36} />
                   <span className="min-w-0 flex-1">
-                    <span className="block truncate text-sm font-medium text-gray-900 dark:text-slate-100">{name}</span>
-                    <span className="block truncate text-xs text-gray-600 dark:text-slate-400">
+                    <span className="block truncate text-sm font-medium text-foreground">{name}</span>
+                    <span className="block truncate text-xs text-muted-foreground">
                       Lv {weapon.level} · {holder}
                       {taken && " · in your planner"}
                     </span>
@@ -124,7 +124,7 @@ export default function WeaponPicker({
             );
           })}
           {matches.length > LIMIT && (
-            <li className="px-1.5 pt-2 text-xs text-gray-500 dark:text-slate-400">
+            <li className="px-1.5 pt-2 text-xs text-muted-foreground">
               {matches.length - LIMIT} more. Type to narrow the list.
             </li>
           )}

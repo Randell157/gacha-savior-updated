@@ -10,6 +10,7 @@ import {
   nameLookup,
   parsePaimon,
   pityBand,
+  softPityStart,
   pullsFromChunks,
   wishDocuments,
   fiftyFiftyRecord,
@@ -439,4 +440,16 @@ test("toUigf writes a UIGF v4 file that imports back with nothing new", async ()
   assert.equal(back.accounts[0].uid, "800000001");
   assert.deepEqual(back.accounts[0].pulls, history);
   assert.equal(mergePulls(history, back.accounts[0].pulls).added, 0);
+});
+
+test("softPityStart: where the Soft pity band begins, agreeing with pityBand", () => {
+  assert.equal(softPityStart("character"), 70);
+  assert.equal(softPityStart("weapon"), 60);
+  assert.equal(softPityStart("standard"), 70);
+  assert.equal(softPityStart("beginner"), null);
+  for (const pool of ["character", "weapon", "standard", "chronicled"] as const) {
+    const start = softPityStart(pool)!;
+    assert.equal(pityBand(pool, start - 1), "early");
+    assert.equal(pityBand(pool, start), "soft");
+  }
 });

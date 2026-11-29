@@ -93,15 +93,15 @@ export default function LoginPage() {
 
   return (
     <CenteredPage>
-      <div className="w-full max-w-md bg-white dark:bg-slate-900 shadow sm:rounded-lg px-6 py-8">
-        <h1 className="text-2xl font-bold text-indigo-900 dark:text-indigo-200 text-center mb-6">
+      <div className="frame w-full max-w-md px-6 py-8 sm:px-8">
+        <h1 className="font-display text-[1.75rem] font-semibold tracking-[0.03em] text-center mb-6">
           Log in
         </h1>
         {/* The fields have no `name`, so a submit before the JavaScript loads can't put them in the address. */}
         <form className="space-y-6" onSubmit={handleSubmit}>
-          <div className="space-y-3">
+          <div className="space-y-4">
             <div>
-              <label htmlFor="identifier" className="sr-only">
+              <label htmlFor="identifier" className="mb-1.5 block text-sm font-semibold">
                 Email or username
               </label>
               <Input
@@ -115,7 +115,7 @@ export default function LoginPage() {
               />
             </div>
             <div>
-              <label htmlFor="password" className="sr-only">
+              <label htmlFor="password" className="mb-1.5 block text-sm font-semibold">
                 Password
               </label>
               <Input
@@ -130,7 +130,7 @@ export default function LoginPage() {
               <div className="-mb-3 flex justify-end">
                 <Link
                   href="/forgot-password"
-                  className="inline-flex min-h-11 items-center text-sm font-medium text-indigo-600 dark:text-indigo-400 hover:text-indigo-500 dark:hover:text-indigo-300"
+                  className="inline-flex min-h-11 items-center text-sm font-semibold text-gold underline-offset-2 hover:underline"
                 >
                   Forgot password?
                 </Link>
@@ -138,17 +138,17 @@ export default function LoginPage() {
             </div>
           </div>
           {error && (
-            <p role="alert" className="text-red-600 dark:text-red-300 text-sm text-center">{error}</p>
+            <p role="alert" className="text-danger-text text-sm text-center">{error}</p>
           )}
           <Button type="submit" className="w-full" disabled={isLoading}>
             {isLoading ? "Logging in..." : "Log in"}
           </Button>
         </form>
-        <p className="text-sm text-center pt-6">
+        <p className="text-sm text-center text-ink-2 pt-6">
           Don&apos;t have an account?{" "}
           <Link
             href="/create-account"
-            className="font-medium text-indigo-600 dark:text-indigo-400 hover:text-indigo-500 dark:hover:text-indigo-300"
+            className="font-bold text-gold underline-offset-2 hover:underline"
           >
             Create one here
           </Link>

@@ -163,16 +163,26 @@ export function getCharacterRarity(key: string): 4 | 5 | undefined {
   return RARITY_BY_KEY.get(rosterKey(key));
 }
 
+/** The rarity's edge color (Codex): gold 5★, purple 4★, blue 3★, the gold rule otherwise. */
+export function rarityEdge(rarity: number | undefined): string {
+  if (rarity === 5) return "border-rarity-5";
+  if (rarity === 4) return "border-rarity-4";
+  if (rarity === 3) return "border-rarity-3";
+  return "border-line";
+}
+
+/** The rarity's text color, measured for the ground and the panel; empty below 3★. */
+export function rarityText(rarity: number | undefined): string {
+  if (rarity === 5) return "text-rarity-5-text";
+  if (rarity === 4) return "text-rarity-4-text";
+  if (rarity === 3) return "text-rarity-3-text";
+  return "";
+}
+
 /**
- * Background behind a character portrait or weapon icon: the in-game gradient
- * for its rarity (gold 5★, purple 4★, blue 3★, green 2★, grey 1★), or the
- * plain indigo tint when the rarity isn't known.
+ * The tile behind a character portrait or item icon (Codex): the art ground
+ * with a 1 px edge in the rarity's color (see `rarityEdge`).
  */
 export function rarityBackground(rarity: number | undefined): string {
-  if (rarity === 5) return "bg-gradient-to-b from-[#9c6a3c] to-[#d6a35a]";
-  if (rarity === 4) return "bg-gradient-to-b from-[#5e4a8c] to-[#9c7fd1]";
-  if (rarity === 3) return "bg-gradient-to-b from-[#3e5a8c] to-[#6f9fd1]";
-  if (rarity === 2) return "bg-gradient-to-b from-[#3e6b5a] to-[#6fa38c]";
-  if (rarity === 1) return "bg-gradient-to-b from-[#5a6270] to-[#8b93a1]";
-  return "bg-indigo-50 dark:bg-slate-800";
+  return `border bg-art ${rarityEdge(rarity)}`;
 }

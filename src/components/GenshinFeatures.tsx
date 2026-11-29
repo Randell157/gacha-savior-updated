@@ -63,25 +63,25 @@ export function FeatureGrid() {
         {FEATURES.map(({ icon: Icon, title, text }) => (
           <Card key={title}>
             <CardHeader className="pb-2">
-              <Icon className="h-6 w-6 text-indigo-600 dark:text-indigo-300" aria-hidden />
-              <CardTitle className="pt-2 text-base">{title}</CardTitle>
+              <Icon className="h-6 w-6 text-gold" aria-hidden />
+              <CardTitle className="pt-2 font-display text-base tracking-[0.03em]">{title}</CardTitle>
             </CardHeader>
             <CardContent>
-              <CardDescription>{text}</CardDescription>
+              <CardDescription className="leading-relaxed text-ink-2">{text}</CardDescription>
             </CardContent>
           </Card>
         ))}
       </div>
-      {/* Not a feature yet, so it's dashed and grey like the hub's "Coming soon" list. */}
-      <Card className="mt-4 flex items-center gap-4 border-dashed border-gray-300 bg-transparent px-5 py-4 shadow-none dark:border-slate-600">
+      {/* Not a feature yet, so it's a dashed strip like the hub's "Coming soon" list. */}
+      <Card className="mt-4 flex flex-wrap items-center gap-x-4 gap-y-2 border-dashed border-input bg-transparent px-5 py-3">
         <div className="flex shrink-0 gap-2">
           {PLANNED_GAMES.map((game) => (
-            <GameIcon key={game.id} game={game} size={28} className="grayscale" />
+            <GameIcon key={game.id} game={game} size={28} className="opacity-75 grayscale" />
           ))}
         </div>
         <div>
-          <CardTitle className="text-base text-gray-700 dark:text-slate-300">More games soon</CardTitle>
-          <CardDescription className="mt-0.5 text-gray-600 dark:text-slate-400">
+          <CardTitle className="text-sm font-bold">More games soon</CardTitle>
+          <CardDescription className="mt-0.5 text-ink-2">
             Honkai: Star Rail and Zenless Zone Zero are next.
           </CardDescription>
         </div>
@@ -116,31 +116,26 @@ export default function Features() {
   const { user } = useAuth();
 
   return (
-    <div className="max-w-7xl mx-auto py-4 sm:py-12 sm:px-6 lg:px-8">
-      <div className="bg-white dark:bg-slate-900 shadow overflow-hidden sm:rounded-lg mb-8">
-        <div className="px-4 py-5 sm:px-6">
-          <h2 className="text-xl font-semibold text-gray-900 dark:text-slate-100 mb-4">
-            What you can do
-          </h2>
-          <FeatureGrid />
-        </div>
-      </div>
-
-      <div className="bg-white dark:bg-slate-900 shadow overflow-hidden sm:rounded-lg">
-        <div className="px-4 py-5 sm:px-6">
-          <h2 className="text-xl font-semibold text-gray-900 dark:text-slate-100">
-            Try it with a sample account
-          </h2>
-          <p className="mt-1 text-sm text-gray-500 dark:text-slate-400 mb-6">
-            This is the real Genshin overview with a made-up account. Try changing the
-            showcase slots.{" "}
-            {user
-              ? "The count cards open your own pages."
-              : "Create an account to see your own data."}
-          </p>
+    <div className="mx-auto grid w-full max-w-page gap-8 px-4 sm:px-5 lg:px-[30px]">
+      <p className="-mt-1 text-[17px] text-ink-2">Everything the site does with your Genshin export today.</p>
+      <section aria-labelledby="what-you-can-do">
+        <h2 id="what-you-can-do" className="section-title mb-4">
+          What you can do
+        </h2>
+        <FeatureGrid />
+      </section>
+      <section aria-labelledby="sample">
+        <h2 id="sample" className="section-title">
+          Try it with a sample account
+        </h2>
+        <p className="mb-4 mt-1 text-sm text-ink-2">
+          This is the real Genshin overview with a made-up account. Try changing the showcase slots.{" "}
+          {user ? "The count cards open your own pages." : "Create an account to see your own data."}
+        </p>
+        <div className="frame p-4 sm:p-6">
           <SampleDashboard />
         </div>
-      </div>
+      </section>
     </div>
   );
 }

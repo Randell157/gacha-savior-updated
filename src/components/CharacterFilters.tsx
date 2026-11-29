@@ -5,6 +5,7 @@ import { ChevronDown } from "lucide-react";
 import { activeFilterCount, NO_FILTERS, type CharacterFilterState } from "@/lib/genshin/roster";
 import { ClearFilters, FilterChip, RARITY_CHIP, WEAPON_TYPES } from "@/components/FilterChip";
 import { Button } from "@/components/ui/button";
+import { ELEMENT_CHIP } from "@/components/CharacterGameInfo";
 import {
   DropdownMenu,
   DropdownMenuCheckboxItem,
@@ -19,16 +20,6 @@ export const ROLES = ["Main DPS", "Sub-DPS", "Support", "Healer", "Shielder"];
 /** Characters with no region in the game data are listed under "Other". */
 export const REGIONS = ["Mondstadt", "Liyue", "Inazuma", "Sumeru", "Fontaine", "Natlan", "Nod-Krai", "Snezhnaya", "Other"];
 
-/** Chip colours per element, the same pairs as the character page's element chip. */
-const ELEMENT_CHIP: Record<string, string> = {
-  Anemo: "bg-teal-100 text-teal-800 dark:bg-teal-900/40 dark:text-teal-200 ring-teal-500",
-  Geo: "bg-amber-100 text-amber-800 dark:bg-amber-900/40 dark:text-amber-200 ring-amber-500",
-  Electro: "bg-purple-100 text-purple-800 dark:bg-purple-900/40 dark:text-purple-200 ring-purple-500",
-  Dendro: "bg-lime-100 text-lime-800 dark:bg-lime-900/40 dark:text-lime-200 ring-lime-600",
-  Hydro: "bg-sky-100 text-sky-800 dark:bg-sky-900/40 dark:text-sky-200 ring-sky-500",
-  Pyro: "bg-red-100 text-red-800 dark:bg-red-900/40 dark:text-red-200 ring-red-500",
-  Cryo: "bg-cyan-100 text-cyan-800 dark:bg-cyan-900/40 dark:text-cyan-200 ring-cyan-500",
-};
 
 /** Groups where choosing a chip replaces the current one, since a character only has one of each. */
 const SINGLE_CHOICE: (keyof CharacterFilterState)[] = ["element", "weapon", "rarity"];
@@ -61,11 +52,11 @@ function FilterMenu({
 }) {
   const summary = chosen.length > 2 ? `${chosen.length} selected` : chosen.join(", ");
   return (
-    <DropdownMenu>
+    <DropdownMenu modal={false}>
       <DropdownMenuTrigger asChild>
         <Button
           variant="outline"
-          className={cn(chosen.length > 0 && "border-indigo-500 text-indigo-700 dark:text-indigo-300")}
+          className={cn(chosen.length > 0 && "border-gold text-gold")}
         >
           {label}
           {summary && `: ${summary}`}
@@ -83,7 +74,7 @@ function FilterMenu({
           >
             <span className="flex-1">{value}</span>
             {counts?.has(value) && (
-              <span className="ml-4 text-xs tabular-nums text-gray-500 dark:text-slate-400">
+              <span className="ml-4 text-xs tabular-nums text-muted-foreground">
                 {counts.get(value)}
                 <span className="sr-only">{counts.get(value) === 1 ? " character" : " characters"}</span>
               </span>
@@ -148,7 +139,7 @@ export default function CharacterFilters({
         {chips("element")}
         <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
           {chips("weapon")}
-          <span className="h-5 w-px bg-gray-200 dark:bg-slate-700" aria-hidden />
+          <span className="h-5 w-px bg-line" aria-hidden />
           {chips("rarity")}
         </div>
         <div className="flex flex-wrap items-center gap-3">
@@ -173,7 +164,7 @@ export default function CharacterFilters({
             variant="outline"
             aria-expanded={phoneOpen}
             onClick={() => setPhoneOpen((open) => !open)}
-            className={cn(count > 0 && "border-indigo-500 text-indigo-700 dark:text-indigo-300")}
+            className={cn(count > 0 && "border-gold text-gold")}
           >
             Filters{count > 0 && ` (${count})`}
             <ChevronDown className={cn("ml-2 h-4 w-4 transition-transform duration-150 ease-out-strong motion-reduce:transition-none", phoneOpen && "rotate-180")} aria-hidden />
@@ -181,16 +172,16 @@ export default function CharacterFilters({
           <ClearFilters count={count} onClick={clear} />
         </div>
         {phoneOpen && (
-          <div className="mt-3 space-y-3 rounded-lg border border-gray-200 p-4 dark:border-slate-700">
+          <div className="mt-3 space-y-3 border border-line bg-card p-4">
             {GROUPS.map(({ group, label }) => (
               <div key={group} className="space-y-1.5">
-                <span className="text-sm font-bold text-gray-800 dark:text-slate-200">{label}</span>
+                <span className="text-sm font-bold text-foreground">{label}</span>
                 {chips(group)}
               </div>
             ))}
             {tagValues.length > 0 && (
               <div className="space-y-1.5">
-                <span className="text-sm font-bold text-gray-800 dark:text-slate-200">Tags</span>
+                <span className="text-sm font-bold text-foreground">Tags</span>
                 <div role="group" aria-label="Filter by tag" className="flex flex-wrap gap-2">
                   {tagValues.map((tag) => (
                     <FilterChip key={tag} pressed={filters.tags.includes(tag)} onClick={() => toggle("tags", tag)}>

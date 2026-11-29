@@ -15,32 +15,34 @@ import {
 import { getCharacterRarity } from "@/lib/genshinCharacters";
 import { cn } from "@/lib/utils";
 
-/** Chip colours for each element, in the same light/dark pairs as the rest of the site. */
-export const ELEMENT_CHIP: Record<string, string> = {
-  Anemo: "bg-teal-100 text-teal-800 dark:bg-teal-900/40 dark:text-teal-200",
-  Geo: "bg-amber-100 text-amber-800 dark:bg-amber-900/40 dark:text-amber-200",
-  Electro: "bg-purple-100 text-purple-800 dark:bg-purple-900/40 dark:text-purple-200",
-  Dendro: "bg-lime-100 text-lime-800 dark:bg-lime-900/40 dark:text-lime-200",
-  Hydro: "bg-sky-100 text-sky-800 dark:bg-sky-900/40 dark:text-sky-200",
-  Pyro: "bg-red-100 text-red-800 dark:bg-red-900/40 dark:text-red-200",
-  Cryo: "bg-cyan-100 text-cyan-800 dark:bg-cyan-900/40 dark:text-cyan-200",
+/** The Codex element class for each element: set it on a wrapper, then use `.text-el` or `.el-pip` inside. */
+export const ELEMENT_CLASS: Record<string, string> = {
+  Anemo: "el-anemo",
+  Geo: "el-geo",
+  Electro: "el-electro",
+  Dendro: "el-dendro",
+  Hydro: "el-hydro",
+  Pyro: "el-pyro",
+  Cryo: "el-cryo",
 };
-/** The dot for each element on a reaction chip. */
-const ELEMENT_DOT: Record<string, string> = {
-  Anemo: "bg-teal-500",
-  Geo: "bg-amber-500",
-  Electro: "bg-purple-500",
-  Dendro: "bg-lime-500",
-  Hydro: "bg-sky-500",
-  Pyro: "bg-red-500",
-  Cryo: "bg-cyan-500",
-};
-const GREY_PILL = "bg-gray-100 text-gray-700 dark:bg-slate-800 dark:text-slate-300";
+/** An element chip: the element's name in its text shade on a square chip (no fill, so the shade stays readable). */
+export const ELEMENT_CHIP: Record<string, string> = Object.fromEntries(
+  Object.entries(ELEMENT_CLASS).map(([element, cls]) => [element, `${cls} text-el`])
+);
+const PLAIN_PILL = "text-ink-2";
 
 function Pill({ children, className }: { children: React.ReactNode; className: string }) {
   return (
-    <span className={cn("rounded-full px-2.5 py-0.5 text-xs font-semibold", className)}>{children}</span>
+    <span className={cn("inline-flex items-center gap-1.5 rounded-sm border border-line px-2 py-px text-xs font-bold", className)}>
+      {children}
+    </span>
   );
+}
+
+/** A small element diamond, for chips that name an element. */
+export function ElementPip({ element }: { element: string }) {
+  if (!ELEMENT_CLASS[element]) return null;
+  return <span aria-hidden="true" className={cn("ornament el-pip !h-[7px] !w-[7px] !shadow-none", ELEMENT_CLASS[element])} />;
 }
 
 /** Stars for a rarity, read out as "5-star". */
@@ -79,7 +81,7 @@ export default function CharacterGameInfo({
   return (
     <>
       {details?.title && (
-        <p className="text-sm font-medium text-gray-500 dark:text-slate-400">{details.title}</p>
+        <p className="text-sm font-medium text-muted-foreground">{details.title}</p>
       )}
       <div className="flex flex-wrap items-center gap-1.5">
         {isTraveler(characterKey) && (
@@ -87,9 +89,8 @@ export default function CharacterGameInfo({
             <SelectTrigger
               aria-label="Your Traveler's element"
               className={cn(
-                "h-auto w-auto gap-1 rounded-full border-0 px-2.5 py-0.5 text-xs font-semibold",
-                (travelerElement && ELEMENT_CHIP[travelerElement]) ||
-                  "bg-indigo-100 text-indigo-800 data-[placeholder]:text-indigo-800 dark:bg-indigo-900/50 dark:text-indigo-200 dark:data-[placeholder]:text-indigo-200"
+                "h-auto w-auto gap-1 rounded-sm border-input px-2 py-px text-xs font-bold",
+                (travelerElement && ELEMENT_CHIP[travelerElement]) || "text-gold data-[placeholder]:text-gold"
               )}
             >
               <SelectValue placeholder="Choose your element" />
@@ -104,32 +105,28 @@ export default function CharacterGameInfo({
           </Select>
         )}
         {details?.element && (
-          <Pill className={ELEMENT_CHIP[details.element] ?? GREY_PILL}>{details.element}</Pill>
+          <Pill className={ELEMENT_CHIP[details.element] ?? PLAIN_PILL}>
+            <ElementPip element={details.element} />
+            {details.element}
+          </Pill>
         )}
-        {details?.weaponType && <Pill className={GREY_PILL}>{details.weaponType}</Pill>}
+        {details?.weaponType && <Pill className={PLAIN_PILL}>{details.weaponType}</Pill>}
         {rarity && (
           <Pill
-            className={
-              rarity === 5
-                ? "bg-amber-100 text-amber-800 dark:bg-amber-900/40 dark:text-amber-200"
-                : "bg-purple-100 text-purple-800 dark:bg-purple-900/40 dark:text-purple-200"
-            }
+            className={rarity === 5 ? "border-rarity-5 text-rarity-5-text" : "border-rarity-4 text-rarity-4-text"}
           >
             <Stars rarity={rarity} />
           </Pill>
         )}
-        {details?.region && <Pill className={GREY_PILL}>{details.region}</Pill>}
+        {details?.region && <Pill className={PLAIN_PILL}>{details.region}</Pill>}
       </div>
       {roles.length > 0 && (
         <div className="flex flex-wrap items-center gap-1.5">
-          <span className="text-xs font-semibold uppercase tracking-wide text-gray-500 dark:text-slate-400">
+          <span className="text-xs font-semibold text-muted-foreground">
             Playstyle
           </span>
           {roles.map((role) => (
-            <Pill
-              key={role}
-              className="bg-indigo-100 text-indigo-800 dark:bg-indigo-900/50 dark:text-indigo-200"
-            >
+            <Pill key={role} className="bg-accent text-foreground">
               {role}
             </Pill>
           ))}
@@ -137,10 +134,13 @@ export default function CharacterGameInfo({
       )}
       {details?.element && isElementOnly(characterKey) ? (
         <div className="flex flex-wrap items-center gap-1.5">
-          <span className="text-xs font-semibold uppercase tracking-wide text-gray-500 dark:text-slate-400">
+          <span className="text-xs font-semibold text-muted-foreground">
             Reactions
           </span>
-          <Pill className={ELEMENT_CHIP[details.element] ?? GREY_PILL}>{details.element} only</Pill>
+          <Pill className={ELEMENT_CHIP[details.element] ?? PLAIN_PILL}>
+            <ElementPip element={details.element} />
+            {details.element} only
+          </Pill>
         </div>
       ) : (
         <ReactionsRow
@@ -151,10 +151,10 @@ export default function CharacterGameInfo({
       {(details?.description || facts.length > 0) && (
         <div className="max-w-2xl">
           {details?.description && (
-            <p className="text-sm italic text-gray-500 dark:text-slate-400">{details.description}</p>
+            <p className="text-sm italic text-muted-foreground">{details.description}</p>
           )}
           {facts.length > 0 && (
-            <p className="mt-1 text-xs text-gray-500 dark:text-slate-400">{facts.join(" · ")}</p>
+            <p className="mt-1 text-xs text-muted-foreground">{facts.join(" · ")}</p>
           )}
         </div>
       )}
@@ -171,7 +171,7 @@ function ReactionsRow({ reactions }: { reactions: CharacterReaction[] }) {
   return (
     <div className="space-y-1.5">
       <div className="flex flex-wrap items-center gap-1.5">
-        <span className="text-xs font-semibold uppercase tracking-wide text-gray-500 dark:text-slate-400">
+        <span className="text-xs font-semibold text-muted-foreground">
           Reactions
         </span>
         {reactions.map(({ reaction }, index) => {
@@ -183,18 +183,15 @@ function ReactionsRow({ reactions }: { reactions: CharacterReaction[] }) {
               aria-pressed={index === selected}
               onClick={() => setSelected(index)}
               className={cn(
-                "press inline-flex items-center gap-1.5 rounded-full border border-current px-2.5 py-0.5 text-xs font-semibold hover:ring-1 hover:ring-current focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background",
-                ELEMENT_CHIP[elements[0]] ?? GREY_PILL,
-                // Outlined until chosen, so these read as controls beside the filled label chips above.
-                index !== selected && "!bg-transparent"
+                "press inline-flex items-center gap-1.5 rounded-md border px-2.5 py-0.5 text-xs font-bold focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background",
+                // Controls, unlike the label chips above: a control border, and ink fill once chosen.
+                index === selected
+                  ? "border-primary bg-primary text-primary-foreground"
+                  : cn("border-input hover:bg-accent", ELEMENT_CHIP[elements[0]] ?? PLAIN_PILL, "hover:text-foreground")
               )}
             >
               {elements.map((element) => (
-                <span
-                  key={element}
-                  aria-hidden="true"
-                  className={cn("h-2 w-2 rounded-full", ELEMENT_DOT[element])}
-                />
+                <ElementPip key={element} element={element} />
               ))}
               {reaction}
             </button>
@@ -202,8 +199,8 @@ function ReactionsRow({ reactions }: { reactions: CharacterReaction[] }) {
         })}
       </div>
       <div aria-live="polite">
-        <p key={current.reaction} className="fade-up max-w-2xl text-sm text-gray-600 dark:text-slate-400">
-          <span className="font-semibold text-gray-800 dark:text-slate-200">
+        <p key={current.reaction} className="fade-up max-w-2xl text-sm text-muted-foreground">
+          <span className="font-semibold text-foreground">
             {current.reaction}
             {currentElements.length > 0 && ` (${currentElements.join(" + ")})`}:
           </span>{" "}

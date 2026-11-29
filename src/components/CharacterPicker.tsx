@@ -79,7 +79,7 @@ export default function CharacterPicker({
             <button
               type="button"
               onClick={() => choose(null)}
-              className="shrink-0 rounded text-sm font-medium text-indigo-600 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 dark:text-indigo-300"
+              className="shrink-0 rounded text-sm font-semibold text-gold hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
             >
               {clearLabel}
             </button>
@@ -91,7 +91,7 @@ export default function CharacterPicker({
           className="max-h-[min(19rem,calc(var(--radix-popover-content-available-height)-5rem))] overflow-y-auto"
         >
           {matches.length === 0 ? (
-            <p className="py-6 text-center text-sm text-gray-500 dark:text-slate-400">No characters match.</p>
+            <p className="py-6 text-center text-sm text-muted-foreground">No characters match.</p>
           ) : (
             <div className="grid grid-cols-4 gap-1 sm:grid-cols-5">
               {matches.map(({ key, name }) => {
@@ -106,15 +106,15 @@ export default function CharacterPicker({
                     title={taken ? `${name} is ${note}` : name}
                     onClick={() => choose(key)}
                     className={cn(
-                      "press flex min-w-0 flex-col items-center rounded-lg p-1 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-indigo-500",
-                      taken ? "cursor-not-allowed" : "hover:bg-indigo-50 dark:hover:bg-indigo-900/40",
+                      "press flex min-w-0 flex-col items-center rounded-md p-1 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring",
+                      taken ? "cursor-not-allowed" : "hover:bg-accent",
                       (key === value || key === firstPick?.key) &&
-                        "bg-indigo-50 ring-2 ring-inset ring-indigo-500 dark:bg-indigo-900/40"
+                        "bg-accent ring-2 ring-inset ring-ring"
                     )}
                   >
                     <span
                       className={cn(
-                        "relative h-14 w-14 overflow-hidden rounded-lg",
+                        "relative h-14 w-14 overflow-hidden rounded-br-[10px]",
                         rarityBackground(getCharacterRarity(key)),
                         taken && "opacity-40 grayscale"
                       )}
@@ -134,7 +134,7 @@ export default function CharacterPicker({
                     <span
                       className={cn(
                         "mt-1 line-clamp-2 w-full text-center text-[0.7rem] font-medium leading-tight [overflow-wrap:anywhere]",
-                        taken ? "text-gray-500 dark:text-slate-400" : "text-gray-800 dark:text-slate-200"
+                        taken ? "text-muted-foreground" : "text-foreground"
                       )}
                     >
                       {name}

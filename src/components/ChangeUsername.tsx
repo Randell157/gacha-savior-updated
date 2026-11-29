@@ -70,19 +70,19 @@ export default function ChangeUsername() {
             setChanged(false);
             setIsOpen((open) => !open);
           }}
-          className="-my-3 inline-flex min-h-11 items-center rounded font-medium text-indigo-600 underline-offset-2 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring dark:text-indigo-400"
+          className="-my-3 inline-flex min-h-11 items-center rounded-sm font-bold text-gold underline-offset-2 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
         >
           {isOpen ? "Cancel" : "Change"}
         </button>
       </span>
       {changed && (
-        <p role="status" className="fade-up mt-2 text-green-700 dark:text-green-300">
+        <p role="status" className="fade-up mt-2 font-semibold text-gold">
           Your username was changed.
         </p>
       )}
       {isOpen && (
         <form className="mt-3 max-w-sm space-y-3" onSubmit={handleSubmit}>
-          <p className="text-gray-600 dark:text-slate-400">
+          <p className="text-ink-2">
             Your old name becomes free for anyone else right away.
           </p>
           <div>
@@ -101,7 +101,7 @@ export default function ChangeUsername() {
             />
           </div>
           {error && (
-            <p role="alert" className="text-red-600 dark:text-red-300">
+            <p role="alert" className="text-danger-text">
               {error}
             </p>
           )}

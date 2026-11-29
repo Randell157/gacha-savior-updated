@@ -10,12 +10,8 @@ import { useGenshinData } from "@/hooks/useGenshinData";
 import PageShell from "@/components/PageShell";
 import GameIcon from "@/components/GameIcon";
 import RequireAuth from "@/components/RequireAuth";
-import {
-  GENSHIN_CHARACTERS,
-  getCharacterPortrait,
-  getCharacterRarity,
-  rarityBackground,
-} from "@/lib/genshinCharacters";
+import { GENSHIN_CHARACTERS, getCharacterPortrait, getCharacterRarity } from "@/lib/genshinCharacters";
+import { getCharacterDetails } from "@/lib/genshin/characterDetails";
 import { cn, formatCharacterDisplayName, formatUploadTime } from "@/lib/utils";
 
 /**
@@ -38,42 +34,40 @@ function GamesHub() {
   const comingSoon = GAMES.filter((game) => !game.href);
 
   return (
-    <PageShell title="Your games">
-      <p className="text-xl text-gray-700 dark:text-slate-300 sm:text-lg mb-6">
-        {username ? `Hello, ${username}!` : "Hello!"}
-      </p>
-      <GenshinCard />
-      {comingSoon.length > 0 && (
-        <div className="mt-8">
-          <h2 className="mb-3 text-sm font-semibold text-gray-700 dark:text-slate-300">
-            Coming soon
-          </h2>
-          <div className="grid gap-4 sm:grid-cols-2">
-            {comingSoon.map((game) => (
-              <div
-                key={game.id}
-                className="flex items-center gap-4 rounded-xl border border-dashed border-gray-300 dark:border-slate-600 bg-white/70 dark:bg-slate-900/60 p-5"
-              >
-                <GameIcon game={game} size={48} className="shadow" />
-                <div>
-                  <p className="font-semibold text-gray-700 dark:text-slate-300">{game.name}</p>
-                  <p className="text-sm text-gray-500 dark:text-slate-400">{game.summary}</p>
-                </div>
-              </div>
-            ))}
-          </div>
-        </div>
-      )}
+    <PageShell title="Your games" panel="none">
+      <div className="mx-auto grid w-full max-w-page gap-6 px-4 sm:px-5 lg:px-[30px]">
+        <p className="-mt-1 text-[17px] text-ink-2">{username ? `Hello, ${username}!` : "Hello!"}</p>
+        <GenshinCard />
+        {comingSoon.length > 0 && (
+          <section aria-labelledby="coming-soon">
+            <h2 id="coming-soon" className="section-title mb-3">
+              Coming soon
+            </h2>
+            <ul className="grid gap-4 sm:grid-cols-2">
+              {comingSoon.map((game) => (
+                <li key={game.id} className="flex items-center gap-4 border border-dashed border-input px-4 py-3">
+                  <GameIcon game={game} size={40} className="opacity-75 grayscale" />
+                  <div>
+                    <p className="font-bold">{game.name}</p>
+                    <p className="text-sm text-ink-2">{game.summary}</p>
+                  </div>
+                </li>
+              ))}
+            </ul>
+          </section>
+        )}
+      </div>
     </PageShell>
   );
 }
 
 const GENSHIN = GAMES.find((game) => game.id === "genshin")!;
 
+/** The Genshin card (Codex, `.mockups/pages1.html`): one link, a double gold frame. */
 function GenshinCard() {
   const { data, showcase, lastUploadedAt } = useGenshinData();
 
-  // The banner shows the user's own characters, or the roster before an upload.
+  // The strip shows the user's own characters, or the roster before an upload.
   const strip = data
     ? data.characters.slice(0, STRIP_SIZE).map((c) => c.key)
     : GENSHIN_CHARACTERS.filter((c) => c.rarity).slice(0, STRIP_SIZE).map((c) => c.key);
@@ -82,82 +76,76 @@ function GenshinCard() {
     : [];
 
   return (
-    <Link
-      href="/genshin"
-      className="group block overflow-hidden rounded-xl bg-white dark:bg-slate-900 shadow ring-1 ring-black/5 dark:ring-white/10 transition hover:ring-2 hover:ring-indigo-400 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500"
-    >
-      <div className="relative h-28 overflow-hidden bg-indigo-950">
-        <div aria-hidden className="absolute inset-0 grid grid-cols-8 sm:grid-cols-12 gap-1 p-1 opacity-80">
-          {strip.map((key) => (
-            <Portrait key={key} characterKey={key} className="aspect-square rounded" sizes="8vw" />
-          ))}
-        </div>
-        <div className="absolute inset-0 bg-gradient-to-r from-indigo-950 via-indigo-950/70 to-transparent" />
-        <div className="relative flex h-full items-center gap-4 px-6">
-          <GameIcon game={GENSHIN} size={56} className="shadow-lg ring-1 ring-white/20" />
-          <div>
-            <h2 className="text-2xl font-bold text-white">Genshin Impact</h2>
-            <p className="text-sm text-indigo-200">
-              {lastUploadedAt
-                ? `Last uploaded ${formatUploadTime(lastUploadedAt)}`
-                : "No data uploaded yet"}
-            </p>
-          </div>
-        </div>
-      </div>
-      <div className="flex flex-wrap items-center justify-between gap-6 p-6">
-        {data ? (
-          <>
-            <dl className="flex gap-6">
-              <Count label="Characters" value={data.characters.length} />
-              <Count label="Weapons" value={data.weapons.length} />
-              <Count label="Artifacts" value={data.artifacts.length} />
-            </dl>
-            <div>
-              <p className="mb-2 text-xs font-semibold uppercase tracking-wide text-indigo-700 dark:text-indigo-300">
-                Showcase
-              </p>
-              <div className="flex gap-2">
-                {showcaseKeys.map((key, i) =>
-                  key ? (
-                    <Portrait
-                      key={i}
-                      characterKey={key}
-                      title={formatCharacterDisplayName(key)}
-                      className="h-11 w-11 rounded-lg ring-1 ring-indigo-200 dark:ring-indigo-800"
-                      sizes="44px"
-                    />
-                  ) : (
-                    // Faint and plain: the whole card is one link, so nothing here should look pressable.
-                    <div key={i} className="h-11 w-11 rounded-lg bg-gray-100 dark:bg-slate-800" />
-                  )
-                )}
-              </div>
-            </div>
-          </>
-        ) : (
-          <p className="text-gray-600 dark:text-slate-400">
-            Upload your Genshin export to see your characters, weapons and artifacts.
+    <Link href="/genshin" className="frame group grid gap-5 transition-colors hover:bg-accent/40">
+      <div className="flex flex-wrap items-center gap-4">
+        <GameIcon game={GENSHIN} size={60} />
+        <div className="min-w-0">
+          <h2 className="font-display text-2xl font-semibold tracking-[0.03em]">Genshin Impact</h2>
+          <p className="text-[13px] text-muted-foreground">
+            {lastUploadedAt ? `Last uploaded ${formatUploadTime(lastUploadedAt)}` : "No data uploaded yet"}
           </p>
-        )}
-        <span className="inline-flex h-10 items-center gap-1.5 rounded-md bg-indigo-600 px-4 text-sm font-medium text-white transition-colors group-hover:bg-indigo-700">
+        </div>
+        <span className="inline-flex h-10 items-center gap-1.5 rounded-md bg-primary px-4 text-sm font-semibold text-primary-foreground transition-colors group-hover:bg-primary/90 max-sm:w-full max-sm:justify-center sm:ml-auto">
           Open Genshin Impact
-          <ArrowRight className="h-4 w-4" />
+          <ArrowRight className="h-4 w-4" aria-hidden />
         </span>
       </div>
+      <div aria-hidden className="grid grid-cols-6 gap-1.5 sm:grid-cols-8 lg:grid-cols-12">
+        {strip.map((key, i) => (
+          <Portrait
+            key={key}
+            characterKey={key}
+            className={cn("aspect-square rounded-br-lg", i >= 12 && "hidden sm:block", i >= 16 && "sm:hidden lg:block")}
+            sizes="(min-width: 1024px) 80px, 12vw"
+          />
+        ))}
+      </div>
+      {data ? (
+        <div className="flex flex-wrap items-end gap-x-10 gap-y-5 border-t border-line/50 pt-4">
+          <dl className="flex gap-8">
+            <Count label="Characters" value={data.characters.length} />
+            <Count label="Weapons" value={data.weapons.length} />
+            <Count label="Artifacts" value={data.artifacts.length} />
+          </dl>
+          <div>
+            <p className="mb-1.5 text-xs font-semibold text-muted-foreground">Showcase</p>
+            <div className="flex gap-1.5">
+              {showcaseKeys.map((key, i) =>
+                key ? (
+                  <Portrait
+                    key={i}
+                    characterKey={key}
+                    title={formatCharacterDisplayName(key)}
+                    className="h-11 w-11 rounded-br-lg"
+                    sizes="44px"
+                  />
+                ) : (
+                  // Faint and plain: the whole card is one link, so nothing here should look pressable.
+                  <div key={i} className="h-11 w-11 rounded-br-lg border border-dashed border-line/60" />
+                )
+              )}
+            </div>
+          </div>
+        </div>
+      ) : (
+        <p className="border-t border-line/50 pt-4 text-ink-2">
+          Upload your Genshin export to see your characters, weapons and artifacts.
+        </p>
+      )}
     </Link>
   );
 }
 
 function Count({ label, value }: { label: string; value: number }) {
   return (
-    <div>
-      <dd className="text-3xl font-bold text-gray-900 dark:text-slate-100">{value.toLocaleString()}</dd>
-      <dt className="text-sm text-gray-500 dark:text-slate-400">{label}</dt>
+    <div className="flex flex-col-reverse">
+      <dt className="text-xs text-muted-foreground">{label}</dt>
+      <dd className="font-display text-[26px] font-semibold leading-tight text-gold">{value.toLocaleString()}</dd>
     </div>
   );
 }
 
+/** A portrait on its element: a glow at night, an edge on parchment. */
 function Portrait({
   characterKey,
   className,
@@ -170,12 +158,14 @@ function Portrait({
   title?: string;
 }) {
   const [failed, setFailed] = useState(false);
+  const element = getCharacterDetails(characterKey)?.element?.toLowerCase();
   return (
     <div
       title={title}
       className={cn(
-        "relative overflow-hidden",
-        rarityBackground(getCharacterRarity(characterKey)),
+        "el-glow relative overflow-hidden border",
+        element && `el-${element}`,
+        getCharacterRarity(characterKey) === 5 ? "border-rarity-5" : "border-line",
         className
       )}
     >

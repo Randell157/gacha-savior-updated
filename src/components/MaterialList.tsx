@@ -5,7 +5,6 @@ import RarityIcon from "@/components/RarityIcon";
 import Segmented from "@/components/Segmented";
 import { useRememberedState } from "@/hooks/useRememberedState";
 import type { ExpLine, PlanLine } from "@/lib/genshin/materialPlanner";
-import { cn } from "@/lib/utils";
 
 export type MaterialView = "table" | "bars";
 
@@ -76,7 +75,7 @@ export default function MaterialList({
   const shown = showCovered ? materials : materials.filter((line) => !isCovered(line));
 
   if (materials.length === 0 && exp.length === 0) {
-    return <p className="text-sm text-gray-600 dark:text-slate-400">Nothing to gain: these targets are where you are now.</p>;
+    return <p className="text-sm text-muted-foreground">Nothing to gain: these targets are where you are now.</p>;
   }
 
   return (
@@ -84,10 +83,11 @@ export default function MaterialList({
       {view === "table" ? (
         // relative: the table's screen-reader-only labels are absolutely
         // positioned, and would otherwise widen the page on phones.
-        <div className="relative overflow-x-auto">
-          <table className="w-full text-sm">
+        // It can scroll sideways on phones, so it takes focus for keyboard scrolling.
+        <div className="relative overflow-x-auto" tabIndex={0} role="region" aria-label="Materials table">
+          <table className="ledger">
             <thead>
-              <tr className="border-b border-gray-200 text-xs font-semibold uppercase tracking-wide text-gray-500 dark:border-slate-700 dark:text-slate-400">
+              <tr>
                 <th scope="col" className="py-1.5 pr-2 text-left">Material</th>
                 <th scope="col" className="px-2 py-1.5 text-right">Need</th>
                 {/* Have is left out on phones, where it would push Missing out of view. */}
@@ -97,13 +97,13 @@ export default function MaterialList({
             </thead>
             <tbody className="tabular-nums">
               {exp.map((row) => (
-                <tr key={row.label} className="border-b border-gray-200 bg-gray-50 dark:border-slate-700 dark:bg-slate-800/50">
+                <tr key={row.label}>
                   <th scope="row" className="py-2 pr-2 text-left font-normal">
                     <span className="flex items-center gap-2.5">
                       <MaterialIcon materialKey={row.icon.key} rarity={row.icon.rarity} />
                       <span>
                         {row.label}
-                        <span className="block text-xs text-gray-500 dark:text-slate-400">{expNote(row)}</span>
+                        <span className="block text-xs text-muted-foreground">{expNote(row)}</span>
                       </span>
                     </span>
                   </th>
@@ -113,21 +113,21 @@ export default function MaterialList({
                 </tr>
               ))}
               {shown.map((line) => (
-                <tr key={line.key} className="border-b border-gray-200 dark:border-slate-700">
+                <tr key={line.key}>
                   <th scope="row" className="py-2 pr-2 text-left font-normal">
                     <span className="flex items-center gap-2.5">
                       <MaterialIcon materialKey={line.key} rarity={line.rarity} />
                       <span>
                         {line.name}
                         {line.have === null && (
-                          <span className="block text-xs text-gray-500 dark:text-slate-400 sm:hidden">Not in your export</span>
+                          <span className="block text-xs text-muted-foreground sm:hidden">Not in your export</span>
                         )}
                       </span>
                     </span>
                   </th>
                   <td className="px-2 py-2 text-right">{n(line.need)}</td>
                   {line.have === null ? (
-                    <td className="hidden px-2 py-2 text-right text-xs text-gray-500 dark:text-slate-400 sm:table-cell">Not in your export</td>
+                    <td className="hidden px-2 py-2 text-right text-xs text-muted-foreground sm:table-cell">Not in your export</td>
                   ) : (
                     <td className="hidden px-2 py-2 text-right sm:table-cell">{n(line.have)}</td>
                   )}
@@ -165,13 +165,13 @@ export default function MaterialList({
         </ul>
       )}
       {covered.length > 0 && (
-        <p className="mt-3 text-sm text-gray-600 dark:text-slate-400">
+        <p className="mt-3 text-sm text-muted-foreground">
           {!showCovered && `${covered.length} more you already have enough of. `}
           <button
             type="button"
             onClick={() => setShowCovered((v) => !v)}
             aria-expanded={showCovered}
-            className="font-semibold text-indigo-700 underline underline-offset-2 hover:text-indigo-900 dark:text-indigo-300 dark:hover:text-indigo-200"
+            className="font-semibold text-gold underline underline-offset-2 hover:text-foreground"
           >
             {showCovered ? "Hide the ones you have" : "Show them"}
           </button>
@@ -184,16 +184,16 @@ export default function MaterialList({
 function MissingCell({ missing, have }: { missing: number; have: number | null }) {
   if (have === null) {
     return (
-      <td className="py-2 pl-2 text-right text-gray-500 dark:text-slate-400">
+      <td className="py-2 pl-2 text-right text-muted-foreground">
         <span aria-hidden="true">–</span>
         <span className="sr-only">Unknown</span>
       </td>
     );
   }
   return missing ? (
-    <td className="py-2 pl-2 text-right font-semibold text-red-700 dark:text-red-300">{n(missing)}</td>
+    <td className="py-2 pl-2 text-right font-bold text-foreground">{n(missing)}</td>
   ) : (
-    <td className="py-2 pl-2 text-right font-semibold text-emerald-700 dark:text-emerald-300">
+    <td className="py-2 pl-2 text-right font-semibold text-gold">
       <span aria-hidden="true">✓</span>
       <span className="sr-only">None</span>
     </td>
@@ -226,20 +226,20 @@ function BarRow({
         <div className="flex flex-wrap items-end justify-between gap-x-2 text-sm">
           <span className="min-w-0">
             {name}
-            {note && <span className="block text-xs text-gray-500 dark:text-slate-400">{note}</span>}
+            {note && <span className="block text-xs text-muted-foreground">{note}</span>}
           </span>
-          <span className="ml-auto shrink-0 tabular-nums text-gray-600 dark:text-slate-400">
+          <span className="ml-auto shrink-0 tabular-nums text-muted-foreground">
             {have === null ? (
               <>{n(need)} · not in your export</>
             ) : missing ? (
               <>
                 {n(have)} / {n(need)} ·{" "}
-                <span className="font-semibold text-red-700 dark:text-red-300">{n(missing)} missing</span>
+                <span className="font-bold text-foreground">{n(missing)} missing</span>
               </>
             ) : (
               <>
                 {n(need)} ·{" "}
-                <span className="font-semibold text-emerald-700 dark:text-emerald-300">
+                <span className="font-bold text-gold">
                   <span aria-hidden="true">✓ </span>have {n(have)}
                 </span>
               </>
@@ -247,11 +247,11 @@ function BarRow({
           </span>
         </div>
         <div
-          className="mt-1 h-1.5 overflow-hidden rounded-full bg-gray-200 dark:bg-slate-700"
+          className="mt-1 h-1.5 overflow-hidden border border-line/55 bg-muted"
           role="presentation"
         >
           <div
-            className={cn("h-full rounded-full", percent >= 100 ? "bg-emerald-500" : "bg-indigo-500 dark:bg-indigo-400")}
+            className="h-full bg-gold"
             style={{ width: `${percent}%` }}
           />
         </div>

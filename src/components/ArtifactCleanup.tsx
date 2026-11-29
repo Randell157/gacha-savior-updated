@@ -169,7 +169,7 @@ export default function ArtifactCleanup({
         onClick={() => toggleKeep(index)}
         className={cn(
           "mt-3",
-          isKept && "border-indigo-600 bg-indigo-50 text-indigo-800 hover:bg-indigo-100 dark:border-indigo-400 dark:bg-indigo-950 dark:text-indigo-200 dark:hover:bg-indigo-900"
+          isKept && "border-primary bg-primary text-primary-foreground hover:bg-primary/90 hover:text-primary-foreground"
         )}
       >
         <Bookmark aria-hidden="true" className="mr-1.5 h-4 w-4" fill={isKept ? "currentColor" : "none"} />
@@ -182,7 +182,7 @@ export default function ArtifactCleanup({
     lastChange !== null && keepMarks === lastChange.after ? (
       <p
         role="status"
-        className="mb-4 flex flex-wrap items-center gap-x-2 rounded-md bg-gray-50 px-3 py-2 text-sm text-gray-700 dark:bg-slate-800/60 dark:text-slate-300"
+        className="mb-4 flex flex-wrap items-center gap-x-2 bg-muted px-3 py-2 text-sm text-ink-2"
       >
         {lastChange.kept
           ? `Kept the ${pieceName(artifacts[lastChange.index])}. It won't be listed again.`
@@ -191,7 +191,7 @@ export default function ArtifactCleanup({
           ref={undo}
           type="button"
           onClick={undoLast}
-          className="font-medium text-indigo-700 underline underline-offset-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 dark:text-indigo-300 dark:focus-visible:ring-indigo-400"
+          className="font-bold text-gold underline underline-offset-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
         >
           Undo
         </button>
@@ -200,7 +200,7 @@ export default function ArtifactCleanup({
 
   return (
     <div>
-      <p className="mb-3 max-w-3xl text-sm text-gray-600 dark:text-slate-400">
+      <p className="mb-3 max-w-3xl text-sm text-ink-2">
         Pieces that are likely safe to feed or throw away, each with the reason it&apos;s here. Locked pieces and
         pieces you mark Keep are never listed. Nothing is deleted: this only reads your upload.
       </p>
@@ -216,7 +216,7 @@ export default function ArtifactCleanup({
               </FilterChip>
             ))}
           </div>
-          <span className="hidden h-5 w-px bg-gray-200 dark:bg-slate-700 sm:block" aria-hidden />
+          <span className="hidden h-[5px] w-[5px] rotate-45 bg-line sm:block" aria-hidden />
           <FilterChip
             pressed={showKept}
             onClick={() => {
@@ -257,19 +257,19 @@ export default function ArtifactCleanup({
       </div>
 
       <details className="mb-4 max-w-3xl text-sm">
-        <summary className="cursor-pointer text-indigo-700 dark:text-indigo-300">What the reasons mean</summary>
-        <dl className="mt-2 space-y-2 rounded-md bg-gray-50 px-3 py-2 dark:bg-slate-800/60">
+        <summary className="cursor-pointer font-bold text-gold">What the reasons mean</summary>
+        <dl className="mt-2.5 space-y-2 border border-line bg-card px-3.5 py-3">
           {HELP.map(({ term, text }) => (
             <div key={term}>
-              <dt className="font-medium text-gray-900 dark:text-slate-100">{term}</dt>
-              <dd className="text-gray-600 dark:text-slate-400">{text}</dd>
+              <dt className="font-bold text-foreground">{term}</dt>
+              <dd className="text-ink-2">{text}</dd>
             </div>
           ))}
         </dl>
       </details>
 
       {droppedKeepMarks > 0 && !droppedSeen && (
-        <div className="mb-4 flex items-start gap-2 rounded-md border border-amber-300 bg-amber-50 px-3 py-2 text-sm text-amber-900 dark:border-amber-700 dark:bg-amber-950/60 dark:text-amber-100">
+        <div className="mb-4 flex items-start gap-2.5 border border-l-[3px] border-line border-l-gold bg-card px-3.5 py-2.5 text-sm text-foreground">
           <p className="min-w-0 flex-1">
             {droppedKeepMarks === 1
               ? "1 piece you marked Keep wasn't in your new upload, so its mark was removed. It may have been used up or deleted."
@@ -279,7 +279,7 @@ export default function ArtifactCleanup({
             type="button"
             aria-label="Dismiss this note"
             onClick={() => setDroppedSeen(true)}
-            className="-m-1 shrink-0 rounded p-1 text-amber-800 hover:bg-amber-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-600 dark:text-amber-200 dark:hover:bg-amber-900 dark:focus-visible:ring-amber-400"
+            className="-m-1 shrink-0 rounded p-1 text-muted-foreground hover:bg-accent hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
           >
             <X aria-hidden="true" className="h-4 w-4" />
           </button>
@@ -288,13 +288,13 @@ export default function ArtifactCleanup({
       {saveFailed && (
         <p
           role="alert"
-          className="mb-4 rounded-md border border-red-300 bg-red-50 px-3 py-2 text-sm text-red-800 dark:border-red-800 dark:bg-red-950/60 dark:text-red-200"
+          className="mb-4 border border-l-[3px] border-line border-l-destructive bg-card px-3.5 py-2.5 text-sm text-danger-text"
         >
           Couldn&apos;t save that change, so it was put back. Check your connection and try again.
         </p>
       )}
       {full && (
-        <p className="mb-4 rounded-md bg-gray-50 px-3 py-2 text-sm text-gray-700 dark:bg-slate-800/60 dark:text-slate-300">
+        <p className="mb-4 bg-muted px-3 py-2 text-sm text-ink-2">
           You&apos;ve kept {MAX_KEEP_MARKS.toLocaleString()} pieces, the most the site saves. Lock pieces in the game
           instead, or stop keeping some.
         </p>
@@ -303,13 +303,13 @@ export default function ArtifactCleanup({
 
       {showKept ? (
         keptList.length === 0 ? (
-          <p className="rounded-md border border-dashed border-gray-300 p-4 text-sm text-gray-600 dark:border-slate-600 dark:text-slate-400">
+          <p className="border border-dashed border-input p-4 text-sm text-muted-foreground">
             No pieces kept yet. Press Keep on a listed piece and cleanup stops listing it, even if it isn&apos;t locked
             in the game.
           </p>
         ) : (
           <>
-            <p id="cleanup-results" tabIndex={-1} className="mb-4 text-sm text-gray-500 focus:outline-none dark:text-slate-400">
+            <p id="cleanup-results" tabIndex={-1} className="mb-4 text-sm text-muted-foreground focus:outline-none">
               {keptList.length.toLocaleString()} kept. Press Kept to let a piece be listed again.
             </p>
             <div className="grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-3">
@@ -324,7 +324,7 @@ export default function ArtifactCleanup({
           </>
         )
       ) : entries.length === 0 ? (
-        <p className="rounded-md bg-gray-50 p-4 text-sm text-gray-700 dark:bg-slate-800/60 dark:text-slate-300">
+        <p className="border border-line bg-card p-4 text-sm text-ink-2">
           Nothing to clean up. Every piece is locked, kept, or doesn&apos;t meet a rule.
         </p>
       ) : (
@@ -332,7 +332,7 @@ export default function ArtifactCleanup({
           <p
             id="cleanup-results"
             tabIndex={-1}
-            className="mb-4 text-sm text-gray-500 focus:outline-none dark:text-slate-400"
+            className="mb-4 text-sm text-muted-foreground focus:outline-none"
             aria-live="polite"
           >
             {list.length === 0 ? (
@@ -352,7 +352,7 @@ export default function ArtifactCleanup({
                 <LevelingRange artifact={entry.artifact} />
                 <Reasons entry={entry} artifacts={artifacts} />
                 {entry.artifact.location && (
-                  <p className="mt-2 text-xs text-gray-500 dark:text-slate-400">
+                  <p className="mt-2 text-xs text-muted-foreground">
                     Equipped by {formatCharacterDisplayName(entry.artifact.location)}: take it off in the game first.
                   </p>
                 )}
@@ -384,13 +384,13 @@ function LevelingRange({ artifact }: { artifact: GoodArtifact }) {
   if (!range) return null;
   return (
     <div className="mt-2 text-xs">
-      <p className="font-medium text-gray-700 dark:text-slate-300">
+      <p className="font-medium text-ink-2">
         Worth leveling?{" "}
         {range.max === range.now
           ? `CV ${range.now} now, and it can't gain CRIT by +20`
           : `CV ${range.now} now, ${range.min}–${range.max} at +20`}
       </p>
-      <p className="text-gray-500 dark:text-slate-400">
+      <p className="text-muted-foreground">
         {range.upgradesLeft} {range.upgradesLeft === 1 ? "upgrade" : "upgrades"} left, from the game&apos;s roll values
       </p>
     </div>
@@ -402,7 +402,7 @@ function Reasons({ entry, artifacts }: { entry: CleanupEntry; artifacts: GoodArt
   const { artifact } = entry;
   const by = entry.beatenBy !== undefined ? artifacts[entry.beatenBy] : undefined;
   return (
-    <ul className="mt-3 space-y-2 border-t border-gray-200 pt-3 text-xs dark:border-slate-700">
+    <ul className="mt-3 space-y-2 border-t border-line/55 pt-3 text-xs">
       {entry.reasons.map((r) => {
         if (r === "beaten" && by) {
           const where = [by.lock && "locked", by.location && `on ${formatCharacterDisplayName(by.location)}`].filter(Boolean);
@@ -410,10 +410,10 @@ function Reasons({ entry, artifacts }: { entry: CleanupEntry; artifacts: GoodArt
             <li key={r} className="flex items-center gap-2">
               <ArtifactIcon artifact={by} size="xs" />
               <span className="min-w-0">
-                <span className="block font-medium text-gray-800 dark:text-slate-200">
+                <span className="block font-bold text-foreground">
                   Beaten: your +{by.level} with CV {critValue(by)}
                 </span>
-                <span className="block text-gray-500 dark:text-slate-400">
+                <span className="block text-muted-foreground">
                   Same set, slot and main stat{where.length ? `, ${where.join(", ")}` : ""}
                 </span>
               </span>
@@ -422,7 +422,8 @@ function Reasons({ entry, artifacts }: { entry: CleanupEntry; artifacts: GoodArt
         }
         if (r === "weakStart") {
           return (
-            <li key={r} className="font-medium text-gray-800 dark:text-slate-200">
+            <li key={r} className="flex items-center gap-2 font-bold text-foreground">
+              <span className="diamond !h-1.5 !w-1.5" aria-hidden />
               {critLines(artifact) === 0
                 ? "Unleveled, with no CRIT substat"
                 : `Unleveled, CV ${critValue(artifact)}: one CRIT substat`}
@@ -430,7 +431,8 @@ function Reasons({ entry, artifacts }: { entry: CleanupEntry; artifacts: GoodArt
           );
         }
         return (
-          <li key={r} className="font-medium text-gray-800 dark:text-slate-200">
+          <li key={r} className="flex items-center gap-2 font-bold text-foreground">
+            <span className="diamond !h-1.5 !w-1.5" aria-hidden />
             {artifact.rarity}★, often kept only as fodder
           </li>
         );

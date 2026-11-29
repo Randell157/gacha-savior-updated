@@ -1,5 +1,7 @@
 "use client";
 
+import { Fragment, useEffect } from "react";
+import Image from "next/image";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { signOut } from "firebase/auth";
@@ -7,8 +9,7 @@ import { auth } from "@/lib/firebase";
 import { useAuth } from "@/contexts/AuthContext";
 import { clearRememberedTabState } from "@/hooks/useRememberedState";
 import ProfilePicture from "@/components/ProfilePicture";
-import { GAMES, gameForPath } from "@/lib/games";
-import GameIcon from "@/components/GameIcon";
+import { GAMES, gameForPath, isCurrentLink, type Game, type NavLink } from "@/lib/games";
 import { Button } from "@/components/ui/button";
 import {
   DropdownMenu,
@@ -18,38 +19,52 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
-import {
-  Sheet,
-  SheetContent,
-  SheetDescription,
-  SheetHeader,
-  SheetTitle,
-  SheetTrigger,
-} from "@/components/ui/sheet";
 import { cn } from "@/lib/utils";
 import Logo from "@/components/Logo";
-import { ThemeChoice, ThemeCycleButton } from "@/components/ThemeControls";
-import { ChevronDown, LogOut, Menu, Check, User } from "lucide-react";
-import { useState } from "react";
+import { GAME_THEME_PREVIEW, GameThemeMenuItems, ThemeCycleButton, ThemeMenuItems, setGameTheme } from "@/components/ThemeControls";
+import { ChevronDown, LogOut, Menu, User } from "lucide-react";
 import QuickSearch from "@/components/QuickSearch";
+import { RAIL_BUTTON, RAIL_FOCUS } from "@/components/railStyles";
 
-const NAV_LINKS = [
+const INFO_LINKS: NavLink[] = [
   { href: "/features", label: "Features" },
   { href: "/about", label: "About" },
   { href: "/contact", label: "Contact" },
 ];
 
+/** The site links for outside a game. Signed out, the features live on the home page and there's no hub. */
+function siteLinks(signedIn: boolean): NavLink[] {
+  return signedIn
+    ? [{ href: "/dashboard", label: "Your games" }, ...INFO_LINKS]
+    : INFO_LINKS.map((link) => (link.href === "/features" ? { ...link, href: "/#features" } : link));
+}
+
+/** The small diamond between the bar's links. */
+function Separator() {
+  return <span aria-hidden className="ornament h-[5px] w-[5px] shrink-0 rotate-45 bg-rail-line" />;
+}
+
+/**
+ * The top bar (Codex, `.mockups/shell.html`): dark in both themes. Inside a
+ * game: the GS mark, the game menu and the game's sections. Outside: the mark
+ * with the name and the site links. On phones the links move into a ☰ menu.
+ */
 export default function Header() {
   const { user, username, loading } = useAuth();
-  // Signed out, the features live on the home page; signed in, the home page
-  // redirects to the hub, so the link keeps its own page.
-  const navLinks = user
-    ? NAV_LINKS
-    : NAV_LINKS.map((link) => (link.href === "/features" ? { ...link, href: "/#features" } : link));
-  // The picker highlights the game whose section you're in; none on the hub.
-  const currentGame = gameForPath(usePathname());
+  const pathname = usePathname();
   const router = useRouter();
-  const [menuOpen, setMenuOpen] = useState(false);
+  const game = gameForPath(pathname);
+  const signedIn = Boolean(user);
+  const home = signedIn ? "/dashboard" : "/";
+  const links = game?.sections ?? siteLinks(signedIn);
+  const overviewHref = game?.sections?.[0]?.href;
+  const navLabel = game ? game.name : "Site";
+
+  // The game theme preview is for signed-in testing: however the session ends (log out, deleting the
+  // account, an expired session), the site goes back to Codex.
+  useEffect(() => {
+    if (!loading && !user) setGameTheme("genshin");
+  }, [loading, user]);
 
   const handleLogout = async () => {
     try {
@@ -62,123 +77,75 @@ export default function Header() {
   };
 
   return (
-    <header className="px-4 lg:px-6 h-14 flex items-center justify-center border-b border-border/40 bg-white dark:bg-slate-900">
-      <div className="container flex items-center justify-between gap-4">
-        <div className="flex items-center gap-2 min-w-0">
-          <Sheet open={menuOpen} onOpenChange={setMenuOpen}>
-            <SheetTrigger asChild>
-              <Button
-                variant="ghost"
-                size="icon"
-                className="shrink-0 -ml-2 text-indigo-900 dark:text-indigo-200 hover:bg-indigo-50 dark:hover:bg-indigo-900/40"
-                aria-label="Open menu"
+    <header className="border-b border-rail-line bg-rail text-rail-foreground">
+      <div className="mx-auto grid h-14 max-w-page grid-cols-[1fr_auto] items-center gap-x-3 px-4 sm:h-auto sm:gap-y-1 sm:px-5 sm:pt-2.5 lg:px-[30px] xl:h-16 xl:grid-cols-[1fr_auto_1fr] xl:gap-x-4 xl:pt-0">
+        <div className="flex min-w-0 items-center gap-2.5">
+          {game ? (
+            <>
+              <Link
+                href={home}
+                aria-label={signedIn ? "Gacha Savior, your games" : "Gacha Savior home"}
+                className={cn("-m-1.5 shrink-0 rounded-sm p-1.5", RAIL_FOCUS)}
               >
-                <Menu className="h-5 w-5" />
-              </Button>
-            </SheetTrigger>
-            <SheetContent side="left" className="w-[min(100%,20rem)] sm:max-w-sm">
-              {/* On phones the page links live here instead of the top bar. */}
-              <nav className="sm:hidden mb-6 border-b pb-4 flex flex-col gap-1" aria-label="Pages">
-                {navLinks.map((link) => (
-                  <Link
-                    key={link.href}
-                    href={link.href}
-                    onClick={() => setMenuOpen(false)}
-                    className="rounded-lg px-3 py-2.5 text-sm font-medium text-gray-900 dark:text-slate-100 hover:bg-indigo-50 dark:hover:bg-indigo-900/40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500"
-                  >
-                    {link.label}
-                  </Link>
-                ))}
-              </nav>
-              <SheetHeader>
-                <SheetTitle className="text-indigo-900 dark:text-indigo-200">Games</SheetTitle>
-                <SheetDescription>
-                  Pick a game. More are on the way.
-                </SheetDescription>
-              </SheetHeader>
-              <nav className="mt-8 flex flex-col gap-1" aria-label="Game selection">
-                {GAMES.map((game) => {
-                  const isSelected = game.id === currentGame?.id;
-                  // Games without a section yet are shown but can't be picked.
-                  const available = Boolean(game.href);
-                  return (
-                    <button
-                      key={game.id}
-                      type="button"
-                      disabled={!available}
-                      onClick={() => {
-                        if (!game.href) return;
-                        setMenuOpen(false);
-                        router.push(game.href);
-                      }}
-                      className={cn(
-                        "flex w-full items-start gap-3 rounded-lg px-3 py-3 text-left text-sm transition-colors",
-                        "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500",
-                        available
-                          ? "hover:bg-indigo-50 dark:hover:bg-indigo-900/40"
-                          : "cursor-not-allowed opacity-60",
-                        isSelected && "bg-indigo-100/80 dark:bg-indigo-900/50 ring-1 ring-indigo-200 dark:ring-indigo-800"
-                      )}
-                    >
-                      <span className="relative shrink-0">
-                        <GameIcon game={game} size={40} className={cn(!available && "grayscale")} />
-                        {isSelected && (
-                          <span
-                            className="absolute -bottom-1 -right-1 flex h-4 w-4 items-center justify-center rounded-full bg-indigo-600 text-white ring-2 ring-white dark:ring-slate-950"
-                            aria-hidden
-                          >
-                            <Check className="h-2.5 w-2.5" />
-                          </span>
-                        )}
-                      </span>
-                      <span className="min-w-0 self-center">
-                        <span className="block font-medium text-gray-900 dark:text-slate-100">
-                          {game.name}
-                        </span>
-                        <span className="mt-0.5 block text-xs text-muted-foreground">
-                          {game.description}
-                        </span>
-                      </span>
-                    </button>
-                  );
-                })}
-              </nav>
-            </SheetContent>
-          </Sheet>
-          <Link
-            className="flex items-center gap-2 font-bold min-w-0"
-            href={user ? "/dashboard" : "/"}
-          >
-            <Logo />
-            <span className="truncate">Gacha Savior</span>
-          </Link>
-        </div>
-        <nav className="flex items-center gap-4 sm:gap-6 shrink-0">
-          {navLinks.map((link) => (
-            <Link
-              key={link.href}
-              className="hidden sm:inline text-sm font-medium hover:underline underline-offset-4"
-              href={link.href}
-            >
-              {link.label}
+                <Logo />
+              </Link>
+              <Separator />
+              <GameMenu game={game} home={home} signedIn={signedIn} />
+            </>
+          ) : (
+            <Link href={home} className={cn("-m-1 flex min-w-0 items-center gap-2.5 rounded-sm p-1", RAIL_FOCUS)}>
+              <Logo />
+              <span className="truncate font-display text-[15px] font-semibold tracking-[0.06em] max-sm:sr-only">
+                Gacha Savior
+              </span>
             </Link>
-          ))}
+          )}
+        </div>
+
+        {/* Under 1,280 px: a second row under the bar (the six Genshin links and the right side don't fit one row at
+            1,024). Wider: the middle of the bar. Phones: the ☰ menu instead. Tab order follows the wide layout. */}
+        <nav
+          aria-label={navLabel}
+          className="order-3 col-span-full -mx-2 hidden h-11 items-center overflow-x-auto sm:flex xl:order-none xl:col-span-1 xl:mx-0 xl:h-full"
+        >
+          {links.map((link, i) => {
+            const current = isCurrentLink(link.href, pathname, overviewHref);
+            return (
+              <Fragment key={link.href}>
+                {i > 0 && <Separator />}
+                <Link
+                  href={link.href}
+                  aria-current={current ? "page" : undefined}
+                  className={cn(
+                    "relative flex h-full items-center whitespace-nowrap px-3.5 text-sm transition-colors xl:px-3 2xl:px-3.5",
+                    current ? "font-bold text-rail-foreground" : "text-rail-muted hover:text-rail-foreground",
+                    RAIL_FOCUS
+                  )}
+                >
+                  {link.label}
+                  {current && (
+                    <span
+                      aria-hidden
+                      className="ornament absolute bottom-1.5 left-[calc(50%-3.5px)] h-[7px] w-[7px] rotate-45 bg-rail-gold xl:bottom-2.5"
+                    />
+                  )}
+                </Link>
+              </Fragment>
+            );
+          })}
+        </nav>
+
+        <div className="flex items-center justify-end gap-2 sm:gap-3">
           <QuickSearch />
           {loading ? (
-            <span
-              className="h-4 w-16 rounded bg-gray-200 dark:bg-slate-700 animate-pulse"
-              aria-label="Loading account"
-            />
+            <span role="status" className="h-4 w-16 animate-pulse rounded-sm bg-rail-line" aria-label="Loading account" />
           ) : user ? (
-            <DropdownMenu>
+            <DropdownMenu modal={false}>
               <DropdownMenuTrigger asChild>
-                <Button
-                  variant="ghost"
-                  className="text-sm font-medium gap-2 px-2"
-                >
+                <Button variant="ghost" className={cn("h-9 gap-2 px-1.5 text-sm font-semibold", RAIL_BUTTON, "text-rail-foreground")}>
                   <ProfilePicture size={28} />
-                  <span className="max-w-28 truncate max-[359px]:sr-only sm:max-w-none">{username || user.email || "Account"}</span>
-                  <ChevronDown className="h-4 w-4" />
+                  <span className="max-w-28 truncate max-sm:sr-only">{username || user.email || "Account"}</span>
+                  <ChevronDown className="h-4 w-4 max-sm:hidden" aria-hidden />
                 </Button>
               </DropdownMenuTrigger>
               <DropdownMenuContent align="end" className="w-60">
@@ -189,17 +156,18 @@ export default function Header() {
                   </Link>
                 </DropdownMenuItem>
                 <DropdownMenuSeparator />
-                <DropdownMenuLabel className="pb-1 text-xs text-muted-foreground">
-                  Theme
-                </DropdownMenuLabel>
-                <div className="px-2 pb-2">
-                  <ThemeChoice />
-                </div>
+                <DropdownMenuLabel className="pb-1 text-xs text-muted-foreground">Theme</DropdownMenuLabel>
+                <ThemeMenuItems />
+                {/* Development only, until the Star Rail and ZZZ sections are built. */}
+                {GAME_THEME_PREVIEW && (
+                  <>
+                    <DropdownMenuSeparator />
+                    <DropdownMenuLabel className="pb-1 text-xs text-muted-foreground">Game theme (preview)</DropdownMenuLabel>
+                    <GameThemeMenuItems />
+                  </>
+                )}
                 <DropdownMenuSeparator />
-                <DropdownMenuItem
-                  onClick={handleLogout}
-                  className="cursor-pointer text-red-600 focus:text-red-600 focus:bg-red-50 dark:text-red-400 dark:focus:bg-red-950"
-                >
+                <DropdownMenuItem onClick={handleLogout} className="cursor-pointer text-danger-text focus:text-danger-text">
                   <LogOut className="mr-2 h-4 w-4" />
                   Log out
                 </DropdownMenuItem>
@@ -207,17 +175,139 @@ export default function Header() {
             </DropdownMenu>
           ) : (
             <>
-              <ThemeCycleButton />
+              <ThemeCycleButton className={RAIL_BUTTON} />
               <Link
-                className="-mx-2 flex h-11 items-center px-2 text-sm font-medium hover:underline underline-offset-4"
                 href="/login"
+                className={cn(
+                  "-mx-1 flex h-11 items-center rounded-sm px-1 text-sm font-bold text-rail-foreground hover:underline underline-offset-4",
+                  RAIL_FOCUS
+                )}
               >
                 Log in
               </Link>
             </>
           )}
-        </nav>
+          <PhoneMenu links={links} label={navLabel} pathname={pathname} overviewHref={overviewHref} isGame={Boolean(game)} />
+        </div>
       </div>
     </header>
+  );
+}
+
+/** "Genshin Impact ▾": back to the hub, switch games (or see what's coming), and the info pages. */
+function GameMenu({ game, home, signedIn }: { game: Game; home: string; signedIn: boolean }) {
+  return (
+    <DropdownMenu modal={false}>
+      <DropdownMenuTrigger asChild>
+        <Button
+          variant="ghost"
+          className={cn(
+            "-ml-1.5 h-9 min-w-0 gap-2 px-2 font-display text-[15px] font-semibold tracking-[0.05em]",
+            RAIL_BUTTON,
+            "text-rail-foreground"
+          )}
+        >
+          {game.icon && (
+            <Image src={game.icon} alt="" width={26} height={26} className="hidden rounded-md sm:block" />
+          )}
+          <span className="truncate">{game.name}</span>
+          <ChevronDown className="h-4 w-4 shrink-0 opacity-80" aria-hidden />
+        </Button>
+      </DropdownMenuTrigger>
+      <DropdownMenuContent align="start" className="w-72">
+        <DropdownMenuItem asChild className="cursor-pointer gap-3 py-2">
+          <Link href={home}>
+            <Logo className="h-7 w-7 text-gold" />
+            {signedIn ? "Your games" : "Home"}
+          </Link>
+        </DropdownMenuItem>
+        <DropdownMenuSeparator />
+        <DropdownMenuLabel className="pb-1 text-xs text-muted-foreground">Games</DropdownMenuLabel>
+        {GAMES.map((g) => {
+          const current = g.id === game.id;
+          const body = (
+            <>
+              {g.icon && (
+                <Image
+                  src={g.icon}
+                  alt=""
+                  width={30}
+                  height={30}
+                  className={cn("shrink-0 rounded-[7px]", !g.href && "grayscale")}
+                />
+              )}
+              <span className="min-w-0">
+                <span className={cn("block", current && "font-bold")}>{g.name}</span>
+                <span className="block text-xs text-muted-foreground">{g.href ? g.description : "Coming soon"}</span>
+              </span>
+              {current && <span aria-hidden className="diamond ml-auto" />}
+            </>
+          );
+          return g.href ? (
+            <DropdownMenuItem key={g.id} asChild className={cn("cursor-pointer gap-3 py-2", current && "bg-accent")}>
+              <Link href={g.href} aria-current={current ? "page" : undefined}>
+                {body}
+              </Link>
+            </DropdownMenuItem>
+          ) : (
+            <DropdownMenuItem key={g.id} disabled className="gap-3 py-2">
+              {body}
+            </DropdownMenuItem>
+          );
+        })}
+        <DropdownMenuSeparator />
+        {siteLinks(signedIn)
+          .filter((link) => link.href !== "/dashboard")
+          .map((link) => (
+            <DropdownMenuItem key={link.href} asChild className="cursor-pointer">
+              <Link href={link.href}>{link.label}</Link>
+            </DropdownMenuItem>
+          ))}
+      </DropdownMenuContent>
+    </DropdownMenu>
+  );
+}
+
+/** Phones only: the bar's links as a menu, the current one marked with a gold diamond. */
+function PhoneMenu({
+  links,
+  label,
+  pathname,
+  overviewHref,
+  isGame,
+}: {
+  links: NavLink[];
+  label: string;
+  pathname: string;
+  overviewHref?: string;
+  isGame: boolean;
+}) {
+  return (
+    <DropdownMenu modal={false}>
+      <DropdownMenuTrigger asChild>
+        <Button
+          variant="ghost"
+          size="icon"
+          className={cn("relative h-9 w-9 border border-rail-line after:absolute after:-inset-1 sm:hidden", RAIL_BUTTON, "text-rail-foreground")}
+          aria-label={isGame ? `${label} sections` : "Pages"}
+        >
+          <Menu className="h-5 w-5" aria-hidden />
+        </Button>
+      </DropdownMenuTrigger>
+      <DropdownMenuContent align="end" className="w-[min(18rem,calc(100vw-1rem))]">
+        <DropdownMenuLabel className="pb-1 text-xs text-muted-foreground">{isGame ? label : "Pages"}</DropdownMenuLabel>
+        {links.map((link) => {
+          const current = isCurrentLink(link.href, pathname, overviewHref);
+          return (
+            <DropdownMenuItem key={link.href} asChild className={cn("cursor-pointer py-2.5", current && "bg-accent font-bold")}>
+              <Link href={link.href} aria-current={current ? "page" : undefined}>
+                {link.label}
+                {current && <span aria-hidden className="diamond ml-auto" />}
+              </Link>
+            </DropdownMenuItem>
+          );
+        })}
+      </DropdownMenuContent>
+    </DropdownMenu>
   );
 }

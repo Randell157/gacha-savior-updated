@@ -17,12 +17,12 @@ import {
   updateCharacterNote,
 } from "@/lib/genshin/characterNotes";
 
-const PANEL = "bg-white dark:bg-slate-900 shadow sm:rounded-lg p-6 sm:p-8";
+const PANEL = "border border-line bg-card p-5 sm:p-6";
 const SUGGESTIONS_SHOWN = 10;
 
 function TagChip({ children }: { children: React.ReactNode }) {
   return (
-    <li className="inline-flex items-center gap-1 rounded-full bg-indigo-50 px-2.5 py-0.5 text-sm font-medium text-indigo-800 ring-1 ring-indigo-200 dark:bg-indigo-900/40 dark:text-indigo-200 dark:ring-indigo-800">
+    <li className="inline-flex items-center gap-1.5 rounded-sm border border-line bg-accent px-2 py-px text-xs font-bold text-foreground">
       <Tag className="h-3 w-3" aria-hidden />
       {children}
     </li>
@@ -139,7 +139,7 @@ export default function CharacterNotes({ characterKey, name }: { characterKey: s
   return (
     <section aria-labelledby={headingId} className={PANEL}>
       <div className="flex items-center justify-between gap-3">
-        <h2 id={headingId} className="text-lg font-semibold text-indigo-900 dark:text-indigo-200">
+        <h2 id={headingId} className="section-title flex-1">
           Notes
         </h2>
         {!editing && !empty && (
@@ -152,7 +152,7 @@ export default function CharacterNotes({ characterKey, name }: { characterKey: s
 
       {!editing && empty && (
         <div className="mt-3">
-          <p className="text-sm text-gray-600 dark:text-slate-400">
+          <p className="text-sm text-muted-foreground">
             Your own words on {name}: a note to remember what they need, and tags to group them on the
             Characters page.
           </p>
@@ -172,11 +172,11 @@ export default function CharacterNotes({ characterKey, name }: { characterKey: s
             </ul>
           )}
           {saved.note ? (
-            <p className="mt-3 whitespace-pre-line break-words text-sm text-gray-800 first:mt-0 dark:text-slate-200">
+            <p className="mt-3 whitespace-pre-line break-words text-[15px] leading-relaxed text-foreground first:mt-0">
               {saved.note}
             </p>
           ) : (
-            <p className="mt-3 text-sm text-gray-500 dark:text-slate-400">No note yet.</p>
+            <p className="mt-3 text-sm text-muted-foreground">No note yet.</p>
           )}
         </div>
       )}
@@ -192,7 +192,7 @@ export default function CharacterNotes({ characterKey, name }: { characterKey: s
           }}
         >
           <div>
-            <label htmlFor={`${id}-note`} className="mb-1 block text-sm font-medium text-gray-800 dark:text-slate-200">
+            <label htmlFor={`${id}-note`} className="mb-1 block text-sm font-medium text-foreground">
               Note
             </label>
             <textarea
@@ -204,19 +204,19 @@ export default function CharacterNotes({ characterKey, name }: { characterKey: s
               onChange={(event) => setNote(event.target.value)}
               placeholder="For example: waiting on a better goblet"
               aria-describedby={`${id}-note-left`}
-              className="block w-full resize-y rounded-md border border-gray-300 bg-white px-3 py-2 text-base text-gray-900 placeholder:text-gray-500 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 dark:border-slate-600 dark:bg-slate-950 dark:text-slate-100 dark:placeholder:text-slate-400 md:text-sm"
+              className="block w-full resize-y rounded-md border border-input bg-background px-3 py-2 text-base text-foreground placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring md:text-sm"
             />
-            <p id={`${id}-note-left`} className="mt-1 text-xs text-gray-500 dark:text-slate-400">
+            <p id={`${id}-note-left`} className="mt-1 text-xs text-muted-foreground">
               {NOTE_MAX - note.length} characters left
             </p>
           </div>
 
           <div>
-            <label htmlFor={`${id}-tag`} className="mb-1 block text-sm font-medium text-gray-800 dark:text-slate-200">
+            <label htmlFor={`${id}-tag`} className="mb-1 block text-sm font-medium text-foreground">
               Tags
             </label>
             <div
-              className="flex min-h-10 flex-wrap items-center gap-1.5 rounded-md border border-gray-300 bg-white px-2 py-1.5 focus-within:ring-2 focus-within:ring-indigo-500 dark:border-slate-600 dark:bg-slate-950"
+              className="flex min-h-10 flex-wrap items-center gap-1.5 rounded-md border border-input bg-background px-2 py-1.5 focus-within:ring-2 focus-within:ring-ring"
               onClick={(event) => {
                 if (event.target === event.currentTarget) tagBox.current?.focus();
               }}
@@ -226,14 +226,14 @@ export default function CharacterNotes({ characterKey, name }: { characterKey: s
                   {tags.map((tag) => (
                     <li
                       key={tag}
-                      className="inline-flex items-center gap-0.5 rounded-full bg-indigo-50 py-0.5 pl-2.5 pr-0.5 text-sm font-medium text-indigo-800 ring-1 ring-indigo-200 dark:bg-indigo-900/40 dark:text-indigo-200 dark:ring-indigo-800"
+                      className="inline-flex items-center gap-0.5 rounded-sm border border-line bg-accent py-px pl-2 pr-0.5 text-xs font-bold text-foreground"
                     >
                       {tag}
                       <button
                         type="button"
                         aria-label={`Remove the tag ${tag}`}
                         onClick={() => removeTag(tag)}
-                        className="flex h-6 w-6 items-center justify-center rounded-full hover:bg-indigo-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 dark:hover:bg-indigo-800"
+                        className="flex h-6 w-6 items-center justify-center rounded-sm text-muted-foreground hover:bg-muted hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
                       >
                         <X className="h-3.5 w-3.5" aria-hidden />
                       </button>
@@ -262,10 +262,10 @@ export default function CharacterNotes({ characterKey, name }: { characterKey: s
                 }}
                 placeholder={full ? "" : "Add a tag"}
                 aria-describedby={`${id}-tag-help`}
-                className="min-w-[8rem] flex-1 bg-transparent px-1 py-0.5 text-base text-gray-900 placeholder:text-gray-500 read-only:cursor-default focus:outline-none dark:text-slate-100 dark:placeholder:text-slate-400 md:text-sm"
+                className="min-w-[8rem] flex-1 bg-transparent px-1 py-0.5 text-base text-foreground placeholder:text-muted-foreground read-only:cursor-default focus:outline-none md:text-sm"
               />
             </div>
-            <p id={`${id}-tag-help`} className="mt-1 text-xs text-gray-500 dark:text-slate-400">
+            <p id={`${id}-tag-help`} className="mt-1 text-xs text-muted-foreground">
               {tags.length} of {TAGS_PER_CHARACTER} tags.{" "}
               {full ? "Remove one to add another." : "Press Enter to add one."}
             </p>
@@ -277,7 +277,7 @@ export default function CharacterNotes({ characterKey, name }: { characterKey: s
                 .filter(({ list }) => list.length > 0)
                 .map(({ label, rowId, list }) => (
                   <div key={rowId} className="mt-2">
-                    <p id={rowId} className="text-xs text-gray-500 dark:text-slate-400">
+                    <p id={rowId} className="text-xs text-muted-foreground">
                       {label}
                     </p>
                     <ul aria-labelledby={rowId} className="mt-1 flex flex-wrap gap-1.5">
@@ -290,7 +290,7 @@ export default function CharacterNotes({ characterKey, name }: { characterKey: s
                               tagBox.current?.focus();
                             }}
                             aria-label={`Add the tag ${tag}`}
-                            className="rounded-full border border-dashed border-gray-300 px-2.5 py-0.5 text-sm text-gray-700 hover:border-indigo-400 hover:bg-indigo-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 dark:border-slate-600 dark:text-slate-300 dark:hover:bg-indigo-900/40"
+                            className="rounded-sm border border-dashed border-input px-2 py-px text-xs font-bold text-gold hover:bg-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
                           >
                             + {tag}
                           </button>
@@ -302,7 +302,7 @@ export default function CharacterNotes({ characterKey, name }: { characterKey: s
           </div>
 
           {error && (
-            <p role="alert" className="text-sm text-red-600 dark:text-red-300">
+            <p role="alert" className="text-sm text-danger-text">
               {error}
             </p>
           )}

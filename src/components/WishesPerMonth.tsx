@@ -6,9 +6,8 @@ import { monthlyCounts, type Pull, type WishPool } from "@/lib/genshin/wishes";
 import { cn } from "@/lib/utils";
 
 // "Wishes per month" on the Wishes page (option C from .mockups/wish-chart.html):
-// columns for the banner chosen above, with a gold dot on months that brought
-// a 5★. Colors were run through the dataviz validator against white and
-// slate-900: indigo-600 / indigo-500 columns, an amber-600 dot in both modes.
+// gold columns for the banner chosen above, with an ink diamond on months that
+// brought a 5★ (Codex, .mockups/pages3.html).
 // Months with a 5★ are buttons that find it in the 5★ history above (option A
 // from .mockups/chart-click.html); WishStats does the finding.
 
@@ -65,13 +64,13 @@ export default function WishesPerMonth({ pulls, pool, label, picked = null, onPi
   const shown = hover === null ? null : months[hover];
 
   return (
-    <section aria-labelledby="wishes-per-month" className="mt-8">
+    <section aria-labelledby="wishes-per-month" className="mt-8 border border-line bg-card p-4 sm:p-5">
       <div className="mb-2 flex flex-wrap items-end justify-between gap-x-4 gap-y-2">
         <div>
-          <h2 id="wishes-per-month" className="text-lg font-semibold text-indigo-900 dark:text-indigo-200">
+          <h2 id="wishes-per-month" className="section-title">
             Wishes per month
           </h2>
-          <p className="text-xs text-gray-500 dark:text-slate-400">
+          <p className="text-xs text-muted-foreground">
             {rangeLabel} · {n(total)} wishes on {label}
           </p>
         </div>
@@ -89,13 +88,13 @@ export default function WishesPerMonth({ pulls, pool, label, picked = null, onPi
           ]}
         />
       </div>
-      <div className="mb-1.5 flex flex-wrap gap-x-4 gap-y-1 text-xs text-gray-600 dark:text-slate-400" aria-hidden="true">
+      <div className="mb-1.5 flex flex-wrap gap-x-4 gap-y-1 text-xs text-muted-foreground" aria-hidden="true">
         <span className="inline-flex items-center gap-1.5">
-          <span className="inline-block h-2.5 w-2.5 rounded-[3px] bg-indigo-600 dark:bg-indigo-500" />
+          <span className="inline-block h-2.5 w-2.5 bg-gold" />
           {label} wishes
         </span>
         <span className="inline-flex items-center gap-1.5">
-          <span className="inline-block h-2.5 w-2.5 rounded-full bg-amber-600" />A month with a 5★
+          <span className="inline-block h-2 w-2 rotate-45 bg-foreground" />A month with a 5★
         </span>
       </div>
 
@@ -117,9 +116,9 @@ export default function WishesPerMonth({ pulls, pool, label, picked = null, onPi
                   y1={y(t)}
                   y2={y(t)}
                   strokeWidth={1}
-                  className={t === 0 ? "stroke-gray-300 dark:stroke-slate-700" : "stroke-gray-100 dark:stroke-slate-800"}
+                  className={t === 0 ? "stroke-line" : "stroke-line/35"}
                 />
-                <text x={left - 6} y={y(t) + 4} textAnchor="end" className="fill-gray-500 text-[11px] dark:fill-slate-400">
+                <text x={left - 6} y={y(t) + 4} textAnchor="end" className="fill-muted-foreground text-[11px]">
                   {n(t)}
                 </text>
               </g>
@@ -135,26 +134,28 @@ export default function WishesPerMonth({ pulls, pool, label, picked = null, onPi
               return (
                 <g key={m.month}>
                   {picked === m.month && (
-                    <rect x={left + band * i} y={top} width={band} height={innerH} rx={4} className="fill-indigo-500/15" />
+                    <rect x={left + band * i} y={top} width={band} height={innerH} className="fill-accent" />
                   )}
                   {(mon - 1) % every === 0 && cx - left >= 14 && (
-                    <text x={cx} y={height - 6} textAnchor="middle" className="fill-gray-500 text-[11px] dark:fill-slate-400">
+                    <text x={cx} y={height - 6} textAnchor="middle" className="fill-muted-foreground text-[11px]">
                       {every === 12 ? m.month.slice(0, 4) : months.length <= 12 ? MONTHS[mon - 1] : `${MONTHS[mon - 1]} ${m.month.slice(2, 4)}`}
                     </text>
                   )}
                   {h > 0 && (
                     <path
                       d={`M${x},${y(0)} V${y(m.wishes) + r} Q${x},${y(m.wishes)} ${x + r},${y(m.wishes)} H${x + barW - r} Q${x + barW},${y(m.wishes)} ${x + barW},${y(m.wishes) + r} V${y(0)} Z`}
-                      className="fill-indigo-600 dark:fill-indigo-500"
+                      className="fill-gold"
                     />
                   )}
                   {m.fiveStars.length > 0 && (
-                    <circle
-                      cx={cx}
-                      cy={y(m.wishes) - 9}
-                      r={4.5}
+                    <rect
+                      x={cx - 4}
+                      y={y(m.wishes) - 14}
+                      width={8}
+                      height={8}
+                      transform={`rotate(45 ${cx} ${y(m.wishes) - 10})`}
                       strokeWidth={2}
-                      className="fill-amber-600 stroke-white dark:stroke-slate-900"
+                      className="fill-foreground stroke-card"
                     />
                   )}
                   <rect
@@ -166,7 +167,7 @@ export default function WishesPerMonth({ pulls, pool, label, picked = null, onPi
                     tabIndex={0}
                     role={pressable ? "button" : "img"}
                     aria-label={`${monthName(m.month)}: ${n(m.wishes)} wishes${m.fiveStars.length ? `, 5★: ${m.fiveStars.join(", ")}` : ""}${pressable ? ". Show in the history" : ""}`}
-                    className={cn("outline-none focus-visible:fill-indigo-500/10", pressable && "cursor-pointer")}
+                    className={cn("outline-none focus-visible:fill-gold/10", pressable && "cursor-pointer")}
                     onClick={pressable ? pick : undefined}
                     onKeyDown={
                       pressable
@@ -190,7 +191,7 @@ export default function WishesPerMonth({ pulls, pool, label, picked = null, onPi
         {shown && hover !== null && (
           <div
             aria-hidden="true"
-            className="pointer-events-none absolute -top-1.5 z-10 min-w-[9rem] -translate-y-full rounded-lg bg-gray-900 px-2.5 py-2 text-xs text-white shadow-lg dark:bg-slate-100 dark:text-slate-900"
+            className="pointer-events-none absolute -top-1.5 z-10 min-w-[9rem] -translate-y-full border border-rail-line bg-rail px-2.5 py-2 text-xs text-rail-foreground shadow-pop"
             style={{ left: Math.min(Math.max(0, left + band * hover + band / 2 - 72), Math.max(0, width - 160)) }}
           >
             <p className="text-[13px] font-semibold">{monthName(shown.month)}</p>
@@ -204,27 +205,27 @@ export default function WishesPerMonth({ pulls, pool, label, picked = null, onPi
       </div>
 
       <details className="mt-3 text-sm">
-        <summary className="cursor-pointer font-medium text-indigo-600 dark:text-indigo-400">Show as a table</summary>
+        <summary className="cursor-pointer font-bold text-gold">Show as a table</summary>
         <div
-          className="mt-2 max-h-64 overflow-auto rounded-lg border dark:border-slate-700"
+          className="mt-2 max-h-64 overflow-auto border border-line"
           tabIndex={0}
           role="region"
           aria-label="Wishes per month table"
         >
-          <table className="w-full border-collapse tabular-nums">
+          <table className="ledger">
             <thead>
-              <tr className="sticky top-0 bg-white dark:bg-slate-900">
-                <th className="border-b px-3 py-1.5 text-left font-semibold dark:border-slate-700">Month</th>
-                <th className="border-b px-3 py-1.5 text-right font-semibold dark:border-slate-700">{label}</th>
-                <th className="border-b px-3 py-1.5 text-left font-semibold dark:border-slate-700">5★</th>
+              <tr className="sticky top-0 bg-card">
+                <th>Month</th>
+                <th className="!text-right">{label}</th>
+                <th>5★</th>
               </tr>
             </thead>
             <tbody>
               {[...months].reverse().map((m) => (
                 <tr key={m.month}>
-                  <td className="whitespace-nowrap border-b px-3 py-1 dark:border-slate-700">{monthName(m.month)}</td>
-                  <td className="border-b px-3 py-1 text-right dark:border-slate-700">{n(m.wishes)}</td>
-                  <td className="border-b px-3 py-1 text-gray-600 dark:border-slate-700 dark:text-slate-400">
+                  <td className="whitespace-nowrap">{monthName(m.month)}</td>
+                  <td className="text-right">{n(m.wishes)}</td>
+                  <td className="text-ink-2">
                     {m.fiveStars.join(", ") || "—"}
                   </td>
                 </tr>

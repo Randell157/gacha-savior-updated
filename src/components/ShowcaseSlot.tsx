@@ -25,30 +25,16 @@ import {
 import { formatSlotName } from "@/lib/genshin/stats";
 import type { GoodArtifact, GoodCharacter, GoodWeapon } from "@/lib/genshin/types";
 import { weaponHref, weaponName } from "@/lib/genshin/weapons";
-import { getCharacterPortrait, getCharacterRarity, rarityBackground } from "@/lib/genshinCharacters";
+import { getCharacterPortrait, getCharacterRarity, rarityEdge } from "@/lib/genshinCharacters";
+import { ELEMENT_CLASS } from "@/components/CharacterGameInfo";
 import { cn, formatCharacterDisplayName } from "@/lib/utils";
 
-/** The card's soft tint and border for each element, when element colors are on. */
-const ELEMENT_CARD: Record<string, string> = {
-  Anemo: "border-teal-200 bg-teal-50 dark:border-teal-800 dark:bg-teal-900/20",
-  Geo: "border-amber-200 bg-amber-50 dark:border-amber-800 dark:bg-amber-900/20",
-  Electro: "border-purple-200 bg-purple-50 dark:border-purple-800 dark:bg-purple-900/20",
-  Dendro: "border-lime-200 bg-lime-50 dark:border-lime-800 dark:bg-lime-900/20",
-  Hydro: "border-sky-200 bg-sky-50 dark:border-sky-800 dark:bg-sky-900/20",
-  Pyro: "border-red-200 bg-red-50 dark:border-red-800 dark:bg-red-900/20",
-  Cryo: "border-cyan-200 bg-cyan-50 dark:border-cyan-800 dark:bg-cyan-900/20",
-};
-/** The dot beside the name, so the tint isn't the only sign of the element. */
-const ELEMENT_DOT: Record<string, string> = {
-  Anemo: "bg-teal-500",
-  Geo: "bg-amber-500",
-  Electro: "bg-purple-500",
-  Dendro: "bg-lime-500",
-  Hydro: "bg-sky-500",
-  Pyro: "bg-red-500",
-  Cryo: "bg-cyan-500",
-};
-const SLOT_CARD = "border-indigo-200 dark:border-indigo-800 bg-indigo-50/40 dark:bg-indigo-900/20";
+/**
+ * With element colors on (Codex): the card takes the element's class, a 3 px edge
+ * in its color along the top, and the portrait its glow (an edge on parchment).
+ */
+const ELEMENT_EDGE = "border-t-[3px] border-t-[color:var(--el)]";
+const SLOT_CARD = "border-line bg-card";
 
 function listSlots(slots: string[]): string {
   return slots.length > 1 ? `${slots.slice(0, -1).join(", ")} or ${slots[slots.length - 1]}` : (slots[0] ?? "");
@@ -110,7 +96,7 @@ function WeaponPassiveButton({ weapon, preview }: { weapon: GoodWeapon; preview:
       <PopoverTrigger asChild>
         <button
           type="button"
-          className="block max-w-full truncate rounded text-left text-xs font-medium text-gray-900 underline decoration-dotted underline-offset-[3px] hover:decoration-solid focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 dark:text-slate-100"
+          className="block max-w-full truncate rounded-sm text-left text-xs font-semibold text-foreground underline decoration-dotted underline-offset-[3px] hover:decoration-solid focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
           aria-label={`${name}: show its passive`}
         >
           {name}
@@ -118,14 +104,14 @@ function WeaponPassiveButton({ weapon, preview }: { weapon: GoodWeapon; preview:
       </PopoverTrigger>
       <PopoverContent className="w-72 text-xs leading-relaxed">
         {passive === undefined ? (
-          <p className="text-gray-500 dark:text-slate-400">Loading…</p>
+          <p className="text-muted-foreground">Loading…</p>
         ) : passive ? (
           <>
-            <p className="text-sm font-semibold text-gray-900 dark:text-slate-100">{passive.name}</p>
-            <p className="mt-1 text-gray-600 dark:text-slate-400">
+            <p className="text-sm font-semibold text-foreground">{passive.name}</p>
+            <p className="mt-1 text-muted-foreground">
               {passive.parts.map((part, i) =>
                 part.value ? (
-                  <span key={i} className="font-semibold text-indigo-700 dark:text-indigo-300">
+                  <span key={i} className="font-semibold text-gold">
                     {part.text}
                   </span>
                 ) : (
@@ -133,15 +119,15 @@ function WeaponPassiveButton({ weapon, preview }: { weapon: GoodWeapon; preview:
                 )
               )}
             </p>
-            <p className="mt-1 text-gray-500 dark:text-slate-400">At R{weapon.refinement}</p>
+            <p className="mt-1 text-muted-foreground">At R{weapon.refinement}</p>
           </>
         ) : (
-          <p className="text-gray-500 dark:text-slate-400">This weapon has no passive.</p>
+          <p className="text-muted-foreground">This weapon has no passive.</p>
         )}
         {!preview && (
           <Link
             href={weaponHref(weapon.key)}
-            className="mt-2 inline-block font-medium text-indigo-700 hover:underline dark:text-indigo-300"
+            className="mt-2 inline-block font-bold text-gold hover:underline"
           >
             Open the weapon&apos;s page
           </Link>
@@ -167,20 +153,18 @@ function SetBonusButton({ set }: { set: ActiveSet }) {
           type="button"
           aria-label={`${label}: show the set bonus`}
           className={cn(
-            "block max-w-full truncate rounded-full px-2 py-px text-left text-[11px] font-semibold underline decoration-dotted underline-offset-2 hover:decoration-solid focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500",
-            full
-              ? "bg-amber-100 text-amber-800 dark:bg-amber-900/40 dark:text-amber-200"
-              : "bg-indigo-100 text-indigo-700 dark:bg-indigo-900/50 dark:text-indigo-300"
+            "block max-w-full truncate rounded-sm px-2 py-px text-left text-[11px] font-bold underline decoration-dotted underline-offset-2 hover:decoration-solid focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
+            full ? "bg-primary text-primary-foreground" : "border border-line bg-accent text-foreground"
           )}
         >
           {label}
         </button>
       </PopoverTrigger>
       <PopoverContent className="w-72 text-xs leading-relaxed">
-        <p className="text-sm font-semibold text-gray-900 dark:text-slate-100">{name}</p>
+        <p className="text-sm font-semibold text-foreground">{name}</p>
         {bonuses.map(({ pieces, text }) => (
-          <p key={pieces} className="mt-1 text-gray-600 dark:text-slate-400">
-            <span className="font-semibold text-gray-900 dark:text-slate-100">{pieces}-piece:</span>{" "}
+          <p key={pieces} className="mt-1 text-muted-foreground">
+            <span className="font-semibold text-foreground">{pieces}-piece:</span>{" "}
             {text ?? "This set is newer than the site's game data."}
           </p>
         ))}
@@ -243,7 +227,7 @@ export default function ShowcaseSlot({
 }: ShowcaseSlotProps) {
   const name = formatCharacterDisplayName(char.key);
   const element = getCharacterDetails(char.key)?.element ?? travelerElement ?? null;
-  const tinted = options.elementColors && element && ELEMENT_CARD[element];
+  const tinted = options.elementColors && element ? ELEMENT_CLASS[element] : undefined;
   const pieces = char.artifacts ?? [];
   const totalCv = totalCritValue(pieces);
   const crit = critFromArtifacts(pieces);
@@ -256,8 +240,9 @@ export default function ShowcaseSlot({
     <>
       <div
         className={cn(
-          "relative h-16 w-16 flex-none overflow-hidden rounded-lg ring-1 ring-indigo-200 dark:ring-indigo-800 group-hover:ring-indigo-500",
-          rarityBackground(getCharacterRarity(char.key))
+          "relative h-16 w-16 flex-none overflow-hidden rounded-br-[10px] border group-hover:border-gold",
+          rarityEdge(getCharacterRarity(char.key)),
+          tinted ? "el-glow" : "bg-art"
         )}
       >
         <Image
@@ -274,23 +259,21 @@ export default function ShowcaseSlot({
         />
       </div>
       <div className="min-w-0">
-        <p className="flex items-center gap-1.5 text-sm font-semibold leading-tight text-gray-900 group-hover:underline dark:text-slate-100">
+        <p className="flex items-center gap-1.5 text-sm font-bold leading-tight text-foreground group-hover:underline">
           {tinted && (
-            <span className={cn("h-2 w-2 flex-none rounded-full", ELEMENT_DOT[element])} aria-hidden="true" />
+            <span className="ornament el-pip !h-2 !w-2 !shadow-none" aria-hidden="true" />
           )}
           <span className="truncate">{name}</span>
         </p>
-        <p className="mt-0.5 flex items-center gap-1 text-xs text-gray-500 dark:text-slate-400">
+        <p className="mt-0.5 flex items-center gap-1 text-xs text-muted-foreground">
           Lv. {char.level} ·
           <span className="inline-flex gap-[3px]" aria-hidden="true" title={`C${char.constellation}`}>
             {[1, 2, 3, 4, 5, 6].map((n) => (
               <span
                 key={n}
                 className={cn(
-                  "h-[7px] w-[7px] rounded-full border",
-                  n <= char.constellation
-                    ? "border-indigo-600 bg-indigo-600 dark:border-indigo-400 dark:bg-indigo-400"
-                    : "border-gray-500 dark:border-slate-400"
+                  "ornament h-[7px] w-[7px] rotate-45 border border-gold",
+                  n <= char.constellation ? "bg-gold" : "ornament-hollow"
                 )}
               />
             ))}
@@ -298,9 +281,9 @@ export default function ShowcaseSlot({
           <span className="sr-only">C{char.constellation}</span>
         </p>
         {char.talent && (
-          <p className="mt-0.5 text-xs text-gray-500 dark:text-slate-400" title="Normal Attack / Skill / Burst">
+          <p className="mt-0.5 text-xs text-muted-foreground" title="Normal Attack / Skill / Burst">
             Talents{" "}
-            <span className="font-semibold text-gray-900 dark:text-slate-100">
+            <span className="font-semibold text-foreground">
               {char.talent.auto} / {char.talent.skill} / {char.talent.burst}
             </span>
             <span className="sr-only"> (Normal Attack / Skill / Burst)</span>
@@ -311,23 +294,24 @@ export default function ShowcaseSlot({
   );
 
   const iconButton =
-    "rounded-full p-1 text-gray-500 hover:bg-white hover:text-gray-900 disabled:pointer-events-none disabled:opacity-30 dark:text-slate-400 dark:hover:bg-slate-800 dark:hover:text-slate-100";
+    "rounded-sm p-1 text-muted-foreground hover:bg-accent hover:text-foreground disabled:pointer-events-none disabled:opacity-30";
 
   return (
     <div
       className={cn(
-        "relative flex flex-col rounded-xl border p-3",
+        "relative flex flex-col border p-3",
         hidden && "hidden sm:flex",
-        tinted || SLOT_CARD,
+        SLOT_CARD,
+        tinted && cn(tinted, ELEMENT_EDGE),
         move.dragging && "opacity-50",
-        move.dropTarget && "outline-dashed outline-2 outline-offset-2 outline-indigo-500"
+        move.dropTarget && "outline-dashed outline-2 outline-offset-2 outline-ring"
       )}
       draggable
       {...move.dragHandlers}
     >
       <div className="mb-3 flex min-h-6 items-center justify-between gap-1">
-        <span className="flex items-center gap-0.5 text-xs font-semibold uppercase tracking-wide text-indigo-700 dark:text-indigo-300">
-          <GripVertical className="h-4 w-4 cursor-grab text-gray-500 dark:text-slate-400" aria-hidden="true" />
+        <span className="flex items-center gap-0.5 text-xs font-semibold text-gold">
+          <GripVertical className="h-4 w-4 cursor-grab text-muted-foreground" aria-hidden="true" />
           Slot {index + 1}
         </span>
         <span className="flex items-center">
@@ -354,7 +338,7 @@ export default function ShowcaseSlot({
           <button
             type="button"
             onClick={onClear}
-            className={cn(iconButton, "hover:text-red-600 dark:hover:text-red-300")}
+            className={cn(iconButton, "hover:text-danger-text")}
             aria-label={`Clear slot ${index + 1}`}
             title="Clear slot"
           >
@@ -368,7 +352,7 @@ export default function ShowcaseSlot({
       ) : (
         <Link
           href={`/genshin/characters/${encodeURIComponent(char.key)}`}
-          className="group flex items-start gap-3 rounded-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500"
+          className="group flex items-start gap-3 rounded-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
           title={`View ${name} details`}
           draggable={false}
         >
@@ -381,15 +365,15 @@ export default function ShowcaseSlot({
           <WeaponIcon weaponKey={char.weapon.key} size="sm" />
           <div className="min-w-0">
             <WeaponPassiveButton weapon={char.weapon} preview={preview} />
-            <p className="mt-0.5 flex gap-1 text-[11px] font-semibold text-gray-600 dark:text-slate-400">
-              <span className="rounded-full bg-gray-100 px-1.5 dark:bg-slate-800">Lv {char.weapon.level}</span>
-              <span className="rounded-full bg-gray-100 px-1.5 dark:bg-slate-800">R{char.weapon.refinement}</span>
+            <p className="mt-0.5 flex gap-1 text-[11px] font-semibold text-muted-foreground">
+              <span className="rounded-sm border border-line px-1.5">Lv {char.weapon.level}</span>
+              <span className="rounded-sm border border-line px-1.5">R{char.weapon.refinement}</span>
             </p>
           </div>
         </div>
       ) : (
-        <div className="mt-3 flex items-center gap-2 text-xs text-gray-500 dark:text-slate-400">
-          <span className="h-9 w-9 rounded-md border border-dashed border-gray-300 dark:border-slate-600" aria-hidden="true" />
+        <div className="mt-3 flex items-center gap-2 text-xs text-muted-foreground">
+          <span className="h-9 w-9 rounded-md border border-dashed border-input" aria-hidden="true" />
           No weapon
         </div>
       )}
@@ -402,7 +386,7 @@ export default function ShowcaseSlot({
               {p ? (
                 <ArtifactIcon artifact={p} size="xs" />
               ) : (
-                <span className="h-7 w-7 rounded-md border border-dashed border-gray-300 dark:border-slate-600" aria-hidden="true" />
+                <span className="h-7 w-7 rounded-md border border-dashed border-input" aria-hidden="true" />
               )}
               <span className="sr-only">
                 {formatSlotName(slot)}: {p ? artifactSetName(p.setKey) : "empty"}
@@ -411,7 +395,7 @@ export default function ShowcaseSlot({
                 (p ? (
                   <CvMini artifact={p} />
                 ) : (
-                  <span className="text-[11px] leading-4 text-gray-500 dark:text-slate-400" aria-hidden="true">
+                  <span className="text-[11px] leading-4 text-muted-foreground" aria-hidden="true">
                     –
                   </span>
                 ))}
@@ -420,7 +404,7 @@ export default function ShowcaseSlot({
         })}
       </ul>
 
-      <p className="mt-1.5 text-[11px] leading-snug text-gray-600 dark:text-slate-400" title="Sands · Goblet · Circlet">
+      <p className="mt-1.5 text-[11px] leading-snug text-muted-foreground" title="Sands · Goblet · Circlet">
         <span className="sr-only">Main stats, sands, goblet and circlet: </span>
         {(["sands", "goblet", "circlet"] as const).map((slot, i) => {
           const p = piece(slot);
@@ -428,7 +412,7 @@ export default function ShowcaseSlot({
             <span key={slot}>
               {i > 0 && " · "}
               {p ? (
-                <span className="font-semibold text-gray-900 dark:text-slate-100">{p.mainStatKey ? mainStatShort(p.mainStatKey) : "–"}</span>
+                <span className="font-semibold text-foreground">{p.mainStatKey ? mainStatShort(p.mainStatKey) : "–"}</span>
               ) : (
                 <span>no {slot}</span>
               )}
@@ -438,16 +422,16 @@ export default function ShowcaseSlot({
       </p>
 
       <p className="mt-3 flex items-baseline justify-between gap-2">
-        <span className="text-xs text-gray-500 dark:text-slate-400">Total CV</span>
-        <span className="text-lg font-bold tabular-nums text-indigo-900 dark:text-indigo-200">{totalCv}</span>
+        <span className="text-xs text-muted-foreground">Total CV</span>
+        <span className="text-lg font-bold tabular-nums text-foreground">{totalCv}</span>
       </p>
       <p
-        className="text-[11px] text-gray-500 dark:text-slate-400"
+        className="text-[11px] text-muted-foreground"
         title={crit.partial ? "A CRIT main stat below 5★ +20 isn't counted" : undefined}
       >
         From artifacts: CRIT Rate{" "}
-        <span className="font-semibold text-gray-900 dark:text-slate-100">{crit.critRate}%</span> · CRIT DMG{" "}
-        <span className="font-semibold text-gray-900 dark:text-slate-100">{crit.critDMG}%</span>
+        <span className="font-semibold text-foreground">{crit.critRate}%</span> · CRIT DMG{" "}
+        <span className="font-semibold text-foreground">{crit.critDMG}%</span>
         {crit.partial && <span aria-hidden="true">*</span>}
         {crit.partial && <span className="sr-only"> (a CRIT main stat below 5★ +20 isn&apos;t counted)</span>}
       </p>
@@ -461,20 +445,20 @@ export default function ShowcaseSlot({
           ))}
         </ul>
       ) : (
-        <p className="mt-2 text-xs text-gray-500 dark:text-slate-400">No set bonus</p>
+        <p className="mt-2 text-xs text-muted-foreground">No set bonus</p>
       )}
 
-      <ul className="mt-2 space-y-0.5 text-[11px] text-gray-600 dark:text-slate-400" aria-label="Still missing">
+      <ul className="mt-2 space-y-0.5 text-[11px] text-muted-foreground" aria-label="Still missing">
         {gaps.length > 0 ? (
           gaps.map((gap) => (
             <li key={gap.kind} className="flex items-baseline gap-1.5">
-              <span className="h-1.5 w-1.5 flex-none -translate-y-px rounded-full bg-amber-600 dark:bg-amber-400" aria-hidden="true" />
+              <span className="ornament ornament-hollow h-1.5 w-1.5 flex-none -translate-y-px rotate-45 border border-gold" aria-hidden="true" />
               {gapText(gap)}
             </li>
           ))
         ) : (
           <li className="flex items-baseline gap-1.5">
-            <span className="h-1.5 w-1.5 flex-none -translate-y-px rounded-full bg-emerald-600 dark:bg-emerald-400" aria-hidden="true" />
+            <span className="ornament h-1.5 w-1.5 flex-none -translate-y-px rotate-45 bg-gold" aria-hidden="true" />
             Nothing missing
           </li>
         )}
@@ -482,12 +466,12 @@ export default function ShowcaseSlot({
 
       {changes.length > 0 && (
         <div className="mt-2">
-          <p className="text-[11px] text-gray-500 dark:text-slate-400">Since your last upload</p>
+          <p className="text-[11px] text-muted-foreground">Since your last upload</p>
           <ul className="mt-0.5 flex flex-wrap gap-1">
             {changes.map((change, i) => (
               <li
                 key={i}
-                className="max-w-full truncate rounded-full bg-indigo-100 px-2 text-[11px] font-semibold text-indigo-700 dark:bg-indigo-900/50 dark:text-indigo-300"
+                className="max-w-full truncate rounded-sm border border-line bg-accent px-2 text-[11px] font-bold text-foreground"
               >
                 {changeText(change)}
               </li>

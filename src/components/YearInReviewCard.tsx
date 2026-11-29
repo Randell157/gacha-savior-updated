@@ -65,21 +65,22 @@ export function luckWords(review: YearInReview): string | null {
 function Picture({ pull, size, className }: { pull: Pull | null; size: string; className?: string }) {
   const src = pull ? itemIcon(pull) : null;
   return (
-    <span className={cn("block shrink-0 overflow-hidden", pull ? rarityBackground(pull.rarity) : "bg-gray-200 dark:bg-slate-700", size, className)}>
+    <span className={cn("block shrink-0 overflow-hidden", pull ? rarityBackground(pull.rarity) : "bg-muted", size, className)}>
       {src && (
         // eslint-disable-next-line @next/next/no-img-element
-        <img src={src} alt="" className="h-full w-full object-cover" />
+        <img src={src} alt="" className="h-full w-full object-contain" />
       )}
     </span>
   );
 }
 
+// One cell of the numbers' ledger grid: a gold Cinzel number over its label.
 function Stat({ value, label, detail, big }: { value: string; label: string; detail?: string; big?: boolean }) {
   return (
-    <div className="flex flex-col justify-center rounded-lg bg-indigo-50 px-3 py-2 dark:bg-slate-800">
-      <p className={cn("font-bold leading-tight text-indigo-950 dark:text-white", big ? "text-3xl" : "text-xl")}>{value}</p>
-      <p className="text-xs font-medium text-gray-700 dark:text-slate-300">{label}</p>
-      {detail && <p className="text-xs text-gray-600 dark:text-slate-300">{detail}</p>}
+    <div className="flex flex-col justify-center bg-card px-3 py-2.5">
+      <p className={cn("font-display font-semibold leading-tight text-gold", big ? "text-3xl" : "text-[1.375rem]")}>{value}</p>
+      <p className="text-xs font-bold text-foreground">{label}</p>
+      {detail && <p className="text-xs text-muted-foreground">{detail}</p>}
     </div>
   );
 }
@@ -106,16 +107,19 @@ function CardFace({ review: r, shape, soFar, fixed, cardRef }: CardProps & { fix
 
   const head = (
     <div>
-      <p className="text-xs font-semibold uppercase tracking-wider text-indigo-700 dark:text-indigo-300">Gacha Savior · Genshin Impact</p>
-      <p className="text-2xl font-bold text-indigo-950 dark:text-white">
-        {r.year}: year in review{soFar && <span className="text-base font-semibold text-gray-500 dark:text-slate-400"> (so far)</span>}
+      <p className="flex items-center gap-2 text-xs font-bold uppercase tracking-[0.08em] text-gold">
+        <span className="diamond" aria-hidden="true" />
+        Gacha Savior · Genshin Impact
+      </p>
+      <p className="mt-1 font-display text-[1.375rem] font-semibold tracking-[0.03em] text-foreground sm:text-[1.625rem]">
+        {r.year}: year in review{soFar && <span className="font-sans text-base font-semibold tracking-normal text-muted-foreground"> (so far)</span>}
       </p>
     </div>
   );
 
   const numbers = (
     // In the two-column pictures the tiles grow to fill the left column.
-    <div className={cn("grid gap-2", fixed && shape === "square" ? "grid-cols-4" : "grid-cols-2", grow && "flex-1 auto-rows-fr")}>
+    <div className={cn("grid gap-px border border-line/60 bg-line/60", fixed && shape === "square" ? "grid-cols-4" : "grid-cols-2", grow && "flex-1 auto-rows-fr")}>
       <Stat big={grow} value={n(r.wishes)} label="Wishes" detail={`≈ ${n(r.primogems)} Primogems`} />
       <Stat big={grow} value={n(r.fiveStars.length)} label="5★s" detail={`${n(r.fourStars)} 4★`} />
       <Stat
@@ -137,24 +141,30 @@ function CardFace({ review: r, shape, soFar, fixed, cardRef }: CardProps & { fix
   const highlights = (L || D || T) && (
     <div className="grid gap-2">
       {L && (
-        <div className="flex items-center gap-3 rounded-lg border border-emerald-200 bg-emerald-50 p-2 dark:border-emerald-900 dark:bg-emerald-950/40">
-          <Picture pull={L.pull} size="h-11 w-11" className="rounded-lg" />
+        <div className="flex items-center gap-3 border border-line/70 bg-background px-2.5 py-2">
+          <Picture pull={L.pull} size="h-11 w-11" className="rounded-br-[8px]" />
           <div className="min-w-0">
-            <p className="text-xs font-semibold uppercase tracking-wide text-emerald-800 dark:text-emerald-300">Luckiest pull</p>
-            <p className="truncate font-semibold text-gray-900 dark:text-slate-100">{L.pull.name}</p>
-            <p className="text-xs text-gray-600 dark:text-slate-300">
+            <p className="flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-[0.08em] text-gold">
+              <span className="diamond !h-1.5 !w-1.5" aria-hidden="true" />
+              Luckiest pull
+            </p>
+            <p className="truncate font-bold text-foreground">{L.pull.name}</p>
+            <p className="text-xs text-muted-foreground">
               {L.pity === 1 ? "First wish" : `${n(L.pity)} wishes`} · {poolLabel(L.pool)} · {shortDate(L.pull.time)}
             </p>
           </div>
         </div>
       )}
       {D && (
-        <div className="flex items-center gap-3 rounded-lg border border-amber-200 bg-amber-50 p-2 dark:border-amber-900 dark:bg-amber-950/40">
-          <Picture pull={D.endedBy ?? null} size="h-11 w-11" className="rounded-lg" />
+        <div className="flex items-center gap-3 border border-line/70 bg-background px-2.5 py-2">
+          <Picture pull={D.endedBy ?? null} size="h-11 w-11" className="rounded-br-[8px]" />
           <div className="min-w-0">
-            <p className="text-xs font-semibold uppercase tracking-wide text-amber-800 dark:text-amber-300">Longest dry streak</p>
-            <p className="truncate font-semibold text-gray-900 dark:text-slate-100">{plural(D.wishes, "wish", "wishes")} without a 5★</p>
-            <p className="text-xs text-gray-600 dark:text-slate-300">
+            <p className="flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-[0.08em] text-gold">
+              <span className="diamond !h-1.5 !w-1.5" aria-hidden="true" />
+              Longest dry streak
+            </p>
+            <p className="truncate font-bold text-foreground">{plural(D.wishes, "wish", "wishes")} without a 5★</p>
+            <p className="text-xs text-muted-foreground">
               {poolLabel(D.pool)} ·{" "}
               {D.endedBy ? `then ${D.endedBy.name}, ${shortDate(D.endedBy.time)}` : soFar ? "still going" : "still going at the end of the year"}
             </p>
@@ -162,10 +172,13 @@ function CardFace({ review: r, shape, soFar, fixed, cardRef }: CardProps & { fix
         </div>
       )}
       {T && (
-        <div className="rounded-lg border border-violet-200 bg-violet-50 p-2 dark:border-violet-900 dark:bg-violet-950/40">
+        <div className="border border-line/70 bg-background px-2.5 py-2">
           <div className="flex flex-wrap items-baseline justify-between gap-x-3">
-            <p className="text-xs font-semibold uppercase tracking-wide text-violet-800 dark:text-violet-300">Best ten-pull</p>
-            <p className="text-xs text-gray-600 dark:text-slate-300">
+            <p className="flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-[0.08em] text-gold">
+              <span className="diamond !h-1.5 !w-1.5" aria-hidden="true" />
+              Best ten-pull
+            </p>
+            <p className="text-xs text-muted-foreground">
               {[T.fiveStars && `${T.fiveStars}× 5★`, T.fourStars && `${T.fourStars}× 4★`].filter(Boolean).join(" and ")} ·{" "}
               {poolLabel(T.pool)} · {shortDate(T.time)}
             </p>
@@ -173,7 +186,7 @@ function CardFace({ review: r, shape, soFar, fixed, cardRef }: CardProps & { fix
           <ul className="mt-1.5 flex flex-wrap gap-1.5" aria-label={`Best ten-pull: ${T.pulls.map((p) => p.name).join(", ")}`}>
             {T.pulls.map((p) => (
               <li key={p.id}>
-                <Picture pull={p} size="h-9 w-9" className="rounded-md" />
+                <Picture pull={p} size="h-9 w-9" className="rounded-br-[6px]" />
               </li>
             ))}
           </ul>
@@ -184,24 +197,24 @@ function CardFace({ review: r, shape, soFar, fixed, cardRef }: CardProps & { fix
 
   const fiveStars = r.fiveStars.length > 0 && (
     <div>
-      <p className="mb-1.5 text-xs font-semibold text-gray-700 dark:text-slate-300">Every 5★ in {r.year}</p>
+      <p className="mb-1.5 text-xs font-bold text-ink-2">Every 5★ in {r.year}</p>
       <ul className="flex flex-wrap gap-1.5" aria-label={`Every 5★ in ${r.year}, with the wishes each took`}>
         {strip.map((f) => (
           <li key={f.pull.id} className="relative">
-            <Picture pull={f.pull} size="h-10 w-10" className="rounded-md" />
+            <Picture pull={f.pull} size="h-10 w-10" className="rounded-br-[7px]" />
             <span className="sr-only">
               {f.pull.name}, {plural(f.pity, "wish", "wishes")}
             </span>
             <span
               aria-hidden="true"
-              className="absolute -bottom-1 -right-1 rounded bg-white px-1 text-[10px] font-bold leading-4 text-gray-900 shadow dark:bg-slate-900 dark:text-white"
+              className="absolute -bottom-1 -right-1 border border-line bg-card px-[3px] text-[10px] font-bold leading-4 text-foreground"
             >
               {f.pity}
             </span>
           </li>
         ))}
         {more > 0 && (
-          <li className="flex h-10 w-10 items-center justify-center rounded-md bg-gray-200 text-xs font-semibold text-gray-800 dark:bg-slate-700 dark:text-slate-100">
+          <li className="flex h-10 w-10 items-center justify-center border border-line bg-muted text-xs font-bold text-foreground">
             +{more}
             <span className="sr-only"> more</span>
           </li>
@@ -215,20 +228,21 @@ function CardFace({ review: r, shape, soFar, fixed, cardRef }: CardProps & { fix
   const chartGrows = !!fixed || shape === "tablet" || shape === "horizontal";
   const perMonth = (
     <div className={cn("flex flex-col", chartGrows && "min-h-28 flex-1")}>
-      <p className="mb-1 text-xs font-semibold text-gray-700 dark:text-slate-300">Wishes per month</p>
+      <p className="mb-1.5 text-xs font-bold text-ink-2">Wishes per month</p>
       <div className={cn("flex items-stretch gap-1", chartGrows ? "min-h-16 flex-1" : "h-16")} aria-hidden="true">
         {r.months.map((m, i) => (
           <div key={m.month} className="flex flex-1 flex-col items-center gap-1">
             <div className="flex w-full flex-1 items-end">
               <div
                 className={cn(
-                  "w-full rounded-t",
-                  r.busiestMonth?.month === m.month ? "bg-indigo-600 dark:bg-indigo-400" : "bg-indigo-200 dark:bg-indigo-900"
+                  "w-full",
+                  // The busiest month in full gold, the rest pale gold.
+                  r.busiestMonth?.month === m.month ? "bg-gold" : "bg-[color-mix(in_srgb,hsl(var(--gold))_40%,hsl(var(--muted)))]"
                 )}
                 style={{ height: `${Math.max(4, (m.wishes / max) * 100)}%` }}
               />
             </div>
-            <span className="text-[10px] leading-none text-gray-600 dark:text-slate-300">{MONTHS[i][0]}</span>
+            <span className="text-[10px] leading-none text-muted-foreground">{MONTHS[i][0]}</span>
           </div>
         ))}
       </div>
@@ -244,7 +258,7 @@ function CardFace({ review: r, shape, soFar, fixed, cardRef }: CardProps & { fix
   const newMore = r.newCharacters.length - newShown.length;
   const newCharacters = (r.newCharacters.length > 0 || r.constellations > 0) && (
     <div>
-      <p className="mb-1.5 text-xs font-semibold text-gray-700 dark:text-slate-300">
+      <p className="mb-1.5 text-xs font-bold text-ink-2">
         {plural(r.newCharacters.length, "character", "characters")} new to your wish history
         {r.constellations > 0 && ` · ${plural(r.constellations, "constellation", "constellations")}`}
       </p>
@@ -252,12 +266,12 @@ function CardFace({ review: r, shape, soFar, fixed, cardRef }: CardProps & { fix
         <ul className="flex flex-wrap gap-1.5" aria-label={`Characters new to your wish history in ${r.year}`}>
           {newShown.map(({ pull }) => (
             <li key={pull.id}>
-              <Picture pull={pull} size="h-8 w-8" className="rounded-md" />
+              <Picture pull={pull} size="h-8 w-8" className="rounded-br-[6px]" />
               <span className="sr-only">{pull.name}</span>
             </li>
           ))}
           {newMore > 0 && (
-            <li className="flex h-8 w-8 items-center justify-center rounded-md bg-gray-200 text-xs font-semibold text-gray-800 dark:bg-slate-700 dark:text-slate-100">
+            <li className="flex h-8 w-8 items-center justify-center border border-line bg-muted text-xs font-bold text-foreground">
               +{newMore}
               <span className="sr-only"> more</span>
             </li>
@@ -268,13 +282,13 @@ function CardFace({ review: r, shape, soFar, fixed, cardRef }: CardProps & { fix
   );
 
   const luckBox = (
-    <div className="rounded-lg border border-indigo-200 bg-white p-3 text-sm text-gray-900 dark:border-indigo-900 dark:bg-slate-900 dark:text-slate-100">
+    <div className="border-t border-gold pt-2.5 text-sm text-foreground">
       <p>
         {luck ??
           "No 5★s on the Character Event, Standard or Chronicled Wish banners this year, so there's nothing to compare with the odds."}
       </p>
       {luck && (
-        <p className="mt-1 text-xs text-gray-500 dark:text-slate-400">
+        <p className="mt-1 text-xs text-muted-foreground">
           An estimate from the game&apos;s published odds and a community-measured soft pity, not other players&apos; data.
         </p>
       )}
@@ -286,7 +300,10 @@ function CardFace({ review: r, shape, soFar, fixed, cardRef }: CardProps & { fix
       ref={cardRef}
       data-year-card={shape}
       className={cn(
-        "overflow-hidden rounded-xl border bg-gradient-to-b from-indigo-50 to-white p-4 shadow-sm dark:border-slate-700 dark:from-slate-900 dark:to-slate-950",
+        // A double frame (pick 3A: it follows the site theme, in the saved picture too). The saved
+        // copy has a fixed size, so its corner diamonds sit on the inner line instead of outside.
+        "frame",
+        fixed ? "overflow-hidden p-4 before:left-[2px] before:top-[2px] after:right-[2px] after:top-[2px]" : "p-4 sm:p-[22px]",
         !fixed && { vertical: "max-w-[540px]", square: "max-w-[720px]", tablet: "max-w-[800px]", horizontal: "max-w-[960px]" }[shape]
       )}
       style={fixed ? { width: size.width, height: size.height } : undefined}
@@ -343,7 +360,6 @@ export default function YearInReviewCard(props: Omit<CardProps, "shape">) {
   const [saving, setSaving] = useState(false);
   const [status, setStatus] = useState("");
   const fixedRef = useRef<HTMLDivElement>(null);
-  const screenRef = useRef<HTMLDivElement>(null);
 
   const save = async () => {
     setStatus("");
@@ -361,8 +377,8 @@ export default function YearInReviewCard(props: Omit<CardProps, "shape">) {
       const { toPng } = await import("html-to-image");
       const url = await toPng(node, {
         pixelRatio: 2,
-        // The corners outside the rounded card: the colour the card sits on.
-        backgroundColor: backgroundBehind(screenRef.current),
+        // html-to-image paints this on the card itself, so it's the card's own fill.
+        backgroundColor: getComputedStyle(node).backgroundColor,
         fetchRequestInit: { headers: { Accept: "image/avif,image/webp,image/png,image/*,*/*;q=0.8" } },
       });
       const link = document.createElement("a");
@@ -403,11 +419,11 @@ export default function YearInReviewCard(props: Omit<CardProps, "shape">) {
           <Download className="mr-1.5 h-4 w-4" />
           {saving ? "Saving..." : "Save as image"}
         </Button>
-        <span className="text-xs text-gray-500 dark:text-slate-400">
+        <span className="text-xs text-muted-foreground">
           {n(size.width * 2)} × {n(size.height * 2)} px
         </span>
       </div>
-      <div ref={screenRef}>
+      <div>
         <CardFace {...props} shape={shape} />
       </div>
       {saving &&
@@ -422,18 +438,10 @@ export default function YearInReviewCard(props: Omit<CardProps, "shape">) {
           document.body
         )}
       {/* Always in the page, so screen readers announce the text when it arrives. */}
-      <p className="mt-2 text-xs text-gray-500 empty:hidden dark:text-slate-400" role="status">
+      <p className="mt-2 text-xs text-muted-foreground empty:hidden" role="status">
         {status}
       </p>
     </div>
   );
 }
 
-/** The first solid background colour behind an element, for the saved picture's corners. */
-function backgroundBehind(node: HTMLElement | null): string {
-  for (let el = node?.parentElement; el; el = el.parentElement) {
-    const color = getComputedStyle(el).backgroundColor;
-    if (color && color !== "transparent" && !/rgba\(.*,\s*0\)$/.test(color)) return color;
-  }
-  return document.documentElement.classList.contains("dark") ? "#020817" : "#ffffff";
-}

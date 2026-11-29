@@ -7,6 +7,7 @@ import { useGenshinData } from "@/hooks/useGenshinData";
 import { useRememberedState } from "@/hooks/useRememberedState";
 import { Button } from "@/components/ui/button";
 import GenshinShell from "@/components/GenshinShell";
+import { ownedCharacterKey } from "@/lib/genshin/equipment";
 import RequireAuth from "@/components/RequireAuth";
 import Segmented from "@/components/Segmented";
 import SearchInput from "@/components/SearchInput";
@@ -121,12 +122,15 @@ function Artifacts({ signedOut = false }: { signedOut?: boolean }) {
   // Every owned character gets a row, including those with nothing equipped.
   const groups = useMemo(() => {
     const byCharacter = new Map<string, GoodArtifact[]>();
-    for (const character of genshinData?.characters ?? []) byCharacter.set(character.key, []);
+    const owned = (genshinData?.characters ?? []).map((c) => c.key);
+    for (const key of owned) byCharacter.set(key, []);
     for (const artifact of artifacts) {
       if (!artifact.location) continue;
-      const list = byCharacter.get(artifact.location) ?? [];
+      // "Traveler" gear belongs to a "TravelerAnemo" character in older exports.
+      const key = ownedCharacterKey(artifact.location, owned);
+      const list = byCharacter.get(key) ?? [];
       list.push(artifact);
-      byCharacter.set(artifact.location, list);
+      byCharacter.set(key, list);
     }
     return [...byCharacter.entries()]
       .map(([key, pieces]) => ({
@@ -317,7 +321,7 @@ function Artifacts({ signedOut = false }: { signedOut?: boolean }) {
 
   if (signedOut) {
     return (
-      <GenshinShell title="Artifacts">
+      <GenshinShell title="Artifacts" panel="ground">
         <SignedOutBanner>Log in and upload your account to see your artifacts here.</SignedOutBanner>
         <fieldset disabled className="mb-6 opacity-50">
           <legend className="sr-only">Artifact views (log in to use them)</legend>
@@ -340,8 +344,8 @@ function Artifacts({ signedOut = false }: { signedOut?: boolean }) {
 
   if (artifacts.length === 0) {
     return (
-      <GenshinShell title="Artifacts">
-        <p className="text-gray-600 dark:text-slate-400">
+      <GenshinShell title="Artifacts" panel="ground">
+        <p className="text-muted-foreground">
           No artifacts yet. Upload your data on the Genshin overview to see them here.
         </p>
       </GenshinShell>
@@ -349,7 +353,7 @@ function Artifacts({ signedOut = false }: { signedOut?: boolean }) {
   }
 
   return (
-    <GenshinShell title="Artifacts">
+    <GenshinShell title="Artifacts" panel="ground">
       <div className="mb-6 space-y-3">
         <div ref={showRow} tabIndex={-1} className="flex flex-wrap items-center gap-3 focus:outline-none">
         <Segmented
@@ -416,7 +420,7 @@ function Artifacts({ signedOut = false }: { signedOut?: boolean }) {
               variant="outline"
               aria-expanded={filtersOpen}
               onClick={() => setFiltersOpen((open) => !open)}
-              className={cn("sm:hidden", filterCount > 0 && "border-indigo-500 text-indigo-700 dark:text-indigo-300")}
+              className={cn("sm:hidden", filterCount > 0 && "border-gold text-gold")}
             >
               Filters{filterCount > 0 && ` (${filterCount})`}
               <ChevronDown className={cn("ml-2 h-4 w-4 transition-transform duration-150 ease-out-strong motion-reduce:transition-none", filtersOpen && "rotate-180")} aria-hidden />
@@ -497,7 +501,7 @@ function Artifacts({ signedOut = false }: { signedOut?: boolean }) {
                 ))}
               </div>
             </div>
-            <span className="hidden h-5 w-px bg-gray-200 dark:bg-slate-700 sm:block" aria-hidden />
+            <span className="hidden h-[5px] w-[5px] rotate-45 bg-line sm:block" aria-hidden />
             <div role="group" aria-label="Filter by lock" className="flex flex-wrap gap-2">
               <FilterChip
                 pressed={lockFilter === "locked"}
@@ -514,7 +518,7 @@ function Artifacts({ signedOut = false }: { signedOut?: boolean }) {
             </div>
             {rarities.length > 1 && (
               <>
-                <span className="hidden h-5 w-px bg-gray-200 dark:bg-slate-700 sm:block" aria-hidden />
+                <span className="hidden h-[5px] w-[5px] rotate-45 bg-line sm:block" aria-hidden />
                 <div role="group" aria-label="Filter by rarity" className="flex flex-wrap gap-2">
                   {rarities.map((rarity) => (
                     <FilterChip
@@ -543,7 +547,7 @@ function Artifacts({ signedOut = false }: { signedOut?: boolean }) {
                 <SelectItem value={ALL_SETS}>All sets ({viewList.length.toLocaleString()})</SelectItem>
                 {setGroups.map((group) => (
                   <SelectGroup key={group.label}>
-                    <SelectLabel className="text-xs text-indigo-700 dark:text-indigo-300">
+                    <SelectLabel className="text-xs text-gold">
                       {group.label}
                     </SelectLabel>
                     {group.sets.map((set) => (
@@ -596,18 +600,18 @@ function Artifacts({ signedOut = false }: { signedOut?: boolean }) {
         <ArtifactCleanup artifacts={artifacts} entries={cleanupEntries} kept={kept} />
       ) : show === "equipped" ? (
         groups.length === 0 ? (
-          <p className="text-gray-600 dark:text-slate-400">No artifacts are equipped.</p>
+          <p className="text-muted-foreground">No artifacts are equipped.</p>
         ) : (
           <div className="space-y-3">
             {/* Column headings, shown where the five slots sit side by side, and pinned while the rows scroll. */}
-            <div className="sticky top-0 z-10 hidden gap-3 border-b border-gray-200 bg-white px-3 py-2 text-xs font-semibold uppercase tracking-wide text-gray-500 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-400 lg:grid lg:grid-cols-[14rem_repeat(5,minmax(0,1fr))]">
+            <div className="sticky top-0 z-10 hidden gap-3 border-b border-gold bg-background px-3 py-1.5 text-xs font-semibold text-muted-foreground lg:grid lg:grid-cols-[14rem_repeat(5,minmax(0,1fr))]">
               <span>Character</span>
               {SLOT_ORDER.map((slot) => (
                 <span key={slot}>{formatSlotName(slot)}</span>
               ))}
             </div>
             {(characterSearch.trim() || completeness) && (
-              <p className="text-sm text-gray-500 dark:text-slate-400" aria-live="polite">
+              <p className="text-sm text-muted-foreground" aria-live="polite">
                 {visibleGroups.length === 0 ? (
                   <NoMatches
                     message="No characters match."
@@ -638,7 +642,7 @@ function Artifacts({ signedOut = false }: { signedOut?: boolean }) {
         )
       ) : (
         <>
-          <p className="mb-4 text-sm text-gray-500 dark:text-slate-400" aria-live="polite">
+          <p className="mb-4 text-sm text-muted-foreground" aria-live="polite">
             {flatList.length === 0 ? (
               <NoMatches
                 message="No artifacts match these filters."
@@ -680,11 +684,11 @@ function SummaryTile({
     <button
       type="button"
       onClick={onClick}
-      className="rounded-lg border bg-card p-3 text-left text-card-foreground shadow-sm transition-colors hover:border-indigo-500 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 dark:hover:border-indigo-400 sm:p-4"
+      className="press border border-line bg-card px-4 py-3.5 text-left text-card-foreground transition-colors hover:border-gold hover:bg-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
     >
-      <span className="block text-2xl font-bold tabular-nums text-indigo-900 dark:text-indigo-200">{value}</span>
-      <span className="block text-sm font-semibold">{label}</span>
-      <span className="block text-xs text-gray-500 dark:text-slate-400">{detail}</span>
+      <span className="block font-display text-[1.625rem] font-semibold leading-tight tabular-nums text-gold">{value}</span>
+      <span className="block text-sm font-bold">{label}</span>
+      <span className="block text-xs text-muted-foreground">{detail}</span>
     </button>
   );
 }
@@ -723,42 +727,42 @@ function EquippedRow({
   }, [isOpen]);
   const href = `/genshin/characters/${encodeURIComponent(characterKey)}`;
   const count = (
-    <span className="text-xs text-gray-500 dark:text-slate-400">{pieces.length} of 5 equipped</span>
+    <span className="text-xs text-muted-foreground">{pieces.length} of 5 equipped</span>
   );
   // A total with no tier: a support's 0 fits their build, and says nothing bad about it.
   const total = (
-    <span className="block text-xs font-semibold text-indigo-900 dark:text-indigo-200">Total CV {totalCv}</span>
+    <span className="block text-xs font-bold text-gold">Total CV {totalCv}</span>
   );
 
   // With nothing equipped there's nothing to open, so the row is a link on smaller
   // screens and one line across the five columns on wide ones.
   if (pieces.length === 0) {
     return (
-      <section className="rounded-xl border border-gray-200 dark:border-slate-700 p-3 lg:grid lg:grid-cols-[14rem_repeat(5,minmax(0,1fr))] lg:items-stretch gap-3">
+      <section className="border border-line bg-card p-3 lg:grid lg:grid-cols-[14rem_repeat(5,minmax(0,1fr))] lg:items-stretch gap-3">
         <Link
           href={href}
           className="flex min-h-11 w-full items-center gap-3 rounded-lg lg:hidden"
         >
           <CharacterAvatar characterKey={characterKey} size={48} />
           <span className="min-w-0 flex-1">
-            <span className="block font-semibold leading-tight text-indigo-900 dark:text-indigo-200">{name}</span>
+            <span className="block font-display font-semibold leading-tight tracking-[0.02em] text-foreground">{name}</span>
             {count}
           </span>
-          <ArrowRight aria-hidden="true" className="h-4 w-4 shrink-0 text-gray-500 dark:text-slate-400" />
+          <ArrowRight aria-hidden="true" className="h-4 w-4 shrink-0 text-muted-foreground" />
         </Link>
         <div className="hidden items-center gap-3 lg:flex">
           <CharacterAvatar characterKey={characterKey} size={48} />
           <div className="min-w-0">
             <Link
               href={href}
-              className="block font-semibold leading-tight text-indigo-900 dark:text-indigo-200 hover:underline underline-offset-2"
+              className="block font-display font-semibold leading-tight tracking-[0.02em] text-foreground decoration-line hover:underline underline-offset-2"
             >
               {name}
             </Link>
             {count}
           </div>
         </div>
-        <div className="col-span-5 hidden items-center justify-center rounded-lg border border-dashed border-gray-300 dark:border-slate-600 p-3 text-center text-xs text-gray-500 dark:text-slate-400 lg:flex">
+        <div className="col-span-5 hidden items-center justify-center border border-dashed border-input p-3 text-center text-xs text-muted-foreground lg:flex">
           Nothing equipped
         </div>
       </section>
@@ -766,7 +770,7 @@ function EquippedRow({
   }
 
   return (
-    <section ref={row} className="scroll-mt-2 rounded-xl border border-gray-200 dark:border-slate-700 p-3 lg:grid lg:grid-cols-[14rem_repeat(5,minmax(0,1fr))] lg:items-stretch gap-3">
+    <section ref={row} className="scroll-mt-2 border border-line bg-card p-3 lg:grid lg:grid-cols-[14rem_repeat(5,minmax(0,1fr))] lg:items-stretch gap-3">
       {/* The folded row, below lg. */}
       <button
         type="button"
@@ -776,17 +780,17 @@ function EquippedRow({
           pressed.current = true;
           onToggle();
         }}
-        className="flex min-h-11 w-full items-center gap-3 rounded-lg text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 lg:hidden"
+        className="flex min-h-11 w-full items-center gap-3 rounded-lg text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring lg:hidden"
       >
         <CharacterAvatar characterKey={characterKey} size={48} />
         <span className="min-w-0 flex-1">
-          <span className="block font-semibold leading-tight text-indigo-900 dark:text-indigo-200">{name}</span>
+          <span className="block font-display font-semibold leading-tight tracking-[0.02em] text-foreground">{name}</span>
           {count}
           {total}
         </span>
         <ChevronDown
           aria-hidden="true"
-          className={cn("h-4 w-4 shrink-0 text-gray-500 transition-transform duration-150 ease-out-strong motion-reduce:transition-none dark:text-slate-400", isOpen && "rotate-180")}
+          className={cn("h-4 w-4 shrink-0 text-muted-foreground transition-transform duration-150 ease-out-strong motion-reduce:transition-none", isOpen && "rotate-180")}
         />
       </button>
       {!isOpen && (
@@ -796,7 +800,7 @@ function EquippedRow({
             return piece ? (
               <ArtifactIcon key={slot} artifact={piece} size="xs" />
             ) : (
-              <span key={slot} className="h-7 w-7 rounded border border-dashed border-gray-300 dark:border-slate-600" />
+              <span key={slot} className="h-7 w-7 border border-dashed border-input" />
             );
           })}
         </div>
@@ -808,7 +812,7 @@ function EquippedRow({
           <div className="min-w-0">
             <Link
               href={href}
-              className="block font-semibold leading-tight text-indigo-900 dark:text-indigo-200 hover:underline underline-offset-2"
+              className="block font-display font-semibold leading-tight tracking-[0.02em] text-foreground decoration-line hover:underline underline-offset-2"
             >
               {name}
             </Link>
@@ -818,7 +822,7 @@ function EquippedRow({
         </div>
         <Link
           href={href}
-          className="text-sm font-medium text-indigo-600 dark:text-indigo-400 hover:underline underline-offset-2 lg:hidden"
+          className="text-sm font-medium text-gold hover:underline underline-offset-2 lg:hidden"
         >
           Open {name}&apos;s page
         </Link>
@@ -837,7 +841,7 @@ function EquippedRow({
           ) : (
             <div
               key={slot}
-              className="flex items-center justify-center rounded-lg border border-dashed border-gray-300 dark:border-slate-600 p-3 text-center text-xs text-gray-500 dark:text-slate-400"
+              className="flex items-center justify-center border border-dashed border-input p-3 text-center text-xs text-muted-foreground"
             >
               No {formatSlotName(slot).split(" ")[0].toLowerCase()}
             </div>

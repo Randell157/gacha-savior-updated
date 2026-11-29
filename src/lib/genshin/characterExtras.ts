@@ -64,7 +64,8 @@ export function getCharacterBaseStats(
   level: number,
   ascension: number
 ): BaseStat[] | null {
-  const extra = file.characters[id];
+  // Own entries only: the id can come from a URL (security audit run 4).
+  const extra = Object.hasOwn(file.characters, id) ? file.characters[id] : undefined;
   const stats = extra?.stats;
   if (!stats || level < 1 || level > 100) return null;
   // The phase is the number of caps below the level, or at it once ascended past it.
@@ -96,6 +97,7 @@ export function getCharacterTexts(
   if (id === "traveler") {
     return (travelerElement && file.travelerElements[travelerElement]) || { talents: null, constellations: null };
   }
-  const extra = file.characters[id];
+  // Own entries only: the id can come from a URL (security audit run 4).
+  const extra = Object.hasOwn(file.characters, id) ? file.characters[id] : undefined;
   return { talents: extra?.talents ?? null, constellations: extra?.constellations ?? null };
 }

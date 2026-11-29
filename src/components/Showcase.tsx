@@ -31,7 +31,7 @@ import { cn, formatCharacterDisplayName } from "@/lib/utils";
 // The card reads the large weapon data, so it loads only once there's something to feature.
 const BuildCard = dynamic(() => import("@/components/BuildCard"), {
   ssr: false,
-  loading: () => <div className="h-96 animate-pulse rounded-xl bg-gray-100 motion-reduce:animate-none dark:bg-slate-800" />,
+  loading: () => <div className="h-96 animate-pulse bg-muted motion-reduce:animate-none" />,
 });
 
 interface ShowcaseProps {
@@ -188,7 +188,7 @@ export default function Showcase({
         <Card>
           <CardHeader className="flex-row flex-wrap items-center justify-between gap-3 space-y-0">
             <div>
-              <CardTitle className="text-lg">{current.title}</CardTitle>
+              <CardTitle className="font-display text-lg font-semibold tracking-[0.03em]">{current.title}</CardTitle>
               <CardDescription className="mt-1.5">Pick up to five characters to feature here.</CardDescription>
             </div>
             <div className="flex flex-wrap gap-2">
@@ -204,7 +204,7 @@ export default function Showcase({
             </div>
           </CardHeader>
           {status && (
-            <p className="px-6 pb-4 text-xs text-gray-500 dark:text-slate-400" role="status">
+            <p className="px-6 pb-4 text-xs text-muted-foreground" role="status">
               {status}
             </p>
           )}
@@ -219,10 +219,10 @@ export default function Showcase({
     <div ref={section}>
       {featured && (
         <section className="mb-6" aria-labelledby="featured-heading">
-          <h3 id="featured-heading" className="text-lg font-semibold text-gray-900 dark:text-slate-100">
+          <h3 id="featured-heading" className="section-title">
             Featured
           </h3>
-          <p className="mb-3 text-sm text-gray-500 dark:text-slate-400">
+          <p className="mb-3 text-sm text-muted-foreground">
             Slot 1 of &ldquo;{current.title}&rdquo;. Move someone to slot 1 to feature them.
           </p>
           <BuildCard
@@ -235,7 +235,7 @@ export default function Showcase({
         </section>
       )}
       <Card>
-        <div className="flex flex-wrap gap-1 border-b border-gray-200 px-4 pt-2 dark:border-slate-700 sm:px-6">
+        <div className="flex flex-wrap gap-1 border-b border-line bg-muted px-4 pt-2 sm:px-6">
           {/* Only the tabs go in the tablist; New showcase is a plain button beside it. */}
           <div
             className="flex flex-wrap gap-1"
@@ -259,10 +259,10 @@ export default function Showcase({
                 tabIndex={i === index ? 0 : -1}
                 onClick={() => selectTab(i)}
                 className={cn(
-                  "-mb-px max-w-[12rem] truncate border-b-2 px-3 py-2 text-sm font-medium focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500",
+                  "-mb-px max-w-[12rem] truncate border-b-2 px-3 py-2 text-sm font-semibold focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
                   i === index
-                    ? "border-indigo-600 text-indigo-700 dark:border-indigo-400 dark:text-indigo-300"
-                    : "border-transparent text-gray-600 hover:text-gray-900 dark:text-slate-400 dark:hover:text-slate-100"
+                    ? "border-gold bg-card text-foreground"
+                    : "border-transparent text-ink-2 hover:text-foreground"
                 )}
               >
                 {s.title}
@@ -273,7 +273,7 @@ export default function Showcase({
             <button
               type="button"
               onClick={addShowcase}
-              className="-mb-px inline-flex items-center gap-1 border-b-2 border-transparent px-3 py-2 text-sm font-medium text-gray-600 hover:text-gray-900 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 dark:text-slate-400 dark:hover:text-slate-100"
+              className="-mb-px inline-flex items-center gap-1 border-b-2 border-transparent px-3 py-2 text-sm font-semibold text-gold hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
             >
               <Plus className="h-4 w-4" aria-hidden="true" />
               New showcase
@@ -314,12 +314,12 @@ export default function Showcase({
                 </form>
               ) : (
                 <div className="flex items-center gap-1">
-                  <CardTitle className="truncate text-lg">{current.title}</CardTitle>
+                  <CardTitle className="truncate font-display text-lg font-semibold tracking-[0.03em]">{current.title}</CardTitle>
                   <button
                     type="button"
                     data-rename=""
                     onClick={startRename}
-                    className="rounded-md p-1.5 text-gray-500 hover:bg-gray-100 hover:text-gray-900 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 dark:text-slate-400 dark:hover:bg-slate-800 dark:hover:text-slate-100"
+                    className="rounded-md p-1.5 text-muted-foreground hover:bg-accent hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
                     aria-label="Rename this showcase"
                     title="Rename"
                   >
@@ -329,7 +329,7 @@ export default function Showcase({
                     <button
                       type="button"
                       onClick={() => setConfirmDelete(true)}
-                      className="rounded-md px-1.5 py-1 text-xs text-gray-500 hover:bg-gray-100 hover:text-red-600 dark:text-slate-400 dark:hover:bg-slate-800 dark:hover:text-red-300"
+                      className="rounded-md px-1.5 py-1 text-xs text-muted-foreground hover:bg-accent hover:text-danger-text"
                     >
                       Delete
                     </button>
@@ -337,7 +337,7 @@ export default function Showcase({
                 </div>
               )}
               {confirmDelete ? (
-                <p className="mt-1.5 flex flex-wrap items-center gap-2 text-sm text-gray-700 dark:text-slate-300">
+                <p className="mt-1.5 flex flex-wrap items-center gap-2 text-sm text-ink-2">
                   Delete &ldquo;{current.title}&rdquo; and its picks?
                   <Button type="button" size="sm" variant="destructive" onClick={deleteShowcase}>
                     Delete
@@ -357,7 +357,7 @@ export default function Showcase({
           </CardHeader>
           <CardContent>
             {status && (
-              <p className="-mt-2 mb-3 text-xs text-gray-500 dark:text-slate-400" role="status">
+              <p className="-mt-2 mb-3 text-xs text-muted-foreground" role="status">
                 {status}
               </p>
             )}
@@ -428,21 +428,21 @@ export default function Showcase({
                   <div
                     key={`empty-${i}`}
                     className={cn(
-                      "relative flex min-h-[280px] flex-col rounded-xl border border-dashed border-gray-300 bg-gray-50/70 p-3 dark:border-slate-600 dark:bg-slate-800/40",
+                      "relative flex min-h-[280px] flex-col border border-dashed border-input bg-background p-3",
                       hidden && "hidden sm:flex"
                     )}
                   >
                     <div className="mb-3 flex min-h-6 items-center">
-                      <span className="text-xs font-semibold uppercase tracking-wide text-indigo-700 dark:text-indigo-300">
+                      <span className="text-xs font-semibold text-gold">
                         Slot {i + 1}
                       </span>
                     </div>
                     <div className="mb-3 flex flex-1 flex-col items-center justify-center py-4 text-center">
-                      <div className="mb-2 flex h-20 w-20 items-center justify-center rounded-lg border border-dashed border-gray-300 bg-white text-gray-400 dark:border-slate-600 dark:bg-slate-900 dark:text-slate-500">
+                      <div className="mb-2 flex h-20 w-20 items-center justify-center rounded-br-[14px] border border-dashed border-input bg-card text-muted-foreground">
                         <UserPlus className="h-8 w-8" />
                       </div>
-                      <p className="text-sm font-medium text-gray-500 dark:text-slate-400">Empty slot</p>
-                      <p className="mt-1 text-xs text-gray-500 dark:text-slate-400">Choose a character below</p>
+                      <p className="text-sm font-medium text-muted-foreground">Empty slot</p>
+                      <p className="mt-1 text-xs text-muted-foreground">Choose a character below</p>
                     </div>
                     {picker}
                   </div>
@@ -464,7 +464,7 @@ export default function Showcase({
 /** "Fill empty slots": by Total CV, or by level and then talents. It only acts when pressed. */
 function FillMenu({ onFill }: { onFill: (by: "cv" | "level") => void }) {
   return (
-    <DropdownMenu>
+    <DropdownMenu modal={false}>
       <DropdownMenuTrigger asChild>
         <Button type="button" variant="outline" size="sm">
           Fill empty slots

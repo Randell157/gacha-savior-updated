@@ -34,6 +34,9 @@ export async function POST(request: Request) {
   // whose ID token stays valid for up to an hour, can't recreate a profile (and
   // claim a username) while the data is being deleted (security audit run 3).
   const marker = adminDb.collection("deletedAccounts").doc(uid);
+  // Once the login is gone there's nothing to roll back to, and the marker must
+  // stay to keep refusing the still-valid token (security audit run 4).
+  let loginDeleted = false;
   try {
     await marker.set({ deletedAt: new Date() });
     // No new sessions or token refreshes from here on.
@@ -50,12 +53,19 @@ export async function POST(request: Request) {
     await batch.commit();
     // The login goes last, so if a step fails the person can log in and try again.
     await adminAuth.deleteUser(uid);
+    loginDeleted = true;
     // A reset request that came in mid-delete could have written this again.
-    await adminDb.collection("resetRequests").doc(uid).delete();
+    // Best effort: the account itself is already deleted.
+    await adminDb
+      .collection("resetRequests")
+      .doc(uid)
+      .delete()
+      .catch((error) => console.error("Removing the reset counter failed:", error));
     // The marker stays: uids aren't reused, and it keeps refusing that token.
     return NextResponse.json({ ok: true });
   } catch (error) {
     console.error("Deleting account failed:", error);
+    if (loginDeleted) return NextResponse.json({ ok: true });
     // Let the person log in again to retry (if the login still exists).
     await adminAuth.updateUser(uid, { disabled: false }).catch(() => {});
     await marker.delete().catch(() => {});

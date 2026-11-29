@@ -2,6 +2,7 @@ import data from "@/data/genshin/characters.json";
 import reactionData from "@/data/genshin/reactions.json";
 import roleData from "@/data/genshin/roles.json";
 import { normalizeCharacterKey, rosterKey } from "@/lib/genshinCharacters";
+import { ownEntry } from "@/lib/utils";
 
 /** A character's profile, from genshin-db via `npm run data:genshin`. */
 export interface CharacterDetails {
@@ -72,7 +73,7 @@ export interface CharacterReaction {
 const REACTIONS: Record<string, CharacterReaction[]> = reactionData.reactions;
 
 export function getCharacterDetails(key: string): CharacterDetails | undefined {
-  return CHARACTERS[rosterKey(key)];
+  return ownEntry(CHARACTERS, rosterKey(key));
 }
 
 /** The character's playstyle roles, e.g. ["Support", "Healer"]; empty when not set. */
@@ -100,5 +101,5 @@ export function isTraveler(key: string): boolean {
  */
 export function getCharacterReactions(key: string, travelerElement?: string | null): CharacterReaction[] {
   if (isTraveler(key)) return (travelerElement && TRAVELER_REACTIONS[travelerElement]) || [];
-  return REACTIONS[rosterKey(key)] ?? [];
+  return ownEntry(REACTIONS, rosterKey(key)) ?? [];
 }

@@ -4,6 +4,8 @@ import { useEffect, useRef, useState } from "react";
 import dynamic from "next/dynamic";
 import { Search } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { cn } from "@/lib/utils";
+import { RAIL_BUTTON } from "@/components/railStyles";
 
 // The dialog and its data (every name, plus the material cost file) load the
 // first time the search opens, so they stay out of every page's first load.
@@ -45,8 +47,10 @@ export default function QuickSearch() {
         ref={button}
         type="button"
         variant="ghost"
-        size="icon"
-        className="relative h-8 w-8 text-indigo-900 after:absolute after:-inset-1.5 hover:bg-indigo-50 dark:text-indigo-200 dark:hover:bg-indigo-900/40"
+        className={cn(
+          "relative h-9 w-9 gap-2 border border-rail-line px-0 font-normal after:absolute after:-inset-1 xl:w-auto xl:px-2.5",
+          RAIL_BUTTON
+        )}
         aria-label="Search (Ctrl+K)"
         title="Search (Ctrl+K)"
         aria-keyshortcuts="Control+K Meta+K"
@@ -57,6 +61,13 @@ export default function QuickSearch() {
         }}
       >
         <Search className="h-4 w-4" aria-hidden="true" />
+        {/* Visible "Search" is part of the name "Search (Ctrl+K)". The key hint is drawn by CSS, so it isn't
+            text that has to match the name. */}
+        <span className="hidden text-[13px] xl:inline">Search</span>
+        <span
+          aria-hidden="true"
+          className="hidden rounded-sm border border-rail-line px-1 text-[11px] leading-4 before:content-['Ctrl_K'] xl:inline"
+        />
       </Button>
       {used && (
         <QuickSearchDialog

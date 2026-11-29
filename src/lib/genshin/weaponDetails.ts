@@ -1,5 +1,6 @@
 import data from "@/data/genshin/weaponDetails.json";
 import { getWeapon, weaponId } from "@/lib/genshin/weapons";
+import { ownEntry } from "@/lib/utils";
 
 /**
  * What the character page shows about a weapon beyond weapons.ts: its flavour
@@ -23,7 +24,7 @@ const WEAPONS = data.weapons as Record<string, WeaponDetails>;
 const CURVES = data.curves as Record<string, number[]>;
 
 export function getWeaponDescription(key: string): string | null {
-  return WEAPONS[weaponId(key)]?.description ?? null;
+  return ownEntry(WEAPONS, weaponId(key))?.description ?? null;
 }
 
 /** One piece of a passive's text: plain text, or a number that changes with refinement. */
@@ -37,7 +38,7 @@ export function getWeaponPassive(
   key: string,
   refinement: number
 ): { name: string; parts: PassivePart[] } | null {
-  const passive = WEAPONS[weaponId(key)]?.passive;
+  const passive = ownEntry(WEAPONS, weaponId(key))?.passive;
   if (!passive) return null;
   const values = passive.values[Math.min(Math.max(refinement, 1), 5) - 1];
   return {
@@ -51,7 +52,7 @@ export function getWeaponPassive(
 
 /** Whether refinement changes the passive at all (a few weapons can't be refined). */
 export function canRefine(key: string): boolean {
-  const passive = WEAPONS[weaponId(key)]?.passive;
+  const passive = ownEntry(WEAPONS, weaponId(key))?.passive;
   return !!passive && JSON.stringify(passive.values[0]) !== JSON.stringify(passive.values[4]);
 }
 
@@ -65,7 +66,7 @@ export function getWeaponStats(
   level: number,
   ascension: number
 ): { baseAtk: number; substat: { name: string; value: string } | null } | null {
-  const details = WEAPONS[weaponId(key)];
+  const details = ownEntry(WEAPONS, weaponId(key));
   const stats = details?.stats;
   if (!stats || level < 1 || level > 90) return null;
   // The phase is the number of caps below the level, or at it once ascended past it.

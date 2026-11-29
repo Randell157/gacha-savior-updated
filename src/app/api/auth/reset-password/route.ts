@@ -93,11 +93,10 @@ export async function POST(request: Request) {
       { requestType: "PASSWORD_RESET", email: sendTo },
       siteOrigin(request)
     );
+    // Only a known account gets this far, so a failure here still answers SENT:
+    // a different reply would tell a stranger the account exists (security audit run 4).
     if (!result.ok && !result.message.startsWith("EMAIL_NOT_FOUND")) {
-      if (result.message.startsWith("TOO_MANY_ATTEMPTS")) {
-        return NextResponse.json({ error: TOO_MANY }, { status: 429 });
-      }
-      throw new Error(`Sending the reset email failed: ${result.message}`);
+      console.error("Sending the reset email failed:", result.message);
     }
     return NextResponse.json(SENT);
   } catch (error) {

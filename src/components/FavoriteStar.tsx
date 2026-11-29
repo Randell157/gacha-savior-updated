@@ -31,16 +31,14 @@ export default function FavoriteStar({ characterKey, name }: { characterKey: str
         title={on ? "Remove from favorites" : "Add to favorites"}
         onClick={toggle}
         className={cn(
-          "press inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-md border focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500",
-          on
-            ? "border-amber-300 bg-amber-50 text-amber-500 hover:bg-amber-100 dark:border-amber-700 dark:bg-amber-950/40 dark:text-amber-400 dark:hover:bg-amber-900/50"
-            : "border-gray-300 bg-white text-gray-500 hover:bg-gray-50 hover:text-amber-500 dark:border-slate-600 dark:bg-slate-950 dark:text-slate-400 dark:hover:bg-slate-800 dark:hover:text-amber-400"
+          "press inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-md border border-input hover:bg-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
+          on ? "text-gold" : "text-muted-foreground hover:text-gold"
         )}
       >
         <Star className={cn("h-5 w-5", on && "fill-current")} aria-hidden />
       </button>
       {failed && (
-        <p role="alert" className="text-sm text-red-600 dark:text-red-300">
+        <p role="alert" className="text-sm text-danger-text">
           Couldn&apos;t save. Check your connection and try again.
         </p>
       )}

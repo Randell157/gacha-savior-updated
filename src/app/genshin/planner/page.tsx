@@ -52,7 +52,7 @@ export default function PlannerPage() {
 
 function SignedOutPlanner() {
   return (
-    <GenshinShell title="Planner">
+    <GenshinShell title="Planner" panel="ground">
       <SignedOutBanner>Log in to plan what your characters and weapons still need from your own materials.</SignedOutBanner>
       <EmptyList>Your plans will show up here.</EmptyList>
     </GenshinShell>
@@ -76,9 +76,9 @@ function Planner() {
 
   if (!data) {
     return (
-      <GenshinShell title="Planner">
+      <GenshinShell title="Planner" panel="ground">
         <EmptyList>
-          Upload your export on the <Link href="/genshin" className="font-medium text-indigo-700 underline dark:text-indigo-300">Overview</Link> to
+          Upload your export on the <Link href="/genshin" className="font-bold text-gold underline underline-offset-2">Overview</Link> to
           plan what your characters and weapons still need.
         </EmptyList>
       </GenshinShell>
@@ -124,7 +124,7 @@ function Planner() {
   };
 
   return (
-    <GenshinShell title="Planner">
+    <GenshinShell title="Planner" panel="ground">
       <div className="space-y-6">
         <div className="flex flex-wrap items-center gap-2">
           <CharacterPicker
@@ -146,7 +146,7 @@ function Planner() {
             planned={(w) => plans.some((p) => p.kind === "weapon" && p.key === w.key && p.location === (w.location ?? null))}
             onPick={addWeapon}
           />
-          <p role="status" className="text-sm text-gray-600 dark:text-slate-400">
+          <p role="status" className="text-sm text-muted-foreground">
             {status || (full ? `The planner holds up to ${MAX_PLANS} plans.` : "")}
           </p>
         </div>
@@ -192,13 +192,13 @@ function Planner() {
               ))}
             </ul>
 
-            <section aria-labelledby="total-heading" className="rounded-lg border border-gray-200 bg-white p-4 sm:p-6 dark:border-slate-700 dark:bg-slate-900">
+            <section aria-labelledby="total-heading" className="border border-line bg-card p-4 sm:p-5">
               <div className="mb-3 flex flex-wrap items-start justify-between gap-3">
                 <div>
-                  <h2 id="total-heading" className="text-lg font-semibold text-indigo-900 dark:text-indigo-200">
+                  <h2 id="total-heading" className="section-title">
                     Everything still needed
                   </h2>
-                  <p className="text-sm text-gray-600 dark:text-slate-400">
+                  <p className="text-sm text-muted-foreground">
                     {offCount === 0
                       ? `All ${live.length} ${live.length === 1 ? "plan" : "plans"} added up`
                       : `${plans.length - offCount} of ${plans.length} plans added up (${offCount} switched off)`}
@@ -208,13 +208,13 @@ function Planner() {
                 <MaterialViewToggle value={view} onChange={setView} />
               </div>
               {failed ? (
-                <p className="text-sm text-red-700 dark:text-red-300">The material costs couldn&apos;t be loaded. Reload the page to try again.</p>
+                <p className="text-sm text-danger-text">The material costs couldn&apos;t be loaded. Reload the page to try again.</p>
               ) : !costs ? (
-                <p className="text-sm text-gray-500 dark:text-slate-400">Loading material costs…</p>
+                <p className="text-sm text-muted-foreground">Loading material costs…</p>
               ) : (
                 <MaterialList materials={total.materials} exp={exp} view={view} />
               )}
-              <p className="mt-4 text-xs text-gray-500 dark:text-slate-400">
+              <p className="mt-4 text-xs text-muted-foreground">
                 Counts ascension, talent and EXP materials from the game&apos;s costs. It doesn&apos;t count resin or days, or
                 materials you could craft from lower tiers. Your plans are saved with your account.
               </p>
@@ -284,15 +284,15 @@ function KindSwitches({
 }) {
   const kinds = (["character", "weapon"] as const).filter((kind) => plans.some((p) => p.kind === kind));
   return (
-    <div className="flex flex-wrap items-center gap-x-5 gap-y-1 rounded-lg border border-gray-200 bg-white px-3 py-1 text-sm dark:border-slate-700 dark:bg-slate-900">
-      <span className="text-gray-600 dark:text-slate-400">Count in the totals:</span>
+    <div className="flex flex-wrap items-center gap-x-5 gap-y-1 border border-line bg-card px-3.5 py-1 text-sm">
+      <span className="text-muted-foreground">Count in the totals:</span>
       {kinds.map((kind) => {
         const total = plans.filter((p) => p.kind === kind).length;
         const on = plans.filter((p) => p.kind === kind && isPlanOn(p)).length;
         return (
           <ToggleSwitch key={kind} checked={on === total} onChange={(checked) => onChange(kind, checked)}>
             {kind === "character" ? "Characters" : "Weapons"}
-            <span className="text-xs text-gray-500 dark:text-slate-400">
+            <span className="text-xs text-muted-foreground">
               {on} of {total}
             </span>
           </ToggleSwitch>
@@ -324,10 +324,10 @@ function PlanCard({
     // A plan that's off is dimmed in place (option "stay" from `.mockups/plan-toggle.html`).
     <li
       className={cn(
-        "flex min-w-0 flex-wrap items-center gap-3 rounded-lg border p-3",
+        "flex min-w-0 flex-wrap items-center gap-3 border px-3.5 py-3",
         on
-          ? "border-gray-200 bg-white dark:border-slate-700 dark:bg-slate-900"
-          : "border-dashed border-gray-300 bg-gray-50 dark:border-slate-600 dark:bg-slate-900/60"
+          ? "border-line bg-card"
+          : "border-dashed border-input bg-muted"
       )}
     >
       <div className={cn(!on && "opacity-50 grayscale")}>
@@ -338,24 +338,24 @@ function PlanCard({
         )}
       </div>
       <div className={cn("min-w-[9rem] flex-1", !on && "opacity-70")}>
-        <Link href={href} className="block truncate font-semibold text-gray-900 hover:text-indigo-700 dark:text-slate-100 dark:hover:text-indigo-300">
+        <Link href={href} className="block truncate font-bold text-foreground hover:text-gold">
           {name}
         </Link>
-        <p className="truncate text-xs text-gray-600 dark:text-slate-400">{describe(row)}</p>
+        <p className="truncate text-xs text-muted-foreground">{describe(row)}</p>
       </div>
       <div className="ml-auto flex items-center gap-2">
         {short !== null && !missingFromUpload && (
           <span
             className={
               !on
-                ? "whitespace-nowrap text-xs font-semibold text-gray-600 dark:text-slate-400"
+                ? "whitespace-nowrap text-xs font-semibold text-muted-foreground"
                 : short
-                  ? "whitespace-nowrap text-xs font-semibold text-red-700 dark:text-red-300"
-                  : "whitespace-nowrap text-xs font-semibold text-emerald-700 dark:text-emerald-300"
+                  ? "whitespace-nowrap text-xs font-bold text-foreground"
+                  : "whitespace-nowrap text-xs font-bold text-gold"
             }
           >
             {on ? "" : "Off · "}
-            {short ? `${short} short` : "Ready"}
+            {short ? `${short} short` : <><span aria-hidden="true">✓ </span>Ready</>}
           </span>
         )}
         {/* The switch's text is for screen readers; the card already shows the name. */}
@@ -431,7 +431,7 @@ function EditPlanDialog({
         {now && target ? (
           <CharacterTargets idPrefix="edit" now={now} value={target} onChange={setTarget} />
         ) : weapon ? (
-          <div className="rounded-lg border border-gray-200 bg-gray-50 p-3 dark:border-slate-700 dark:bg-slate-800/50">
+          <div className="border border-line bg-background p-3">
             <LevelTarget id="edit-level" current={weapon.level} value={level} max={max} onChange={setLevel} />
           </div>
         ) : null}

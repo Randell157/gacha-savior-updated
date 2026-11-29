@@ -1,8 +1,9 @@
 # Files `npx vercel --prod` must never upload. Vercel builds from its own env
 # settings, so local secrets stay here. Keep in step with .gitignore.
 
-# Secrets
-.env*.local
+# Secrets (every .env file, as in .gitignore; the blank template is harmless)
+.env
+.env.*
 *-firebase-adminsdk-*.json
 *.pem
 
@@ -22,6 +23,9 @@ test-results
 playwright-report
 .playwright-mcp
 .mockups
-.impeccable/critique
+.impeccable
 .agents
 skills-lock.json
+
+# Local tool settings, not site inputs (security audit run 4)
+.claude

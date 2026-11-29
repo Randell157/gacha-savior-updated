@@ -31,7 +31,7 @@ export default function YearInReviewPage() {
 const backLink = (
   <Link
     href="/genshin/wishes"
-    className="mb-4 inline-flex items-center gap-1 text-sm font-medium text-indigo-700 hover:underline dark:text-indigo-300"
+    className="mb-4 inline-flex items-center gap-1 text-sm font-bold text-gold hover:underline underline-offset-2"
   >
     <ArrowLeft className="h-4 w-4" aria-hidden="true" />
     Wishes
@@ -43,14 +43,14 @@ function SignedInYear() {
   if (loading) return <PageSkeleton kind="cards" />;
   const pulls = wishes?.pulls ?? [];
   return (
-    <GenshinShell title="Year in review">
+    <GenshinShell title="Year in review" panel="ground">
       {backLink}
       {pulls.length > 0 ? (
         <YearPicker pulls={pulls} />
       ) : (
-        <div className="rounded-xl border bg-white p-6 dark:border-slate-700 dark:bg-slate-900">
-          <p className="font-semibold text-gray-900 dark:text-slate-100">Your year in review needs your wish history.</p>
-          <p className="mt-1 text-sm text-gray-600 dark:text-slate-300">
+        <div className="border border-line bg-card p-6">
+          <p className="font-bold text-foreground">Your year in review needs your wish history.</p>
+          <p className="mt-1 text-sm text-ink-2">
             Import it on the Wishes page: export it from paimon.moe to Excel, or from a tool that saves UIGF, such as Snap
             Hutao. Then come back here for each year it covers.
           </p>
@@ -66,13 +66,13 @@ function SignedInYear() {
 function SampleYear() {
   const pulls = useSampleWishes();
   return (
-    <GenshinShell title="Year in review">
+    <GenshinShell title="Year in review" panel="ground">
       <SignedOutBanner>
         This is a made-up wish history. Log in and import your own to see your year.
       </SignedOutBanner>
       {backLink}
       {pulls === null ? (
-        <p className="text-sm text-gray-500 dark:text-slate-400" aria-busy="true">
+        <p className="text-sm text-muted-foreground" aria-busy="true">
           Loading the sample...
         </p>
       ) : (

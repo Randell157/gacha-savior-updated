@@ -29,8 +29,8 @@ function Profile() {
   return (
     <PageShell title="Profile" panel="none">
       {/* Same width and margins as PageShell's own panel, with Delete data as a panel of its own. */}
-      <div className="mx-auto max-w-7xl space-y-6 py-4 sm:px-6 sm:py-12 lg:px-8">
-      <div className="overflow-hidden bg-white shadow dark:bg-slate-900 sm:rounded-lg">
+      <div className="mx-auto w-full max-w-page space-y-6 py-4 sm:px-5 sm:py-6 lg:px-[30px]">
+      <div className="overflow-hidden border-y border-line bg-card sm:border">
       <DetailRows>
         <DetailRow label="Picture">
           <ChangePicture />
@@ -53,14 +53,14 @@ function Profile() {
             {/* The negative margin keeps a 44 px tap area without making the row taller. */}
             <Link
               href="/genshin"
-              className="-my-3 inline-flex min-h-11 items-center font-medium text-indigo-600 underline-offset-2 hover:underline dark:text-indigo-400"
+              className="-my-3 inline-flex min-h-11 items-center font-bold text-gold underline-offset-2 hover:underline"
             >
               {lastUploadedAt ? "Upload new export" : "Upload your first export"}
             </Link>
           </span>
         </DetailRow>
       </DetailRows>
-      <div className="px-4 py-5 sm:px-6 border-t border-gray-200 dark:border-slate-700">
+      <div className="border-t border-line px-4 py-4 sm:px-6">
         <Button asChild variant="outline">
           <Link href="/dashboard">Back to your games</Link>
         </Button>

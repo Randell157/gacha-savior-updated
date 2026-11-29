@@ -2,19 +2,19 @@ import { critValue, scoreTier, tierLabel, type ScoreTier } from "@/lib/genshin/a
 import type { GoodArtifact } from "@/lib/genshin/types";
 import { cn } from "@/lib/utils";
 
-/** From loud to quiet: Low is plain grey rather than red, since a low score can be fine on a support. */
-const QUIET = "ring-1 ring-inset ring-gray-300 text-gray-600 dark:ring-slate-600 dark:text-slate-400";
+/** From loud to quiet (Codex: no hues): ink fill, gold outline, muted fill, then plain. Low isn't red, since a low score can be fine on a support. */
+const QUIET = "ring-1 ring-inset ring-input text-muted-foreground";
 const TIER_CHIP: Record<ScoreTier, string> = {
-  excellent: "bg-emerald-100 text-emerald-800 dark:bg-emerald-900/50 dark:text-emerald-300",
-  great: "bg-sky-100 text-sky-800 dark:bg-sky-900/50 dark:text-sky-300",
-  good: "bg-slate-100 text-slate-700 dark:bg-slate-800 dark:text-slate-300",
+  excellent: "bg-primary text-primary-foreground",
+  great: "ring-1 ring-inset ring-gold text-gold",
+  good: "bg-muted text-ink-2",
   low: QUIET,
   critCirclet: QUIET,
   leveling: QUIET,
   unrated: QUIET,
 };
 
-const CHIP = "inline-block whitespace-nowrap rounded-full px-2 py-px text-xs font-semibold";
+const CHIP = "inline-block whitespace-nowrap rounded-sm px-2 py-px text-xs font-semibold";
 
 /**
  * The small score for narrow cards: "CV 49.8" in its tier's colour. The tier's
@@ -35,10 +35,10 @@ export function CvBlock({ artifact, className }: { artifact: GoodArtifact; class
   const tier = scoreTier(artifact);
   return (
     <div className={cn("flex-none text-right", className)}>
-      <p className="text-2xl font-bold leading-none tabular-nums text-indigo-900 dark:text-indigo-200">
+      <p className="text-2xl font-bold leading-none tabular-nums text-foreground">
         {critValue(artifact)}
       </p>
-      <p className="text-xs text-gray-500 dark:text-slate-400">CV</p>
+      <p className="text-xs text-muted-foreground">CV</p>
       <p className={cn(CHIP, TIER_CHIP[tier], "mt-1")}>{tierLabel(tier)}</p>
     </div>
   );
@@ -54,7 +54,7 @@ export function CvMini({ artifact }: { artifact: GoodArtifact }) {
   return (
     <span
       className={cn(
-        "inline-block whitespace-nowrap rounded-full px-1 text-[11px] font-semibold leading-4 tabular-nums",
+        "inline-block whitespace-nowrap rounded-sm px-1 text-[11px] font-semibold leading-4 tabular-nums",
         TIER_CHIP[tier]
       )}
       title={`CV ${cv}, ${tierLabel(tier)}`}

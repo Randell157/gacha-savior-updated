@@ -60,8 +60,12 @@ next-env.d.ts
 # (`npx skills add`), and its lock file. Reports go to ~/security-audit-skill/.
 .agents/
 .claude/skills/
+# Personal Claude Code settings (also in the global ignore; here so every clone has it)
+.claude/settings.local.json
 skills-lock.json
 
 # Impeccable critique reports (ignore.md is shared)
 .impeccable/critique/*.md
 !.impeccable/critique/ignore.md
+# Impeccable's per-file design notes
+.impeccable/surfaces/

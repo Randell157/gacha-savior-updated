@@ -11,7 +11,7 @@ import PictureCropper, { MIN_CROP_SIZE, type PictureSource } from "@/components/
 import ProfilePicture from "@/components/ProfilePicture";
 
 const LINK =
-  "-my-3 inline-flex min-h-11 items-center rounded font-medium text-indigo-600 underline-offset-2 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring dark:text-indigo-400";
+  "-my-3 inline-flex min-h-11 items-center rounded-sm font-bold text-gold underline-offset-2 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring";
 
 const IMAGE_TYPES = ["image/jpeg", "image/png", "image/webp"];
 const MAX_FILE_BYTES = 10 * 1024 * 1024;
@@ -127,7 +127,7 @@ export default function ChangePicture() {
         }}
       />
       {!data && (
-        <p className="mt-2 text-gray-600 dark:text-slate-400">
+        <p className="mt-2 text-ink-2">
           <Link href="/genshin" className={LINK}>
             Upload an export
           </Link>{" "}
@@ -135,7 +135,7 @@ export default function ChangePicture() {
         </p>
       )}
       {error && (
-        <p role="alert" className="mt-2 text-red-600 dark:text-red-300">
+        <p role="alert" className="mt-2 text-danger-text">
           {error}
         </p>
       )}

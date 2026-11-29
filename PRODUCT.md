@@ -29,9 +29,9 @@ One tidy home for your account: your roster, gear and builds organized and easy 
 
 ## Capabilities and Constraints
 
-**Today:** accounts with email or username login; upload and storage of GOOD exports; a "Your games" hub; and a Genshin section with an overview, team showcases and a featured build card, a filterable character roster, character and weapon pages, artifacts with Crit Value, a list of what changed since the last upload, a material planner, and a wish history tracker. Light, dark and system themes.
+**Today:** accounts with email or username login; upload and storage of GOOD exports; a "Your games" hub; and a Genshin section with an overview, team showcases and a featured build card, a filterable character roster, character and weapon pages, artifacts with Crit Value, a list of what changed since the last upload, a material planner with today's farming list, an artifact cleanup view, notes, tags and favorites on characters, spare weapon copies, a quick search, coming-soon characters, splash art, and a wish history tracker with a year in review. Light, dark and system themes, in the Codex look since version 1.3.
 
-**Planned, in `docs/DESIGN.md`:** version 1.2 (Phase 7): today's farming list, an artifact cleanup view, your own notes and tags on characters, spare weapon copies, a quick search, a year in review, coming-soon characters on the roster, and splash art on character pages. Honkai: Star Rail and Zenless Zone Zero are planned and appear as "Coming soon". The Genshin work comes first.
+**Planned, in `docs/DESIGN.md`:** version 1.4 (Phase 9), new features still to be chosen, with ideas under "Later". Honkai: Star Rail and Zenless Zone Zero are planned and appear as "Coming soon". The Genshin work comes first.
 
 **Out of scope for now:** full final stats or damage calculation, pulling wish history straight from the game, and per-character artifact scoring.
 
@@ -43,12 +43,12 @@ One tidy home for your account: your roster, gear and builds organized and easy 
 
 **Terms:** "Dashboard" means the "Your games" hub only, and `/genshin` is the "Genshin overview". Say "owned", not "obtained". "Log in" and "Log out" are two words for the action.
 
-**Undecided:** when the planned games will arrive, and whether Phase 3 starts before more UI changes.
+**Undecided:** when the planned games will arrive, and which features 1.4 brings.
 
 ## Brand Commitments
 
 - The name is Gacha Savior, with the "GS" monogram as its logo and favicon.
-- The current look stays. New pages and features match it closely, and any redesign needs the user's approval first. The details are in the "UI style" section of `docs/DESIGN.md`.
+- The look is **Codex** (version 1.3, `docs/DESIGN_SYSTEM.md`): the account kept like a record book from the game's world, with ivory parchment and brown ink in light mode, a warm night in dark mode, gold rules and small diamonds as the only ornament, Cinzel headings and Nunito Sans text. It replaced the old indigo look, which read as generic and not game-like. New work uses its tokens, and any other redesign needs the user's approval first. Star Rail and ZZZ may later get their own themes on top of it.
 - Gacha Savior is an unofficial fan project, not affiliated with or endorsed by HoYoverse. Game artwork, names and text belong to HoYoverse and are credited in `README.md`.
 - Copy is plain and direct, in sentence case with American spelling. Error messages say what failed and what to do next, and technical details stay out of the page.
 

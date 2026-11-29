@@ -246,7 +246,7 @@ test.describe("signed in with the sample upload", () => {
     await expect(hydro).toHaveAttribute("aria-pressed", "true");
     await expect(page.locator("#sort-order")).toContainText("Level (Low to High)");
 
-    // By the section's tabs, and after a refresh.
+    // By the section links in the top bar, and after a refresh.
     await page.getByRole("link", { name: "Weapons", exact: true }).click();
     await expect(page).toHaveURL(/\/genshin\/weapons$/);
     await page.getByRole("link", { name: "Characters", exact: true }).click();

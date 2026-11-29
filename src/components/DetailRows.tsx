@@ -1,13 +1,9 @@
 /**
- * Label/value rows separated by lines, as on the About, Contact and Profile
- * pages. Use inside a PageShell with panel="flush".
+ * Label/value rows separated by faint gold lines, as on the Profile page:
+ * muted labels on the left, values and actions on the right (stacked on phones).
  */
 export function DetailRows({ children }: { children: React.ReactNode }) {
-  return (
-    <div className="border-t border-gray-200 dark:border-slate-700 px-4 py-5 sm:p-0">
-      <dl className="sm:divide-y sm:divide-gray-200 dark:sm:divide-slate-700">{children}</dl>
-    </div>
-  );
+  return <dl className="divide-y divide-line/45">{children}</dl>;
 }
 
 export function DetailRow({
@@ -18,11 +14,9 @@ export function DetailRow({
   children: React.ReactNode;
 }) {
   return (
-    <div className="py-4 sm:py-5 sm:grid sm:grid-cols-3 sm:gap-4 sm:px-6">
-      <dt className="text-sm font-medium text-gray-500 dark:text-slate-400">{label}</dt>
-      <dd className="mt-1 text-sm text-gray-900 dark:text-slate-100 sm:mt-0 sm:col-span-2">
-        {children}
-      </dd>
+    <div className="px-4 py-3.5 sm:grid sm:grid-cols-[13rem_1fr] sm:items-center sm:gap-4 sm:px-6">
+      <dt className="text-[13px] font-semibold text-muted-foreground">{label}</dt>
+      <dd className="mt-1 text-sm sm:mt-0">{children}</dd>
     </div>
   );
 }

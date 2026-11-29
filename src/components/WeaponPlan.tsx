@@ -74,13 +74,13 @@ export default function WeaponPlan({ copies, rarity }: { copies: GoodWeapon[]; r
   const short = plan ? shortCount(plan) : 0;
 
   return (
-    <section aria-labelledby="plan-heading" className="bg-white dark:bg-slate-900 shadow sm:rounded-lg p-6 sm:p-8">
+    <section aria-labelledby="plan-heading" className="border border-line bg-card p-5 sm:p-6">
       <div className="mb-4 flex flex-wrap items-start justify-between gap-3">
         <div>
-          <h2 id="plan-heading" className="text-lg font-semibold text-indigo-900 dark:text-indigo-200">
+          <h2 id="plan-heading" className="section-title">
             Plan
           </h2>
-          <p className="text-sm text-gray-600 dark:text-slate-400">What this weapon still needs, against your last upload</p>
+          <p className="text-sm text-muted-foreground">What this weapon still needs, against your last upload</p>
         </div>
         {inPlanner ? (
           <Button asChild variant="outline" size="sm">
@@ -96,10 +96,10 @@ export default function WeaponPlan({ copies, rarity }: { copies: GoodWeapon[]; r
         )}
       </div>
 
-      <div className="flex flex-wrap items-end gap-x-5 gap-y-3 rounded-lg border border-gray-200 bg-gray-50 p-3 dark:border-slate-700 dark:bg-slate-800/50">
+      <div className="flex flex-wrap items-end gap-x-5 gap-y-3">
         {choices.length > 1 && (
           <div>
-            <label htmlFor="plan-copy" className="mb-1 block text-xs font-semibold uppercase tracking-wide text-gray-600 dark:text-slate-400">
+            <label htmlFor="plan-copy" className="mb-1 block text-xs font-semibold text-muted-foreground">
               Copy
             </label>
             <Select value={location ?? UNEQUIPPED} onValueChange={(v) => setLocation(v === UNEQUIPPED ? null : v)}>
@@ -125,33 +125,33 @@ export default function WeaponPlan({ copies, rarity }: { copies: GoodWeapon[]; r
         />
       </div>
 
-      <p role="status" className="mt-2 min-h-[1.25rem] text-sm text-gray-600 dark:text-slate-400">
+      <p role="status" className="mt-2 min-h-[1.25rem] text-sm text-muted-foreground">
         {status}
       </p>
 
       {failed ? (
-        <p className="text-sm text-red-700 dark:text-red-300">The material costs couldn&apos;t be loaded. Reload the page to try again.</p>
+        <p className="text-sm text-danger-text">The material costs couldn&apos;t be loaded. Reload the page to try again.</p>
       ) : !plan ? (
-        <p className="text-sm text-gray-500 dark:text-slate-400">{costs ? "There's no cost data for this weapon yet." : "Loading material costs…"}</p>
+        <p className="text-sm text-muted-foreground">{costs ? "There's no cost data for this weapon yet." : "Loading material costs…"}</p>
       ) : (
         <>
           <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
-            <p className="text-sm text-gray-700 dark:text-slate-300">
+            <p className="text-sm text-ink-2">
               {plan.materials.length === 0 && !plan.exp ? null : short ? (
                 <>
-                  <span className="font-semibold text-gray-900 dark:text-slate-100">
+                  <span className="font-semibold text-foreground">
                     {short} {short === 1 ? "material" : "materials"}
                   </span>{" "}
                   still short.
                 </>
               ) : (
-                <span className="font-semibold text-emerald-700 dark:text-emerald-300">You have everything this needs.</span>
+                <span className="font-semibold text-gold">You have everything this needs.</span>
               )}
             </p>
             <MaterialViewToggle value={view} onChange={setView} />
           </div>
           <MaterialList materials={plan.materials} exp={exp} view={view} />
-          <p className="mt-4 text-xs text-gray-500 dark:text-slate-400">
+          <p className="mt-4 text-xs text-muted-foreground">
             Counts ascension materials and ore from the game&apos;s costs. It doesn&apos;t count resin or days, or
             materials you could craft from lower tiers.
           </p>

@@ -8,11 +8,12 @@ export const metadata: Metadata = { title: "Page not found" };
 export default function NotFound() {
   return (
     <CenteredPage>
-      <div className="w-full max-w-md bg-white dark:bg-slate-900 shadow sm:rounded-lg px-6 py-8 text-center">
-        <h1 className="text-2xl font-bold text-indigo-900 dark:text-indigo-200">Page not found</h1>
-        <p className="mt-2 text-sm text-gray-500 dark:text-slate-400">
-          We couldn&apos;t find the page you were looking for.
-        </p>
+      <div className="frame w-full max-w-md px-6 py-8 text-center sm:px-8">
+        <span aria-hidden className="mx-auto mb-5 mt-1 grid h-11 w-11 rotate-45 place-items-center border-[1.5px] border-gold">
+          <span className="-rotate-45 font-display text-base font-semibold text-gold">?</span>
+        </span>
+        <h1 className="font-display text-[1.75rem] font-semibold tracking-[0.03em]">Page not found</h1>
+        <p className="mt-2 text-ink-2">We couldn&apos;t find the page you were looking for.</p>
         <Button asChild className="mt-6">
           <Link href="/">Go home</Link>
         </Button>

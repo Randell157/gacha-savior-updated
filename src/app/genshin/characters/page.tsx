@@ -42,26 +42,28 @@ import {
 import {
   GENSHIN_CHARACTERS,
   normalizeCharacterKey,
-  rarityBackground,
+  rarityEdge,
 } from "@/lib/genshinCharacters";
+import { getCharacterDetails } from "@/lib/genshin/characterDetails";
+import { ELEMENT_CLASS } from "@/components/CharacterGameInfo";
 import { COMING_SOON, upcomingCharacters } from "@/lib/genshin/comingSoon";
 import type { GoodCharacter } from "@/lib/genshin/types";
 
 /**
  * The two lines under an owned character's name: level and constellation, then
- * Normal Attack / Skill / Burst. The value being sorted by turns indigo, so the
+ * Normal Attack / Skill / Burst. The value being sorted by turns bold gold, so the
  * order explains itself.
  */
 function BuildLines({ character, sortField }: { character: GoodCharacter; sortField: string }) {
   const { level, constellation, talent } = character;
   const value = (field: SortField, text: string | number) => (
-    <span className={cn(sortField === field && "font-bold text-indigo-700 dark:text-indigo-300")}>{text}</span>
+    <span className={cn(sortField === field && "font-bold text-gold")}>{text}</span>
   );
   return (
     <>
       <span
         aria-hidden
-        className="mt-1 text-center text-xs leading-snug tabular-nums text-gray-600 dark:text-slate-400"
+        className="mt-1 text-center text-xs leading-snug tabular-nums text-muted-foreground"
       >
         {value("level", `Lv ${level}`)} · {value("constellation", `C${constellation}`)}
         {talent && (
@@ -95,18 +97,18 @@ function ComingSoonStrip() {
         <section
           key={version}
           aria-labelledby={`coming-soon-${version}`}
-          className="mb-6 rounded-lg border border-indigo-100 bg-indigo-50/40 p-3 dark:border-indigo-900 dark:bg-indigo-950/30"
+          className="mb-6 border border-dashed border-input p-3"
         >
-          <h2 id={`coming-soon-${version}`} className="text-sm font-semibold text-indigo-900 dark:text-indigo-200">
+          <h2 id={`coming-soon-${version}`} className="font-display text-base font-semibold tracking-[0.03em] text-foreground">
             Coming in version {version}
           </h2>
-          <p className="mb-2 text-xs text-gray-500 dark:text-slate-400">
+          <p className="mb-2 text-xs text-muted-foreground">
             Announced by HoYoverse. They join the roster when the update is out.
           </p>
           <ul className="flex flex-wrap gap-2 sm:gap-4">
             {characters.map((character) => (
               <li key={character.name} className="flex w-[6.5rem] sm:w-[7.5rem] flex-col items-center p-2">
-                <div className="relative w-20 h-20 sm:w-24 sm:h-24 rounded-lg overflow-hidden ring-1 ring-indigo-100 dark:ring-indigo-900 bg-indigo-50 dark:bg-slate-800">
+                <div className="relative h-20 w-20 overflow-hidden rounded-br-[14px] border border-line bg-art sm:h-24 sm:w-24">
                   <Image
                     src={`/character-portraits/${character.iconFile}`}
                     alt=""
@@ -116,12 +118,12 @@ function ComingSoonStrip() {
                   />
                   <span
                     aria-hidden
-                    className="absolute right-1 top-1 rounded bg-indigo-600 px-1.5 py-0.5 text-[10px] font-semibold leading-none text-white"
+                    className="absolute right-1 top-1 rounded-sm bg-primary px-1.5 py-0.5 text-[10px] font-bold leading-none text-primary-foreground"
                   >
                     Soon
                   </span>
                 </div>
-                <span className="mt-2 w-full text-center text-xs sm:text-sm font-medium leading-tight text-gray-800 dark:text-slate-200">
+                <span className="mt-2 w-full text-center text-xs sm:text-sm font-medium leading-tight text-foreground">
                   {character.name}
                 </span>
               </li>
@@ -133,13 +135,13 @@ function ComingSoonStrip() {
   );
 }
 
-/** The value behind a release or obtained sort, in the same indigo as the build values. */
+/** The value behind a release or obtained sort, in the same gold as the sorted build value. */
 function SortedValue({ text, spoken }: { text: string; spoken: string }) {
   return (
     <>
       <span
         aria-hidden
-        className="mt-1 text-center text-xs font-bold leading-snug tabular-nums text-indigo-700 dark:text-indigo-300"
+        className="mt-1 text-center text-xs font-bold leading-snug tabular-nums text-gold"
       >
         {text}
       </span>
@@ -206,7 +208,7 @@ export default function CharactersPage() {
   }
 
   return (
-    <GenshinShell title="Characters">
+    <GenshinShell title="Characters" panel="ground">
       {!user && (
         <SignedOutBanner>
           Log in to see which characters you own, with their levels and builds. Until then, every
@@ -223,7 +225,7 @@ export default function CharactersPage() {
               event.preventDefault();
               rosterGrid.current?.querySelector<HTMLElement>("a, button")?.focus();
             }}
-            className="sr-only rounded-md bg-indigo-600 text-sm font-medium text-white focus:not-sr-only focus:px-3 focus:py-2 focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:ring-offset-2 dark:focus:ring-offset-slate-900"
+            className="sr-only rounded-md bg-primary text-sm font-semibold text-primary-foreground focus:not-sr-only focus:px-3 focus:py-2 focus:outline-none focus:ring-2 focus:ring-ring focus:ring-offset-2 focus:ring-offset-background"
           >
             Skip to characters
           </a>
@@ -291,7 +293,7 @@ export default function CharactersPage() {
         )}
       </div>
       <CharacterFilters filters={filters} onChange={setFilters} tags={tags} />
-      <p className="text-sm text-gray-500 dark:text-slate-400 mb-4" aria-live="polite">
+      <p className="text-sm text-muted-foreground mb-4" aria-live="polite">
         {[
           activeFilterCount(filters) > 0 || ownedFilter !== "all" || search.trim()
             ? `Showing ${roster.length} of ${GENSHIN_CHARACTERS.length} characters.`
@@ -307,7 +309,7 @@ export default function CharactersPage() {
       {/* They have no element, weapon or build to match, so they step aside while anything narrows the roster. */}
       {activeFilterCount(filters) === 0 && ownedFilter === "all" && !search.trim() && <ComingSoonStrip />}
       {roster.length === 0 ? (
-        <p className="text-sm text-gray-500 dark:text-slate-400 mb-6">
+        <p className="text-sm text-muted-foreground mb-6">
           <NoMatches
             message={
               ownedFilter === "favorites" && ownedFavorites === 0
@@ -330,15 +332,18 @@ export default function CharactersPage() {
           // Only owned characters have notes and tags (design "3B" from `.mockups/notes-tags.html`).
           const mine = character.owned ? characterNotes[character.owned.key] : undefined;
           const favorite = !!character.owned && favoriteKeys.has(character.owned.key);
+          const element = getCharacterDetails(character.key)?.element;
+          const elementClass = (element && ELEMENT_CLASS[element]) || "";
           const portrait = (
             <>
               <div
                 className={cn(
-                  "relative w-20 h-20 sm:w-24 sm:h-24 rounded-lg overflow-hidden ring-1",
-                  rarityBackground(character.rarity),
+                  // Codex tiles (B2): the element's glow at night or edge on parchment, a 5★ gold edge.
+                  "relative h-20 w-20 overflow-hidden rounded-br-[14px] border sm:h-24 sm:w-24",
+                  elementClass,
                   character.owned
-                    ? "ring-indigo-100 dark:ring-indigo-900 group-hover:ring-indigo-400"
-                    : "ring-gray-200 dark:ring-slate-700 grayscale opacity-40"
+                    ? cn(rarityEdge(character.rarity === 5 ? 5 : undefined), elementClass ? "el-glow" : "bg-art", "group-hover:border-gold")
+                    : "border-dashed border-input bg-art opacity-40 grayscale"
                 )}
               >
                 <Image
@@ -356,11 +361,14 @@ export default function CharactersPage() {
                     setImageErrors((prev) => new Set(prev).add(character.key))
                   }
                 />
+                {character.owned && elementClass && (
+                  <span aria-hidden className="ornament el-pip absolute left-1.5 top-1.5" />
+                )}
                 {favorite && (
                   // Design "2A" from `.mockups/favorites.html`: on a light or dark circle, so it shows on any portrait.
                   <span
                     aria-hidden
-                    className="absolute right-1 top-1 flex h-5 w-5 items-center justify-center rounded-full bg-white/90 text-amber-500 shadow-sm dark:bg-slate-900/90 dark:text-amber-400"
+                    className="absolute right-1 top-1 flex h-5 w-5 items-center justify-center rounded-full border border-line bg-card text-gold"
                   >
                     <Star className="h-3.5 w-3.5 fill-current" />
                   </span>
@@ -368,7 +376,7 @@ export default function CharactersPage() {
                 {mine && (
                   <span
                     aria-hidden
-                    className="absolute bottom-1 left-1 flex h-4 w-4 items-center justify-center rounded bg-indigo-600 text-white dark:bg-indigo-500 dark:text-white"
+                    className="absolute bottom-1 left-1 flex h-4 w-4 items-center justify-center rounded-sm bg-primary text-primary-foreground"
                   >
                     {/* A tag for tags, a note for a note alone, so the mark never promises tags that aren't there. */}
                     {mine.tags.length > 0 ? (
@@ -381,8 +389,8 @@ export default function CharactersPage() {
               </div>
               <span
                 className={cn(
-                  "mt-2 w-full text-center text-xs sm:text-sm font-medium leading-tight line-clamp-2",
-                  character.owned ? "text-gray-800 dark:text-slate-200" : "text-gray-500 dark:text-slate-400"
+                  "mt-2 w-full text-center text-xs sm:text-sm font-bold leading-tight line-clamp-2",
+                  character.owned ? "text-foreground" : "text-muted-foreground"
                 )}
               >
                 {displayName}
@@ -420,7 +428,7 @@ export default function CharactersPage() {
                   quickViewTile.current = event.currentTarget;
                   setQuickView(character.key);
                 }}
-                className="press group flex flex-col items-center w-full max-w-[7.5rem] rounded-lg p-2 hover:bg-indigo-50 dark:hover:bg-indigo-900/40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500"
+                className="press group flex flex-col items-center w-full max-w-[7.5rem] rounded-md p-2 hover:bg-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
               >
                 {portrait}
               </button>
@@ -436,7 +444,7 @@ export default function CharactersPage() {
                   .filter(Boolean)
                   .join(" · ")
               }
-              className="press group flex flex-col items-center w-full max-w-[7.5rem] rounded-lg p-2 hover:bg-indigo-50 dark:hover:bg-indigo-900/40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500"
+              className="press group flex flex-col items-center w-full max-w-[7.5rem] rounded-md p-2 hover:bg-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
             >
               {portrait}
             </Link>

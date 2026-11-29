@@ -1,5 +1,5 @@
 import data from "@/data/genshin/weapons.json";
-import { formatWeaponDisplayName } from "@/lib/utils";
+import { formatWeaponDisplayName, ownEntry } from "@/lib/utils";
 
 /** A weapon's details, from genshin-db via `npm run data:genshin`. */
 export interface WeaponInfo {
@@ -23,7 +23,7 @@ export function weaponId(keyOrName: string): string {
 }
 
 export function getWeapon(key: string): WeaponInfo | undefined {
-  return WEAPONS[weaponId(key)];
+  return ownEntry(WEAPONS, weaponId(key));
 }
 
 /**

@@ -1,13 +1,13 @@
 "use client";
 
-import { useRef, useState } from "react";
+import { Fragment, useRef, useState } from "react";
 import { createPortal, flushSync } from "react-dom";
 import Image from "next/image";
 import Link from "next/link";
 import { Download } from "lucide-react";
 import ArtifactSetBonuses from "@/components/ArtifactSetBonuses";
 import ArtifactSlotCard from "@/components/ArtifactSlotCard";
-import { ELEMENT_CHIP } from "@/components/CharacterGameInfo";
+import { ELEMENT_CHIP, ELEMENT_CLASS, ElementPip } from "@/components/CharacterGameInfo";
 import WeaponIcon from "@/components/WeaponIcon";
 import { Button } from "@/components/ui/button";
 import { getCharacterDetails } from "@/lib/genshin/characterDetails";
@@ -17,19 +17,8 @@ import { formatSlotName, formatStatName, isPercentStat } from "@/lib/genshin/sta
 import type { GoodArtifact, GoodCharacter, GoodWeapon } from "@/lib/genshin/types";
 import { getWeaponPassive, getWeaponStats } from "@/lib/genshin/weaponDetails";
 import { weaponHref, weaponName } from "@/lib/genshin/weapons";
-import { getCharacterPortrait, getCharacterRarity, rarityBackground } from "@/lib/genshinCharacters";
+import { getCharacterPortrait, getCharacterRarity, rarityEdge, rarityText } from "@/lib/genshinCharacters";
 import { cn, formatCharacterDisplayName } from "@/lib/utils";
-
-/** The strip along the card's top edge, in the character's element. */
-const ELEMENT_BAND: Record<string, string> = {
-  Anemo: "bg-teal-500",
-  Geo: "bg-amber-500",
-  Electro: "bg-purple-500",
-  Dendro: "bg-lime-500",
-  Hydro: "bg-sky-500",
-  Pyro: "bg-red-500",
-  Cryo: "bg-cyan-500",
-};
 
 const TALENTS = [
   { key: "auto", label: "Normal Attack" },
@@ -120,7 +109,7 @@ export default function BuildCard(props: BuildCardProps) {
           document.body
         )}
       {status && (
-        <p className="mt-2 text-xs text-gray-500 dark:text-slate-400" role="status">
+        <p className="mt-2 text-xs text-muted-foreground" role="status">
           {status}
         </p>
       )}
@@ -169,12 +158,25 @@ function CardFace({
   return (
       <div
         ref={cardRef}
-        className="overflow-hidden rounded-xl border border-gray-200 bg-white dark:border-slate-700 dark:bg-slate-900"
+        // Codex (`.mockups/pages2.html`): a double frame in the character's element on the overview.
+        // In the dialog and inside the home page's framed sample it's a plain panel, since a frame
+        // belongs on the parchment (its corner diamonds are cut from the ground color).
+        className={cn(
+          headingLevel === 4 && !preview ? "frame !p-0" : "border border-line bg-card",
+          element && ELEMENT_CLASS[element]
+        )}
       >
-        <div className={cn("h-1.5", (element && ELEMENT_BAND[element]) || "bg-indigo-500")} aria-hidden="true" />
-        <div className={cn("flex flex-wrap items-start justify-between gap-3 pt-4", wide ? "px-5" : "px-4 sm:px-5")}>
-          <p className="text-xs font-semibold uppercase tracking-wide text-gray-500 dark:text-slate-400">{label}</p>
-          <div className="flex flex-wrap items-start justify-end gap-3">
+        <div
+          className={cn(
+            "mx-3 flex flex-wrap items-center justify-between gap-3 border-b border-line/60 pb-3.5 pt-5",
+            wide ? "px-3" : "px-1 sm:px-3"
+          )}
+        >
+          <p className="flex items-center gap-2 text-[13px] font-bold text-muted-foreground">
+            {element && <ElementPip element={element} />}
+            {label}
+          </p>
+          <div className="flex flex-wrap items-center justify-end gap-x-5 gap-y-3">
             {onSave && (
               <Button type="button" variant="outline" size="sm" onClick={onSave} disabled={saving}>
                 <Download className="mr-1.5 h-4 w-4" aria-hidden="true" />
@@ -182,10 +184,10 @@ function CardFace({
               </Button>
             )}
             <p className="text-right">
-              <span className="block text-3xl font-bold leading-none tabular-nums text-indigo-900 dark:text-indigo-200">
+              <span className="block font-display text-[1.625rem] font-semibold leading-none tabular-nums text-gold">
                 {totalCritValue(pieces)}
               </span>
-              <span className="text-xs text-gray-500 dark:text-slate-400">Total CV</span>
+              <span className="text-xs font-semibold text-muted-foreground">Total CV</span>
             </p>
           </div>
         </div>
@@ -200,9 +202,10 @@ function CardFace({
           <div className={wide ? "block" : "flex flex-wrap gap-4 xl:block"}>
             <div
                 className={cn(
-                  "relative flex-none overflow-hidden rounded-xl",
+                  "relative flex-none overflow-hidden rounded-br-[14px] border",
                   wide ? "h-40 w-40" : "h-32 w-32 xl:h-40 xl:w-40",
-                  rarityBackground(rarity)
+                  rarityEdge(rarity),
+                  element && ELEMENT_CLASS[element] ? "el-glow" : "bg-art"
                 )}
               >
                 <Image src={getCharacterPortrait(char.key)} alt="" fill sizes="160px" className="object-cover" />
@@ -210,7 +213,7 @@ function CardFace({
             <div className="min-w-0 flex-1">
               <NameHeading
                 className={cn(
-                  "text-2xl font-bold leading-tight text-gray-900 dark:text-slate-100",
+                  "font-display text-[1.625rem] font-semibold leading-tight tracking-[0.03em] text-foreground",
                   wide ? "mt-3" : "xl:mt-3"
                 )}
               >
@@ -223,36 +226,30 @@ function CardFace({
                 )}
               </NameHeading>
               {details?.title && (
-                <p className="mt-0.5 text-sm italic text-gray-500 dark:text-slate-400">{details.title}</p>
+                <p className="mt-0.5 text-sm font-semibold text-muted-foreground">{details.title}</p>
               )}
-              <p className="mt-2 flex flex-wrap gap-1 text-xs font-semibold">
+              <p className="mt-2.5 flex flex-wrap gap-1.5 text-xs font-bold">
                 {element && (
-                  <span className={cn("rounded-full px-2 py-0.5", ELEMENT_CHIP[element])}>{element}</span>
+                  <span className={cn("inline-flex items-center gap-1.5 rounded-sm border border-line px-2 py-px", ELEMENT_CHIP[element])}>
+                    <ElementPip element={element} />
+                    {element}
+                  </span>
                 )}
                 {details?.weaponType && (
-                  <span className="rounded-full bg-gray-100 px-2 py-0.5 text-gray-700 dark:bg-slate-800 dark:text-slate-300">
-                    {details.weaponType}
-                  </span>
+                  <span className="rounded-sm border border-line px-2 py-px text-ink-2">{details.weaponType}</span>
                 )}
                 {rarity && (
-                  <span className="rounded-full bg-gray-100 px-2 py-0.5 text-gray-700 dark:bg-slate-800 dark:text-slate-300">
-                    {rarity}★
-                  </span>
+                  <span className={cn("rounded-sm border border-line px-2 py-px", rarityText(rarity))}>{rarity}★</span>
                 )}
               </p>
-              <p className="mt-2 flex items-center gap-1.5 text-sm text-gray-600 dark:text-slate-400">
+              <p className="mt-3 flex items-center gap-2 text-sm text-muted-foreground">
                 Lv. {char.level} ·
-                <span className="inline-flex gap-[3px]" aria-hidden="true">
+                <span className="constellation w-[7.5rem] [&_i]:!h-2.5 [&_i]:!w-2.5" aria-hidden="true">
                   {[1, 2, 3, 4, 5, 6].map((n) => (
-                    <span
-                      key={n}
-                      className={cn(
-                        "h-2 w-2 rounded-full border",
-                        n <= char.constellation
-                          ? "border-indigo-600 bg-indigo-600 dark:border-indigo-400 dark:bg-indigo-400"
-                          : "border-gray-500 dark:border-slate-400"
-                      )}
-                    />
+                    <Fragment key={n}>
+                      {n > 1 && <s />}
+                      <i className="ornament" data-on={n <= char.constellation ? "" : undefined} />
+                    </Fragment>
                   ))}
                 </span>
                 C{char.constellation}
@@ -262,17 +259,17 @@ function CardFace({
                   {TALENTS.map(({ key, label: talentLabel }) => (
                     <div
                       key={key}
-                      className="flex items-baseline justify-between gap-2 border-t border-gray-200 pt-1.5 dark:border-slate-700"
+                      className="flex items-baseline justify-between gap-2 border-t border-line/45 pt-1.5"
                     >
-                      <dt className="min-w-0 text-xs text-gray-600 dark:text-slate-400">
+                      <dt className="min-w-0 text-xs text-muted-foreground">
                         {talentLabel}
                         {details?.talents?.[key] && (
-                          <span className="block truncate text-[11px] text-gray-500 dark:text-slate-400">
+                          <span className="block truncate text-[11px] text-muted-foreground">
                             {details.talents[key]}
                           </span>
                         )}
                       </dt>
-                      <dd className="text-lg font-bold tabular-nums text-gray-900 dark:text-slate-100">
+                      <dd className="font-display text-xl font-semibold tabular-nums text-gold">
                         {talent[key]}
                       </dd>
                     </div>
@@ -283,24 +280,24 @@ function CardFace({
           </div>
 
           {/* The weapon, set bonuses and what the pieces add up to */}
-          <div className="min-w-0 space-y-5 text-xs">
+          <div className="min-w-0 space-y-5 text-[13px]">
             <section>
-              <SectionHeading className="mb-2 text-xs font-semibold uppercase tracking-wide text-gray-500 dark:text-slate-400">Weapon</SectionHeading>
+              <SectionHeading className="section-title mb-2 text-[15px]">Weapon</SectionHeading>
               {weapon ? (
                 <>
                   <div className="flex items-center gap-3">
                     <WeaponIcon weaponKey={weapon.key} size="md" />
                     <div className="min-w-0">
-                      <p className="text-sm font-semibold text-gray-900 dark:text-slate-100">
+                      <p className="text-[15px] font-bold text-foreground">
                         {preview ? (
                           weaponName(weapon.key)
                         ) : (
-                          <Link href={weaponHref(weapon.key)} className="hover:underline">
+                          <Link href={weaponHref(weapon.key)} className="text-gold hover:underline">
                             {weaponName(weapon.key)}
                           </Link>
                         )}
                       </p>
-                      <p className="text-gray-500 dark:text-slate-400">
+                      <p className="text-muted-foreground">
                         Lv {weapon.level} · R{weapon.refinement}
                         {weaponStats && ` · Base ATK ${weaponStats.baseAtk}`}
                         {weaponStats?.substat && ` · ${weaponStats.substat.name} ${weaponStats.substat.value}`}
@@ -308,11 +305,11 @@ function CardFace({
                     </div>
                   </div>
                   {passive && (
-                    <p className="mt-2 leading-relaxed text-gray-600 dark:text-slate-400">
-                      <span className="font-semibold text-gray-900 dark:text-slate-100">{passive.name}.</span>{" "}
+                    <p className="mt-2 leading-relaxed text-ink-2">
+                      <span className="font-bold text-foreground">{passive.name}:</span>{" "}
                       {passive.parts.map((part, i) =>
                         part.value ? (
-                          <span key={i} className="font-semibold text-indigo-700 dark:text-indigo-300">
+                          <span key={i} className="font-semibold text-gold">
                             {part.text}
                           </span>
                         ) : (
@@ -323,24 +320,24 @@ function CardFace({
                   )}
                 </>
               ) : (
-                <p className="text-gray-500 dark:text-slate-400">No weapon</p>
+                <p className="text-muted-foreground">No weapon</p>
               )}
             </section>
 
             <section>
-              <SectionHeading className="mb-2 text-xs font-semibold uppercase tracking-wide text-gray-500 dark:text-slate-400">
+              <SectionHeading className="section-title mb-2 text-[15px]">
                 Set bonuses
               </SectionHeading>
               {pieces.length > 0 ? (
                 <ArtifactSetBonuses pieces={pieces} className="text-xs" />
               ) : (
-                <p className="text-gray-500 dark:text-slate-400">No artifacts</p>
+                <p className="text-muted-foreground">No artifacts</p>
               )}
             </section>
 
             {totals.stats.length > 0 && (
               <section>
-                <SectionHeading className="mb-1 text-xs font-semibold uppercase tracking-wide text-gray-500 dark:text-slate-400">
+                <SectionHeading className="section-title mb-2 text-[15px]">
                   From artifacts
                 </SectionHeading>
                 <dl className="grid grid-cols-[1fr_auto] gap-x-3 gap-y-0.5">
@@ -349,17 +346,17 @@ function CardFace({
                     const shown = isPercentStat(key) ? `${value}%` : `${Math.round(value)}`;
                     return (
                       <div key={key} className="contents">
-                        <dt className={crit ? "font-semibold text-gray-900 dark:text-slate-100" : "text-gray-600 dark:text-slate-400"}>
+                        <dt className={crit ? "font-semibold text-foreground" : "text-muted-foreground"}>
                           {formatStatName(key)}
                         </dt>
-                        <dd className={cn("text-right tabular-nums", crit ? "font-semibold text-gray-900 dark:text-slate-100" : "text-gray-900 dark:text-slate-100")}>
+                        <dd className={cn("text-right tabular-nums", crit ? "font-semibold text-foreground" : "text-foreground")}>
                           {shown}
                         </dd>
                       </div>
                     );
                   })}
                 </dl>
-                <p className="mt-1.5 text-[11px] leading-snug text-gray-500 dark:text-slate-400">
+                <p className="mt-1.5 text-[11px] leading-snug text-muted-foreground">
                   The five pieces only: main stats at +20 and substats. Not the in-game total, which adds the
                   character, weapon and buffs.
                   {totals.partial && " A main stat below 5★ +20 isn't counted."}
@@ -372,7 +369,8 @@ function CardFace({
           {splash && (
             <div
               className={cn(
-                "relative w-full overflow-hidden",
+                "relative w-full overflow-hidden border border-line",
+                element && ELEMENT_CLASS[element] ? "el-glow" : "bg-art",
                 wide ? "min-h-[560px]" : "order-first h-[300px] sm:h-[380px] xl:order-none xl:h-auto xl:min-h-[560px]"
               )}
             >
@@ -382,7 +380,7 @@ function CardFace({
 
           {/* The pieces */}
           <section className={cn("min-w-0", splash && (wide ? "col-span-3" : "xl:col-span-3"))}>
-            <SectionHeading className="mb-2 text-xs font-semibold uppercase tracking-wide text-gray-500 dark:text-slate-400">Artifacts</SectionHeading>
+            <SectionHeading className="section-title mb-2 text-[15px]">Artifacts</SectionHeading>
             <div
               className={cn(
                 "grid gap-2.5",
@@ -402,7 +400,7 @@ function CardFace({
                 ) : (
                   <div
                     key={slot}
-                    className="flex min-h-28 items-center justify-center rounded-lg border border-dashed border-gray-300 text-xs text-gray-500 dark:border-slate-600 dark:text-slate-400"
+                    className="flex min-h-28 items-center justify-center border border-dashed border-input text-xs text-muted-foreground"
                   >
                     No {formatSlotName(slot).split(" ")[0].toLowerCase()}
                   </div>
@@ -414,7 +412,7 @@ function CardFace({
 
         <p
           className={cn(
-            "flex flex-wrap justify-between gap-2 pb-3 text-[11px] text-gray-500 dark:text-slate-400",
+            "flex flex-wrap justify-between gap-2 pb-3 text-[11px] text-muted-foreground",
             wide ? "px-5" : "px-4 sm:px-5"
           )}
         >

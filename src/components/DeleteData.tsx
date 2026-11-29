@@ -20,7 +20,7 @@ import {
 } from "@/components/ui/dialog";
 
 const DELETE_BUTTON =
-  "shrink-0 border-red-300 text-red-600 hover:bg-red-50 hover:text-red-700 dark:border-red-900 dark:text-red-300 dark:hover:bg-red-950 dark:hover:text-red-200";
+  "shrink-0 border-danger-text text-danger-text hover:bg-danger-text/10 hover:text-danger-text";
 
 const ACCOUNT_ERRORS: Record<string, string> = {
   "auth/invalid-credential": "That password isn't right.",
@@ -38,10 +38,10 @@ function Row({
   action: React.ReactNode;
 }) {
   return (
-    <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-3 border-t border-gray-200 px-4 py-4 first-of-type:border-t-0 dark:border-slate-700 sm:px-6">
+    <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-3 border-t border-line/45 px-4 py-4 first-of-type:border-t-0 sm:px-6">
       <div className="min-w-0 flex-[1_1_16rem]">
-        <h3 className="text-sm font-semibold text-gray-900 dark:text-slate-100">{title}</h3>
-        <p className="mt-0.5 text-sm text-gray-600 dark:text-slate-400">{text}</p>
+        <h3 className="text-sm font-bold">{title}</h3>
+        <p className="mt-0.5 text-sm text-ink-2">{text}</p>
       </div>
       {action}
     </div>
@@ -63,11 +63,11 @@ export default function DeleteData() {
   return (
     <section
       aria-labelledby="delete-data"
-      className="overflow-hidden bg-white shadow dark:bg-slate-900 sm:rounded-lg"
+      className="overflow-hidden border-y border-danger-text/55 bg-card sm:border"
     >
       <h2
         id="delete-data"
-        className="px-4 pt-4 text-base font-semibold text-indigo-900 dark:text-indigo-200 sm:px-6"
+        className="px-4 pt-4 font-display text-base font-semibold tracking-[0.03em] text-danger-text sm:px-6"
       >
         Delete data
       </h2>
@@ -77,7 +77,7 @@ export default function DeleteData() {
           ref={message}
           tabIndex={-1}
           role="status"
-          className="fade-up mx-4 mt-3 rounded-md border border-green-300 bg-green-50 p-3 text-sm text-green-800 outline-none dark:border-green-800 dark:bg-green-900/30 dark:text-green-300 sm:mx-6"
+          className="fade-up mx-4 mt-3 border border-line bg-accent p-3 text-sm text-foreground outline-none sm:mx-6"
         >
           {deleted === "upload" ? "Your upload was deleted." : "Your wish history was deleted."}
         </p>
@@ -170,7 +170,7 @@ function DeleteUpload({ onDeleted, focusMessage }: { onDeleted: () => void; focu
           </DialogDescription>
         </DialogHeader>
         {error && (
-          <p role="alert" className="text-sm text-red-600 dark:text-red-300">
+          <p role="alert" className="text-sm text-danger-text">
             Couldn&apos;t delete your upload. {error}
           </p>
         )}
@@ -247,7 +247,7 @@ function DeleteWishes({
           </DialogDescription>
         </DialogHeader>
         {error && (
-          <p role="alert" className="text-sm text-red-600 dark:text-red-300">
+          <p role="alert" className="text-sm text-danger-text">
             Couldn&apos;t delete your wish history. {error}
           </p>
         )}
@@ -347,7 +347,7 @@ function DeleteAccount() {
             />
           </div>
           {error && (
-            <p role="alert" className="text-sm text-red-600 dark:text-red-300">
+            <p role="alert" className="text-sm text-danger-text">
               {error}
             </p>
           )}

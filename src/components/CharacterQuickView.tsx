@@ -34,7 +34,7 @@ export default function CharacterQuickView({
         onCloseAutoFocus={onCloseAutoFocus}
         className="max-h-[90vh] max-w-2xl overflow-y-auto"
       >
-        <DialogTitle className="text-xl font-bold text-indigo-900 dark:text-indigo-200">{name}</DialogTitle>
+        <DialogTitle className="text-xl font-bold text-foreground">{name}</DialogTitle>
         {/* Keyed so the open talent and constellation don't carry over to the next character. */}
         {characterKey && <QuickViewBody key={characterKey} characterKey={characterKey} name={name} />}
       </DialogContent>
@@ -69,7 +69,7 @@ export function QuickViewBody({
       <div className="flex flex-col gap-5 sm:flex-row">
         <div
           className={cn(
-            "relative h-28 w-28 shrink-0 overflow-hidden rounded-xl ring-1 ring-indigo-100 dark:ring-indigo-900",
+            "relative h-28 w-28 shrink-0 overflow-hidden rounded-br-[14px]",
             rarityBackground(getCharacterRarity(characterKey))
           )}
         >
@@ -88,9 +88,9 @@ export function QuickViewBody({
       {stats && <BaseStats stats={extras.stats} level={90} loading={extras.loading} variant="tiles" />}
       <ConstellationPicker constellations={extras.constellations} loading={extras.loading} />
       {footer && (
-        <div className="border-t border-gray-200 pt-4 dark:border-slate-700 [&>div]:mb-0">
+        <div className="border-t border-line pt-4 [&>div]:mb-0">
           {user ? (
-            <p className="text-sm text-gray-600 dark:text-slate-400">
+            <p className="text-sm text-muted-foreground">
               You don&apos;t have this character in your latest upload.
             </p>
           ) : (

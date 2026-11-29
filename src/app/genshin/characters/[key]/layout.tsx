@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { formatCharacterDisplayName } from "@/lib/utils";
+import { formatCharacterDisplayName, safeDecode } from "@/lib/utils";
 
 export async function generateMetadata({
   params,
@@ -7,7 +7,7 @@ export async function generateMetadata({
   params: Promise<{ key: string }>;
 }): Promise<Metadata> {
   const { key } = await params;
-  return { title: formatCharacterDisplayName(decodeURIComponent(key)) };
+  return { title: formatCharacterDisplayName(safeDecode(key)) };
 }
 
 export default function Layout({ children }: { children: React.ReactNode }) {

@@ -33,12 +33,12 @@ export default function ArtifactCard({ artifact, children }: { artifact: GoodArt
       <CardContent className="text-sm">
         <div className="flex items-start justify-between gap-3">
           <div className="min-w-0">
-            <p className="text-gray-500 dark:text-slate-400">
+            <p className="text-muted-foreground">
               {formatSlotName(artifact.slotKey)} · {artifact.rarity}★ · Lv. {artifact.level}
               {artifact.lock && " · Locked"}
             </p>
             {artifact.mainStatKey && (
-              <p className="mt-2 font-semibold text-indigo-900 dark:text-indigo-200">
+              <p className="mt-2 font-semibold text-foreground">
                 {formatStatName(artifact.mainStatKey)}
               </p>
             )}

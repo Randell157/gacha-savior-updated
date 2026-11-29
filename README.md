@@ -1,6 +1,6 @@
 # Gacha Savior Updated
 
-**Version 1.2.1** · [Live site](https://gacha-savior-updated.vercel.app/)
+**Version 1.3.0** · [Live site](https://gacha-savior-updated.vercel.app/)
 
 > **AI disclosure:** this project's work since the capstone was written with [Claude Code](https://claude.com/claude-code) using Claude Opus 5.5. See [AI-assisted development](#ai-assisted-development).
 
@@ -60,7 +60,10 @@ Gacha Savior is an unofficial fan project. It is not affiliated with or endorsed
 - [cmdk](https://github.com/pacocoursey/cmdk) by Paco Coursey, for the quick search (Ctrl+K), through shadcn/ui's Command component: MIT
 - [html-to-image](https://github.com/bubkoo/html-to-image) by bubkoo, for saving a build card as a PNG: MIT
 - [Firebase](https://firebase.google.com/) client and Admin SDKs: Apache-2.0
-- [Inter](https://rsms.me/inter/) typeface by Rasmus Andersson, via Google Fonts: SIL Open Font License 1.1
+- [Cinzel](https://fonts.google.com/specimen/Cinzel) typeface by Natanael Gama, for headings, served from the site through Google Fonts and `next/font`: SIL Open Font License 1.1
+- [Marcellus](https://fonts.google.com/specimen/Marcellus) typeface by Brian J. Bonislawsky (Astigmatic), for the Star Rail theme's headings, served the same way: SIL Open Font License 1.1
+- [Oswald](https://fonts.google.com/specimen/Oswald) typeface by Vernon Adams, Kalapi Gajjar and Cyreal, for the ZZZ theme's headings, served the same way: SIL Open Font License 1.1
+- [Nunito Sans](https://fonts.google.com/specimen/Nunito+Sans) typeface by Vernon Adams, Jacques Le Bailly, Manvel Shmavonyan and Alexei Vanyashin, for text, served the same way: SIL Open Font License 1.1
 - [sharp](https://sharp.pixelplumbing.com/) by Lovell Fuller (Apache-2.0), used to crop the game icons and resize the weapon and artifact icons
 - [Playwright](https://playwright.dev/) by Microsoft, for the end-to-end tests: Apache-2.0
 - [axe-core](https://github.com/dequelabs/axe-core) and [@axe-core/playwright](https://github.com/dequelabs/axe-core-npm) by Deque Systems, for the accessibility tests: MPL-2.0

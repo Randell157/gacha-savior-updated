@@ -8,9 +8,9 @@ import { Button } from "@/components/ui/button";
  */
 export default function SignedOutBanner({ children }: { children: React.ReactNode }) {
   return (
-    <div className="mb-6 flex flex-col gap-3 rounded-lg border border-indigo-200 dark:border-indigo-800 bg-indigo-50 dark:bg-indigo-900/30 p-4 text-indigo-900 dark:text-indigo-100 sm:flex-row sm:items-center">
+    <div className="mb-6 flex flex-col gap-3 border border-line bg-card p-4 text-foreground sm:flex-row sm:items-center">
       <div className="flex flex-1 items-start gap-3">
-        <Info className="mt-0.5 h-5 w-5 shrink-0" aria-hidden="true" />
+        <Info className="mt-0.5 h-5 w-5 shrink-0 text-gold" aria-hidden="true" />
         <p className="text-sm">
           <span className="font-semibold">You&apos;re not logged in.</span> {children}
         </p>
@@ -30,7 +30,7 @@ export default function SignedOutBanner({ children }: { children: React.ReactNod
 /** The dashed empty box below the faded toolbar on signed-out pages. */
 export function EmptyList({ children }: { children: React.ReactNode }) {
   return (
-    <div className="rounded-lg border border-dashed border-gray-300 dark:border-slate-600 p-10 text-center text-sm text-gray-500 dark:text-slate-400">
+    <div className="border border-dashed border-input p-10 text-center text-sm text-muted-foreground">
       {children}
     </div>
   );

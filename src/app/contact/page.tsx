@@ -13,15 +13,11 @@ const ISSUES_URL = "https://github.com/Randell157/gacha-savior-updated/issues";
 export default function ContactPage() {
   return (
     <PageShell title="Contact" panel="none">
-      <div className="max-w-7xl mx-auto space-y-4 px-4 py-4 sm:py-12 sm:px-6 lg:px-8">
-        <Card className="p-6">
-          <h2 className="text-xl font-semibold text-gray-900 dark:text-slate-100">
-            Questions, ideas or found a bug?
-          </h2>
-          <p className="mt-1 text-sm text-gray-500 dark:text-slate-400">
-            Pick whichever is easiest. I&apos;ll get back to you as soon as I can.
-          </p>
-        </Card>
+      <div className="mx-auto w-full max-w-page space-y-5 px-4 sm:px-5 lg:px-[30px]">
+        <div className="-mt-1">
+          <h2 className="text-[17px] font-bold">Questions, ideas or found a bug?</h2>
+          <p className="mt-0.5 text-ink-2">Pick whichever is easiest. I&apos;ll get back to you as soon as I can.</p>
+        </div>
 
         <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
           <ContactCard icon={MessageCircle} title="Contact form" text="Send me a message. You don't need an account.">
@@ -32,7 +28,7 @@ export default function ContactPage() {
             </Button>
           </ContactCard>
 
-          <ContactCard icon={Mail} title="Email" text={<span className="break-all font-mono text-gray-900 dark:text-slate-100">{EMAIL}</span>}>
+          <ContactCard icon={Mail} title="Email" text={<span className="break-all font-mono text-foreground">{EMAIL}</span>}>
             <CopyButton text={EMAIL} label="Copy email" />
           </ContactCard>
 
@@ -49,8 +45,8 @@ export default function ContactPage() {
           </ContactCard>
         </div>
 
-        <Card className="flex flex-wrap items-center gap-x-4 gap-y-2 border-dashed border-gray-300 bg-transparent px-5 py-4 shadow-none dark:border-slate-600">
-          <span className="text-sm text-gray-600 dark:text-slate-400">Also find me on</span>
+        <Card className="flex flex-wrap items-center gap-x-4 gap-y-2 border-dashed border-input bg-transparent px-5 py-3">
+          <span className="text-sm text-ink-2">Also find me on</span>
           <div className="flex flex-wrap gap-2">
             <SocialLinks />
           </div>
@@ -74,11 +70,11 @@ function ContactCard({
   return (
     <Card className="flex flex-col">
       <CardHeader className="pb-2">
-        <Icon className="h-6 w-6 text-indigo-600 dark:text-indigo-300" aria-hidden />
-        <CardTitle className="pt-2 text-base">{title}</CardTitle>
+        <Icon className="h-6 w-6 text-gold" aria-hidden />
+        <CardTitle className="pt-2 font-display text-base tracking-[0.03em]">{title}</CardTitle>
       </CardHeader>
       <CardContent className="flex flex-1 flex-col items-start gap-4">
-        <CardDescription className="flex-1">{text}</CardDescription>
+        <CardDescription className="flex-1 text-ink-2">{text}</CardDescription>
         {children}
       </CardContent>
     </Card>

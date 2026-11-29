@@ -82,7 +82,7 @@ export default function CharacterStepper({
           {formatCharacterDisplayName(previous)}
         </Link>
       </Button>
-      <span className="px-1 text-xs tabular-nums text-gray-700 dark:text-slate-300">
+      <span className="px-1 text-xs tabular-nums text-ink-2">
         {position} of {total}
       </span>
       <Button asChild variant="outline" size="sm" className="h-11 sm:h-9">

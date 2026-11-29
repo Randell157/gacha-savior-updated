@@ -6,7 +6,8 @@ import { rarityBackground } from "@/lib/genshinCharacters";
 import { cn } from "@/lib/utils";
 
 /**
- * A game item's icon on its rarity colour, `size` pixels square. It's always
+ * A game item's icon on the art ground with an edge in its rarity's color and
+ * the bottom-right corner cut (Codex), `size` pixels square. It's always
  * shown next to the item's name, so the image itself has no alt text. With no
  * `src` (an item newer than the game data), or if the image fails to load, it
  * shows the placeholder.
@@ -25,7 +26,7 @@ export default function RarityIcon({
     <div
       className={cn(
         "relative shrink-0 overflow-hidden",
-        size >= 72 ? "rounded-xl" : size >= 44 ? "rounded-lg" : "rounded-md",
+        size >= 72 ? "rounded-br-[14px]" : size >= 44 ? "rounded-br-[10px]" : "rounded-br-[6px]",
         rarityBackground(rarity)
       )}
       style={{ width: size, height: size }}

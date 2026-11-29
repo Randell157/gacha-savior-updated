@@ -40,21 +40,25 @@ export default function WeaponPassive({
             markLabel="yours"
             markTitle="Your refinement"
           />
-          {showKey && <p className="mt-1 text-xs text-gray-500 dark:text-slate-400">★ A refinement you own</p>}
+          {showKey && (
+            <p className="mt-1.5 flex items-center gap-1.5 text-xs text-muted-foreground">
+              <span aria-hidden="true" className="ornament inline-block h-[6px] w-[6px] rotate-45 bg-gold" />A refinement you own
+            </p>
+          )}
         </div>
       )}
       {passive && (
         <div>
-          <p className="text-sm font-semibold text-gray-900 dark:text-slate-100">
+          <p className="font-display text-lg font-semibold tracking-[0.03em] text-foreground">
             {passive.name}{" "}
-            <span className="ml-1 rounded bg-indigo-100 dark:bg-indigo-900/50 px-1.5 py-0.5 text-xs text-indigo-700 dark:text-indigo-300">
+            <span className="ml-1 rounded-sm border border-line bg-accent px-1.5 py-0.5 font-sans text-xs font-bold tracking-normal text-foreground">
               R{refinement}
             </span>
           </p>
-          <p className="mt-1 text-sm text-gray-600 dark:text-slate-400" aria-live="polite">
+          <p className="mt-1.5 text-[15px] leading-relaxed text-foreground" aria-live="polite">
             {passive.parts.map((part, i) =>
               part.value ? (
-                <strong key={i} className="font-semibold text-indigo-700 dark:text-indigo-300">
+                <strong key={i} className="font-semibold text-gold">
                   {part.text}
                 </strong>
               ) : (
@@ -64,7 +68,7 @@ export default function WeaponPassive({
           </p>
         </div>
       )}
-      {description && <p className="text-sm italic text-gray-500 dark:text-slate-400">{description}</p>}
+      {description && <p className="text-sm italic text-ink-2">{description}</p>}
     </div>
   );
 }

@@ -1,25 +1,18 @@
 import { cn } from "@/lib/utils";
 
-/** The "GS" monogram. The favicon (src/app/icon.svg) is the same mark. */
+/**
+ * The "GS" monogram: the letters in a gold diamond, for the dark top bar.
+ * public/gs-mark.svg is used as a mask over the current text color, so the
+ * mark takes any color and its letters aren't text in the page (a link around
+ * it is named by its aria-label alone). The favicon (src/app/icon.svg) is the
+ * same mark on the bar's color.
+ */
 export default function Logo({ className }: { className?: string }) {
   return (
-    <svg
-      viewBox="0 0 32 32"
-      className={cn("h-6 w-6 shrink-0", className)}
+    <span
       aria-hidden
-    >
-      <rect width="32" height="32" rx="8" fill="#4f46e5" />
-      <text
-        x="16"
-        y="21.5"
-        textAnchor="middle"
-        fontWeight="700"
-        fontSize="14"
-        fill="#ffffff"
-        style={{ fontFamily: "inherit" }}
-      >
-        GS
-      </text>
-    </svg>
+      className={cn("inline-block h-8 w-8 shrink-0 bg-current text-rail-gold", className)}
+      style={{ mask: "url(/gs-mark.svg) center / contain no-repeat", WebkitMask: "url(/gs-mark.svg) center / contain no-repeat" }}
+    />
   );
 }

@@ -73,11 +73,11 @@ export default function ForgotPasswordPage() {
 
   return (
     <CenteredPage>
-      <div className="w-full max-w-md bg-white dark:bg-slate-900 shadow sm:rounded-lg px-6 py-8">
-        <h1 className="text-2xl font-bold text-indigo-900 dark:text-indigo-200 text-center mb-2">
+      <div className="frame w-full max-w-md px-6 py-8 sm:px-8">
+        <h1 className="font-display text-[1.75rem] font-semibold tracking-[0.03em] text-center mb-2">
           Reset your password
         </h1>
-        <p className="text-sm text-center text-gray-600 dark:text-slate-400 mb-6">
+        <p className="text-sm text-center text-ink-2 mb-6">
           Enter your email or username, and we&apos;ll email you a link to set a new password.
         </p>
         {sent ? (
@@ -85,7 +85,7 @@ export default function ForgotPasswordPage() {
             ref={sentMessage}
             tabIndex={-1}
             role="status"
-            className="fade-up rounded-md border border-green-300 bg-green-50 p-3 text-sm text-green-800 outline-none dark:border-green-800 dark:bg-green-900/30 dark:text-green-300"
+            className="fade-up border border-line bg-accent p-3 text-sm text-foreground outline-none"
           >
             If that account exists, a link is on its way. Check your spam folder if you don&apos;t see it in
             a few minutes.
@@ -94,7 +94,7 @@ export default function ForgotPasswordPage() {
         ) : (
           <form className="space-y-6" onSubmit={handleSubmit}>
             <div>
-              <label htmlFor="identifier" className="sr-only">
+              <label htmlFor="identifier" className="mb-1.5 block text-sm font-semibold">
                 Email or username
               </label>
               <Input
@@ -108,17 +108,17 @@ export default function ForgotPasswordPage() {
               />
             </div>
             {error && (
-              <p role="alert" className="text-red-600 dark:text-red-300 text-sm text-center">{error}</p>
+              <p role="alert" className="text-danger-text text-sm text-center">{error}</p>
             )}
             <Button type="submit" className="w-full" disabled={isSending}>
               {isSending ? "Sending..." : "Send reset link"}
             </Button>
           </form>
         )}
-        <p className="text-sm text-center pt-6">
+        <p className="text-sm text-center text-ink-2 pt-6">
           <Link
             href="/login"
-            className="font-medium text-indigo-600 dark:text-indigo-400 hover:text-indigo-500 dark:hover:text-indigo-300"
+            className="font-bold text-gold underline-offset-2 hover:underline"
           >
             Back to log in
           </Link>

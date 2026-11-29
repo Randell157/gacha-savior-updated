@@ -129,10 +129,10 @@ function Wishes() {
   const inputLabel = "Import a wish history file (.xlsx or .json)";
 
   return (
-    <GenshinShell title="Wishes">
+    <GenshinShell title="Wishes" panel="ground">
       <div className="mb-6 space-y-4 empty:hidden">
         {done && (
-          <Alert className="fade-up border-green-200 dark:border-green-900 bg-green-50 dark:bg-green-950/40 text-green-800 dark:text-green-200 [&>svg]:text-green-600">
+          <Alert className="fade-up rounded-none border-l-[3px] border-l-gold [&>svg]:text-gold">
             <CheckCircle2 className="h-4 w-4" />
             <AlertTitle>Import complete</AlertTitle>
             <AlertDescription>{done}</AlertDescription>
@@ -229,8 +229,8 @@ function Wishes() {
               <label
                 key={account.uid}
                 className={cn(
-                  "flex cursor-pointer items-start gap-3 rounded-lg border p-3 has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-indigo-500 dark:border-slate-700",
-                  i === picked && "border-transparent ring-2 ring-indigo-600 dark:ring-indigo-400"
+                  "flex cursor-pointer items-start gap-3 border border-line p-3 has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-ring",
+                  i === picked && "border-gold bg-accent shadow-[inset_3px_0_0_hsl(var(--gold))]"
                 )}
               >
                 <input
@@ -238,18 +238,18 @@ function Wishes() {
                   name="wish-account"
                   checked={i === picked}
                   onChange={() => setPicked(i)}
-                  className="mt-1 h-4 w-4 shrink-0 accent-indigo-600 dark:accent-indigo-400"
+                  className="mt-1 h-4 w-4 shrink-0 accent-[hsl(var(--gold))]"
                 />
                 <span>
                   <span className="block font-semibold">UID {account.uid}</span>
-                  <span className="block text-xs text-gray-500 dark:text-slate-400">
+                  <span className="block text-xs text-muted-foreground">
                     {wishes(account.pulls.length)} · {wishDate(account.pulls[0].time)} to {wishDate(account.pulls.at(-1)!.time)}
                   </span>
                 </span>
               </label>
             ))}
           </fieldset>
-          <p className="text-xs text-gray-500 dark:text-slate-400">
+          <p className="text-xs text-muted-foreground">
             Only one account&apos;s wishes are kept for now.
           </p>
           <DialogFooter>
@@ -339,17 +339,17 @@ function DownloadDialog({
           </DialogDescription>
         </DialogHeader>
         <dl className="grid grid-cols-[auto_minmax(0,1fr)] gap-x-3 gap-y-1 text-sm">
-          <dt className="text-gray-500 dark:text-slate-400">Wishes</dt>
+          <dt className="text-muted-foreground">Wishes</dt>
           <dd>
             {wishes(pulls.length)}, {wishDate(pulls[0].time)} to {wishDate(pulls.at(-1)!.time)}
           </dd>
           {savedUid && (
             <>
-              <dt className="text-gray-500 dark:text-slate-400">UID</dt>
+              <dt className="text-muted-foreground">UID</dt>
               <dd>{savedUid}</dd>
             </>
           )}
-          <dt className="text-gray-500 dark:text-slate-400">File</dt>
+          <dt className="text-muted-foreground">File</dt>
           <dd className="break-all">{fileName}</dd>
         </dl>
         {!savedUid && (
@@ -372,9 +372,9 @@ function DownloadDialog({
               aria-invalid={tried && !valid}
               aria-describedby="wish-uid-help"
             />
-            <p id="wish-uid-help" className="mt-1 text-xs text-gray-500 dark:text-slate-400">
+            <p id="wish-uid-help" className="mt-1 text-xs text-muted-foreground">
               {tried && !valid ? (
-                <span className="font-medium text-red-600 dark:text-red-400">Enter your UID: 9 or 10 digits. </span>
+                <span className="font-bold text-danger-text">Enter your UID: 9 or 10 digits. </span>
               ) : null}
               paimon.moe files don&apos;t include it, and UIGF needs it. Find it in the bottom right corner of the game.
             </p>
@@ -399,12 +399,12 @@ function SampleWishes() {
   const pulls = useSampleWishes();
 
   return (
-    <GenshinShell title="Wishes">
+    <GenshinShell title="Wishes" panel="ground">
       <SignedOutBanner>
         This is a made-up wish history. Log in to import your own and keep it after the game&apos;s six-month limit.
       </SignedOutBanner>
       {pulls === null ? (
-        <p className="text-sm text-gray-500 dark:text-slate-400" aria-busy="true">
+        <p className="text-sm text-muted-foreground" aria-busy="true">
           Loading the sample...
         </p>
       ) : (

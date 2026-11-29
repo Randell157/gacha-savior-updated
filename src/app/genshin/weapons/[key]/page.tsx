@@ -15,12 +15,12 @@ import WeaponIcon from "@/components/WeaponIcon";
 import WeaponPlan from "@/components/WeaponPlan";
 import WeaponPassive from "@/components/WeaponPassive";
 import { SpareCopiesPanel, sparesOf } from "@/components/WeaponSpares";
-import { formatCharacterDisplayName } from "@/lib/utils";
+import { formatCharacterDisplayName, safeDecode } from "@/lib/utils";
 import { getWeaponStats } from "@/lib/genshin/weaponDetails";
 import { getWeapon, weaponId, weaponName } from "@/lib/genshin/weapons";
 import type { GoodWeapon } from "@/lib/genshin/types";
 
-const PANEL = "bg-white dark:bg-slate-900 shadow sm:rounded-lg p-6 sm:p-8";
+const PANEL = "border border-line bg-card p-5 sm:p-6";
 
 /** One row of the copies list: a copy, or several identical unequipped ones. */
 interface CopyRow {
@@ -59,7 +59,7 @@ export default function WeaponDetailPage() {
 
 function WeaponDetail({ signedOut = false }: { signedOut?: boolean }) {
   const params = useParams();
-  const weaponKey = decodeURIComponent(typeof params.key === "string" ? params.key : "");
+  const weaponKey = safeDecode(typeof params.key === "string" ? params.key : "");
   const { data } = useGenshinData();
   const copies = useMemo(
     () => (data?.weapons ?? []).filter((w) => weaponId(w.key) === weaponId(weaponKey)),
@@ -74,12 +74,12 @@ function WeaponDetail({ signedOut = false }: { signedOut?: boolean }) {
     // A weapon in the game data you don't have (design "A" from `.mockups/unowned-pages.html`):
     // its game info under a banner or a note, with no copies or plan.
     return (
-      <GenshinShell title={name} panel="none">
-        <div className="max-w-7xl mx-auto space-y-6 py-4 sm:py-12 sm:px-6 lg:px-8">
+      <GenshinShell title={name} panel="ground">
+        <div className="space-y-6">
           {signedOut ? (
             <SignedOutBanner>Log in to see your own copies and plan for {name} here.</SignedOutBanner>
           ) : (
-            <p className="rounded-md bg-white px-3 py-2 text-sm text-gray-700 shadow dark:bg-slate-900 dark:text-slate-300">
+            <p className="border border-line bg-card px-4 py-3 text-sm text-ink-2">
               You don&apos;t have {name} in your latest upload, so this is the game&apos;s own information.
             </p>
           )}
@@ -91,7 +91,7 @@ function WeaponDetail({ signedOut = false }: { signedOut?: boolean }) {
   if (copies.length === 0) {
     return (
       <GenshinShell title={name}>
-        <p className="text-gray-600 dark:text-slate-400">
+        <p className="text-muted-foreground">
           {signedOut ? "There's no weapon by that name." : "You don't have this weapon in your latest upload."}
         </p>
         <div className="mt-8">
@@ -104,12 +104,11 @@ function WeaponDetail({ signedOut = false }: { signedOut?: boolean }) {
   }
 
   return (
-    <GenshinShell title={name} panel="none">
-      {/* Same width and margins as PageShell's own panel, split into two. */}
-      <div className="max-w-7xl mx-auto space-y-6 py-4 sm:py-12 sm:px-6 lg:px-8">
+    <GenshinShell title={name} panel="ground">
+      <div className="space-y-6">
         <WeaponAbout weaponKey={weaponKey} name={name} copies={copies} />
-        <section className={PANEL}>
-          <h2 className="mb-3 text-lg font-semibold text-indigo-900 dark:text-indigo-200">
+        <section>
+          <h2 className="mb-3 section-title">
             {copies.length > 1 ? `Your ${copies.length} copies` : "Your copy"}
           </h2>
           <CopiesList rows={rows} />
@@ -126,13 +125,13 @@ function WeaponDetail({ signedOut = false }: { signedOut?: boolean }) {
 function WeaponAbout({ weaponKey, name, copies }: { weaponKey: string; name: string; copies: GoodWeapon[] }) {
   const info = getWeapon(weaponKey);
   return (
-    <section aria-label={`About ${name}`} className={PANEL}>
-      <div className="grid gap-6 md:grid-cols-[minmax(0,20rem)_1fr]">
-        <div className="flex items-center gap-4 self-start">
+    <section aria-label={`About ${name}`} className="frame">
+      <div className="grid gap-6 md:grid-cols-[minmax(0,18.75rem)_1fr] md:gap-7">
+        <div className="flex items-start gap-4 self-start">
           <WeaponIcon weaponKey={weaponKey} size="lg" />
           <div>
-            <p className="font-semibold text-gray-900 dark:text-slate-100">{name}</p>
-            <div className="mt-1.5 flex flex-wrap gap-1.5">
+            <p className="font-display text-xl font-semibold tracking-[0.03em] text-foreground">{name}</p>
+            <div className="mt-2 flex flex-wrap gap-1.5">
               {info && <Chip>{info.type}</Chip>}
               {info && (
                 <Chip>
@@ -152,7 +151,7 @@ function WeaponAbout({ weaponKey, name, copies }: { weaponKey: string; name: str
 
 function Chip({ children }: { children: React.ReactNode }) {
   return (
-    <span className="rounded bg-gray-100 dark:bg-slate-800 px-2 py-0.5 text-sm text-gray-700 dark:text-slate-300">
+    <span className="rounded-sm border border-line px-2 py-px text-[13px] text-ink-2">
       {children}
     </span>
   );
@@ -162,7 +161,7 @@ function Chip({ children }: { children: React.ReactNode }) {
 function CopyFace({ row }: { row: CopyRow }) {
   if (row.weapon.location) return <CharacterAvatar characterKey={row.weapon.location} size={30} className="ring-0" />;
   return (
-    <span className="flex h-[30px] w-[30px] shrink-0 items-center justify-center rounded-full bg-gray-100 text-xs font-semibold text-gray-700 dark:bg-slate-800 dark:text-slate-300">
+    <span className="flex h-[30px] w-[30px] shrink-0 items-center justify-center rounded-full border border-input text-xs font-bold text-ink-2">
       <span className="sr-only">Copies: {row.copies}</span>
       <span aria-hidden="true">×{row.copies}</span>
     </span>
@@ -174,7 +173,7 @@ function CopyHolder({ weapon }: { weapon: GoodWeapon }) {
   return (
     <Link
       href={`/genshin/characters/${encodeURIComponent(weapon.location)}`}
-      className="font-medium text-indigo-700 hover:underline dark:text-indigo-300"
+      className="font-semibold text-gold hover:underline"
     >
       {formatCharacterDisplayName(weapon.location)}
     </Link>
@@ -184,15 +183,15 @@ function CopyHolder({ weapon }: { weapon: GoodWeapon }) {
 /** Phones: a row per copy, with its numbers on one line under the holder. */
 function CopiesList({ rows }: { rows: CopyRow[] }) {
   return (
-    <ul className="divide-y divide-gray-200 dark:divide-slate-700 sm:hidden">
+    <ul className="divide-y divide-line/45 border border-line bg-card px-3.5 sm:hidden">
       {rows.map((row) => (
         <li key={row.id} className="flex items-center gap-3 py-2.5">
           <CopyFace row={row} />
           <div className="min-w-0 flex-1 text-sm">
-            <p className="text-gray-900 dark:text-slate-100">
+            <p className="text-foreground">
               <CopyHolder weapon={row.weapon} />
             </p>
-            <p className="text-xs text-gray-500 dark:text-slate-400">
+            <p className="text-xs text-muted-foreground">
               Lv. {row.weapon.level} · R{row.weapon.refinement}
               {row.stats && ` · Base ATK ${row.stats.baseAtk}`}
               {row.stats?.substat && ` · ${row.stats.substat.name} ${row.stats.substat.value}`}
@@ -207,7 +206,7 @@ function CopiesList({ rows }: { rows: CopyRow[] }) {
 function CopiesTable({ rows }: { rows: CopyRow[] }) {
   const substat = rows[0].stats?.substat?.name;
   return (
-    <div className="hidden sm:block">
+    <div className="hidden overflow-x-auto border border-line bg-card px-2 pb-2 pt-1 sm:block">
       <Table>
         <TableHeader>
           <TableRow>

@@ -1,5 +1,6 @@
 import splashArt from "@/data/genshin/splashArt.json";
 import { rosterKey } from "@/lib/genshinCharacters";
+import { ownEntry } from "@/lib/utils";
 
 const FILES: Record<string, string> = splashArt;
 
@@ -9,6 +10,6 @@ const FILES: Record<string, string> = splashArt;
  * GOOD key; every Traveler shares one picture of Aether and Lumine.
  */
 export function getSplashArt(key: string): string | null {
-  const file = FILES[rosterKey(key)];
+  const file = ownEntry(FILES, rosterKey(key));
   return file ? `/character-splash/${file}` : null;
 }

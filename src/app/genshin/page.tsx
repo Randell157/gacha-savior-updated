@@ -86,7 +86,7 @@ function GenshinOverview() {
 
   if (authError) {
     return (
-      <GenshinShell title="Genshin Impact">
+      <GenshinShell title="Genshin Impact" panel="ground">
         <Alert variant="destructive">
           <AlertCircle className="h-4 w-4" />
           <AlertTitle>Couldn&apos;t load your account</AlertTitle>
@@ -97,7 +97,7 @@ function GenshinOverview() {
   }
 
   return (
-    <GenshinShell title="Genshin Impact">
+    <GenshinShell title="Genshin Impact" panel="ground">
       <div className="space-y-4 mb-6 empty:hidden">
         {migratedFromLocal && (
           <Alert>
@@ -110,7 +110,7 @@ function GenshinOverview() {
           </Alert>
         )}
         {savedSummary && (
-          <Alert className="fade-up border-green-200 dark:border-green-900 bg-green-50 dark:bg-green-950/40 text-green-800 dark:text-green-200 [&>svg]:text-green-600">
+          <Alert className="fade-up [&>svg]:text-gold">
             <CheckCircle2 className="h-4 w-4" />
             <AlertTitle>Saved</AlertTitle>
             <AlertDescription>{savedSummary}.</AlertDescription>

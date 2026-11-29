@@ -27,7 +27,7 @@ export default function CharacterAvatar({
       title={label}
       style={{ width: size, height: size }}
       className={cn(
-        "relative shrink-0 overflow-hidden rounded-full ring-2 ring-white dark:ring-slate-900",
+        "relative shrink-0 overflow-hidden rounded-full ring-2 ring-card",
         rarityBackground(getCharacterRarity(characterKey)),
         className
       )}

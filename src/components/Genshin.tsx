@@ -83,7 +83,7 @@ export default function Genshin({
   return (
     <section>
       {/* Kept for screen readers when hidden, so the card titles (h3) don't skip a level. */}
-      <h2 className={heading ? "text-lg font-semibold text-indigo-900 dark:text-indigo-200 mb-4" : "sr-only"}>
+      <h2 className={heading ? "section-title mb-4" : "sr-only"}>
         Genshin Impact
       </h2>
       <div className="mb-6 grid grid-cols-3 gap-2 sm:gap-4">
@@ -91,14 +91,14 @@ export default function Genshin({
           <Link
             key={title}
             href={href}
-            className="group rounded-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500"
+            className="group focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
           >
-            <Card className="h-full p-2.5 transition-colors group-hover:border-indigo-500 dark:group-hover:border-indigo-400 sm:p-4">
-              <p className="text-xs font-medium sm:text-sm">{title}</p>
+            <Card className="h-full p-2.5 transition-colors group-hover:border-gold group-hover:bg-accent sm:p-4">
+              <p className="text-xs font-semibold text-muted-foreground sm:text-sm">{title}</p>
               {/* The arrow sits beside the number, since beside the name it ran off the card on phones, and the narrowest phones drop it. */}
               <p className="mt-1 flex items-center justify-between gap-1">
-                <span className="text-xl font-bold tabular-nums sm:text-2xl">{count.toLocaleString()}</span>
-                <ArrowRight className="hidden h-4 w-4 shrink-0 text-indigo-600 transition-transform group-hover:translate-x-0.5 dark:text-indigo-300 min-[360px]:block" />
+                <span className="font-display text-xl font-semibold tabular-nums text-gold sm:text-[1.625rem]">{count.toLocaleString()}</span>
+                <ArrowRight className="hidden h-4 w-4 shrink-0 text-gold transition-transform group-hover:translate-x-0.5 min-[360px]:block" />
               </p>
             </Card>
           </Link>
@@ -126,19 +126,19 @@ export default function Genshin({
       <div className="mt-6 grid grid-cols-1 gap-4 md:grid-cols-2">
         <Card>
           <CardHeader className="pb-3">
-            <CardTitle className="text-lg">Top weapons</CardTitle>
+            <CardTitle className="section-title text-base">Top weapons</CardTitle>
             <CardDescription>Highest rarity, then level</CardDescription>
           </CardHeader>
           <CardContent>
             {topWeapons.length > 0 ? (
               <>
-                <ul className="divide-y divide-gray-100 dark:divide-slate-800">
+                <ul className="divide-y divide-line/45">
                   {topWeapons.map((weapon, index) => (
                     <li key={index} className="flex items-center gap-3 py-2">
                       <WeaponIcon weaponKey={weapon.key} size="sm" />
                       <div className="min-w-0 flex-1">
                         <p className="truncate text-sm font-medium">{weaponName(weapon.key)}</p>
-                        <p className="text-xs tabular-nums text-gray-500 dark:text-slate-400">
+                        <p className="text-xs tabular-nums text-muted-foreground">
                           Lv {weapon.level} · R{weapon.refinement}
                         </p>
                       </div>
@@ -153,14 +153,14 @@ export default function Genshin({
                 </ul>
                 <Link
                   href="/genshin/weapons"
-                  className="group mt-2 inline-flex items-center gap-1 rounded text-sm font-medium text-indigo-600 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 dark:text-indigo-300"
+                  className="group mt-2 inline-flex items-center gap-1 rounded-sm text-sm font-bold text-gold focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
                 >
                   All weapons
                   <ArrowRight className="h-4 w-4 transition-transform group-hover:translate-x-0.5" />
                 </Link>
               </>
             ) : (
-              <p className="text-sm text-gray-500 dark:text-slate-400">
+              <p className="text-sm text-muted-foreground">
                 No weapons yet. Upload your export above to see them here.
               </p>
             )}
@@ -168,12 +168,12 @@ export default function Genshin({
         </Card>
         <Card>
           <CardHeader className="pb-3">
-            <CardTitle className="text-lg">Materials</CardTitle>
+            <CardTitle className="section-title text-base">Materials</CardTitle>
             <CardDescription>What you have the most of</CardDescription>
           </CardHeader>
           <CardContent>
             {topMaterials.length > 0 ? (
-              <ul className="divide-y divide-gray-100 dark:divide-slate-800">
+              <ul className="divide-y divide-line/45">
                 {topMaterials.map(([material, count]) => (
                   <li key={material} className="flex items-baseline justify-between gap-3 py-3 text-sm">
                     <span className="min-w-0">{materialName(material)}</span>
@@ -182,7 +182,7 @@ export default function Genshin({
                 ))}
               </ul>
             ) : (
-              <p className="text-sm text-gray-500 dark:text-slate-400">
+              <p className="text-sm text-muted-foreground">
                 No materials yet. Upload your export above to see them here.
               </p>
             )}

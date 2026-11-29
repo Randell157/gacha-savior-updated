@@ -23,7 +23,7 @@ export default function GameIcon({
       <span
         style={box}
         className={cn(
-          "flex shrink-0 items-center justify-center rounded-[22%] bg-gray-100 dark:bg-slate-800 text-gray-400 dark:text-slate-500",
+          "flex shrink-0 items-center justify-center rounded-[22%] bg-muted text-muted-foreground",
           className
         )}
         aria-hidden

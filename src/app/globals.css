@@ -2,119 +2,131 @@
 @tailwind components;
 @tailwind utilities;
 
-body {
-
-  font-family: Arial, Helvetica, sans-serif;
-}
-
-@layer utilities {
-  .text-balance {
-    text-wrap: balance;
-  }
-}
-
+/* Design tokens: the Codex design system (version 1.3). docs/DESIGN_SYSTEM.md lists every token
+   with its hex value and contrast ratios. Colors are HSL triples so Tailwind can add opacity
+   (bg-card/80). ".light" repeats the light values so a part of a page can show the light theme
+   inside the dark one (the /dev/design page does). */
 @layer base {
-  :root {
+  :root,
+  .light {
+    /* Surfaces: the page ground is parchment, panels are lighter ivory. */
+    --background: 41.5 39.4% 87.1%; /* #ebe3d1 ground */
+    --foreground: 32.7 27.5% 15.7%; /* #33291d ink */
+    --card: 42 55.6% 92.9%; /* #f7f1e3 panel */
+    --card-foreground: 32.7 27.5% 15.7%;
+    --popover: 42 55.6% 92.9%;
+    --popover-foreground: 32.7 27.5% 15.7%;
+    --primary: 32.7 27.5% 15.7%; /* filled buttons are ink */
+    --primary-foreground: 42 55.6% 92.9%;
+    --secondary: 42.2 38.9% 81.4%; /* #e2d7bd */
+    --secondary-foreground: 32.7 27.5% 15.7%;
+    --muted: 42 35.7% 83.5%; /* #e4dbc6 */
+    --muted-foreground: 28.9 15.4% 34.3%; /* #65574a */
+    --accent: 42.2 38.9% 81.4%; /* hover and selected rows */
+    --accent-foreground: 32.7 27.5% 15.7%;
+    --destructive: 7.5 61.2% 38.4%; /* #9e3526 */
+    --destructive-foreground: 0 0% 100%;
+    --border: 40.4 39.3% 54.1%; /* #b89a5c gold rule, decorative */
+    --input: 39.7 33.6% 43.1%; /* #937a49 control borders, 3:1 */
+    --ring: 40 61.8% 26.7%; /* #6e521a focus ring */
+    --radius: 0.3125rem; /* 5px */
 
-    --background: 0 0% 100%;
+    /* Codex extras */
+    --ink-2: 33.3 21.3% 24.9%; /* #4d4132 secondary text */
+    --gold: 40 61.8% 26.7%; /* #6e521a gold text */
+    --line: 40.4 39.3% 54.1%; /* #b89a5c */
+    --danger-text: 7.5 61.2% 38.4%; /* #9e3526 */
+    --rail: 33.3 27.3% 12.9%; /* #2a2218 top bar */
+    --rail-foreground: 42.2 56.9% 87.3%; /* #f1e6cc */
+    --rail-muted: 41.7 31.5% 71.4%; /* #cdbf9f */
+    --rail-line: 38.8 36.3% 35.1%; /* #7a6339 */
+    --rail-gold: 41.1 58.1% 63.5%; /* #d8b66c */
 
-    --foreground: 222.2 84% 4.9%;
+    /* Elements: --el-* fills art glows, edges and pips; --el-*-text is safe for text (4.5:1). */
+    --el-pyro: #e2553a;
+    --el-hydro: #2e8be6;
+    --el-anemo: #2fb59a;
+    --el-electro: #9b5de5;
+    --el-dendro: #5fa324;
+    --el-cryo: #4fb3d6;
+    --el-geo: #d29a12;
+    --el-pyro-text: #ac412c;
+    --el-hydro-text: #2265a8;
+    --el-anemo-text: #1d705f;
+    --el-electro-text: #7c4ab7;
+    --el-dendro-text: #427019;
+    --el-cryo-text: #2f6b80;
+    --el-geo-text: #805e0b;
 
-    --card: 0 0% 100%;
+    /* Rarity: frame for borders, text for star counts and labels. */
+    --rarity-5: #c99a1e;
+    --rarity-4: #9a7fd6;
+    --rarity-3: #5b8fc7;
+    --rarity-5-text: #7d5f13;
+    --rarity-4-text: #6d5a98;
+    --rarity-3-text: #42678f;
 
-    --card-foreground: 222.2 84% 4.9%;
+    --chart-1: 40 61.8% 26.7%;
+    --chart-2: 210 66.5% 39.6%;
+    --chart-3: 10 59% 42%;
+    --chart-4: 268 42% 51%;
+    --chart-5: 168 59% 28%;
 
-    --popover: 0 0% 100%;
-
-    --popover-foreground: 222.2 84% 4.9%;
-
-    --primary: 222.2 47.4% 11.2%;
-
-    --primary-foreground: 210 40% 98%;
-
-    --secondary: 210 40% 96.1%;
-
-    --secondary-foreground: 222.2 47.4% 11.2%;
-
-    --muted: 210 40% 96.1%;
-
-    --muted-foreground: 215.4 16.3% 46.9%;
-
-    --accent: 210 40% 96.1%;
-
-    --accent-foreground: 222.2 47.4% 11.2%;
-
-    --destructive: 0 84.2% 60.2%;
-
-    --destructive-foreground: 210 40% 98%;
-
-    --border: 214.3 31.8% 91.4%;
-
-    --input: 214.3 31.8% 91.4%;
-
-    --ring: 238.7 83.5% 66.7%;
-
-    --chart-1: 12 76% 61%;
-
-    --chart-2: 173 58% 39%;
-
-    --chart-3: 197 37% 24%;
-
-    --chart-4: 43 74% 66%;
-
-    --chart-5: 27 87% 67%;
-
-    --radius: 0.5rem;
+    --shadow-pop: 0 10px 28px -8px rgb(42 34 24 / 0.28);
+    --art-ground: 42 48.5% 87.8%; /* #efe6d1 behind character art */
+    --el-glow: 0%; /* no glow on parchment */
+    --el-edge: 3px; /* an edge instead */
   }
   .dark {
+    --background: 253.3 20.9% 8.4%; /* #13111a night */
+    --foreground: 41.4 47.5% 88%; /* #efe6d2 */
+    --card: 255 19.4% 12.2%; /* #1c1925 */
+    --card-foreground: 41.4 47.5% 88%;
+    --popover: 255 19.4% 12.2%;
+    --popover-foreground: 41.4 47.5% 88%;
+    --primary: 41.1 58.1% 63.5%; /* filled buttons are gold at night */
+    --primary-foreground: 253.3 20.9% 8.4%;
+    --secondary: 260 16.9% 17.5%; /* #2a2534 */
+    --secondary-foreground: 41.4 47.5% 88%;
+    --muted: 257.1 17.9% 15.3%; /* #24202e */
+    --muted-foreground: 41.1 17.6% 61%; /* #ada28a */
+    --accent: 260 16.9% 17.5%;
+    --accent-foreground: 41.4 47.5% 88%;
+    --destructive: 7.5 61.2% 38.4%;
+    --destructive-foreground: 0 0% 100%;
+    --border: 38.8 36.3% 35.1%; /* #7a6339 */
+    --input: 40.8 36.4% 38.8%; /* #87703f */
+    --ring: 41.1 58.1% 63.5%; /* #d8b66c */
 
-    --background: 222.2 84% 4.9%;
+    --ink-2: 41.1 28.5% 75.9%; /* #d3c8b0 */
+    --gold: 41.1 58.1% 63.5%; /* #d8b66c */
+    --line: 38.8 36.3% 35.1%; /* #7a6339 */
+    --danger-text: 9.4 77.9% 66.3%; /* #ec7b66 */
+    --rail: 260 23.1% 5.1%; /* #0c0a10 */
 
-    --foreground: 210 40% 98%;
+    --el-electro: #a167e7;
+    --el-pyro-text: #e2553a;
+    --el-hydro-text: #2e8be6;
+    --el-anemo-text: #2fb59a;
+    --el-electro-text: #a167e7;
+    --el-dendro-text: #5fa324;
+    --el-cryo-text: #4fb3d6;
+    --el-geo-text: #d29a12;
 
-    --card: 222.2 84% 4.9%;
+    --rarity-5-text: #e6c35c;
+    --rarity-4-text: #b7a2ec;
+    --rarity-3-text: #8fb8e0;
 
-    --card-foreground: 210 40% 98%;
+    --chart-1: 41.1 58.1% 63.5%;
+    --chart-2: 210 78% 54%;
+    --chart-3: 10 74% 56%;
+    --chart-4: 268 70% 65%;
+    --chart-5: 168 59% 45%;
 
-    --popover: 222.2 84% 4.9%;
-
-    --popover-foreground: 210 40% 98%;
-
-    --primary: 210 40% 98%;
-
-    --primary-foreground: 222.2 47.4% 11.2%;
-
-    --secondary: 217.2 32.6% 17.5%;
-
-    --secondary-foreground: 210 40% 98%;
-
-    --muted: 217.2 32.6% 17.5%;
-
-    --muted-foreground: 215 20.2% 65.1%;
-
-    --accent: 217.2 32.6% 17.5%;
-
-    --accent-foreground: 210 40% 98%;
-
-    --destructive: 0 62.8% 30.6%;
-
-    --destructive-foreground: 210 40% 98%;
-
-    --border: 217.2 32.6% 17.5%;
-
-    --input: 217.2 32.6% 17.5%;
-
-    --ring: 238.7 83.5% 66.7%;
-
-    --chart-1: 220 70% 50%;
-
-    --chart-2: 160 60% 45%;
-
-    --chart-3: 30 80% 55%;
-
-    --chart-4: 280 65% 60%;
-
-    --chart-5: 340 75% 55%;
+    --shadow-pop: 0 12px 32px -8px rgb(0 0 0 / 0.6);
+    --art-ground: 255 19.4% 12.2%; /* the panel */
+    --el-glow: 45%;
+    --el-edge: 0px;
   }
 }
 
@@ -125,9 +137,281 @@ body {
   body {
     @apply bg-background text-foreground;
   }
-  /* The keyboard focus ring, for links that don't set their own: the same indigo as every control. */
+  /* The keyboard focus ring, for links that don't set their own: the same gold ring as every control. */
   a:focus-visible {
     @apply rounded-sm outline-none ring-2 ring-ring ring-offset-2 ring-offset-background;
+  }
+}
+
+/* Game themes (docs/DESIGN_SYSTEM.md, "Game themes"; .mockups/game-themes.html). A game may change the
+   colors, the ornament, the frame and the heading font; layout, spacing and text stay the site's.
+   For now the account menu's "Game theme (preview)" sets data-game-theme on <html> to try them on
+   the whole site. */
+@layer base {
+  [data-game-theme="hsr"] {
+    --background: 220 28.6% 91.8%; /* #e4e8f0 */
+    --foreground: 222.5 31.6% 14.9%; /* #1a2132 */
+    --card: 220 42.9% 97.3%; /* #f5f7fb */
+    --primary: 222.5 31.6% 14.9%; /* #1a2132 */
+    --primary-foreground: 220 42.9% 97.3%; /* #f5f7fb */
+    --secondary: 218.2 36.7% 88.2%; /* #d6deec */
+    --muted: 218.8 33.3% 90%; /* #dde3ee */
+    --muted-foreground: 220.5 18.6% 39%; /* #515d76 */
+    --accent: 218.2 36.7% 88.2%; /* #d6deec */
+    --border: 216.5 29.9% 69.8%; /* #9badc9 */
+    --input: 219.2 22% 53.7%; /* #6f81a3 */
+    --ring: 213.9 51.1% 35.3%; /* #2c5488 */
+    --ink-2: 221.3 24.2% 25.9%; /* #323c52 */
+    --gold: 213.9 51.1% 35.3%; /* #2c5488 */
+    --line: 216.5 29.9% 69.8%; /* #9badc9 */
+    --rail: 225 41.4% 11.4%; /* #111729 */
+    --rail-foreground: 220 56.3% 93.7%; /* #e6ecf8 */
+    --rail-muted: 220 31.6% 77.6%; /* #b4c0d8 */
+    --rail-line: 222.5 28.6% 32.9%; /* #3c4a6c */
+    --rail-gold: 214.5 73.7% 80.6%; /* #a9c8f2 */
+    --art-ground: 218.6 43.8% 93.7%; /* #e8edf6 */
+    --danger-text: 7.5 61.2% 38.4%; /* #9e3526 */
+    --card-foreground: 222.5 31.6% 14.9%;
+    --popover: 220 42.9% 97.3%;
+    --popover-foreground: 222.5 31.6% 14.9%;
+    --secondary-foreground: 222.5 31.6% 14.9%;
+    --accent-foreground: 222.5 31.6% 14.9%;
+  }
+  .dark[data-game-theme="hsr"] {
+    --background: 225 44.4% 7.1%; /* #0a0e1a */
+    --foreground: 220 45.5% 93.5%; /* #e7ecf6 */
+    --card: 223.6 37.9% 11.4%; /* #121828 */
+    --primary: 214.5 73.7% 80.6%; /* #a9c8f2 */
+    --primary-foreground: 225 44.4% 7.1%; /* #0a0e1a */
+    --secondary: 224.6 37.6% 18.2%; /* #1d2640 */
+    --muted: 224 38.5% 15.3%; /* #182036 */
+    --muted-foreground: 221.5 23.4% 67.3%; /* #98a4bf */
+    --accent: 224.6 37.6% 18.2%; /* #1d2640 */
+    --border: 222.5 28.6% 32.9%; /* #3c4a6c */
+    --input: 221.5 22.4% 45.5%; /* #5a6a8e */
+    --ring: 214.5 73.7% 80.6%; /* #a9c8f2 */
+    --ink-2: 221.5 31.7% 83.9%; /* #c9d1e3 */
+    --gold: 214.5 73.7% 80.6%; /* #a9c8f2 */
+    --line: 222.5 28.6% 32.9%; /* #3c4a6c */
+    --rail: 226.7 42.9% 4.1%; /* #06080f */
+    --art-ground: 223.6 37.9% 11.4%; /* #121828 */
+    --danger-text: 9.4 77.9% 66.3%; /* #ec7b66 */
+    --card-foreground: 220 45.5% 93.5%;
+    --popover: 223.6 37.9% 11.4%;
+    --popover-foreground: 220 45.5% 93.5%;
+    --secondary-foreground: 220 45.5% 93.5%;
+    --accent-foreground: 220 45.5% 93.5%;
+  }
+  [data-game-theme="zzz"] {
+    --background: 60 12% 90.2%; /* #e9e9e3 */
+    --foreground: 0 0% 7.8%; /* #141414 */
+    --card: 60 28.6% 97.3%; /* #fafaf6 */
+    --primary: 0 0% 7.8%; /* #141414 */
+    --primary-foreground: 73.2 85.8% 58.4%; /* #c8f03a */
+    --secondary: 60 12.5% 84.3%; /* #dcdcd2 */
+    --muted: 60 11.4% 86.3%; /* #e0e0d8 */
+    --muted-foreground: 60 3.7% 32.2%; /* #55554f */
+    --accent: 60 12.5% 84.3%; /* #dcdcd2 */
+    --border: 60 7.8% 69.8%; /* #b8b8ac */
+    --input: 60 3.8% 41.6%; /* #6e6e66 */
+    --ring: 78 100% 17.6%; /* #3f5a00 */
+    --ink-2: 60 2.2% 17.6%; /* #2e2e2c */
+    --gold: 78 100% 17.6%; /* #3f5a00 */
+    --line: 60 7.8% 69.8%; /* #b8b8ac */
+    --rail: 0 0% 4.7%; /* #0c0c0c */
+    --rail-foreground: 60 26.7% 94.1%; /* #f4f4ec */
+    --rail-muted: 60 9% 73.7%; /* #c2c2b6 */
+    --rail-line: 60 4.5% 21.8%; /* #3a3a35 */
+    --rail-gold: 73.2 85.8% 58.4%; /* #c8f03a */
+    --art-ground: 60 16.7% 92.9%; /* #f0f0ea */
+    --danger-text: 7.5 61.2% 38.4%; /* #9e3526 */
+    --card-foreground: 0 0% 7.8%;
+    --popover: 60 28.6% 97.3%;
+    --popover-foreground: 0 0% 7.8%;
+    --secondary-foreground: 0 0% 7.8%;
+    --accent-foreground: 0 0% 7.8%;
+  }
+  .dark[data-game-theme="zzz"] {
+    --background: 0 0% 5.1%; /* #0d0d0d */
+    --foreground: 60 23.5% 93.3%; /* #f2f2ea */
+    --card: 0 0% 9%; /* #171717 */
+    --primary: 73.2 85.8% 58.4%; /* #c8f03a */
+    --primary-foreground: 0 0% 5.1%; /* #0d0d0d */
+    --secondary: 0 0% 14.9%; /* #262626 */
+    --muted: 0 0% 12.2%; /* #1f1f1f */
+    --muted-foreground: 60 6.1% 61.6%; /* #a3a397 */
+    --accent: 0 0% 14.9%; /* #262626 */
+    --border: 60 4.3% 22.9%; /* #3d3d38 */
+    --input: 60 4.4% 44.3%; /* #76766c */
+    --ring: 73.2 85.8% 58.4%; /* #c8f03a */
+    --ink-2: 60 10.4% 81.2%; /* #d4d4ca */
+    --gold: 73.2 85.8% 58.4%; /* #c8f03a */
+    --line: 60 4.3% 22.9%; /* #3d3d38 */
+    --rail: 0 0% 0%; /* #000000 */
+    --art-ground: 0 0% 9%; /* #171717 */
+    --danger-text: 9.4 77.9% 66.3%; /* #ec7b66 */
+    --card-foreground: 60 23.5% 93.3%;
+    --popover: 0 0% 9%;
+    --popover-foreground: 60 23.5% 93.3%;
+    --secondary-foreground: 60 23.5% 93.3%;
+    --accent-foreground: 60 23.5% 93.3%;
+  }
+  /* Heading fonts: next/font sets --font-display on <body>, so the override sits on body too. */
+  [data-game-theme="hsr"] body {
+    --font-display: var(--font-hsr);
+  }
+  [data-game-theme="zzz"] body {
+    --font-display: var(--font-zzz);
+  }
+}
+
+@layer components {
+  /* Ornaments: anything marked .ornament (diamonds in the top bar, breadcrumbs, footer, .diamond) takes
+     the game's shape. Star Rail: a four-point star. ZZZ: a slanted bar. */
+  [data-game-theme="hsr"] :is(.ornament, .diamond) {
+    --tw-rotate: 0deg;
+    clip-path: polygon(50% 0, 62% 38%, 100% 50%, 62% 62%, 50% 100%, 38% 62%, 0 50%, 38% 38%);
+    scale: 1.5;
+  }
+  [data-game-theme="zzz"] :is(.ornament, .diamond) {
+    --tw-rotate: 0deg;
+    --tw-skew-x: -20deg;
+    scale: 0.7 1.6;
+  }
+  /* A hollow ornament (the About timeline) would vanish once clipped to a star or bar, so it's filled faintly. */
+  [data-game-theme] .ornament-hollow {
+    background: hsl(var(--line));
+  }
+  /* Frames: Star Rail has one line with a lit top edge; ZZZ a hard 2px line and an offset shadow. */
+  [data-game-theme="hsr"] .frame {
+    outline: none;
+    box-shadow: inset 0 2px 0 hsl(var(--gold));
+  }
+  [data-game-theme="hsr"] .frame::before,
+  [data-game-theme="hsr"] .frame::after {
+    --tw-rotate: 0deg;
+    border: 0;
+    background: hsl(var(--gold));
+    clip-path: polygon(50% 0, 62% 38%, 100% 50%, 62% 62%, 50% 100%, 38% 62%, 0 50%, 38% 38%);
+    scale: 1.4;
+  }
+  [data-game-theme="zzz"] .frame {
+    outline: none;
+    border-width: 2px;
+    border-color: hsl(var(--foreground));
+    box-shadow: 6px 6px 0 hsl(var(--rail-gold));
+  }
+  .dark[data-game-theme="zzz"] .frame {
+    border-color: hsl(var(--line));
+    box-shadow: 6px 6px 0 hsl(var(--gold) / 0.7);
+  }
+  [data-game-theme="zzz"] .frame::before,
+  [data-game-theme="zzz"] .frame::after {
+    display: none;
+  }
+  [data-game-theme="zzz"] .section-title {
+    text-transform: uppercase;
+  }
+  [data-game-theme="zzz"] .section-title::after {
+    height: 2px;
+    background: hsl(var(--line));
+  }
+  [data-game-theme="zzz"] h1.font-display {
+    text-transform: uppercase;
+  }
+}
+
+/* Codex pieces. How and when to use each is in docs/DESIGN_SYSTEM.md. */
+@layer components {
+  /* Summary panels: a double gold line, the inner one 6px in, with a diamond on each top corner. */
+  .frame {
+    @apply relative border border-line bg-card p-6 text-card-foreground;
+    outline: 1px solid hsl(var(--line));
+    outline-offset: -6px;
+  }
+  @media (max-width: 559px) {
+    .frame {
+      @apply p-[18px];
+    }
+  }
+  .frame::before,
+  .frame::after {
+    content: "";
+    @apply absolute -top-[5px] h-2 w-2 rotate-45 border border-line bg-background;
+  }
+  .frame::before {
+    @apply -left-[5px];
+  }
+  .frame::after {
+    @apply -right-[5px];
+  }
+  /* A section heading in Cinzel with a gold rule fading out after it. */
+  .section-title {
+    @apply flex items-center gap-2.5 font-display text-base font-semibold tracking-[0.03em] text-gold;
+  }
+  .section-title::after {
+    content: "";
+    @apply h-px flex-1;
+    background: linear-gradient(90deg, hsl(var(--line)), transparent);
+  }
+  /* Data tables: a gold rule under the header and 32px rows. */
+  .ledger {
+    @apply w-full border-collapse text-sm tabular-nums;
+  }
+  .ledger th {
+    @apply border-b border-gold px-2.5 py-1.5 text-left text-xs font-semibold text-muted-foreground;
+  }
+  .ledger td {
+    @apply h-8 border-b border-line/45 px-2.5 py-1.5;
+  }
+  /* Row headers (scope="row") read like cells, not like the header row. */
+  .ledger tbody th {
+    @apply h-8 border-b border-line/45 px-2.5 py-1.5 text-left text-sm font-normal text-foreground;
+  }
+  .ledger tbody tr:last-child :is(td, th) {
+    @apply border-b-0;
+  }
+  /* The one ornament: a small square turned 45 degrees. */
+  .diamond {
+    @apply inline-block h-[7px] w-[7px] shrink-0 rotate-45 bg-gold;
+  }
+  /* Constellations: six linked diamonds, filled up to the count. */
+  .constellation {
+    @apply flex items-center;
+  }
+  .constellation i {
+    @apply h-3.5 w-3.5 shrink-0 rotate-45 border-[1.5px] border-gold bg-card;
+  }
+  .constellation i[data-on] {
+    @apply bg-gold;
+  }
+  .constellation s {
+    @apply h-px flex-1 bg-line;
+  }
+
+  /* Element color for whatever is inside: set one of these, then use .el-glow, .el-pip or
+     .text-el. Only where an element is meant. */
+  .el-pyro { --el: var(--el-pyro); --el-text: var(--el-pyro-text); }
+  .el-hydro { --el: var(--el-hydro); --el-text: var(--el-hydro-text); }
+  .el-anemo { --el: var(--el-anemo); --el-text: var(--el-anemo-text); }
+  .el-electro { --el: var(--el-electro); --el-text: var(--el-electro-text); }
+  .el-dendro { --el: var(--el-dendro); --el-text: var(--el-dendro-text); }
+  .el-cryo { --el: var(--el-cryo); --el-text: var(--el-cryo-text); }
+  .el-geo { --el: var(--el-geo); --el-text: var(--el-geo-text); }
+  .text-el {
+    color: var(--el-text);
+  }
+  /* Behind character art: a glow at night, an edge along the bottom on parchment. */
+  .el-glow {
+    background:
+      radial-gradient(circle at 50% 72%, color-mix(in srgb, var(--el) var(--el-glow), transparent), transparent 70%),
+      hsl(var(--art-ground));
+    box-shadow: inset 0 calc(-1 * var(--el-edge)) 0 var(--el);
+  }
+  .el-pip {
+    @apply inline-block h-2.5 w-2.5 shrink-0 rotate-45;
+    background: var(--el);
+    box-shadow: 0 0 0 1.5px hsl(var(--art-ground));
   }
 }
 
