@@ -119,6 +119,7 @@ export function UploadBar({
   info,
   buttonLabel = "Upload new export",
   actions,
+  splitOnPhone = false,
   ...props
 }: UploadProps & {
   lastUploadedAt: Date | null;
@@ -127,6 +128,8 @@ export function UploadBar({
   buttonLabel?: string;
   /** More buttons, before the upload one. */
   actions?: React.ReactNode;
+  /** On phones, put the buttons on a row of their own in equal parts (the overview's two). */
+  splitOnPhone?: boolean;
 }) {
   const { input, dragging, dropHandlers, open } = useFilePicker(props);
 
@@ -142,9 +145,16 @@ export function UploadBar({
       <p className="text-sm text-muted-foreground">
         {info ?? (lastUploadedAt && `Last uploaded ${formatUploadTime(lastUploadedAt)}`)}
       </p>
-      <div className="flex flex-wrap gap-2">
+      {/* Still wraps, so below about 360 px the split buttons stack instead of scrolling sideways. */}
+      <div className={cn("flex flex-wrap gap-2", splitOnPhone && "w-full sm:w-auto")}>
         {actions}
-        <Button size="sm" variant="outline" onClick={open} disabled={props.disabled}>
+        <Button
+          size="sm"
+          variant="outline"
+          onClick={open}
+          disabled={props.disabled}
+          className={cn(splitOnPhone && "flex-1 sm:flex-none")}
+        >
           <Upload className="mr-1.5 h-4 w-4" />
           {props.disabled ? "Saving..." : buttonLabel}
         </Button>

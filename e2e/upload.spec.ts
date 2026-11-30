@@ -1,4 +1,6 @@
+import { readFileSync } from "node:fs";
 import { expect, test } from "@playwright/test";
+import { readXlsx } from "../src/lib/xlsx";
 import { createUser, logIn, OLDER_EXPORT, SAMPLE_EXPORT, uploadSample, uploadText } from "./helpers";
 
 test("an upload is saved to the account and shown on the overview and hub", async ({ page }) => {
@@ -21,6 +23,29 @@ test("an upload is saved to the account and shown on the overview and hub", asyn
   await expect(page.getByRole("link", { name: "Artifacts 1,717" })).toBeVisible();
   await page.goto("/dashboard");
   await expect(page.getByText("1,717")).toBeVisible();
+});
+
+
+test("Download spreadsheet saves the upload as three sheets with a row per item", async ({ page }) => {
+  await logIn(page, await createUser());
+  await uploadSample(page);
+
+  await page.getByRole("button", { name: "Download spreadsheet" }).click();
+  const dialog = page.getByRole("dialog", { name: "Download a spreadsheet" });
+  await expect(dialog).toContainText("1,717 rows");
+  // The preview shows each sheet's first rows, one tab at a time.
+  await dialog.getByRole("button", { name: "Artifacts" }).click();
+  await expect(dialog.getByRole("region", { name: "First 3 rows of the Artifacts sheet" }).getByRole("row")).toHaveCount(4);
+  const [download] = await Promise.all([page.waitForEvent("download"), dialog.getByRole("button", { name: "Download" }).click()]);
+  expect(download.suggestedFilename()).toMatch(/^gacha-savior-genshin-\d{4}-\d{2}-\d{2}\.xlsx$/);
+  await expect(dialog).toBeHidden();
+  await expect(page.getByRole("button", { name: "Download spreadsheet" })).toBeFocused();
+
+  const sheets = await readXlsx(new Uint8Array(readFileSync(await download.path())));
+  expect(Object.keys(sheets)).toEqual(["Characters", "Weapons", "Artifacts"]);
+  expect([sheets.Characters.length, sheets.Weapons.length, sheets.Artifacts.length]).toEqual([92, 337, 1718]);
+  expect(sheets.Characters[0][0]).toBe("Name");
+  expect(sheets.Artifacts[0]).toContain("Substat 4");
 });
 
 test("a new upload keeps the Traveler's element", async ({ page }) => {

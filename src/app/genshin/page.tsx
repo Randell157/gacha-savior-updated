@@ -4,6 +4,7 @@ import { useState } from "react";
 import Genshin from "@/components/Genshin";
 import GenshinShell from "@/components/GenshinShell";
 import RequireAuth from "@/components/RequireAuth";
+import SpreadsheetDownload from "@/components/SpreadsheetDownload";
 import { UploadBar, UploadDropZone } from "@/components/UploadArea";
 import UploadChanges from "@/components/UploadChanges";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
@@ -155,6 +156,8 @@ function GenshinOverview() {
               onFile={handleFile}
               disabled={isSaving}
               lastUploadedAt={lastUploadedAt}
+              actions={<SpreadsheetDownload />}
+              splitOnPhone
             />
           </div>
           <Genshin

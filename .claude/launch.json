@@ -26,6 +26,12 @@
       "port": 3000
     },
     {
+      "name": "dev:emu:3200",
+      "runtimeExecutable": "npm",
+      "runtimeArgs": ["run", "dev:emu", "--", "-p", "3200"],
+      "port": 3200
+    },
+    {
       "name": "mockups",
       "runtimeExecutable": "python",
       "runtimeArgs": ["-m", "http.server", "4100", "--bind", "127.0.0.1", "--directory", ".mockups"],
