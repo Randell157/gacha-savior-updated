@@ -1,5 +1,6 @@
 // Downloads an icon for every material the material planner can list (those in
-// src/data/genshin/materialCosts.json, plus the EXP books and ore) into
+// src/data/genshin/materialCosts.json, plus the EXP books and ore) and every
+// material and dish the Materials tab can show (src/data/genshin/materialBag.json) into
 // public/material-icons/<id>.webp, where <id> is the material's export key
 // (its name lowercased, letters and digits only). Icons are resized to 64 px,
 // enough for the largest one shown (32 px) on high-density screens. The files
@@ -12,7 +13,7 @@
 // new for its material list, the item ID in its cost lists). Enka.Network hosts
 // most of the game's icons; Project Amber (gi.yatta.moe) covers the ones it lacks.
 
-import { existsSync, mkdirSync, readFileSync } from "node:fs";
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { createRequire } from "node:module";
 import sharp from "sharp";
 
@@ -37,6 +38,14 @@ const EXP_ITEMS = [
 const { materials } = JSON.parse(readFileSync("src/data/genshin/materialCosts.json", "utf8"));
 const wanted = new Map(materials.map(([id, name]) => [id, name]));
 for (const name of EXP_ITEMS) wanted.set(normalize(name), name);
+const { items: bag } = JSON.parse(readFileSync("src/data/genshin/materialBag.json", "utf8"));
+const foods = new Set();
+for (const name of db.materials("names", { matchCategories: true })) if (bag[normalize(name)]) wanted.set(normalize(name), name);
+for (const name of db.foods("names", { matchCategories: true })) {
+  if (!bag[normalize(name)] || wanted.has(normalize(name))) continue;
+  wanted.set(normalize(name), name);
+  foods.add(name);
+}
 
 // Item IDs from the cost lists, for materials genshin-db's material list doesn't
 // have yet (new ones): their icon is named after the ID, UI_ItemIcon_<id>.
@@ -59,7 +68,8 @@ for (const [id, name] of wanted) {
     continue;
   }
   const itemId = costIds.get(name);
-  const file = db.materials(name)?.images?.filename_icon ?? (itemId ? `UI_ItemIcon_${itemId}` : null);
+  const item = foods.has(name) ? db.foods(name) : db.materials(name);
+  const file = item?.images?.filename_icon ?? (itemId ? `UI_ItemIcon_${itemId}` : null);
   if (!file) {
     failed.push(`${name} (no icon or item ID in genshin-db)`);
     continue;
@@ -83,7 +93,11 @@ for (const [id, name] of wanted) {
   saved++;
 }
 
-console.log(`Saved ${saved} material icons, ${skipped} already there.`);
+// The Materials tab draws a letter for these instead of asking for a file that isn't there.
+const gaps = [...wanted.keys()].filter((id) => !existsSync(`${OUT}/${id}.webp`)).sort();
+writeFileSync("src/data/genshin/materialIconGaps.json", `${JSON.stringify({ ids: gaps }, null, 2)}\n`);
+
+console.log(`Saved ${saved} material icons, ${skipped} already there. ${gaps.length} have none.`);
 if (failed.length) {
   console.log(`No icon for: ${failed.join(", ")}`);
   process.exitCode = 1;

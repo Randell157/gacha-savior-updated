@@ -78,7 +78,7 @@ export default function Header() {
 
   return (
     <header className="border-b border-rail-line bg-rail text-rail-foreground">
-      <div className="mx-auto grid h-14 max-w-page grid-cols-[1fr_auto] items-center gap-x-3 px-4 sm:h-auto sm:gap-y-1 sm:px-5 sm:pt-2.5 lg:px-[30px] xl:h-16 xl:grid-cols-[1fr_auto_1fr] xl:gap-x-4 xl:pt-0">
+      <div className="mx-auto grid h-14 max-w-page grid-cols-[1fr_auto] items-center gap-x-3 px-4 sm:h-auto sm:gap-y-1 sm:px-5 sm:pt-2.5 lg:px-[30px] xl:h-16 xl:grid-cols-[minmax(max-content,1fr)_auto_1fr] xl:gap-x-4 xl:pt-0">
         <div className="flex min-w-0 items-center gap-2.5">
           {game ? (
             <>
@@ -102,8 +102,9 @@ export default function Header() {
           )}
         </div>
 
-        {/* Under 1,280 px: a second row under the bar (the six Genshin links and the right side don't fit one row at
-            1,024). Wider: the middle of the bar. Phones: the ☰ menu instead. Tab order follows the wide layout. */}
+        {/* Under 1,280 px: a second row under the bar (the seven Genshin links and the right side don't fit one row at
+            1,024). Wider: the middle of the bar, moved right of center when the game's name needs the room (the left
+            column is never narrower than its content). Phones: the ☰ menu instead. Tab order follows the wide layout. */}
         <nav
           aria-label={navLabel}
           className="order-3 col-span-full -mx-2 hidden h-11 items-center overflow-x-auto sm:flex xl:order-none xl:col-span-1 xl:mx-0 xl:h-full"

@@ -282,13 +282,24 @@ function MaterialPanel({
         )}
       </dl>
       {signedIn && (
-        <Link
-          href="/genshin/planner"
-          onClick={onClose}
-          className="mt-4 inline-flex h-9 items-center rounded-md border border-input px-3 text-sm font-semibold hover:bg-accent"
-        >
-          Open the planner
-        </Link>
+        <div className="mt-4 flex flex-wrap gap-2">
+          {count > 0 && (
+            <Link
+              href={`/genshin/materials?item=${encodeURIComponent(item.id)}`}
+              onClick={onClose}
+              className="inline-flex h-9 items-center rounded-md border border-input px-3 text-sm font-semibold hover:bg-accent"
+            >
+              Show in Materials
+            </Link>
+          )}
+          <Link
+            href="/genshin/planner"
+            onClick={onClose}
+            className="inline-flex h-9 items-center rounded-md border border-input px-3 text-sm font-semibold hover:bg-accent"
+          >
+            Open the planner
+          </Link>
+        </div>
       )}
     </div>
   );

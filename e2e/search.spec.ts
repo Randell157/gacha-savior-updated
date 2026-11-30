@@ -75,4 +75,11 @@ test("signed in, results show what you have, sets open Artifacts and materials o
   await expect(dialog.getByRole("link", { name: "Open the planner" })).toBeVisible();
   await dialog.getByRole("button", { name: "Back to results" }).click();
   await expect(dialog.getByRole("combobox")).toHaveValue("philosophies freedom");
+
+  // Show in Materials opens the Materials tab on that item.
+  await page.keyboard.press("Enter");
+  await dialog.getByRole("link", { name: "Show in Materials" }).click();
+  await expect(page).toHaveURL(/\/genshin\/materials\?item=philosophiesoffreedom$/);
+  await expect(page.getByRole("button", { name: /^Philosophies of Freedom, / })).toHaveAttribute("aria-expanded", "true");
+  await expect(page.getByRole("region", { name: "Philosophies of Freedom" })).toBeVisible();
 });

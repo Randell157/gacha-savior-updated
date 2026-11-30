@@ -232,6 +232,40 @@ writeFileSync(
 );
 console.log(`Wrote ${Object.keys(materialNames).length} material names.`);
 
+// The Materials tab's groups, like the game's bag: each material and dish by its
+// export key, as [group, rarity or null, the game's sort order]. Keep the group
+// names in step with MATERIAL_GROUPS in src/lib/genshin/materialBag.ts. Anything
+// not listed (quest items, books, Spincrystals…) goes under "other" there.
+const bagGroup = (type) => {
+  if (type === "Character EXP Material" || type === "Weapon Enhancement Material" || type === "Common Currency") return "leveling";
+  if (type === "Character Talent Material") return "talent";
+  if (type === "Weapon Ascension Material" || type === "Refinement Material") return "weapon";
+  if (type === "Character Ascension Material") return "gems";
+  if (type === "Character Level-Up Material") return "boss";
+  if (type === "Character and Weapon Enhancement Material") return "drops";
+  if (type?.startsWith("Local Specialty")) return "local";
+  if (["Cooking Ingredient", "Material", "Forging Ore", "Fish", "Bait"].includes(type)) return "crafting";
+  if (["Food", "Consumable", "Consumables"].includes(type)) return "food";
+  return "other";
+};
+const materialBag = {};
+for (const item of db.materials("names", { matchCategories: true, verboseCategories: true })) {
+  const entry = [bagGroup(item.typeText), item.rarity ?? null, item.sortRank ?? 999999];
+  materialBag[normalize(item.name)] ??= entry;
+  materialBag[normalize(item.name.normalize("NFD"))] ??= entry;
+}
+// Dishes have no sort order; the game lists them by rarity, then by name.
+for (const item of db.foods("names", { matchCategories: true, verboseCategories: true })) {
+  const entry = ["food", item.rarity ?? null, 900000];
+  materialBag[normalize(item.name)] ??= entry;
+  materialBag[normalize(item.name.normalize("NFD"))] ??= entry;
+}
+writeFileSync(
+  "src/data/genshin/materialBag.json",
+  JSON.stringify({ source: `genshin-db ${version}`, items: materialBag }) + "\n"
+);
+console.log(`Wrote bag groups for ${Object.keys(materialBag).length} materials and dishes.`);
+
 // Wish history (UIGF) identifies each pull by the game's item ID, and may leave
 // out the name and rarity, so the wish tracker looks them up here.
 const wishItems = {};
