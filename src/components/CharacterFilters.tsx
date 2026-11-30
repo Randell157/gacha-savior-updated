@@ -13,12 +13,11 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { cn } from "@/lib/utils";
+import { ELEMENTS, REGIONS } from "@/lib/genshin/collection";
 
-export const ELEMENTS = ["Anemo", "Geo", "Electro", "Dendro", "Hydro", "Pyro", "Cryo"];
+export { ELEMENTS, REGIONS };
 export const RARITIES = ["5", "4"];
 export const ROLES = ["Main DPS", "Sub-DPS", "Support", "Healer", "Shielder"];
-/** Characters with no region in the game data are listed under "Other". */
-export const REGIONS = ["Mondstadt", "Liyue", "Inazuma", "Sumeru", "Fontaine", "Natlan", "Nod-Krai", "Snezhnaya", "Other"];
 
 
 /** Groups where choosing a chip replaces the current one, since a character only has one of each. */

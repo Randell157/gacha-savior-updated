@@ -45,6 +45,7 @@ export default async function globalSetup(config: FullConfig) {
     "/profile",
     "/genshin",
     "/genshin/characters",
+    "/genshin/characters/collection",
     "/genshin/characters/Aino",
     "/genshin/weapons",
     "/genshin/artifacts",

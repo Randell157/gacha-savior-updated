@@ -11,6 +11,7 @@ import { useAuth } from "@/contexts/AuthContext";
 import SignedOutBanner from "@/components/SignedOutBanner";
 import CharacterQuickView from "@/components/CharacterQuickView";
 import CharacterFilters from "@/components/CharacterFilters";
+import CharactersViewSwitch from "@/components/CharactersViewSwitch";
 import { NoMatches } from "@/components/FilterChip";
 import GenshinShell from "@/components/GenshinShell";
 import PageSkeleton from "@/components/PageSkeleton";
@@ -208,7 +209,7 @@ export default function CharactersPage() {
   }
 
   return (
-    <GenshinShell title="Characters" panel="ground">
+    <GenshinShell title="Characters" panel="ground" actions={<CharactersViewSwitch current="Roster" />}>
       {!user && (
         <SignedOutBanner>
           Log in to see which characters you own, with their levels and builds. Until then, every
