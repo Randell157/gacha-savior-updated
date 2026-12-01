@@ -26,7 +26,9 @@ test("a character's plan, saved to the Planner tab and added up there", async ({
   await expect(plan.getByText("Added to the Planner tab.")).toBeVisible();
   await expect(plan.getByRole("link", { name: "In your planner" })).toBeVisible();
 
-  await page.getByRole("link", { name: "Planner", exact: true }).click();
+  // At Playwright's 1,280 px the bar holds Planner in "More".
+  await page.getByRole("button", { name: "More" }).click();
+  await page.getByRole("menuitem", { name: "Planner" }).click();
   await expect(page).toHaveURL(/\/genshin\/planner$/);
   await expect(page.getByText("Lv 80 → 90 · Talents 1 / 8 / 1 → 1 / 9 / 9")).toBeVisible();
   await expect(page.getByRole("button", { name: "Bars", pressed: true })).toBeVisible();

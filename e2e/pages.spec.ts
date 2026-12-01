@@ -89,6 +89,7 @@ test.describe("signed out", () => {
     ["/genshin/artifacts", "No artifacts to show yet."],
     ["/genshin/materials", "Your materials will show up here."],
     ["/genshin/planner", "Your plans will show up here."],
+    ["/genshin/timeline", "Your timeline will show up here."],
   ]) {
     test(`${route} shows an empty page with a log-in banner`, async ({ page }) => {
       await page.goto(route);

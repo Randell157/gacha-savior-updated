@@ -1,7 +1,9 @@
 import {
+  arrayUnion,
   doc,
   getDoc,
   serverTimestamp,
+  setDoc,
   Timestamp,
   updateDoc,
   writeBatch,
@@ -14,10 +16,12 @@ import { normalizePlans, type SavedPlan } from "./materialPlanner";
 import { normalizeFarmingTicks, type FarmingTicks } from "./farming";
 import { readKeepMarks, type KeepMark } from "./artifactCleanup";
 import { readCharacterNotes, readFavorites, type CharacterNotes } from "./characterNotes";
+import { readTimeline, type TimelinePoint } from "./timeline";
 
 // Firestore layout for a user's Genshin upload:
 //   users/{uid}/games/genshin                      everything except artifacts
 //   users/{uid}/games/genshin/artifactChunks/{n}   { items: GoodArtifact[] }
+//   users/{uid}/games/genshin/timeline/points      { points: TimelinePoint[] }, one per upload
 // A large export has more artifacts than fit in one document (1 MiB limit),
 // so they're split into numbered chunks.
 
@@ -64,6 +68,8 @@ export interface StoredGenshin {
   characterNotes: CharacterNotes;
   /** Export keys of the characters starred as favorites, kept through new uploads */
   favorites: string[];
+  /** The Timeline tab's points, oldest first; empty until an upload or the seeding adds one */
+  timeline: TimelinePoint[];
   uploadedAt: Date | null;
   /** Number of artifact chunks currently stored, used to clean up on re-upload */
   artifactChunkCount: number;
@@ -72,6 +78,7 @@ export interface StoredGenshin {
 const gameRef = (uid: string) => doc(db, "users", uid, "games", "genshin");
 const chunkRef = (uid: string, index: number) =>
   doc(db, "users", uid, "games", "genshin", "artifactChunks", String(index));
+const timelineRef = (uid: string) => doc(db, "users", uid, "games", "genshin", "timeline", "points");
 
 export const emptyShowcase = (): Showcase => Array(SHOWCASE_SIZE).fill(null);
 export const defaultShowcases = (): NamedShowcase[] => [
@@ -113,9 +120,10 @@ export async function loadGenshin(uid: string): Promise<StoredGenshin | null> {
   const stored = snapshot.data();
 
   const chunkCount = typeof stored.artifactChunkCount === "number" ? stored.artifactChunkCount : 0;
-  const chunks = await Promise.all(
-    Array.from({ length: chunkCount }, (_, i) => getDoc(chunkRef(uid, i)))
-  );
+  const [timeline, ...chunks] = await Promise.all([
+    getDoc(timelineRef(uid)),
+    ...Array.from({ length: chunkCount }, (_, i) => getDoc(chunkRef(uid, i))),
+  ]);
   const artifacts = chunks.flatMap((chunk) => {
     const items = chunk.data()?.items;
     return Array.isArray(items) ? items : [];
@@ -145,6 +153,7 @@ export async function loadGenshin(uid: string): Promise<StoredGenshin | null> {
     keepMarks: readKeepMarks(stored.keepMarks),
     characterNotes: readCharacterNotes(stored.characterNotes),
     favorites: readFavorites(stored.favorites),
+    timeline: readTimeline(timeline.data()?.points),
     uploadedAt: stored.uploadedAt instanceof Timestamp ? stored.uploadedAt.toDate() : null,
     artifactChunkCount: chunkCount,
   };
@@ -153,7 +162,8 @@ export async function loadGenshin(uid: string): Promise<StoredGenshin | null> {
 /**
  * Replaces the saved upload in a single batch, so readers never see half of
  * an upload. `previousChunkCount` lets stale chunks from a bigger earlier
- * upload be deleted.
+ * upload be deleted. `newPoints` (this upload's summary, after a seeded one
+ * when the timeline had none) are added to the timeline in the same batch.
  */
 export async function saveGenshin(
   uid: string,
@@ -167,7 +177,10 @@ export async function saveGenshin(
   farmingTicks: FarmingTicks | null = null,
   keepMarks: KeepMark[] = [],
   characterNotes: CharacterNotes = {},
-  favorites: string[] = []
+  favorites: string[] = [],
+  timeline: TimelinePoint[] = [],
+  newPoints: TimelinePoint[] = [],
+  firstUpload = false
 ): Promise<StoredGenshin> {
   const chunks: GenshinData["artifacts"][] = [];
   for (let i = 0; i < data.artifacts.length; i += ARTIFACTS_PER_CHUNK) {
@@ -200,6 +213,12 @@ export async function saveGenshin(
     favorites,
   });
   chunks.forEach((items, i) => batch.set(chunkRef(uid, i), { items }));
+  // A first upload (nothing saved before it) replaces the timeline, so points a
+  // late write left after Delete upload can't come back; later ones add to it.
+  if (newPoints.length) {
+    if (firstUpload) batch.set(timelineRef(uid), { points: newPoints });
+    else batch.set(timelineRef(uid), { points: arrayUnion(...newPoints) }, { merge: true });
+  }
   for (let i = chunks.length; i < previousChunkCount; i++) {
     batch.delete(chunkRef(uid, i));
   }
@@ -216,15 +235,17 @@ export async function saveGenshin(
     keepMarks,
     characterNotes,
     favorites,
+    timeline: readTimeline([...timeline, ...newPoints]),
     uploadedAt: new Date(),
     artifactChunkCount: chunks.length,
   };
 }
 
-/** Deletes the saved upload, with its showcase, its settings, the Traveler element, the plans, the farming ticks, the Keep marks, the character notes and the favorites. */
+/** Deletes the saved upload, with its showcase, its settings, the Traveler element, the plans, the farming ticks, the Keep marks, the character notes, the favorites and the timeline. */
 export async function deleteGenshin(uid: string, chunkCount: number) {
   const batch = writeBatch(db);
   batch.delete(gameRef(uid));
+  batch.delete(timelineRef(uid));
   for (let i = 0; i < chunkCount; i++) {
     batch.delete(chunkRef(uid, i));
   }
@@ -261,4 +282,12 @@ export async function saveCharacterNotes(uid: string, characterNotes: CharacterN
 
 export async function saveFavorites(uid: string, favorites: string[]) {
   await updateDoc(gameRef(uid), { favorites });
+}
+
+/**
+ * Adds points to the timeline. `arrayUnion` leaves an identical point alone, so
+ * two tabs seeding the same upload store it once.
+ */
+export async function addTimelinePoints(uid: string, points: TimelinePoint[]) {
+  await setDoc(timelineRef(uid), { points: arrayUnion(...points) }, { merge: true });
 }

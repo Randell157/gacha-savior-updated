@@ -86,7 +86,7 @@ export default function DeleteData() {
         {data && (
           <Row
             title="Delete my upload"
-            text="Removes your Genshin data but keeps your account and your wish history."
+            text="Removes your Genshin data and timeline but keeps your account and your wish history."
             action={
               <DeleteUpload
                 onDeleted={() => setDeleted("upload")}
@@ -119,7 +119,8 @@ export default function DeleteData() {
 }
 
 function DeleteUpload({ onDeleted, focusMessage }: { onDeleted: () => void; focusMessage: () => void }) {
-  const { deleteUpload } = useGenshinData();
+  const { deleteUpload, timeline } = useGenshinData();
+  const { wishes } = useWishData();
   const [isOpen, setIsOpen] = useState(false);
   const [isDeleting, setIsDeleting] = useState(false);
   const [error, setError] = useState("");
@@ -166,8 +167,17 @@ function DeleteUpload({ onDeleted, focusMessage }: { onDeleted: () => void; focu
           <DialogTitle>Delete your upload?</DialogTitle>
           <DialogDescription>
             This removes your Genshin characters, weapons, artifacts, materials, showcase and Traveler
-            element. Your account stays, and you can upload again any time.
+            element
+            {timeline.length > 0
+              ? `, and your timeline (${timeline.length} upload${timeline.length === 1 ? "" : "s"} since ${new Date(
+                  timeline[0].at
+                ).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" })})`
+              : ""}
+            . Your account stays, and you can upload again any time.
           </DialogDescription>
+          {wishes && wishes.pulls.length > 0 && (
+            <p className="text-[13px] text-muted-foreground">Your wish history stays; it has its own Delete button.</p>
+          )}
         </DialogHeader>
         {error && (
           <p role="alert" className="text-sm text-danger-text">

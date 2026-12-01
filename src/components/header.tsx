@@ -39,6 +39,17 @@ function siteLinks(signedIn: boolean): NavLink[] {
     : INFO_LINKS.map((link) => (link.href === "/features" ? { ...link, href: "/#features" } : link));
 }
 
+/**
+ * In the one-row bar (1,280 px and up, capped at 1,180 px wide) a game's links
+ * after the fourth go into a "More" menu when there are more than seven: eight
+ * need 680 px, and the bar's middle has 510 to 560 depending on the username's
+ * width (cut at 112 px). Option C from `.mockups/header-eight-links.html`; after the
+ * test build the user moved Materials in too, since five didn't fit beside
+ * "Randell157". The tablet row and the phone menu keep them all.
+ */
+const BAR_LINKS = 4;
+const MAX_BAR_LINKS = 7;
+
 /** The small diamond between the bar's links. */
 function Separator() {
   return <span aria-hidden className="ornament h-[5px] w-[5px] shrink-0 rotate-45 bg-rail-line" />;
@@ -59,6 +70,7 @@ export default function Header() {
   const links = game?.sections ?? siteLinks(signedIn);
   const overviewHref = game?.sections?.[0]?.href;
   const navLabel = game ? game.name : "Site";
+  const folds = links.length > MAX_BAR_LINKS;
 
   // The game theme preview is for signed-in testing: however the session ends (log out, deleting the
   // account, an expired session), the site goes back to Codex.
@@ -102,38 +114,38 @@ export default function Header() {
           )}
         </div>
 
-        {/* Under 1,280 px: a second row under the bar (the seven Genshin links and the right side don't fit one row at
+        {/* Under 1,280 px: a second row under the bar (the Genshin links and the right side don't fit one row at
             1,024). Wider: the middle of the bar, moved right of center when the game's name needs the room (the left
-            column is never narrower than its content). Phones: the ☰ menu instead. Tab order follows the wide layout. */}
+            column is never narrower than its content), with the links past the fourth in "More" (BAR_LINKS). Phones:
+            the ☰ menu instead. Tab order follows the wide layout. */}
         <nav
           aria-label={navLabel}
           className="order-3 col-span-full -mx-2 hidden h-11 items-center overflow-x-auto sm:flex xl:order-none xl:col-span-1 xl:mx-0 xl:h-full"
         >
           {links.map((link, i) => {
             const current = isCurrentLink(link.href, pathname, overviewHref);
+            const folded = folds && i >= BAR_LINKS;
             return (
               <Fragment key={link.href}>
-                {i > 0 && <Separator />}
+                {i > 0 && (
+                  <span className={cn("contents", folded && "xl:hidden")}>
+                    <Separator />
+                  </span>
+                )}
                 <Link
                   href={link.href}
                   aria-current={current ? "page" : undefined}
-                  className={cn(
-                    "relative flex h-full items-center whitespace-nowrap px-3.5 text-sm transition-colors xl:px-3 2xl:px-3.5",
-                    current ? "font-bold text-rail-foreground" : "text-rail-muted hover:text-rail-foreground",
-                    RAIL_FOCUS
-                  )}
+                  className={cn(barLink(current), folded && "xl:hidden")}
                 >
                   {link.label}
-                  {current && (
-                    <span
-                      aria-hidden
-                      className="ornament absolute bottom-1.5 left-[calc(50%-3.5px)] h-[7px] w-[7px] rotate-45 bg-rail-gold xl:bottom-2.5"
-                    />
-                  )}
+                  {current && <CurrentMark />}
                 </Link>
               </Fragment>
             );
           })}
+          {folds && (
+            <MoreMenu links={links.slice(BAR_LINKS)} pathname={pathname} overviewHref={overviewHref} />
+          )}
         </nav>
 
         <div className="flex items-center justify-end gap-2 sm:gap-3">
@@ -192,6 +204,55 @@ export default function Header() {
         </div>
       </div>
     </header>
+  );
+}
+
+/** A link in the bar's middle (or the tablet row): bold with a gold diamond under it when it's the current page. */
+function barLink(current: boolean) {
+  return cn(
+    "relative flex h-full items-center whitespace-nowrap px-3.5 text-sm transition-colors xl:px-3 2xl:px-3.5",
+    current ? "font-bold text-rail-foreground" : "text-rail-muted hover:text-rail-foreground",
+    RAIL_FOCUS
+  );
+}
+
+function CurrentMark() {
+  return (
+    <span
+      aria-hidden
+      className="ornament absolute bottom-1.5 left-[calc(50%-3.5px)] h-[7px] w-[7px] rotate-45 bg-rail-gold xl:bottom-2.5"
+    />
+  );
+}
+
+/** "More ▾" at the end of the one-row bar, holding the links past the fourth; marked like a link when one of them is open. */
+function MoreMenu({ links, pathname, overviewHref }: { links: NavLink[]; pathname: string; overviewHref?: string }) {
+  const currentLink = links.find((link) => isCurrentLink(link.href, pathname, overviewHref));
+  return (
+    <span className="hidden h-full items-center xl:flex">
+      <Separator />
+      <DropdownMenu modal={false}>
+        <DropdownMenuTrigger className={cn(barLink(!!currentLink), "gap-1")}>
+          More
+          {currentLink && <span className="sr-only">, current page: {currentLink.label}</span>}
+          <ChevronDown className="h-3.5 w-3.5 opacity-80" aria-hidden />
+          {currentLink && <CurrentMark />}
+        </DropdownMenuTrigger>
+        <DropdownMenuContent align="end" className="w-44">
+          {links.map((link) => {
+            const current = link === currentLink;
+            return (
+              <DropdownMenuItem key={link.href} asChild className={cn("cursor-pointer gap-3 py-2", current && "bg-accent font-bold")}>
+                <Link href={link.href} aria-current={current ? "page" : undefined}>
+                  {link.label}
+                  {current && <span aria-hidden className="diamond ml-auto" />}
+                </Link>
+              </DropdownMenuItem>
+            );
+          })}
+        </DropdownMenuContent>
+      </DropdownMenu>
+    </span>
   );
 }
 

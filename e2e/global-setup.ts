@@ -51,6 +51,7 @@ export default async function globalSetup(config: FullConfig) {
     "/genshin/artifacts",
     "/genshin/materials",
     "/genshin/planner",
+    "/genshin/timeline",
   ];
   for (const route of routes) {
     await fetch(baseURL + route);

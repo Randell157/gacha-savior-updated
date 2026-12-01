@@ -1,0 +1,182 @@
+import { buildEquipmentIndex } from "./equipment.ts";
+import { totalCritValue } from "./showcaseBuild.ts";
+import type { GenshinData } from "./types.ts";
+
+// The Timeline tab's data: one small summary point per upload, kept in
+// users/{uid}/games/genshin/timeline/points as { points: TimelinePoint[] }.
+// Accounts from before 1.4 get one point seeded from their saved upload.
+
+export interface TimelinePoint {
+  /** When the upload was saved, as an ISO date-time */
+  at: string;
+  characters: number;
+  fiveStarCharacters: number;
+  weapons: number;
+  artifacts: number;
+  /** Average Total CV of the characters wearing all five pieces; null when nobody does */
+  averageCv: number | null;
+  /** Characters at level 90 or higher */
+  level90: number;
+  /** Average character level, to one decimal place; 0 with no characters */
+  averageLevel: number;
+  /** Made from an upload saved before the timeline existed */
+  seeded?: true;
+}
+
+export type TimelineMetric = Exclude<keyof TimelinePoint, "at" | "seeded">;
+
+/** The seven numbers the Timeline tab can chart, in its tiles' order. */
+export const TIMELINE_METRICS: { key: TimelineMetric; label: string; decimals: number }[] = [
+  { key: "characters", label: "Characters", decimals: 0 },
+  { key: "fiveStarCharacters", label: "5★ characters", decimals: 0 },
+  { key: "weapons", label: "Weapons", decimals: 0 },
+  { key: "artifacts", label: "Artifacts", decimals: 0 },
+  { key: "averageCv", label: "Average Total CV", decimals: 1 },
+  { key: "level90", label: "At level 90", decimals: 0 },
+  { key: "averageLevel", label: "Average level", decimals: 1 },
+];
+
+const oneDecimal = (n: number) => Number(n.toFixed(1));
+
+/**
+ * The summary point for an upload. `rarityOf` gives a character key's rarity
+ * (the site passes the roster's, where any Traveler counts as 5★).
+ */
+export function summarize(
+  data: GenshinData,
+  at: Date,
+  rarityOf: (key: string) => number | undefined,
+  seeded = false
+): TimelinePoint {
+  const gear = buildEquipmentIndex(data);
+  const built = data.characters
+    .map((c) => gear.get(c.key)?.artifacts ?? [])
+    .filter((pieces) => new Set(pieces.map((p) => p.slotKey)).size === 5);
+  const levels = data.characters.map((c) => c.level);
+  return {
+    at: at.toISOString(),
+    characters: data.characters.length,
+    fiveStarCharacters: data.characters.filter((c) => rarityOf(c.key) === 5).length,
+    weapons: data.weapons.length,
+    artifacts: data.artifacts.length,
+    averageCv: built.length
+      ? oneDecimal(built.reduce((sum, pieces) => sum + totalCritValue(pieces), 0) / built.length)
+      : null,
+    level90: levels.filter((l) => l >= 90).length,
+    averageLevel: levels.length ? oneDecimal(levels.reduce((a, b) => a + b, 0) / levels.length) : 0,
+    ...(seeded ? { seeded: true as const } : {}),
+  };
+}
+
+const count = (v: unknown) => (typeof v === "number" && Number.isFinite(v) && v >= 0 ? v : null);
+
+/** The stored points, dropping malformed ones, oldest first. */
+export function readTimeline(value: unknown): TimelinePoint[] {
+  if (!Array.isArray(value)) return [];
+  const points: TimelinePoint[] = [];
+  for (const raw of value) {
+    if (!raw || typeof raw !== "object") continue;
+    const r = raw as Record<string, unknown>;
+    if (typeof r.at !== "string" || Number.isNaN(Date.parse(r.at))) continue;
+    const nums = [r.characters, r.fiveStarCharacters, r.weapons, r.artifacts, r.level90, r.averageLevel].map(count);
+    if (nums.some((n) => n === null)) continue;
+    const [characters, fiveStarCharacters, weapons, artifacts, level90, averageLevel] = nums as number[];
+    points.push({
+      at: r.at,
+      characters,
+      fiveStarCharacters,
+      weapons,
+      artifacts,
+      averageCv: count(r.averageCv),
+      level90,
+      averageLevel,
+      ...(r.seeded === true ? { seeded: true as const } : {}),
+    });
+  }
+  return points.sort((a, b) => Date.parse(a.at) - Date.parse(b.at));
+}
+
+/**
+ * How much a number changed from the first point that has it to the last; null
+ * when fewer than two points have it (average Total CV is missing while nobody
+ * wears five pieces).
+ */
+export function metricChange(points: TimelinePoint[], key: TimelineMetric): number | null {
+  const values = points.map((p) => p[key]).filter((v): v is number => v !== null);
+  if (values.length < 2) return null;
+  return oneDecimal(values[values.length - 1] - values[0]);
+}
+
+const DAY = 24 * 60 * 60 * 1000;
+
+/**
+ * The chart's time span (option 5a): from a little before the first upload to
+ * now, or the past year when there's only one point (so it isn't a dot on an
+ * empty axis).
+ */
+export function timelineSpan(points: TimelinePoint[], now: Date): { start: Date; end: Date } {
+  if (points.length === 0) return { start: new Date(now.getTime() - 365 * DAY), end: now };
+  const first = Date.parse(points[0].at);
+  const last = Date.parse(points[points.length - 1].at);
+  // A point a little ahead of this device's clock still lands on the chart.
+  const end = Math.max(now.getTime(), last);
+  // A little room before the first point, about 3% of the span (at least a day).
+  const pad = Math.max(DAY, (end - first) * 0.03);
+  // One point: the past year, or from just before it when it's older than that.
+  const start = points.length === 1 ? Math.min(end - 365 * DAY, first - pad) : first - pad;
+  return { start: new Date(start), end: new Date(end) };
+}
+
+/**
+ * The y axis's ticks for values from `lo` to `hi`: about `ticks` round steps
+ * (1, 2, 2.5 or 5 × 10ⁿ), never finer than the number's own precision (1 for
+ * counts, 0.1 for one-decimal numbers), with how many decimals the labels need.
+ */
+export function axisTicks(lo: number, hi: number, ticks: number, decimals: number) {
+  const smallest = 10 ** -decimals;
+  if (hi - lo < smallest) {
+    lo = Math.max(0, lo - smallest * 2);
+    hi = hi + smallest * 2;
+  }
+  const raw = (hi - lo) / ticks;
+  const power = 10 ** Math.floor(Math.log10(raw));
+  // 2.5 only from 10 up: 2.5 points or 0.25 levels aren't values these numbers take.
+  const steps = power >= 10 ? [1, 2, 2.5, 5, 10] : [1, 2, 5, 10];
+  const step = Math.max(smallest, (steps.find((m) => m * power >= raw - 1e-9) ?? 10) * power);
+  const from = Math.max(0, Math.floor(lo / step + 1e-9) * step);
+  const to = Math.ceil(hi / step - 1e-9) * step;
+  const values: number[] = [];
+  for (let v = from; v <= to + step / 2; v += step) values.push(Number(v.toFixed(6)));
+  return { values, from, to, decimals: Number.isInteger(Number(step.toFixed(6))) ? 0 : 1 };
+}
+
+/**
+ * A pull's time as the game wrote it ("YYYY-MM-DD HH:MM:SS", the server's
+ * local time) as a moment, using the server's UTC offset in hours when known
+ * (`uigfTimezone`), else this device's time zone. Null when unreadable.
+ */
+export function pullDate(time: string, serverOffset: number | null): Date | null {
+  const m = /^(\d{4})-(\d{2})-(\d{2})[ T](\d{2}):(\d{2}):(\d{2})/.exec(time);
+  if (!m) return null;
+  const [y, mo, d, h, mi, se] = m.slice(1).map(Number);
+  const date =
+    serverOffset === null
+      ? new Date(y, mo - 1, d, h, mi, se)
+      : new Date(Date.UTC(y, mo - 1, d, h, mi, se) - serverOffset * 3600 * 1000);
+  return Number.isNaN(date.getTime()) ? null : date;
+}
+
+/**
+ * Rows for the 5★ lane: each mark goes in the first row whose last mark is at
+ * least `gap` pixels to its left, or the last row when none is free. `xs` must
+ * be sorted.
+ */
+export function laneRows(xs: number[], gap: number, maxRows: number): number[] {
+  const lastX: number[] = [];
+  return xs.map((x) => {
+    let row = 0;
+    while (row < maxRows - 1 && lastX[row] !== undefined && x - lastX[row] < gap) row++;
+    lastX[row] = x;
+    return row;
+  });
+}

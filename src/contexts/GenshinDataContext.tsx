@@ -4,6 +4,7 @@ import React, { createContext, useCallback, useEffect, useRef, useState } from "
 import { FirebaseError } from "firebase/app";
 import { useAuth } from "@/contexts/AuthContext";
 import {
+  addTimelinePoints,
   deleteGenshin,
   emptyShowcase,
   loadGenshin,
@@ -31,6 +32,8 @@ import type { SavedPlan } from "@/lib/genshin/materialPlanner";
 import type { FarmingTicks } from "@/lib/genshin/farming";
 import { matchKeepMarks, type KeepMark } from "@/lib/genshin/artifactCleanup";
 import { alignTravelerFavorite, alignTravelerNote, type CharacterNotes } from "@/lib/genshin/characterNotes";
+import { summarize, type TimelinePoint } from "@/lib/genshin/timeline";
+import { getCharacterRarity } from "@/lib/genshinCharacters";
 
 // Loads the signed-in user's Genshin upload from Firestore once per login and
 // shares it with every page. Read it through useGenshinData().
@@ -60,7 +63,7 @@ export interface GenshinDataContextValue {
   lastUploadedAt: Date | null;
   /** True right after data saved in this browser's localStorage was moved to the account */
   migratedFromLocal: boolean;
-  /** Replaces the saved upload (keeps the showcases, settings, Traveler element, plans, Keep marks and character notes) */
+  /** Replaces the saved upload (keeps the showcases, settings, Traveler element, plans, Keep marks and character notes) and adds a timeline point */
   save: (data: GenshinData) => Promise<void>;
   /** Deletes the saved upload; rejects with a message for the player if it can't */
   deleteUpload: () => Promise<void>;
@@ -85,12 +88,20 @@ export interface GenshinDataContextValue {
   favorites: string[];
   /** Saves the favorites; resolves false (and puts the old ones back) if the write fails */
   setFavorites: (favorites: string[]) => Promise<boolean>;
+  /** The Timeline tab's points, one per upload, oldest first */
+  timeline: TimelinePoint[];
 }
 
 const NO_PLANS: SavedPlan[] = [];
 const NO_MARKS: KeepMark[] = [];
 const NO_NOTES: CharacterNotes = {};
 const NO_FAVORITES: string[] = [];
+const NO_POINTS: TimelinePoint[] = [];
+
+/** The point an upload saved before the timeline existed gets, dated to that upload. */
+function seedPoint(stored: StoredGenshin): TimelinePoint {
+  return summarize(stored.data, stored.uploadedAt ?? new Date(), getCharacterRarity, true);
+}
 
 export const GenshinDataContext = createContext<GenshinDataContextValue | null>(null);
 
@@ -162,6 +173,23 @@ export function GenshinDataProvider({ children }: { children: React.ReactNode })
           }
         }
         if (!cancelled) setState({ uid, stored, error: null, migratedFromLocal });
+        // An upload from before 1.4 has no timeline: give it one point from the saved data.
+        // If this write fails, the next upload adds the seeded point with its own.
+        if (stored && stored.timeline.length === 0 && !cancelled) {
+          const seed = seedPoint(stored);
+          try {
+            await addTimelinePoints(uid, [seed]);
+            if (!cancelled) {
+              setState((s) =>
+                s && s.uid === uid && s.stored && s.stored.timeline.length === 0
+                  ? { ...s, stored: { ...s.stored, timeline: [seed] } }
+                  : s
+              );
+            }
+          } catch (error) {
+            console.error("Seeding the timeline failed:", error);
+          }
+        }
       } catch (error) {
         console.error("Loading Genshin data failed:", error);
         if (!cancelled) {
@@ -177,12 +205,19 @@ export function GenshinDataProvider({ children }: { children: React.ReactNode })
   // Ignore state left over from a previous login.
   const current = uid && state?.uid === uid ? state : null;
 
+  const loadFailed = !!current?.error;
   const save = useCallback(
     async (data: GenshinData) => {
       if (!uid) throw new Error("Not signed in");
       const previous = current?.stored;
       // Marks follow their pieces into the new upload; ones that can't be found are dropped.
       const keep = matchKeepMarks(previous?.keepMarks ?? [], data.artifacts);
+      // This upload's timeline point, after the previous upload's seeded one if the timeline has none yet.
+      const timeline = previous?.timeline ?? [];
+      const newPoints = [
+        ...(previous && timeline.length === 0 ? [seedPoint(previous)] : []),
+        summarize(data, new Date(), getCharacterRarity),
+      ];
       try {
         const stored = await saveGenshin(
           uid,
@@ -200,7 +235,11 @@ export function GenshinDataProvider({ children }: { children: React.ReactNode })
             previous?.characterNotes ?? {},
             data.characters.map((c) => c.key)
           ),
-          [...alignTravelerFavorite(previous?.favorites ?? [], data.characters.map((c) => c.key))]
+          [...alignTravelerFavorite(previous?.favorites ?? [], data.characters.map((c) => c.key))],
+          timeline,
+          newPoints,
+          // Only when loading found no upload: after a failed load, a timeline may still be there.
+          !previous && !loadFailed
         );
         setState({ uid, stored, error: null, migratedFromLocal: false, droppedKeepMarks: keep.dropped });
       } catch (error) {
@@ -208,7 +247,7 @@ export function GenshinDataProvider({ children }: { children: React.ReactNode })
         throw new Error(describeError(error));
       }
     },
-    [uid, current?.stored]
+    [uid, current?.stored, loadFailed]
   );
 
   const deleteUpload = useCallback(async () => {
@@ -426,6 +465,7 @@ export function GenshinDataProvider({ children }: { children: React.ReactNode })
     keepMarks: current?.stored?.keepMarks ?? NO_MARKS,
     characterNotes: current?.stored?.characterNotes ?? NO_NOTES,
     favorites: current?.stored?.favorites ?? NO_FAVORITES,
+    timeline: current?.stored?.timeline ?? NO_POINTS,
     droppedKeepMarks: current?.droppedKeepMarks ?? 0,
     loading: authLoading || (!!uid && !current),
     loadError: current?.error ?? null,

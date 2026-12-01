@@ -39,6 +39,7 @@ export const GAMES: Game[] = [
       { href: "/genshin/materials", label: "Materials" },
       { href: "/genshin/wishes", label: "Wishes" },
       { href: "/genshin/planner", label: "Planner" },
+      { href: "/genshin/timeline", label: "Timeline" },
     ],
   },
   {
