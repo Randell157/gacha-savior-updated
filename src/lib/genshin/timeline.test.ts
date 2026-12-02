@@ -168,3 +168,28 @@ test("laneRows stacks crowded marks, up to the last row", () => {
   assert.deepEqual(laneRows([0, 4, 6, 8, 30], 9, 3), [0, 1, 2, 2, 0]);
   assert.deepEqual(laneRows([0, 20, 40], 9, 2), [0, 0, 0]);
 });
+
+test("an upload after another saves the character and weapon keys new in it; seeded and first points don't", () => {
+  const before = {
+    ...DATA,
+    characters: DATA.characters.filter((c) => c.key !== "Furina"),
+    weapons: [{ key: "SkywardBlade", level: 1, refinement: 1 }],
+  } as GenshinData;
+  const at = new Date("2026-12-01T10:00:00Z");
+  const weaponRarity = (key: string) => (key === "SplendorOfTranquilWaters" ? 5 : undefined);
+  assert.deepEqual(summarize(DATA, at, rarity, false, before, weaponRarity).added, {
+    characters: ["Furina"],
+    weapons: ["SplendorOfTranquilWaters"],
+  });
+  // Weapons below 4★ (or unknown) aren't saved.
+  assert.deepEqual(summarize(DATA, at, rarity, false, before, () => 3).added?.weapons, []);
+  assert.equal(summarize(DATA, at, rarity).added, undefined);
+  assert.equal(summarize(DATA, at, rarity, true, before).added, undefined);
+});
+
+test("readTimeline keeps a point's added keys and drops what isn't a key", () => {
+  const [p] = readTimeline([
+    { ...summarize(DATA, new Date("2026-12-01T10:00:00Z"), rarity), added: { characters: ["Furina", 3, ""], weapons: "nope" } },
+  ]);
+  assert.deepEqual(p.added, { characters: ["Furina"], weapons: [] });
+});

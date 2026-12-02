@@ -233,10 +233,13 @@ function MoreMenu({ links, pathname, overviewHref }: { links: NavLink[]; pathnam
       <Separator />
       <DropdownMenu modal={false}>
         <DropdownMenuTrigger className={cn(barLink(!!currentLink), "gap-1")}>
-          More
+          {/* The mark sits under the word, not the word and the arrow together. */}
+          <span className="relative flex h-full items-center">
+            More
+            {currentLink && <CurrentMark />}
+          </span>
           {currentLink && <span className="sr-only">, current page: {currentLink.label}</span>}
           <ChevronDown className="h-3.5 w-3.5 opacity-80" aria-hidden />
-          {currentLink && <CurrentMark />}
         </DropdownMenuTrigger>
         <DropdownMenuContent align="end" className="w-44">
           {links.map((link) => {

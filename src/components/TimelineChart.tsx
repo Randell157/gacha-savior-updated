@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { axisTicks, laneRows, timelineSpan, type TimelinePoint } from "@/lib/genshin/timeline";
+import { axisTicks, laneRows, timelineSpan, type TimelineMetric, type TimelinePoint } from "@/lib/genshin/timeline";
 import { cn } from "@/lib/utils";
 
 // The Timeline tab's chart (picks 2X, 3-1 and 5a from .mockups/account-timeline.html):
@@ -26,7 +26,7 @@ export interface TimelineFiveStar {
 
 type Props = {
   points: TimelinePoint[];
-  metric: { key: Exclude<keyof TimelinePoint, "at" | "seeded">; label: string; decimals: number };
+  metric: { key: TimelineMetric; label: string; decimals: number };
   fiveStars: TimelineFiveStar[];
   now: Date;
 };

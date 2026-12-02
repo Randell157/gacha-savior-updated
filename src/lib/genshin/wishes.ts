@@ -116,7 +116,7 @@ export function compareIds(a: string, b: string): number {
  * Pull order: by time, then by id within the same second (a ten-pull). Ids alone
  * would do for UIGF, but paimon.moe imports have made-up ids (see paimonId).
  */
-const byOrder = (a: Pull, b: Pull) => (a.time < b.time ? -1 : a.time > b.time ? 1 : compareIds(a.id, b.id));
+export const byOrder = (a: Pull, b: Pull) => (a.time < b.time ? -1 : a.time > b.time ? 1 : compareIds(a.id, b.id));
 
 type Raw = Record<string, unknown>;
 const isObject = (v: unknown): v is Raw => typeof v === "object" && v !== null && !Array.isArray(v);

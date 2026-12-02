@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test";
-import { createUser, firestoreAs, idTokenFor, logIn, OLDER_EXPORT, uploadSample } from "./helpers";
+import { createUser, firestoreAs, idTokenFor, logIn, OLDER_EXPORT, uploadSample, WISH_FILE, wishInput } from "./helpers";
 
 test("the timeline seeds a point for an older upload, adds one per upload and goes with Delete upload", async ({ page }) => {
   const user = await createUser("timeline");
@@ -45,4 +45,48 @@ test("the timeline seeds a point for an older upload, adds one per upload and go
   await dialog.getByRole("button", { name: "Delete upload" }).click();
   await expect(page.getByText("Your upload was deleted.")).toBeVisible();
   expect((await firestoreAs(token, timelineDoc)).status).toBe(404);
+});
+
+test("Your account dates what each upload adds, then wishes and Irminsul's order date the rest", async ({ page }) => {
+  const user = await createUser("history");
+  await logIn(page, user);
+  // The older Kamera sample, then the Irminsul one with more characters: the second marks what's new.
+  await page.goto("/genshin");
+  await page.getByLabel("Upload a GOOD export (.json)").setInputFiles(OLDER_EXPORT);
+  await expect(page.getByRole("alert").filter({ hasText: "Saved" })).toContainText("73 characters");
+  await uploadSample(page);
+
+  await page.goto("/genshin/timeline");
+  await page.getByRole("button", { name: "Your account" }).click();
+  await expect(page.getByRole("button", { name: "Your account" })).toHaveAttribute("aria-pressed", "true");
+  await expect(page.getByText("Import your wish history to see when you got each character.")).toBeVisible();
+  await expect(page.getByText(/first seen in your \w+ \d+ upload/).first()).toBeVisible();
+  await expect(page.getByRole("heading", { name: /^No date \(\d+\)$/ })).toBeVisible();
+
+  // The view is remembered for the tab.
+  await page.reload();
+  await expect(page.getByRole("button", { name: "Your account" })).toHaveAttribute("aria-pressed", "true");
+
+  // With a wish history, wishes date characters and the Irminsul order places the rest.
+  await page.goto("/genshin/wishes");
+  await wishInput(page).setInputFiles(WISH_FILE("wishes-older.json"));
+  await expect(page.getByRole("alert").filter({ hasText: "Import complete" })).toContainText("1,253 wishes added");
+  await page.goto("/genshin/timeline");
+  await expect(page.getByText("Import your wish history to see when you got each character.")).toHaveCount(0);
+  await expect(page.getByText(/· Character Event wish$/).first()).toBeVisible();
+  await page.getByRole("button", { name: /^Show all \d+$/ }).first().click();
+  await expect(page.getByText("placed by your upload order").first()).toBeVisible();
+  await expect(page.getByText(/^Dates come from your wish history \(/)).toContainText("your Irminsul upload's order");
+
+  // The chips narrow the list to weapons.
+  await page.getByRole("group", { name: "Show" }).getByRole("button", { name: "Weapons" }).click();
+  await expect(page.getByText(/★ character ·/)).toHaveCount(0);
+
+  // The grid shows the same entries as portraits, and is remembered.
+  const layout = page.getByRole("group", { name: "Layout" });
+  await layout.getByRole("button", { name: "Grid" }).click();
+  await expect(layout.getByRole("button", { name: "Grid" })).toHaveAttribute("aria-pressed", "true");
+  await expect(page.getByRole("listitem").filter({ hasText: /★ weapon/ }).first()).toBeVisible();
+  await page.reload();
+  await expect(page.getByRole("group", { name: "Layout" }).getByRole("button", { name: "Grid" })).toHaveAttribute("aria-pressed", "true");
 });

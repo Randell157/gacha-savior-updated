@@ -214,9 +214,15 @@ export function GenshinDataProvider({ children }: { children: React.ReactNode })
       const keep = matchKeepMarks(previous?.keepMarks ?? [], data.artifacts);
       // This upload's timeline point, after the previous upload's seeded one if the timeline has none yet.
       const timeline = previous?.timeline ?? [];
+      // The weapon table loads only here, so it stays out of every page's first load.
+      // If it can't load, every new weapon is kept rather than none.
+      const weaponRarity = await import("@/lib/genshin/weapons").then(
+        ({ getWeapon }) => (key: string) => getWeapon(key)?.rarity,
+        () => () => 5
+      );
       const newPoints = [
         ...(previous && timeline.length === 0 ? [seedPoint(previous)] : []),
-        summarize(data, new Date(), getCharacterRarity),
+        summarize(data, new Date(), getCharacterRarity, false, previous?.data ?? null, weaponRarity),
       ];
       try {
         const stored = await saveGenshin(

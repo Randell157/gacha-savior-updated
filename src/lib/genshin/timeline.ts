@@ -21,9 +21,20 @@ export interface TimelinePoint {
   averageLevel: number;
   /** Made from an upload saved before the timeline existed */
   seeded?: true;
+  /**
+   * Character and weapon keys this upload has that the one before it didn't
+   * (from 1.4 on; left out on a first upload and on seeded points). The
+   * "Your account" view dates things with no wish by these.
+   */
+  added?: TimelineAdded;
 }
 
-export type TimelineMetric = Exclude<keyof TimelinePoint, "at" | "seeded">;
+export interface TimelineAdded {
+  characters: string[];
+  weapons: string[];
+}
+
+export type TimelineMetric = Exclude<keyof TimelinePoint, "at" | "seeded" | "added">;
 
 /** The seven numbers the Timeline tab can chart, in its tiles' order. */
 export const TIMELINE_METRICS: { key: TimelineMetric; label: string; decimals: number }[] = [
@@ -39,14 +50,38 @@ export const TIMELINE_METRICS: { key: TimelineMetric; label: string; decimals: n
 const oneDecimal = (n: number) => Number(n.toFixed(1));
 
 /**
+ * The character keys and 4★ and 5★ weapon keys (by `weaponRarity`) in `data`
+ * that `previous` didn't have, each once, in the upload's order. Lower weapons
+ * are left out to keep the points small, since the Timeline never lists them.
+ */
+export function addedSince(
+  previous: GenshinData,
+  data: GenshinData,
+  weaponRarity: (key: string) => number | undefined
+): TimelineAdded {
+  const fresh = (now: { key: string }[], before: { key: string }[]) => {
+    const had = new Set(before.map((x) => x.key));
+    return [...new Set(now.map((x) => x.key).filter((k) => !had.has(k)))];
+  };
+  return {
+    characters: fresh(data.characters, previous.characters),
+    weapons: fresh(data.weapons, previous.weapons).filter((k) => (weaponRarity(k) ?? 0) >= 4),
+  };
+}
+
+/**
  * The summary point for an upload. `rarityOf` gives a character key's rarity
- * (the site passes the roster's, where any Traveler counts as 5★).
+ * (the site passes the roster's, where any Traveler counts as 5★). `previous`
+ * is the upload it replaces, when there was one, for what's new in it, with
+ * `weaponRarity` picking its 4★ and 5★ weapons.
  */
 export function summarize(
   data: GenshinData,
   at: Date,
   rarityOf: (key: string) => number | undefined,
-  seeded = false
+  seeded = false,
+  previous: GenshinData | null = null,
+  weaponRarity: (key: string) => number | undefined = () => undefined
 ): TimelinePoint {
   const gear = buildEquipmentIndex(data);
   const built = data.characters
@@ -65,8 +100,12 @@ export function summarize(
     level90: levels.filter((l) => l >= 90).length,
     averageLevel: levels.length ? oneDecimal(levels.reduce((a, b) => a + b, 0) / levels.length) : 0,
     ...(seeded ? { seeded: true as const } : {}),
+    ...(previous && !seeded ? { added: addedSince(previous, data, weaponRarity) } : {}),
   };
 }
+
+const keyList = (v: unknown) =>
+  Array.isArray(v) ? v.filter((k): k is string => typeof k === "string" && k.length > 0) : [];
 
 const count = (v: unknown) => (typeof v === "number" && Number.isFinite(v) && v >= 0 ? v : null);
 
@@ -91,6 +130,14 @@ export function readTimeline(value: unknown): TimelinePoint[] {
       level90,
       averageLevel,
       ...(r.seeded === true ? { seeded: true as const } : {}),
+      ...(r.added && typeof r.added === "object"
+        ? {
+            added: {
+              characters: keyList((r.added as Record<string, unknown>).characters),
+              weapons: keyList((r.added as Record<string, unknown>).weapons),
+            },
+          }
+        : {}),
     });
   }
   return points.sort((a, b) => Date.parse(a.at) - Date.parse(b.at));
