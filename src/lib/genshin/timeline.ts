@@ -143,6 +143,57 @@ export function readTimeline(value: unknown): TimelinePoint[] {
   return points.sort((a, b) => Date.parse(a.at) - Date.parse(b.at));
 }
 
+/** Most points kept in the timeline document. */
+export const MAX_TIMELINE_POINTS = 500;
+/** Most characters of JSON the points may take, well under Firestore's 1 MiB per document. */
+export const MAX_TIMELINE_CHARS = 512 * 1024;
+
+/**
+ * The points thinned to at most `maxPoints` and `maxChars` of JSON, so the
+ * timeline document never nears Firestore's 1 MiB limit. The first and last
+ * points always stay; otherwise, of the two uploads closest together in time
+ * (the oldest pair on a tie), the earlier goes, so the chart keeps its shape
+ * across the whole span. A dropped point's `added` keys move to the next point,
+ * the close one, so "Your account" still dates them, a little later. Returns
+ * `points` itself when nothing is dropped. Expects them oldest first, as
+ * `readTimeline` gives them.
+ */
+export function capTimeline(
+  points: TimelinePoint[],
+  maxPoints = MAX_TIMELINE_POINTS,
+  maxChars = MAX_TIMELINE_CHARS
+): TimelinePoint[] {
+  let size = JSON.stringify(points).length;
+  if (points.length <= maxPoints && size <= maxChars) return points;
+  const kept = points.map((p) => ({ ...p }));
+  while (kept.length > 2 && (kept.length > maxPoints || size > maxChars)) {
+    let drop = 1;
+    let smallest = Infinity;
+    // The two uploads closest together lose the earlier one (never the first).
+    for (let i = 2; i < kept.length; i++) {
+      const gap = Date.parse(kept[i].at) - Date.parse(kept[i - 1].at);
+      if (gap < smallest) {
+        smallest = gap;
+        drop = i - 1;
+      }
+    }
+    const [gone] = kept.splice(drop, 1);
+    // The array loses the point and its comma.
+    size -= JSON.stringify(gone).length + 1;
+    if (gone.added) {
+      const next = kept[drop];
+      const before = JSON.stringify(next).length;
+      const merge = (a: string[], b: string[]) => [...new Set([...a, ...b])];
+      next.added = {
+        characters: merge(gone.added.characters, next.added?.characters ?? []),
+        weapons: merge(gone.added.weapons, next.added?.weapons ?? []),
+      };
+      size += JSON.stringify(next).length - before;
+    }
+  }
+  return kept;
+}
+
 /**
  * How much a number changed from the first point that has it to the last; null
  * when fewer than two points have it (average Total CV is missing while nobody

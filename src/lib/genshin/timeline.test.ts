@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { axisTicks, laneRows, metricChange, pullDate, readTimeline, summarize, timelineSpan, type TimelinePoint } from "./timeline.ts";
+import { axisTicks, capTimeline, laneRows, metricChange, pullDate, readTimeline, summarize, timelineSpan, type TimelinePoint } from "./timeline.ts";
 import type { GenshinData, GoodArtifact } from "./types.ts";
 
 const SLOTS = ["flower", "plume", "sands", "goblet", "circlet"];
@@ -192,4 +192,57 @@ test("readTimeline keeps a point's added keys and drops what isn't a key", () =>
     { ...summarize(DATA, new Date("2026-12-01T10:00:00Z"), rarity), added: { characters: ["Furina", 3, ""], weapons: "nope" } },
   ]);
   assert.deepEqual(p.added, { characters: ["Furina"], weapons: [] });
+});
+
+/** A plain point at `day` days after 2026-01-01, with optional added keys. */
+function pointOn(day: number, added?: { characters: string[]; weapons: string[] }): TimelinePoint {
+  return {
+    at: new Date(Date.UTC(2026, 0, 1) + day * 24 * 60 * 60 * 1000).toISOString(),
+    characters: day,
+    fiveStarCharacters: 0,
+    weapons: 0,
+    artifacts: 0,
+    averageCv: null,
+    level90: 0,
+    averageLevel: 0,
+    ...(added ? { added } : {}),
+  };
+}
+
+test("capTimeline leaves a timeline under its limits alone", () => {
+  const points = [pointOn(0), pointOn(1), pointOn(2)];
+  assert.equal(capTimeline(points, 3), points);
+});
+
+test("capTimeline keeps the first and last points and thins where uploads are closest together", () => {
+  const points = [pointOn(0), pointOn(10), pointOn(11), pointOn(30), pointOn(31), pointOn(60)];
+  const capped = capTimeline(points, 4);
+  assert.deepEqual(capped.map((p) => p.characters), [0, 11, 31, 60]);
+  assert.equal(points.length, 6, "the input isn't changed");
+  assert.equal(capTimeline(points, 1).length, 2, "never fewer than the first and last");
+});
+
+test("capTimeline moves a dropped point's added keys to the next point", () => {
+  const points = [
+    pointOn(0),
+    pointOn(10, { characters: ["Furina"], weapons: ["SkywardBlade"] }),
+    pointOn(11, { characters: ["Bennett", "Furina"], weapons: [] }),
+    pointOn(40),
+  ];
+  const capped = capTimeline(points, 3);
+  assert.deepEqual(capped.map((p) => p.characters), [0, 11, 40]);
+  assert.deepEqual(capped[1].added, { characters: ["Furina", "Bennett"], weapons: ["SkywardBlade"] });
+  // The kept point's own object is a copy, not the input's.
+  assert.notEqual(capped[1], points[2]);
+  assert.equal(points[2].added?.characters.length, 2, "the input's points aren't changed");
+});
+
+test("capTimeline thins until the points fit the size limit", () => {
+  const points = Array.from({ length: 50 }, (_, i) => pointOn(i));
+  const limit = Math.floor(JSON.stringify(points).length / 2);
+  const capped = capTimeline(points, 500, limit);
+  assert.ok(JSON.stringify(capped).length <= limit);
+  assert.ok(capped.length >= 20);
+  assert.equal(capped[0].characters, 0);
+  assert.equal(capped[capped.length - 1].characters, 49);
 });

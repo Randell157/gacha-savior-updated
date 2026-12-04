@@ -17,7 +17,7 @@ import { normalizeFarmingTicks, type FarmingTicks } from "./farming";
 import { readKeepMarks, type KeepMark } from "./artifactCleanup";
 import { readCharacterNotes, readFavorites, type CharacterNotes } from "./characterNotes";
 import { readOwnedDates, type OwnedDates } from "./ownedDates";
-import { readTimeline, type TimelinePoint } from "./timeline";
+import { capTimeline, readTimeline, type TimelinePoint } from "./timeline";
 
 // Firestore layout for a user's Genshin upload:
 //   users/{uid}/games/genshin                      everything except artifacts
@@ -167,7 +167,8 @@ export async function loadGenshin(uid: string): Promise<StoredGenshin | null> {
  * Replaces the saved upload in a single batch, so readers never see half of
  * an upload. `previousChunkCount` lets stale chunks from a bigger earlier
  * upload be deleted. `newPoints` (this upload's summary, after a seeded one
- * when the timeline had none) are added to the timeline in the same batch.
+ * when the timeline had none) are added to the timeline in the same batch;
+ * when that takes it past `capTimeline`'s limits, the thinned list replaces it.
  */
 export async function saveGenshin(
   uid: string,
@@ -220,9 +221,12 @@ export async function saveGenshin(
   });
   chunks.forEach((items, i) => batch.set(chunkRef(uid, i), { items }));
   // A first upload (nothing saved before it) replaces the timeline, so points a
-  // late write left after Delete upload can't come back; later ones add to it.
+  // late write left after Delete upload can't come back; later ones add to it,
+  // or replace it with the thinned list once it's past the limits.
+  const all = readTimeline(firstUpload ? newPoints : [...timeline, ...newPoints]);
+  const points = capTimeline(all);
   if (newPoints.length) {
-    if (firstUpload) batch.set(timelineRef(uid), { points: newPoints });
+    if (firstUpload || points !== all) batch.set(timelineRef(uid), { points });
     else batch.set(timelineRef(uid), { points: arrayUnion(...newPoints) }, { merge: true });
   }
   for (let i = chunks.length; i < previousChunkCount; i++) {
@@ -242,7 +246,7 @@ export async function saveGenshin(
     characterNotes,
     favorites,
     ownedDates,
-    timeline: readTimeline([...timeline, ...newPoints]),
+    timeline: points,
     uploadedAt: new Date(),
     artifactChunkCount: chunks.length,
   };
