@@ -358,3 +358,136 @@ export function overFooter(layout: Layout, shape: FixedShape): PartKey[] {
 export function sameLayout(a: Layout, b: Layout): boolean {
   return PART_KEYS.every((k) => a[k].x === b[k].x && a[k].y === b[k].y && a[k].w === b[k].w && a[k].h === b[k].h);
 }
+
+// ---- Fit for a character (Phase 9 step 8, `.mockups/build-card-fit.html`) ----
+
+/** The art is never fitted smaller than this (or its own height, if that's less already). */
+export const ART_MIN_HEIGHT = 120;
+
+/** Each text part's content height at its current width, as measured in the preview. */
+export type PartNeeds = Partial<Record<PartKey, number>>;
+
+export interface FitResult {
+  layout: Layout;
+  /** Parts that are still too small after the fit (including ones whose trouble isn't height). */
+  still: PartKey[];
+  /** False when the fit would leave the layout as it was. */
+  changed: boolean;
+}
+
+// Parts share a column when their left and right edges overlap at all (touching edges don't count).
+const sideBySide = (a: Rect, b: Rect) => Math.min(a.x + a.w, b.x + b.w) - Math.max(a.x, b.x) > 0;
+
+/** For each part, the parts right above it in the same columns: none of the same columns sits between them. */
+function partsAbove(base: Layout): Record<PartKey, PartKey[]> {
+  const isAbove = (q: PartKey, k: PartKey) =>
+    q !== k && sideBySide(base[q], base[k]) && base[q].y < base[k].y && base[q].y + base[q].h <= base[k].y + 1;
+  const out = {} as Record<PartKey, PartKey[]>;
+  for (const k of PART_KEYS) {
+    out[k] = PART_KEYS.filter(
+      (q) => isAbove(q, k) && !PART_KEYS.some((r) => r !== q && isAbove(q, r) && isAbove(r, k) && sideBySide(base[r], base[q]))
+    );
+  }
+  return out;
+}
+
+/**
+ * Fit for a character: keeps the layout's columns (each part keeps its gap to the parts right above it, and a
+ * part with nothing above stays put), grows each too-small part to its content's height, and makes room for
+ * whatever then runs past the footer's top line along that part's own columns: spare space in text parts first,
+ * nearest first and never below their content, then the art (never below ART_MIN_HEIGHT). A part under two
+ * columns (Vertical's weapon) moves up only when both columns give room. If there still isn't room, the grown
+ * parts in the way give back only what's needed and stay too small. A fit that would make parts cover each
+ * other or run over the footer, when the layout didn't, isn't offered.
+ */
+export function fitLayout(base: Layout, needs: PartNeeds, tight: PartKey[], shape: FixedShape): FitResult {
+  const { height } = cardSize(shape);
+  const above = partsAbove(base);
+  const order = [...PART_KEYS].sort((a, b) => base[a].y - base[b].y || PART_KEYS.indexOf(a) - PART_KEYS.indexOf(b));
+  const gap = (q: PartKey, k: PartKey) => base[k].y - (base[q].y + base[q].h);
+  const reflow = (h: Record<PartKey, number>): Layout => {
+    const out = {} as Layout;
+    for (const k of order) {
+      const ys = above[k].map((q) => out[q].y + out[q].h + gap(q, k));
+      out[k] = { x: base[k].x, y: ys.length > 0 ? Math.max(...ys) : base[k].y, w: base[k].w, h: h[k] };
+    }
+    return out;
+  };
+  // Where each part may end: the footer's top line for text, the card's edge for the art (or lower, if it already did).
+  const limit = (k: PartKey) => Math.max(k === "art" ? height : height - FOOTER_HEIGHT, base[k].y + base[k].h);
+  const over = (layout: Layout, k: PartKey) => layout[k].y + layout[k].h - limit(k);
+
+  const content = (k: PartKey) => Math.max(Math.ceil(needs[k] ?? base[k].h), MIN_PART.h);
+  const grow = tight.filter((k) => k !== "art" && needs[k] !== undefined && needs[k]! > base[k].h + 1);
+  const heights = Object.fromEntries(PART_KEYS.map((k) => [k, base[k].h])) as Record<PartKey, number>;
+  for (const k of grow) heights[k] = content(k);
+
+  // How low each part may go in each round (null: not at all).
+  type Floor = (k: PartKey) => number | null;
+  const textFloor: Floor = (k) => (k === "art" || grow.includes(k) || needs[k] === undefined ? null : content(k));
+  const artFloor: Floor = (k) => (k === "art" ? Math.min(ART_MIN_HEIGHT, base.art.h) : textFloor(k));
+  const giveBackFloor: Floor = (k) => (grow.includes(k) ? base[k].h : artFloor(k));
+
+  // Ends part k up to d px earlier: by shrinking it, then by moving it up, which every part right above it must allow.
+  const lower = (h: Record<PartKey, number>, k: PartKey, d: number, floor: Floor): number => {
+    if (d <= 0) return 0;
+    const f = floor(k);
+    const own = f === null ? 0 : Math.max(0, Math.min(h[k] - f, d));
+    h[k] -= own;
+    const rest = d - own;
+    if (rest <= 0 || above[k].length === 0) return own;
+    const now = reflow(h);
+    // Move every part above out of the way of a target position, one after another on the same heights,
+    // so room two of them share (the art above both, say) is counted once.
+    const clear = (hs: Record<PartKey, number>, target: number) => {
+      for (const q of above[k]) {
+        const current = reflow(hs);
+        const needed = current[q].y + current[q].h + gap(q, k) - target;
+        if (needed > 0) lower(hs, q, needed, floor);
+      }
+      return now[k].y - reflow(hs)[k].y;
+    };
+    // A dry run finds how far k can move up; then the real run moves it that far.
+    const can = Math.min(rest, clear({ ...h }, now[k].y - rest));
+    if (can <= 0) return own;
+    const before = { ...h };
+    const moved = clear(h, now[k].y - can);
+    // Shrinking parts above that didn't let k move would only lose room, so it's undone.
+    if (moved <= 0) Object.assign(h, before);
+    return own + Math.max(0, moved);
+  };
+
+  for (const floor of [textFloor, artFloor, giveBackFloor]) {
+    const stuck = new Set<PartKey>();
+    for (let i = 0; i < 40; i++) {
+      const layout = reflow(heights);
+      const worst = PART_KEYS.filter((k) => !stuck.has(k) && over(layout, k) > 0).sort((a, b) => over(layout, b) - over(layout, a))[0];
+      if (!worst) break;
+      if (lower(heights, worst, over(layout, worst), floor) <= 0) stuck.add(worst);
+    }
+  }
+
+  const layout = reflow(heights);
+  const unchanged: FitResult = { layout: base, still: tight.filter((k) => k !== "art"), changed: false };
+  // A safety net: never offer a fit that adds covering or runs past where parts may end.
+  const coverKey = (pairs: [PartKey, PartKey][]) => new Set(pairs.map((p) => p.join()));
+  const before = coverKey(coveringPairs(base));
+  if (coveringPairs(layout).some((p) => !before.has(p.join()))) return unchanged;
+  if (PART_KEYS.some((k) => over(layout, k) > 0)) return unchanged;
+  const still = tight.filter((k) => k !== "art" && (!grow.includes(k) || needs[k]! > layout[k].h + 1));
+  return { layout, still, changed: !sameLayout(layout, base) };
+}
+
+/** Fitted layouts, per character key and shape. */
+export type FittedLayouts = Record<string, SavedLayouts>;
+
+/** Reads fitted layouts back from storage: each character's entry is read like the shared layouts. */
+export function parseFittedLayouts(raw: unknown): FittedLayouts {
+  if (!raw || typeof raw !== "object" || Array.isArray(raw)) return {};
+  const out: FittedLayouts = {};
+  for (const [key, value] of Object.entries(raw as Record<string, unknown>)) {
+    const layouts = parseSavedLayouts(value);
+    if (Object.keys(layouts).length > 0) out[key] = layouts;
+  }
+  return out;
+}

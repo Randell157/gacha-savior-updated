@@ -18,10 +18,12 @@ import {
   buildShapeInfo,
   coveringPairs,
   dragRect,
+  fitLayout,
   isBuildShape,
   layoutFor,
   nudgeRect,
   overFooter,
+  parseFittedLayouts,
   parseSavedLayouts,
   sameLayout,
   screenBuildShape,
@@ -30,6 +32,7 @@ import {
   type FixedShape,
   type Layout,
   type PartKey,
+  type PartNeeds,
   type Zone,
 } from "@/lib/genshin/buildCardLayout";
 import { cn, formatCharacterDisplayName } from "@/lib/utils";
@@ -37,7 +40,9 @@ import { cn, formatCharacterDisplayName } from "@/lib/utils";
 // Save as image for the build card (Phase 9 step 7, picks 1A and 2B from
 // `.mockups/build-card-shapes.html`): a dialog with the shape switch above a scaled
 // preview, the size and file name, Arrange for the four fixed shapes, and Save. The
-// picture is made from a hidden copy at the shape's real size, as before.
+// picture is made from a hidden copy at the shape's real size, as before. Fit for a character
+// (step 8, picks A and 1 from `.mockups/build-card-fit.html`): a "Fit for {name}" button at the end
+// of the too-small warning restacks the columns for that character only, kept on this device.
 
 const subscribeResize = (onChange: () => void) => {
   window.addEventListener("resize", onChange);
@@ -109,7 +114,12 @@ function SaveDialogBody(props: BuildCardProps) {
   // Layouts for every character, kept per shape in this browser.
   const [savedRaw, setSavedRaw] = useRememberedState<Record<string, unknown>>("buildCard:layouts", {}, "device");
   const saved = parseSavedLayouts(savedRaw);
-  const custom = !!fixed && !!saved[fixed];
+  // Layouts fitted to one character, kept per character and shape in this browser; they win over the shared one.
+  const [fitsRaw, setFitsRaw] = useRememberedState<Record<string, unknown>>("buildCard:fits", {}, "device");
+  const fits = parseFittedLayouts(fitsRaw);
+  const charKey = props.character.key;
+  const fitted = fixed ? fits[charKey]?.[fixed] : undefined;
+  const custom = !!fixed && (!!fitted || !!saved[fixed]);
 
   const roomToArrange = useSyncExternalStore(subscribeResize, () => window.innerWidth >= ARRANGE_MIN_WIDTH, () => true);
   // Saving: Arrange edits wait until the picture is made.
@@ -120,7 +130,7 @@ function SaveDialogBody(props: BuildCardProps) {
   const [draft, setDraft] = useState<{ shape: FixedShape; layout: Layout } | null>(null);
   const [guides, setGuides] = useState<{ x: number[]; y: number[] }>({ x: [], y: [] });
   const drag = useRef<Drag | null>(null);
-  const layout = fixed ? (draft?.shape === fixed ? draft.layout : layoutFor(fixed, saved)) : null;
+  const layout = fixed ? (draft?.shape === fixed ? draft.layout : (fitted ?? layoutFor(fixed, saved))) : null;
 
   // The preview's room and the Full card's height, measured.
   const [previewBox, setPreviewBox] = useState<HTMLDivElement | null>(null);
@@ -144,45 +154,92 @@ function SaveDialogBody(props: BuildCardProps) {
   const maxHeight = room > 0 && room < 500 ? 430 : 520;
   const scale = room > 0 ? Math.min(room / cardWidth, cardHeight ? maxHeight / cardHeight : 1, 1) : 0;
 
-  // Parts too small for their text: measured in the preview whenever a part changes size.
+  // Parts too small for their text, measured in the preview whenever a part changes size: each text part's
+  // content height at its width (which a layout change doesn't alter, so too-short parts are known at once from
+  // the layout), and the parts with a line too wide for them (a piece's main stat or a substat over the CV chip).
   const [previewCard, setPreviewCard] = useState<HTMLDivElement | null>(null);
-  const [tight, setTight] = useState<PartKey[]>([]);
+  // Tagged with the shape they were measured in: a new shape's widths aren't measured until after it paints.
+  const [measured, setMeasured] = useState<{ shape: FixedShape; heights: PartNeeds } | null>(null);
+  const [spill, setSpill] = useState<PartKey[]>([]);
   useEffect(() => {
     if (!previewCard || !fixed) return;
     const check = () => {
       const found: PartKey[] = [];
+      const heights: PartNeeds = {};
       for (const part of PART_KEYS) {
         if (part === "art") continue;
         const box = previewCard.querySelector<HTMLElement>(`[data-part="${part}"]`);
         const content = box?.querySelector<HTMLElement>("[data-part-content]");
         if (!box || !content) continue;
-        // scrollHeight: in Arrange the content is capped at the part's height so it doesn't spill.
-        // Lines that don't wrap (a piece's main stat, a substat) can run over the CV chip inside the part,
-        // so each paragraph and list is checked too, not only the part's edge.
+        // scrollHeight counts the whole content even in Arrange, where it's capped at the part's height.
+        heights[part] = content.scrollHeight;
+        // Lines that don't wrap can run over the CV chip inside the part, so each paragraph and list is checked.
         const spills = Array.from(content.querySelectorAll<HTMLElement>("p, ul, dl")).some((el) => el.scrollWidth > el.clientWidth + 1);
-        if (content.scrollHeight > box.clientHeight + 1 || content.scrollWidth > content.clientWidth + 1 || spills) found.push(part);
+        if (content.scrollWidth > content.clientWidth + 1 || spills) found.push(part);
       }
-      setTight((before) => (before.join() === found.join() ? before : found));
+      setSpill((before) => (before.join() === found.join() ? before : found));
+      setMeasured((before) =>
+        before?.shape === fixed && PART_KEYS.every((k) => before.heights[k] === heights[k]) ? before : { shape: fixed, heights },
+      );
     };
     const observer = new ResizeObserver(check);
     previewCard.querySelectorAll("[data-part], [data-part-content]").forEach((el) => observer.observe(el));
     return () => observer.disconnect();
   }, [previewCard, fixed]);
-  const tightShown = fixed ? tight : [];
+  const needs: PartNeeds = measured && measured.shape === fixed ? measured.heights : {};
+  const tightShown =
+    fixed && layout
+      ? PART_KEYS.filter((k) => k !== "art" && (spill.includes(k) || (needs[k] !== undefined && needs[k]! > layout[k].h + 1)))
+      : [];
   const covering = layout ? coveringPairs(layout) : [];
   const footer = layout && fixed ? overFooter(layout, fixed) : [];
   const fixHow = arranging ? "" : roomToArrange ? " with Arrange" : " with Arrange on a tablet or computer";
+  const listParts = (parts: PartKey[]) => parts.map((p) => PART_LABELS[p]).join(", ");
+  // "Set bonuses", "Artifacts" and "From artifacts" read as plurals.
+  const plural = (parts: PartKey[]) => parts.length > 1 || /s$/.test(PART_LABELS[parts[0]]);
+  const makeBigger = (parts: PartKey[]) => `Make ${plural(parts) ? "them" : "it"} bigger${fixHow}.`;
+  // Fit is offered only when it would change something, not mid-drag, and not over covering or footer warnings,
+  // which come from arranging and which a fit doesn't fix.
+  const fit = fixed && layout && tightShown.length > 0 && !draft ? fitLayout(layout, needs, tightShown, fixed) : null;
+  const canFit = !!fit?.changed && covering.length === 0 && footer.length === 0;
   const warnings = [
+    // With Fit on offer the button says how; once fitted, the note says what's still cut off.
     tightShown.length > 0 &&
-      `Too small, would be cut off: ${tightShown.map((p) => PART_LABELS[p]).join(", ")}. Make ${tightShown.length > 1 ? "them" : "it"} bigger${fixHow}.`,
+      !(fitted && !canFit) &&
+      `Too small, would be cut off: ${listParts(tightShown)}.${canFit ? "" : ` ${makeBigger(tightShown)}`}`,
     covering.length > 0 && `Covering each other: ${covering.map(([a, b]) => `${PART_LABELS[a]} and ${PART_LABELS[b]}`).join("; ")}.`,
     footer.length > 0 && `Over the footer: ${footer.map((p) => PART_LABELS[p]).join(", ")}. Move ${footer.length > 1 ? "them" : "it"} up${fixHow}.`,
   ].filter(Boolean);
   const coveringParts = new Set([...covering.flat(), ...footer]);
 
+  // Arranging a fitted character changes only their layout.
+  const setFitted = (next: Layout | null) => {
+    if (!fixed) return;
+    const mine = { ...fits[charKey] };
+    if (next) mine[fixed] = next;
+    else delete mine[fixed];
+    const all = { ...fits };
+    if (Object.keys(mine).length > 0) all[charKey] = mine;
+    else delete all[charKey];
+    setFitsRaw(all);
+  };
   const commit = (next: Layout) => {
     if (!fixed) return;
-    setSavedRaw({ ...saved, [fixed]: next });
+    if (fitted) setFitted(next);
+    else setSavedRaw({ ...saved, [fixed]: next });
+  };
+  // Focus follows the buttons that replace each other: Fit → Use the usual layout → Fit, or Save if none is offered.
+  const usualRef = useRef<HTMLButtonElement>(null);
+  const fitRef = useRef<HTMLButtonElement>(null);
+  const saveRef = useRef<HTMLButtonElement>(null);
+  const applyFit = () => {
+    if (!fit?.changed) return;
+    flushSync(() => setFitted(fit.layout));
+    usualRef.current?.focus();
+  };
+  const useUsual = () => {
+    flushSync(() => setFitted(null));
+    (fitRef.current ?? saveRef.current)?.focus();
   };
   // Reset layout turns itself off, so focus moves on to Done rather than being lost.
   const doneRef = useRef<HTMLButtonElement>(null);
@@ -247,11 +304,15 @@ function SaveDialogBody(props: BuildCardProps) {
     setSelected(part);
     commit({ ...layout, [part]: nudgeRect(layout[part], step[0], step[1], event.shiftKey, fixed) });
   };
+  // Reset layout takes a fitted character back to the shared layout, and the shared layout back to the default.
   const resetLayout = () => {
     if (!fixed) return;
-    const next = { ...saved };
-    delete next[fixed];
-    setSavedRaw(next);
+    if (fitted) setFitted(null);
+    else {
+      const next = { ...saved };
+      delete next[fixed];
+      setSavedRaw(next);
+    }
     doneRef.current?.focus();
   };
 
@@ -359,7 +420,9 @@ function SaveDialogBody(props: BuildCardProps) {
           <p id="arrange-help" className="flex-[1_1_360px]">
             Drag a part to move it. Drag its edges or corners to resize it. Keyboard: Tab to a part, arrow keys move it,
             Shift + arrow keys resize it.
-            {custom && ` Your ${info.label} layout is used for every character.`}
+            {fitted
+              ? ` This ${info.label} layout is only for ${name}, on this device.`
+              : custom && ` Your ${info.label} layout is used for every character.`}
           </p>
           <Button type="button" variant="outline" size="sm" onClick={resetLayout} disabled={!custom || saving}>
             Reset layout
@@ -372,10 +435,41 @@ function SaveDialogBody(props: BuildCardProps) {
           </Button>
         </div>
       )}
+      {fitted && (
+        <div className="mb-2 text-sm text-muted-foreground">
+          <span aria-hidden="true" className="mb-px mr-2 inline-block h-[7px] w-[7px] rotate-45 bg-gold" />
+          <span role="status">
+            Fitted for {name} on this device.
+            {!draft && tightShown.length > 0 && !canFit && (
+              <span className="font-bold text-danger-text">
+                {" "}
+                {listParts(tightShown)} still {plural(tightShown) ? "don't" : "doesn't"} fit. {makeBigger(tightShown)}
+              </span>
+            )}
+          </span>
+          <Button ref={usualRef} type="button" variant="link" disabled={saving} onClick={useUsual} className="ml-2 h-auto p-0 text-sm text-gold">
+            Use the usual layout
+          </Button>
+        </div>
+      )}
       {/* Quiet while dragging, so screen readers hear where the part ends up, not every step. */}
-      <p role="status" className="mb-2 text-sm font-bold text-danger-text empty:hidden">
-        {draft ? "" : warnings.join(" ")}
-      </p>
+      <div className="mb-2 text-sm font-bold text-danger-text [&:has(>p:empty)]:hidden">
+        <p role="status" className="inline empty:hidden">
+          {draft ? "" : warnings.join(" ")}
+        </p>
+        {!draft && canFit && (
+          <Button
+            ref={fitRef}
+            type="button"
+            variant="outline"
+            disabled={saving}
+            onClick={applyFit}
+            className="ml-2 h-7 border-danger-text bg-transparent px-2.5 align-baseline text-[13px] font-bold text-danger-text hover:bg-danger-text/10 hover:text-danger-text"
+          >
+            Fit for {name}
+          </Button>
+        )}
+      </div>
 
       {/* The preview, scaled to fit. */}
       <div
@@ -500,7 +594,7 @@ function SaveDialogBody(props: BuildCardProps) {
         <p className="mr-auto text-xs text-muted-foreground empty:hidden" role="status">
           {status}
         </p>
-        <Button type="button" onClick={save} disabled={saving}>
+        <Button ref={saveRef} type="button" onClick={save} disabled={saving}>
           <Download className="mr-1.5 h-4 w-4" aria-hidden="true" />
           {saving ? "Saving…" : "Save"}
         </Button>

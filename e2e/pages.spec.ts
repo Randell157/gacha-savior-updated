@@ -847,6 +847,17 @@ test.describe("signed in with the sample upload", () => {
     await expect(save.getByRole("button", { name: /^Total CV, at 344, 16,/ })).toBeVisible();
     await save.getByRole("button", { name: "Reset layout" }).click();
     await expect(save.getByRole("button", { name: /^Total CV, at 348, 16,/ })).toBeVisible();
+    // Fit for a character (Phase 9 step 8): a part made too small offers a fit for this character only.
+    await save.getByRole("button", { name: /^Set bonuses, at / }).focus();
+    for (let i = 0; i < 6; i++) await page.keyboard.press("Shift+ArrowUp");
+    await expect(save.getByText("Too small, would be cut off: Set bonuses.")).toBeVisible();
+    await save.getByRole("button", { name: "Fit for Furina" }).click();
+    await expect(save.getByText("Fitted for Furina on this device.")).toBeVisible();
+    await expect(save.getByRole("button", { name: "Use the usual layout" })).toBeFocused();
+    await save.getByRole("button", { name: "Use the usual layout" }).click();
+    await expect(save.getByRole("button", { name: "Fit for Furina" })).toBeFocused();
+    await save.getByRole("button", { name: "Reset layout" }).click();
+    await expect(save.getByRole("button", { name: "Fit for Furina" })).toHaveCount(0);
     await shapes.getByRole("button", { name: /^Full/ }).click();
     await expect(save.getByRole("button", { name: "Arrange" })).toHaveCount(0);
     await expect(save.getByText("gacha-savior-furina-build.png")).toBeVisible();

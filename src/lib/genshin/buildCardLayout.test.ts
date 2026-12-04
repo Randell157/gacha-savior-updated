@@ -1,6 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import {
+  ART_MIN_HEIGHT,
   DEFAULT_LAYOUTS,
   MIN_PART,
   PART_KEYS,
@@ -9,10 +10,12 @@ import {
   clampRect,
   coveringPairs,
   dragRect,
+  fitLayout,
   layoutFor,
   nudgeRect,
   overFooter,
   sameLayout,
+  parseFittedLayouts,
   parseSavedLayouts,
   screenBuildShape,
   zoneAt,
@@ -172,4 +175,174 @@ test("arrow keys move by 4 px and Shift resizes, both kept on the card", () => {
   assert.deepEqual(nudgeRect(r, 1, 1, false, "square"), { x: 4, y: 14, w: 100, h: 50 });
   assert.deepEqual(nudgeRect(r, 1, -1, true, "square"), { x: 0, y: 10, w: 104, h: 46 });
   assert.equal(nudgeRect({ x: 600, y: 0, w: 118, h: 30 }, 1, 0, true, "square").w, 120);
+});
+
+// Content heights from the sweep of the user's account (Eula's, Gorou's weapons, Kujou Sara's sets).
+const EULA_V = { cv: 44, name: 153, weapon: 206, sets: 42, totals: 124, pieces: 281 };
+const SARA_T = { cv: 44, name: 171, weapon: 228, sets: 64, totals: 138, pieces: 330 };
+const GOROU_V = { cv: 44, name: 153, weapon: 239, sets: 42, totals: 124, pieces: 281 };
+const GOROU_T = { cv: 44, name: 171, weapon: 535, sets: 42, totals: 140, pieces: 330 };
+
+test("fitting grows the cut-off part and takes the room from spare space below it", () => {
+  const base = layoutFor("vertical", {});
+  const fit = fitLayout(base, EULA_V, ["weapon"], "vertical");
+  assert.ok(fit.changed);
+  assert.deepEqual(fit.still, []);
+  assert.equal(fit.layout.weapon.h, 206);
+  assert.equal(fit.layout.weapon.y, base.weapon.y);
+  // The parts below move down, keeping their gaps, and the Artifacts give up their spare space.
+  assert.equal(fit.layout.sets.y, fit.layout.weapon.y + 206 + 8);
+  assert.equal(fit.layout.pieces.y + fit.layout.pieces.h, 934);
+  assert.ok(fit.layout.pieces.h >= EULA_V.pieces);
+  // The top row and the art are untouched; nothing covers anything or runs over the footer.
+  assert.deepEqual([fit.layout.art, fit.layout.name, fit.layout.cv], [base.art, base.name, base.cv]);
+  assert.deepEqual(coveringPairs(fit.layout), []);
+  assert.deepEqual(overFooter(fit.layout, "vertical"), []);
+});
+
+test("fitting takes room from the art when the column has no other spare space", () => {
+  const base = layoutFor("square", {});
+  const needs = { cv: 44, name: 153, weapon: 293, sets: 42, totals: 140, pieces: 330 };
+  const fit = fitLayout(base, needs, ["weapon"], "square");
+  assert.deepEqual(fit.still, []);
+  assert.equal(fit.layout.weapon.h, 293);
+  assert.equal(fit.layout.art.h, base.art.h - (293 - base.weapon.h));
+  assert.equal(fit.layout.weapon.y + fit.layout.weapon.h, 694);
+  // The other column is left alone.
+  for (const k of ["cv", "sets", "totals", "pieces"] as const) assert.deepEqual(fit.layout[k], base[k]);
+});
+
+test("fitting shares the room out over several parts in the column", () => {
+  const base = layoutFor("tablet", {});
+  const fit = fitLayout(base, SARA_T, ["sets"], "tablet");
+  assert.deepEqual(fit.still, []);
+  assert.equal(fit.layout.sets.h, 64);
+  assert.equal(fit.layout.sets.y + 64, 574);
+  assert.ok(fit.layout.pieces.h >= SARA_T.pieces && fit.layout.totals.h >= SARA_T.totals);
+  assert.deepEqual(coveringPairs(fit.layout), []);
+});
+
+test("a fit that can't clear everything grows what it can and says what's still too small", () => {
+  const fit = fitLayout(layoutFor("vertical", {}), GOROU_V, ["weapon"], "vertical");
+  assert.ok(fit.changed);
+  assert.deepEqual(fit.still, ["weapon"]);
+  assert.ok(fit.layout.weapon.h > 194 && fit.layout.weapon.h < 239);
+  assert.deepEqual(overFooter(fit.layout, "vertical"), []);
+});
+
+test("a fit with no spare room anywhere in the column changes nothing", () => {
+  const base = layoutFor("tablet", {});
+  const fit = fitLayout(base, GOROU_T, ["weapon"], "tablet");
+  assert.equal(fit.changed, false);
+  assert.deepEqual(fit.still, ["weapon"]);
+  assert.ok(sameLayout(fit.layout, base));
+});
+
+test("the art is never fitted below its minimum, and a part too wide (not too short) stays listed", () => {
+  const base = layoutFor("square", {});
+  const fit = fitLayout(base, { ...EULA_V, weapon: 600, pieces: 360 }, ["weapon", "pieces"], "square");
+  assert.equal(fit.layout.art.h, ART_MIN_HEIGHT);
+  assert.deepEqual(fit.still, ["weapon", "pieces"]);
+  assert.deepEqual(overFooter(fit.layout, "square"), []);
+});
+
+test("reading fitted layouts back keeps good characters and shapes and drops the rest", () => {
+  assert.deepEqual(parseFittedLayouts(null), {});
+  assert.deepEqual(parseFittedLayouts([1]), {});
+  const fitted = parseFittedLayouts({ Eula: { vertical: DEFAULT_LAYOUTS.vertical, round: {} }, Gorou: "nope", Sara: {} });
+  assert.deepEqual(Object.keys(fitted), ["Eula"]);
+  assert.deepEqual(fitted.Eula.vertical, DEFAULT_LAYOUTS.vertical);
+});
+
+test("two columns too full at once are each fitted from their own column", () => {
+  const base = layoutFor("horizontal", {});
+  // Name +40 (the art above can give it), Weapon +40 (From artifacts below has 40 spare).
+  const needs = { cv: 44, name: 217, weapon: 341, sets: 42, totals: 147, pieces: 330 };
+  const fit = fitLayout(base, needs, ["name", "weapon"], "horizontal");
+  assert.deepEqual(fit.still, []);
+  assert.equal(fit.layout.name.h, 217);
+  assert.equal(fit.layout.weapon.h, 341);
+  assert.equal(fit.layout.art.h, base.art.h - 40);
+  assert.equal(fit.layout.totals.h, 147);
+  assert.deepEqual(overFooter(fit.layout, "horizontal"), []);
+});
+
+test("a part that can't fit gives back only its own column's room", () => {
+  const base = layoutFor("horizontal", {});
+  // Name +60 fits by shrinking the art; Weapon +40 can't (From artifacts has no spare).
+  const needs = { cv: 44, name: 237, weapon: 341, sets: 42, totals: 187, pieces: 330 };
+  const fit = fitLayout(base, needs, ["name", "weapon"], "horizontal");
+  assert.deepEqual(fit.still, ["weapon"]);
+  assert.equal(fit.layout.name.h, 237);
+  assert.equal(fit.layout.art.h, base.art.h - 60);
+  assert.equal(fit.layout.weapon.h, base.weapon.h);
+});
+
+test("a part under two columns moves up when both give room", () => {
+  const base = layoutFor("vertical", {});
+  // Weapon +33, nothing below has spare; Name's content is 120 (33 spare) and the art has more.
+  const needs = { cv: 44, name: 120, weapon: 227, sets: 42, totals: 140, pieces: 305 };
+  const fit = fitLayout(base, needs, ["weapon"], "vertical");
+  assert.deepEqual(fit.still, []);
+  assert.equal(fit.layout.weapon.h, 227);
+  assert.equal(fit.layout.name.h, 120);
+  assert.equal(fit.layout.art.h, base.art.h - 33);
+  assert.equal(fit.layout.weapon.y, base.weapon.y - 33);
+  assert.deepEqual(coveringPairs(fit.layout), []);
+});
+
+test("a part under two columns doesn't take the art's room when the other column can't give any", () => {
+  const base = layoutFor("vertical", {});
+  // Weapon +33; the art has room but Name (beside it, also above the weapon) has none, so nothing changes.
+  const needs = { cv: 44, name: 153, weapon: 227, sets: 42, totals: 140, pieces: 305 };
+  const fit = fitLayout(base, needs, ["weapon"], "vertical");
+  assert.equal(fit.layout.art.h, base.art.h);
+  assert.equal(fit.layout.weapon.y, base.weapon.y);
+  assert.deepEqual(fit.still, ["weapon"]);
+});
+
+test("room two parts share above them is counted once", () => {
+  const base = layoutFor("vertical", {});
+  base.art = { x: 18, y: 16, w: 504, h: 300 };
+  base.name = { x: 18, y: 326, w: 240, h: 100 };
+  base.cv = { x: 270, y: 326, w: 252, h: 100 };
+  base.weapon = { x: 18, y: 436, w: 504, h: 100 };
+  base.sets = { x: 18, y: 546, w: 504, h: 42 };
+  base.totals = { x: 18, y: 598, w: 504, h: 140 };
+  base.pieces = { x: 18, y: 748, w: 504, h: 186 };
+  const needs = { cv: 100, name: 100, weapon: 150, sets: 42, totals: 140, pieces: 186 };
+  const fit = fitLayout(base, needs, ["weapon"], "vertical");
+  assert.deepEqual(fit.still, []);
+  assert.equal(fit.layout.art.h, 250);
+  assert.equal(fit.layout.weapon.y, 386);
+  assert.deepEqual(coveringPairs(fit.layout), []);
+});
+
+test("on an arranged layout, parts that overlap by a few px count as one column, so nothing ends up covered", () => {
+  const base = layoutFor("tablet", {});
+  base.weapon = { x: 228, y: 70, w: 184, h: 280 };
+  base.sets = { x: 408, y: 360, w: 120, h: 42 }; // 4 px under the weapon's right edge
+  base.totals = { x: 532, y: 370, w: 250, h: 156 };
+  assert.deepEqual(coveringPairs(base), []);
+  const fit = fitLayout(base, { ...SARA_T, weapon: 330, sets: 42 }, ["weapon"], "tablet");
+  assert.ok(fit.changed);
+  assert.deepEqual(coveringPairs(fit.layout), []);
+  assert.equal(fit.layout.sets.y, 70 + 330 + 10);
+});
+
+test("an arranged layout with the art behind everything and a part already past the footer still fits safely", () => {
+  const base = layoutFor("vertical", {});
+  base.art = { x: 0, y: 0, w: 540, h: 960 };
+  base.pieces = { ...base.pieces, h: 321 }; // ends at 950, past the footer's top line
+  const fit = fitLayout(base, EULA_V, ["weapon"], "vertical");
+  assert.deepEqual(fit.still, []);
+  assert.equal(fit.layout.art.h, 960);
+  assert.ok(fit.layout.pieces.y + fit.layout.pieces.h <= 950);
+  assert.deepEqual(coveringPairs(fit.layout), []);
+});
+
+test("a fit never makes a part shorter than the smallest part allowed", () => {
+  const base = layoutFor("vertical", {});
+  const fit = fitLayout(base, { ...EULA_V, cv: 10, weapon: 260, sets: 10 }, ["weapon"], "vertical");
+  assert.ok(fit.layout.sets.h >= MIN_PART.h && fit.layout.cv.h >= MIN_PART.h);
 });
