@@ -9,10 +9,15 @@ import {
 } from "@/components/ui/card";
 import Link from "next/link";
 import { ArrowRight } from "lucide-react";
-import { formatCharacterDisplayName } from "@/lib/utils";
+import { cn, formatCharacterDisplayName } from "@/lib/utils";
+import { rarityBackground } from "@/lib/genshinCharacters";
 import type { GenshinData } from "@/lib/genshin/types";
 import { getWeapon, weaponName } from "@/lib/genshin/weapons";
 import { materialName } from "@/lib/genshin/materials";
+import { bagId } from "@/lib/genshin/materialBag";
+import { useMaterialBag } from "@/hooks/useMaterialBag";
+import iconGaps from "@/data/genshin/materialIconGaps.json";
+import RarityIcon from "@/components/RarityIcon";
 import CharacterAvatar from "@/components/CharacterAvatar";
 import WeaponIcon from "@/components/WeaponIcon";
 import {
@@ -23,6 +28,28 @@ import {
 import type { BuildSnapshot } from "@/lib/genshin/showcaseBuild";
 import Showcase from "@/components/Showcase";
 import FarmingToday from "@/components/FarmingToday";
+
+/** Materials `npm run icons:materials` found no icon for; they show the placeholder. */
+const NO_ICON = new Set(iconGaps.ids);
+
+/**
+ * A material's icon on the overview's Materials tile, as the Materials tab
+ * shows it: the icon on its rarity's ground, or the name's first letter for
+ * items without one. Until the item list loads it's an empty square, so the
+ * placeholder doesn't flash. Decoration: the name beside it is what's read.
+ */
+function MaterialThumb({ name, icon }: { name: string; icon: { src: string | null; rarity: number } | null }) {
+  if (icon?.src) return <RarityIcon src={icon.src} rarity={icon.rarity} size={32} />;
+  return (
+    <span aria-hidden="true" className={cn("relative block h-8 w-8 shrink-0 rounded-br-[6px]", rarityBackground(icon?.rarity ?? 1))}>
+      {icon && (
+        <span className="absolute inset-[18%] grid place-items-center border border-dashed border-line font-display text-xs text-muted-foreground">
+          {name.charAt(0)}
+        </span>
+      )}
+    </span>
+  );
+}
 
 interface GenshinProps {
   data: GenshinData;
@@ -79,6 +106,18 @@ export default function Genshin({
   const topMaterials = Object.entries(data.materials)
     .sort(([, a], [, b]) => b - a)
     .slice(0, 5);
+  // The Materials tab's item list, for each material's icon and rarity (loaded
+  // on its own, so the squares are empty for a moment first; if it can't load,
+  // every material gets its letter).
+  const { bag, failed: bagFailed } = useMaterialBag();
+  const materialIcon = (key: string) => {
+    if (!bag) return bagFailed ? { src: null, rarity: 1 } : null;
+    const id = bagId(key, bag);
+    return {
+      src: id && !NO_ICON.has(id) ? `/material-icons/${id}.webp` : null,
+      rarity: (id && bag[id]?.[1]) || 1,
+    };
+  };
 
   return (
     <section>
@@ -173,14 +212,27 @@ export default function Genshin({
           </CardHeader>
           <CardContent>
             {topMaterials.length > 0 ? (
-              <ul className="divide-y divide-line/45">
-                {topMaterials.map(([material, count]) => (
-                  <li key={material} className="flex items-baseline justify-between gap-3 py-3 text-sm">
-                    <span className="min-w-0">{materialName(material)}</span>
-                    <span className="font-semibold tabular-nums">{count.toLocaleString()}</span>
-                  </li>
-                ))}
-              </ul>
+              <>
+                <ul className="divide-y divide-line/45">
+                  {topMaterials.map(([material, count]) => {
+                    const name = materialName(material);
+                    return (
+                      <li key={material} className="flex items-center gap-3 py-2 text-sm">
+                        <MaterialThumb name={name} icon={materialIcon(material)} />
+                        <span className="min-w-0 flex-1">{name}</span>
+                        <span className="font-semibold tabular-nums">{count.toLocaleString()}</span>
+                      </li>
+                    );
+                  })}
+                </ul>
+                <Link
+                  href="/genshin/materials"
+                  className="group mt-2 inline-flex items-center gap-1 rounded-sm text-sm font-bold text-gold focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                >
+                  All materials
+                  <ArrowRight className="h-4 w-4 transition-transform group-hover:translate-x-0.5" />
+                </Link>
+              </>
             ) : (
               <p className="text-sm text-muted-foreground">
                 No materials yet. Upload your export above to see them here.

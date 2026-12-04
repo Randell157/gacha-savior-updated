@@ -91,10 +91,12 @@ test("Your account dates what each upload adds, then wishes and Irminsul's order
   await expect(page.getByRole("group", { name: "Layout" }).getByRole("button", { name: "Grid" })).toHaveAttribute("aria-pressed", "true");
 });
 
-test("owned dates from Inventory Kamera's dates file date characters, survive an upload and sort the roster", async ({ page }) => {
+test("owned dates from Inventory Kamera's dates file date characters, make a Day One Player, survive an upload and sort the roster", async ({ page }) => {
   const user = await createUser("owneddates");
   await logIn(page, user);
   await uploadSample(page);
+  const seal = page.getByRole("button", { name: "Day One Player" });
+  await expect(seal).toHaveCount(0);
 
   // The dates-only file changes only the dates, and says what it skipped.
   await uploadText(page, JSON.stringify({ Amber: "2020-09-27", Fischl: "2020-10-02", NotACharacter: "2025-01-01" }), "genshinData_obtained_2026_12_02_22_56.json");
@@ -102,6 +104,11 @@ test("owned dates from Inventory Kamera's dates file date characters, survive an
   await expect(saved).toContainText("2 owned dates from the Character Archive");
   await expect(saved).toContainText("didn't change");
   await expect(page.getByRole("alert").filter({ hasText: "NotACharacter" })).toBeVisible();
+
+  // Amber on Sep 27, 2020 makes a Day One Player: the seal by the title opens what it means.
+  await seal.click();
+  await expect(page.getByRole("dialog", { name: "Day One Player" })).toContainText("the day Genshin Impact opened in the Americas");
+  await page.keyboard.press("Escape");
 
   // An upload without dates keeps them.
   await uploadSample(page);

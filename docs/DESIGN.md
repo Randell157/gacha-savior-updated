@@ -965,6 +965,35 @@ A step is finished only when every box is checked. Each check is verified (run, 
 
 ---
 
+## Version 1.4.1: Day One Player tag
+
+> **Planned 2026-12-04 on a `version-1.4.1` branch from `main`.** A patch release with two small additions the user asked for after 1.4: a "Day One Player" tag for players who started on the game's first day, and material icons plus an "All materials" link on the overview's Materials tile. The tag was first an idea under Later (2026-12-03).
+
+### What the user decided (2026-12-04)
+
+- **Who earns it:** a player whose Character Archive date for Amber is Sep 27 or 28, 2020. The game opened on Sep 28 in Asia's time, which was still Sep 27 in the Americas, so both days count. Only the archive date counts: a wish or an upload date can't earn it (Amber is never wished for, and uploads start years later).
+- **Where:** the Genshin overview, next to the account summary at the top. Nowhere else for now.
+- **Without it:** nothing shows, no tag and no hint, when Amber has no archive date or a later one.
+- **Stored:** nothing new. The tag is worked out on the page from the owned dates 1.4 already saves.
+- **The look:** pick **A**, a gold seal beside the title on its rule, from `.mockups/day-one-player.html` (B was a chip in the upload line, C a strip above the count cards); pressing it opens the explanation.
+
+### Steps, and what finished means for each
+
+1. **Materials tile: icons and All materials link**
+   - [x] Each material on the overview's Materials tile shows its icon as the Materials tab does (the first letter in a dashed square for items without one), and the tile ends with an "All materials" link to the Materials tab (both the user's requests, 2026-12-04; no mockup, since they copy the Materials tab's icons and the Top weapons tile's link), styled like the Top weapons tile's "All weapons" link, shown only when the tile lists materials; checked on the emulators (2026-12-04: added in `src/components/Genshin.tsx`; on `bagtest` at dev:emu:3200 the five materials show their icons (two ores) or letters (the two Mora bags and Lucky Coin, which have no icon), the link shows under them and opens `/genshin/materials`; type check and lint pass)
+2. **Day One Player tag**
+   - [x] A mockup in `.mockups/` with two or three looks for the tag, and the user's pick recorded here (2026-12-04: `.mockups/day-one-player.html`, three looks with light/dark, 1,280/375, the explanation open or closed and Sep 27 or 28; the user picked **A**, the seal)
+   - [x] A tested helper says whether owned dates make a Day One Player: true for Amber on 2020-09-27 or 2020-09-28, false for 2020-09-29, for no Amber date, and for dates on other characters only; `npm test` passes (2026-12-04: `dayOneDay` in `src/lib/genshin/ownedDates.ts` returns Amber's day or null, also null for a date inherited from the object's prototype; one new test, 312 pass)
+   - [x] On the emulators, an account whose Amber archive date is Sep 27, 2020 shows the tag on the overview; changing that date to Sep 29, or removing it, makes it disappear with nothing in its place (2026-12-04: `bagtest` at dev:emu:3200 with `ownedDates` patched through the emulator REST API: Sep 27 shows the seal and "…opened in the Americas"; Sep 29 and no dates show nothing beside the title; Sep 28 shows it again with "the day Genshin Impact opened". The e2e owned-dates test now checks the seal too (not run))
+   - [x] The tag has a text explanation that a screen reader reads and a mouse or keyboard user can open (what it means and that it comes from the Character Archive); axe-core is clean on the overview in light and dark at 1,280 and 375 px (2026-12-04: the seal is a button whose popover takes focus and is named "Day One Player" (axe first flagged `aria-dialog-name`, fixed with `aria-labelledby`); Escape closes it with focus back on the seal; axe finds no violations with the popover closed and open in light and dark at 1,280 and 375 px; at 375 the popover stays on screen)
+   - [x] `docs/ARCHITECTURE.md` updated; lint, type check and build pass; reviewed against the rubric (2026-12-04: a fresh reviewer found nothing blocking and four low notes; fixed: the tile shows letters if the item list can't load, an unneeded `?.`, and ARCHITECTURE now says signed-out visitors fetch the 50 KB item list; kept by design: Sep 28 counts even for players in the Americas, whose second day it was, and an icon file that fails to load shows the placeholder, as the Materials tab's detail panel does. Lint, `tsc`, 312 unit tests and `npm run build` pass)
+3. **Release**
+   - [ ] The usual release steps from `docs/RELEASE.md` for a patch: security audit (scoped to this change), README version line, `npm version 1.4.1`, tests after the bump, the user's test build, then commit, merge to `main`, tag, deploy, live checks and the GitHub release, each when the user says (in progress 2026-12-04: security audit run 7, scoped to this change: 0 confirmed, the two older leads still need validation, one hardening note fixed at the user's request: `bagId` now counts only the bag data's own entries, so a key like "constructor" isn't found on the object's prototype, with a test; README "**Version 1.4.1**", `npm version 1.4.1 --no-git-tag-version`; 313 unit tests, lint, type check and build pass)
+
+**Done when:** every step above is ticked and the user has approved 1.4.1 on the test build.
+
+---
+
 ## Later
 
 Ideas that came up but aren't scheduled yet:
@@ -973,7 +1002,7 @@ Ideas that came up but aren't scheduled yet:
 - **Per-character artifact scoring**: weighting substats by what each character wants, shown next to CV.
 - **Honkai: Star Rail and Zenless Zone Zero**, using the `games/{gameId}` structure from Phase 1.
 - **Public profiles**: a shareable read-only page for a user's showcase.
-- **"Day One Player" tag** (the user's idea, 2026-12-03; needs Phase 9 step 10's owned dates): a special tag on the player's Genshin profile when their Amber was got on September 27 or 28, 2020 (the game opened on Sep 28 in Asia's time, which was still Sep 27 in the Americas). Read from the Character Archive date. Questions for planning: where the tag shows (the Genshin overview, the account menu, a future public profile), its look, and whether a wish or upload date can earn it too (Amber is never wished for, so in practice only the archive date can).
+- **"Day One Player" tag**: planned as [version 1.4.1](#version-141-day-one-player-tag) (2026-12-04).
 - **Security audit run 4 leads**: moved to [Phase 9](#phase-9-version-14-features) step 1 (2026-11-28).
 - **Firebase App Check** (held 2026-11-28, see [version 1.3.1](#version-131-security-fixes)): ready on the local branch `app-check` (commit `c625e08`): Fraud Defense (reCAPTCHA Enterprise) score-based key "Gacha Savior web" in Google Cloud (domain `gacha-savior-updated.vercel.app`), registered in Firebase App Check with a 1-hour token, `NEXT_PUBLIC_RECAPTCHA_SITE_KEY` already in Vercel (Production and Preview, Config) and `.env.local`; the debug provider on localhost; the login and reset routes pass the token on; the badge hidden with Google's notice in the footer (option A from `.mockups/recaptcha-footer.html`). It would also close the direct-call half of the reset-email lead from audit runs 3-5 (`reset-password/per-account-cap-does-not-bound-project-email-quota`, kept here by the user's choice on 2026-11-29: anyone can drain the 100-a-day reset budget, or call Firebase's reset endpoint directly with the public key). Turn it on when the site has real users or sees abuse: rebase the branch, register the debug token, ship, watch the metrics for a few days, then enforce for Authentication and Firestore.
 - **Rest of the run 3 hardening notes:** a full Content-Security-Policy, and the timing difference between known and unknown accounts on the signed-out routes (a fix: answer at once and send in the background with `waitUntil`, or pad every reply to a fixed time). Also from the 1.2.1 commit review: a stricter per-IP daily limit (or App Check) before a reset counts against the 100-a-day cap, so one person with a few IPs can't pause resets for everyone. Details in the run 3 report outside the repo (`~/security-audit-skill/gacha-savior-updated/run-3/REPORT.md`), since the repo is public. The rest is in [version 1.2.1](#version-121-security-fixes).

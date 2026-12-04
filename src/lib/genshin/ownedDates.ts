@@ -121,3 +121,18 @@ export function formatOwnedDay(day: string): string {
   const [y, m, d] = day.split("-").map(Number);
   return `${MONTHS[m - 1]} ${d}, ${y}`;
 }
+
+/**
+ * Day One Player (version 1.4.1): every account starts with Amber, so the
+ * Character Archive's day for her is the day the account began. Sep 27 and 28,
+ * 2020 were the game's first day (Sep 28 in Asia's time, still Sep 27 in the
+ * Americas). Only the archive date counts: Amber is never wished for, and
+ * uploads start years later.
+ */
+export const DAY_ONE_DAYS: readonly string[] = [FIRST_DAY, "2020-09-28"];
+
+/** Amber's archive day when it makes the account a Day One Player, else null. */
+export function dayOneDay(dates: OwnedDates | null | undefined): string | null {
+  const day = dates && Object.hasOwn(dates, "Amber") ? dates.Amber : null;
+  return day && DAY_ONE_DAYS.includes(day) ? day : null;
+}

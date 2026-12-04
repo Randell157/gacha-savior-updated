@@ -2,6 +2,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import {
   datesForOwned,
+  dayOneDay,
   datesFromCharacters,
   formatOwnedDay,
   isOwnedDay,
@@ -88,4 +89,16 @@ test("any Traveler key finds the Traveler's date, and dates are keyed by the upl
 test("formats a day for the page", () => {
   assert.equal(formatOwnedDay("2026-10-12"), "Oct 12, 2026");
   assert.equal(formatOwnedDay("2020-09-27"), "Sep 27, 2020");
+});
+
+test("Amber on the game's first day, Sep 27 or 28, 2020, makes a Day One Player", () => {
+  assert.equal(dayOneDay({ Amber: "2020-09-27" }), "2020-09-27");
+  assert.equal(dayOneDay({ Amber: "2020-09-28", Kaeya: "2020-09-28" }), "2020-09-28");
+  assert.equal(dayOneDay({ Amber: "2020-09-29" }), null);
+  assert.equal(dayOneDay({ Kaeya: "2020-09-27", Lisa: "2020-09-28" }), null);
+  assert.equal(dayOneDay({}), null);
+  assert.equal(dayOneDay(null), null);
+  assert.equal(dayOneDay(undefined), null);
+  // Only her own date: nothing inherited from the object's prototype counts.
+  assert.equal(dayOneDay(Object.create({ Amber: "2020-09-27" })), null);
 });

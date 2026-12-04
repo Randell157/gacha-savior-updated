@@ -51,13 +51,16 @@ const GROUP_KEYS = new Set<string>(MATERIAL_GROUPS.map((g) => g.key));
 
 /**
  * The id a key is listed under in the bag data, or null. Dishes come in
- * Delicious and Suspicious versions the data lists under the plain dish.
+ * Delicious and Suspicious versions the data lists under the plain dish. Only
+ * the data's own entries count, so a key like "constructor" isn't found on
+ * the object's prototype.
  */
 export function bagId(key: string, bag: MaterialBag): string | null {
+  const listed = (id: string) => Object.hasOwn(bag, id);
   const id = normalizeMaterialKey(key);
-  if (bag[id]) return id;
+  if (listed(id)) return id;
   const dish = id.match(/^(delicious|suspicious)(.+)$/);
-  return dish && bag[dish[2]] ? dish[2] : null;
+  return dish && listed(dish[2]) ? dish[2] : null;
 }
 
 /**

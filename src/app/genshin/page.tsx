@@ -10,7 +10,8 @@ import UploadChanges from "@/components/UploadChanges";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { AlertCircle, CheckCircle2 } from "lucide-react";
 import { useGenshinData } from "@/hooks/useGenshinData";
-import { readDatesFile } from "@/lib/genshin/ownedDates";
+import { dayOneDay, readDatesFile } from "@/lib/genshin/ownedDates";
+import DayOneSeal from "@/components/DayOneSeal";
 import { parseGood, parseGoodText } from "@/lib/genshin/parseGood";
 import { getCharacterRarity } from "@/lib/genshinCharacters";
 import type { GenshinData } from "@/lib/genshin/types";
@@ -60,7 +61,10 @@ function GenshinOverview() {
     migratedFromLocal,
     save,
     addOwnedDates,
+    ownedDates,
   } = useGenshinData();
+  // The Day One Player seal: Amber's Character Archive date on the game's first day.
+  const dayOne = genshinData ? dayOneDay(ownedDates) : null;
   const [fileError, setFileError] = useState<string | null>(null);
   const [fileWarnings, setFileWarnings] = useState<string[]>([]);
   const [savedSummary, setSavedSummary] = useState<string | null>(null);
@@ -155,7 +159,7 @@ function GenshinOverview() {
   }
 
   return (
-    <GenshinShell title="Genshin Impact" panel="ground">
+    <GenshinShell title="Genshin Impact" panel="ground" titleAside={dayOne ? <DayOneSeal day={dayOne} /> : undefined}>
       <div className="space-y-4 mb-6 empty:hidden">
         {migratedFromLocal && (
           <Alert>

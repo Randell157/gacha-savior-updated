@@ -119,3 +119,12 @@ test("talent books and weapon materials split by region, in the game's order, no
     ]
   );
 });
+
+test("only the bag data's own entries count, not the object's prototype", () => {
+  assert.equal(bagId("constructor", bag), null);
+  assert.equal(bagId("toString", bag), null);
+  assert.equal(bagId("DeliciousConstructor", bag), null);
+  const groups = groupMaterials({ constructor: 3 }, bag, (k) => k);
+  assert.deepEqual(groups.map((g) => g.key), ["other"]);
+  assert.equal(groups[0].items[0].icon, null);
+});
