@@ -76,7 +76,7 @@ function CharacterDetail({ signedOut = false }: { signedOut?: boolean }) {
     // its game info, as the roster's quick view shows it, under a banner or a note.
     if (getCharacterDetails(characterKey)) {
       return (
-        <GenshinShell title={displayName}>
+        <GenshinShell title={displayName} sideArt={false}>
           {signedOut ? (
             <SignedOutBanner>Log in to see your own build and plan for {displayName} here.</SignedOutBanner>
           ) : (
@@ -91,7 +91,7 @@ function CharacterDetail({ signedOut = false }: { signedOut?: boolean }) {
       );
     }
     return (
-      <GenshinShell title={displayName}>
+      <GenshinShell title={displayName} sideArt={false}>
         <p className="text-muted-foreground">
           {signedOut ? "There's no character by that name." : "You don't have this character in your latest upload."}
         </p>
@@ -106,6 +106,7 @@ function CharacterDetail({ signedOut = false }: { signedOut?: boolean }) {
 
   return (
     <GenshinShell
+      sideArt={false}
       title={displayName}
       titleAside={<FavoriteStar key={`star-${characterKey}`} characterKey={character.key} name={displayName} />}
       panel="ground"

@@ -24,6 +24,7 @@ import Logo from "@/components/Logo";
 import { GAME_THEME_PREVIEW, GameThemeMenuItems, ThemeCycleButton, ThemeMenuItems, setGameTheme } from "@/components/ThemeControls";
 import { ChevronDown, LogOut, Menu, User } from "lucide-react";
 import QuickSearch from "@/components/QuickSearch";
+import { SideArtMenuItem } from "@/components/SideArtSwitch";
 import { RAIL_BUTTON, RAIL_FOCUS } from "@/components/railStyles";
 
 const INFO_LINKS: NavLink[] = [
@@ -171,6 +172,8 @@ export default function Header() {
                 <DropdownMenuSeparator />
                 <DropdownMenuLabel className="pb-1 text-xs text-muted-foreground">Theme</DropdownMenuLabel>
                 <ThemeMenuItems />
+                <DropdownMenuSeparator />
+                <SideArtMenuItem />
                 {/* Development only, until the Star Rail and ZZZ sections are built. */}
                 {GAME_THEME_PREVIEW && (
                   <>

@@ -26,6 +26,8 @@ export interface PageShellProps {
    * "none" renders the content as is, for pages that lay out their own panels.
    */
   panel?: "padded" | "flush" | "ground" | "none";
+  /** Decoration behind the page, filling the main area (the Genshin pages' side art) */
+  backdrop?: React.ReactNode;
   children: React.ReactNode;
 }
 
@@ -40,13 +42,14 @@ export default function PageShell({
   actions,
   titleAside,
   panel = "padded",
+  backdrop,
   children,
 }: PageShellProps) {
   const heading = (
     <h1 className="font-display text-[1.75rem] font-semibold leading-tight tracking-[0.03em] sm:text-title">{title}</h1>
   );
   return (
-    <PageFrame>
+    <PageFrame backdrop={backdrop}>
       <div className="mx-auto w-full max-w-page px-4 pt-5 sm:px-5 sm:pt-7 lg:px-[30px]">
         {breadcrumbs && breadcrumbs.length > 0 && (
           <nav aria-label="Breadcrumb" className="mb-1.5 flex flex-wrap items-center gap-2 text-[13px] text-muted-foreground">
@@ -113,7 +116,7 @@ export function CenteredPage({ children }: { children: React.ReactNode }) {
  * Just the top bar and footer, for pages that draw their own full-width
  * layout (the home page). Everything else should use PageShell or CenteredPage.
  */
-export function PageFrame({ children }: { children: React.ReactNode }) {
+export function PageFrame({ backdrop, children }: { backdrop?: React.ReactNode; children: React.ReactNode }) {
   return (
     <div className="flex min-h-screen flex-col bg-background text-foreground">
       {/* Only visible on keyboard focus: lets keyboard users jump past the top bar. */}
@@ -124,7 +127,9 @@ export function PageFrame({ children }: { children: React.ReactNode }) {
         Skip to content
       </a>
       <Header />
-      <main id="main" tabIndex={-1} className="flex-1 focus:outline-none">
+      {/* isolate: a backdrop at -z-10 stays behind the page but above the ground. */}
+      <main id="main" tabIndex={-1} className={cn("flex-1 focus:outline-none", backdrop != null && "relative isolate")}>
+        {backdrop}
         {children}
       </main>
       <Footer />
