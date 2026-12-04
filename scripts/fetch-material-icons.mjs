@@ -18,6 +18,26 @@ import { createRequire } from "node:module";
 import sharp from "sharp";
 
 const require = createRequire(import.meta.url);
+
+// Only the two hosts below, without following redirects, and at most this size
+// (an icon is a few KB; as in fetch-splash-art.mjs).
+const MAX_BYTES = 2 * 1024 * 1024;
+
+/** The image at `url`, or null when it isn't one; throws past the size cap. */
+async function download(url) {
+  const res = await fetch(url, { redirect: "error" });
+  if (!res.ok || !(res.headers.get("content-type") ?? "").startsWith("image/")) return null;
+  if (Number(res.headers.get("content-length")) > MAX_BYTES) throw new Error("icon over 2 MB");
+  const chunks = [];
+  let size = 0;
+  for await (const chunk of res.body) {
+    size += chunk.length;
+    // Leaving the loop by throwing cancels the rest of the download.
+    if (size > MAX_BYTES) throw new Error("icon over 2 MB");
+    chunks.push(chunk);
+  }
+  return Buffer.concat(chunks);
+}
 const db = require("genshin-db");
 
 const OUT = "public/material-icons";
@@ -76,11 +96,8 @@ for (const [id, name] of wanted) {
   }
   let image = null;
   for (const url of [`https://enka.network/ui/${file}.png`, `https://gi.yatta.moe/assets/UI/${file}.png`]) {
-    const res = await fetch(url);
-    if (res.ok && (res.headers.get("content-type") ?? "").startsWith("image/")) {
-      image = Buffer.from(await res.arrayBuffer());
-      break;
-    }
+    image = await download(url).catch(() => null);
+    if (image) break;
   }
   if (!image) {
     failed.push(`${name} (${file})`);

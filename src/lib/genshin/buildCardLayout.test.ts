@@ -346,3 +346,10 @@ test("a fit never makes a part shorter than the smallest part allowed", () => {
   const fit = fitLayout(base, { ...EULA_V, cv: 10, weapon: 260, sets: 10 }, ["weapon"], "vertical");
   assert.ok(fit.layout.sets.h >= MIN_PART.h && fit.layout.cv.h >= MIN_PART.h);
 });
+
+test("fitted layouts read back with no prototype, and keys that aren't character keys are skipped", () => {
+  const layout = { vertical: DEFAULT_LAYOUTS.vertical };
+  const fits = parseFittedLayouts(JSON.parse(`{"__proto__": ${JSON.stringify(layout)}, "Eula": ${JSON.stringify(layout)}, "a/b": ${JSON.stringify(layout)}}`));
+  assert.deepEqual(Object.keys(fits), ["Eula"]);
+  assert.equal(Object.getPrototypeOf(fits), null);
+});

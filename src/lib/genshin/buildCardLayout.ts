@@ -484,8 +484,10 @@ export type FittedLayouts = Record<string, SavedLayouts>;
 /** Reads fitted layouts back from storage: each character's entry is read like the shared layouts. */
 export function parseFittedLayouts(raw: unknown): FittedLayouts {
   if (!raw || typeof raw !== "object" || Array.isArray(raw)) return {};
-  const out: FittedLayouts = {};
+  // No prototype, and only character keys, so a saved "__proto__" can't change the object.
+  const out: FittedLayouts = Object.create(null);
   for (const [key, value] of Object.entries(raw as Record<string, unknown>)) {
+    if (!/^[A-Za-z0-9]+$/.test(key)) continue;
     const layouts = parseSavedLayouts(value);
     if (Object.keys(layouts).length > 0) out[key] = layouts;
   }

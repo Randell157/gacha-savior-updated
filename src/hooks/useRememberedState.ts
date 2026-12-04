@@ -87,7 +87,8 @@ export function readRememberedTabState<T>(key: string, initial: T): T {
 }
 
 /** Saved on the device but belonging to whoever was logged in, so logging out forgets them too. */
-const ACCOUNT_DEVICE_KEYS = ["search:recent"];
+// The build card's fitted layouts name the characters someone arranged, so they go too.
+const ACCOUNT_DEVICE_KEYS = ["search:recent", "buildCard:fits"];
 
 /**
  * Forgets this tab's choices and the account's recent searches, so the next

@@ -21,6 +21,7 @@ const STORY = [
   { title: "Version 1.1, November 2026", text: "Team showcases, build cards and the material planner, plus security fixes." },
   { title: "Version 1.2, November 2026", text: "Today's farming list, artifact cleanup, notes and tags, quick search and the year in review." },
   { title: "Version 1.3, November 2026", text: "The Codex redesign: a new look across every page, with gold pity bars and a themed year in review." },
+  { title: "Version 1.4, December 2026", text: "The Materials tab, collection progress, an account timeline with owned dates, build card shapes and a spreadsheet download." },
 ];
 
 const PLANNED_GAMES = GAMES.filter((game) => !game.href);
