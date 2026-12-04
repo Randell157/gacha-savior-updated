@@ -13,8 +13,11 @@ export default function Segmented<T extends string>({
   value,
   onChange,
   options,
+  className,
 }: {
   label: string;
+  /** Extra classes for the group, such as a grid of rows on phones */
+  className?: string;
   value: T;
   onChange: (value: T) => void;
   options: { value: T; label: React.ReactNode; icon?: React.ReactNode }[];
@@ -45,7 +48,7 @@ export default function Segmented<T extends string>({
   }, [value]);
 
   return (
-    <div ref={group} role="group" aria-label={label} className="inline-flex rounded-md border border-input p-0.5">
+    <div ref={group} role="group" aria-label={label} className={cn("inline-flex rounded-md border border-input p-0.5", className)}>
       {options.map((option) => {
         const chosen = value === option.value;
         return (

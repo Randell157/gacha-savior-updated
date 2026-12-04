@@ -829,6 +829,30 @@ test.describe("signed in with the sample upload", () => {
     await expect(dialog.locator('img[src*="character-portraits"]')).toBeVisible();
     await expect(dialog.locator('img[src*="character-splash"]')).toBeVisible();
 
+    // Save as image opens the shape dialog (Phase 9 step 7).
+    await dialog.getByRole("button", { name: "Save as image" }).click();
+    const save = page.getByRole("dialog", { name: "Save as image" });
+    const shapes = save.getByRole("group", { name: "Image shape" });
+    for (const shape of ["Full", "Vertical", "Square", "Tablet", "Horizontal"]) {
+      await expect(shapes.getByRole("button", { name: new RegExp(`^${shape}`) })).toBeVisible();
+    }
+    await shapes.getByRole("button", { name: /^Square/ }).click();
+    await expect(save.getByText("gacha-savior-furina-build-1x1.png")).toBeVisible();
+    await expect(save.getByText("1,440 × 1,440 px")).toBeVisible();
+    // Arrange: the parts become movable, and arrow keys move them.
+    await save.getByRole("button", { name: "Arrange" }).click();
+    const cv = save.getByRole("button", { name: /^Total CV, at 348, 16,/ });
+    await cv.focus();
+    await page.keyboard.press("ArrowLeft");
+    await expect(save.getByRole("button", { name: /^Total CV, at 344, 16,/ })).toBeVisible();
+    await save.getByRole("button", { name: "Reset layout" }).click();
+    await expect(save.getByRole("button", { name: /^Total CV, at 348, 16,/ })).toBeVisible();
+    await shapes.getByRole("button", { name: /^Full/ }).click();
+    await expect(save.getByRole("button", { name: "Arrange" })).toHaveCount(0);
+    await expect(save.getByText("gacha-savior-furina-build.png")).toBeVisible();
+    await page.keyboard.press("Escape");
+    await expect(dialog.getByRole("button", { name: "Save as image" })).toBeFocused();
+
     await page.keyboard.press("Escape");
     await expect(page.getByRole("button", { name: "Build card" })).toBeFocused();
   });
