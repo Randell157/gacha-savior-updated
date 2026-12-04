@@ -43,7 +43,7 @@ function SignedOutTimeline() {
 }
 
 function Timeline() {
-  const { data, timeline, loadError } = useGenshinData();
+  const { data, timeline, ownedDates, loadError } = useGenshinData();
   const { wishes, loading: wishesLoading } = useWishData();
   const now = useNow();
   const [chosen, setChosen] = useRememberedState<string>("timeline:metric", "characters");
@@ -118,10 +118,11 @@ function Timeline() {
       {view === "account" ? (
         <>
           <p className="mb-5 text-sm text-muted-foreground">
-            When you got each character and weapon, from your wish history and uploads.
+            When you got each character and weapon, from the Character Archive, your wish history and uploads.
           </p>
           <AccountHistory
             data={data}
+            ownedDates={ownedDates}
             timeline={timeline}
             pulls={wishes?.pulls ?? NO_PULLS}
             gameUid={wishes?.gameUid ?? null}

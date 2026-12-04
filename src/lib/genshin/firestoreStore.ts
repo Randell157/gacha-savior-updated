@@ -16,6 +16,7 @@ import { normalizePlans, type SavedPlan } from "./materialPlanner";
 import { normalizeFarmingTicks, type FarmingTicks } from "./farming";
 import { readKeepMarks, type KeepMark } from "./artifactCleanup";
 import { readCharacterNotes, readFavorites, type CharacterNotes } from "./characterNotes";
+import { readOwnedDates, type OwnedDates } from "./ownedDates";
 import { readTimeline, type TimelinePoint } from "./timeline";
 
 // Firestore layout for a user's Genshin upload:
@@ -68,6 +69,8 @@ export interface StoredGenshin {
   characterNotes: CharacterNotes;
   /** Export keys of the characters starred as favorites, kept through new uploads */
   favorites: string[];
+  /** When each character was got, from the Character Archive; kept through uploads that have none */
+  ownedDates: OwnedDates;
   /** The Timeline tab's points, oldest first; empty until an upload or the seeding adds one */
   timeline: TimelinePoint[];
   uploadedAt: Date | null;
@@ -153,6 +156,7 @@ export async function loadGenshin(uid: string): Promise<StoredGenshin | null> {
     keepMarks: readKeepMarks(stored.keepMarks),
     characterNotes: readCharacterNotes(stored.characterNotes),
     favorites: readFavorites(stored.favorites),
+    ownedDates: readOwnedDates(stored.ownedDates),
     timeline: readTimeline(timeline.data()?.points),
     uploadedAt: stored.uploadedAt instanceof Timestamp ? stored.uploadedAt.toDate() : null,
     artifactChunkCount: chunkCount,
@@ -178,6 +182,7 @@ export async function saveGenshin(
   keepMarks: KeepMark[] = [],
   characterNotes: CharacterNotes = {},
   favorites: string[] = [],
+  ownedDates: OwnedDates = {},
   timeline: TimelinePoint[] = [],
   newPoints: TimelinePoint[] = [],
   firstUpload = false
@@ -211,6 +216,7 @@ export async function saveGenshin(
     keepMarks,
     characterNotes,
     favorites,
+    ownedDates,
   });
   chunks.forEach((items, i) => batch.set(chunkRef(uid, i), { items }));
   // A first upload (nothing saved before it) replaces the timeline, so points a
@@ -235,13 +241,14 @@ export async function saveGenshin(
     keepMarks,
     characterNotes,
     favorites,
+    ownedDates,
     timeline: readTimeline([...timeline, ...newPoints]),
     uploadedAt: new Date(),
     artifactChunkCount: chunks.length,
   };
 }
 
-/** Deletes the saved upload, with its showcase, its settings, the Traveler element, the plans, the farming ticks, the Keep marks, the character notes, the favorites and the timeline. */
+/** Deletes the saved upload, with its showcase, its settings, the Traveler element, the plans, the farming ticks, the Keep marks, the character notes, the favorites, the owned dates and the timeline. */
 export async function deleteGenshin(uid: string, chunkCount: number) {
   const batch = writeBatch(db);
   batch.delete(gameRef(uid));
@@ -282,6 +289,11 @@ export async function saveCharacterNotes(uid: string, characterNotes: CharacterN
 
 export async function saveFavorites(uid: string, favorites: string[]) {
   await updateDoc(gameRef(uid), { favorites });
+}
+
+/** Saves the owned dates alone, for a dates-only file. Needs a saved upload. */
+export async function saveOwnedDates(uid: string, ownedDates: OwnedDates) {
+  await updateDoc(gameRef(uid), { ownedDates });
 }
 
 /**

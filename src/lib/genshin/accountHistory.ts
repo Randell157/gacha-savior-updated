@@ -3,7 +3,9 @@ import { byOrder, poolOf, type Pull, type WishPool } from "./wishes.ts";
 
 // The Timeline tab's "Your account" view (Phase 9 step 6, .mockups/account-history.html):
 // when the player got each character (and each constellation) and each 4★ and
-// 5★ weapon. Uploads carry no dates, so they come from three places:
+// 5★ weapon. They come from four places:
+//   0. the Character Archive's day for a character (Phase 9 step 10), which wins
+//      for when they were got; their wishes still date the constellations;
 //   1. the wish history: a character's first wish is when they got it, each
 //      later one their next constellation (to C6); a weapon's first wish;
 //   2. uploads from 1.4 on: a timeline point's `added` keys, "first seen" then;
@@ -13,6 +15,8 @@ import { byOrder, poolOf, type Pull, type WishPool } from "./wishes.ts";
 
 export type HistoryHow =
   | { type: "wish"; pool: WishPool | undefined }
+  /** The day the game's Character Archive gives */
+  | { type: "archive" }
   /** First seen in the upload saved at `at` (ISO) */
   | { type: "upload"; at: string }
   /** Placed by the upload's order between two dated characters' days ("YYYY-MM-DD"); either may be missing */
@@ -68,10 +72,19 @@ export interface HistoryInput {
   points: TimelinePoint[];
   characterRarity: (key: string) => number | undefined;
   weaponRarity: (key: string) => number | undefined;
+  /** The Character Archive's day ("YYYY-MM-DD") for owned characters, by the upload's key */
+  archiveDates?: Record<string, string>;
 }
 
-/** Matches a wish's name, an upload key and a roster key: lowercase letters and digits only. */
-export const matchKey = (s: string) => s.toLowerCase().replace(/[^a-z0-9]/g, "");
+/**
+ * Matches a wish's name, an upload key and a roster key: lowercase letters and
+ * digits only. Every Traveler key is one ("TravelerCryo" in one upload is
+ * "Traveler" in another); no wish is named after them.
+ */
+export const matchKey = (s: string) => {
+  const k = s.toLowerCase().replace(/[^a-z0-9]/g, "");
+  return k.startsWith("traveler") ? "traveler" : k;
+};
 
 const pad = (n: number) => String(n).padStart(2, "0");
 
@@ -83,6 +96,13 @@ export function dayOf(t: number, serverOffset: number | null): string {
   }
   const d = new Date(t + serverOffset * 3600 * 1000);
   return `${d.getUTCFullYear()}-${pad(d.getUTCMonth() + 1)}-${pad(d.getUTCDate())}`;
+}
+
+/** A moment inside a day: its noon, on the server's clock when its offset is known, else this device's. */
+export function noonOf(day: string, serverOffset: number | null): number {
+  const [y, m, d] = day.split("-").map(Number);
+  if (serverOffset === null) return new Date(y, m - 1, d, 12).getTime();
+  return Date.UTC(y, m - 1, d, 12) - serverOffset * 3600 * 1000;
 }
 
 export function accountHistory(input: HistoryInput): AccountHistory {
@@ -126,6 +146,31 @@ export function accountHistory(input: HistoryInput): AccountHistory {
   const seenFirst = (type: Pull["type"], k: string, seen: Seen | undefined) =>
     !!seen && seen.t < (firstWish.get(`${type}:${k}`) ?? Infinity);
 
+  // 0. The Character Archive's days, by `matchKey`, for owned characters the roster knows.
+  type Archived = { t: number; day: string; key: string; rarity: number };
+  const archived = new Map<string, Archived>();
+  for (const [key, day] of Object.entries(input.archiveDates ?? {})) {
+    const k = matchKey(key);
+    const owned = ownedChars.get(k);
+    const rarity = input.characterRarity(key);
+    if (!owned || !rarity) continue;
+    // On the day of their first wish, that wish's moment keeps same-day constellations after it.
+    const wished = firstWish.get(`Character:${k}`);
+    const t = wished !== undefined && dayOf(wished, serverOffset) === day ? wished : noonOf(day, serverOffset);
+    archived.set(k, { t, day, key: owned.key, rarity });
+  }
+  /**
+   * With an archive day, a character's first wish is getting them unless the
+   * archive day is earlier (got another way, then wished for): then every wish
+   * is a constellation. Without one, an upload that saw them first does the same.
+   */
+  const firstIsConstellation = (k: string) => {
+    const a = archived.get(k);
+    if (!a) return seenFirst("Character", k, seenChar.get(k));
+    const wished = firstWish.get(`Character:${k}`);
+    return wished !== undefined && a.day < dayOf(wished, serverOffset);
+  };
+
   // 1. Wishes: a character's first is when they were got (unless an upload saw
   // them earlier: then every wish is a constellation), each later one their
   // next constellation, none past C6; a 4★ or 5★ weapon's first wish.
@@ -139,8 +184,10 @@ export function accountHistory(input: HistoryInput): AccountHistory {
     if (p.type === "Character") {
       const n = wishCount.get(k) ?? 0;
       wishCount.set(k, n + 1);
-      const constellation = n + (seenFirst("Character", k, seenChar.get(k)) ? 1 : 0);
+      const constellation = n + (firstIsConstellation(k) ? 1 : 0);
       if (constellation > 6) continue;
+      // Getting an archived character is listed by the archive's day instead (below).
+      if (constellation === 0 && archived.has(k)) continue;
       const key = ownedChars.get(k)?.key ?? p.name.replace(/[^A-Za-z0-9]/g, "");
       entries.push({ id: `wish-${p.id}`, kind: "character", key, name: p.name, rarity: p.rarity, constellation, how, day, t });
       if (constellation === 0) gotChar.set(k, { t, day });
@@ -151,7 +198,12 @@ export function accountHistory(input: HistoryInput): AccountHistory {
       entries.push({ id: `wish-${p.id}`, kind: "weapon", key, name: p.name, rarity: p.rarity, constellation: 0, how, day, t });
     }
   }
-  // Only wish days are exact, so only they anchor the placing in step 3.
+  // The archive's days, which win over a wish and an upload for when a character was got.
+  for (const [k, a] of archived) {
+    gotChar.set(k, { t: a.t, day: a.day });
+    entries.push({ id: `archive-${a.key}`, kind: "character", key: a.key, name: null, rarity: a.rarity, constellation: 0, how: { type: "archive" }, day: a.day, t: a.t });
+  }
+  // Only wish and archive days are exact, so only they anchor the placing in step 3.
   const anchors = new Map(gotChar);
 
   // 2. First seen in an upload, for what no earlier wish dates.
@@ -159,7 +211,9 @@ export function accountHistory(input: HistoryInput): AccountHistory {
     if (gotChar.has(k)) continue;
     gotChar.set(k, s);
     const how: HistoryHow = { type: "upload", at: s.at };
-    entries.push({ id: `upload-${s.at}-${s.key}`, kind: "character", key: s.key, name: null, rarity: s.rarity, constellation: 0, how, day: s.day, t: s.t });
+    // The upload's key, since an older point may name the Traveler differently.
+    const key = ownedChars.get(k)?.key ?? s.key;
+    entries.push({ id: `upload-${s.at}-${key}`, kind: "character", key, name: null, rarity: s.rarity, constellation: 0, how, day: s.day, t: s.t });
   }
   for (const [k, s] of seenWeapon) {
     if (gotWeapon.has(k)) continue;

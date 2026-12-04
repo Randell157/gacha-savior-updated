@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import {
   getCharacterDetails,
@@ -64,10 +64,13 @@ export default function CharacterGameInfo({
   characterKey,
   travelerElement,
   onTravelerElement,
+  ownedSince,
 }: {
   characterKey: string;
   travelerElement: string | null;
   onTravelerElement: (element: string) => void;
+  /** The "Owned since" line, shown above the description */
+  ownedSince?: ReactNode;
 }) {
   const details = getCharacterDetails(characterKey);
   const rarity = getCharacterRarity(characterKey);
@@ -148,6 +151,7 @@ export default function CharacterGameInfo({
           reactions={getCharacterReactions(characterKey, travelerElement)}
         />
       )}
+      {ownedSince}
       {(details?.description || facts.length > 0) && (
         <div className="max-w-2xl">
           {details?.description && (

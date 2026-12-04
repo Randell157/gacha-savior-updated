@@ -149,3 +149,28 @@ test("reads the sample exports in public/sample-data", () => {
     if (artifactCount !== null) assert.equal(result.data.artifacts.length, artifactCount, file);
   }
 });
+
+test("keeps a character's owned date from the Character Archive, and leaves out one that isn't a real day", () => {
+  const result = parseGood({
+    format: "GOOD",
+    version: 3,
+    source: "Inventory_Kamera",
+    characters: [
+      { ...character, obtained: "2023-08-16" },
+      { ...character, key: "Amber", obtained: "2020-02-30" },
+      { ...character, key: "Lisa", obtained: "2099-01-01" },
+      { ...character, key: "Kaeya" },
+    ],
+  });
+  assert.ok(result.ok);
+  assert.deepEqual(result.data.characters.map((c) => c.obtained), ["2023-08-16", undefined, undefined, undefined]);
+  assert.equal("obtained" in result.data.characters[3], false, "no field when there's no date");
+  assert.equal(result.warnings.length, 1);
+  assert.match(result.warnings[0], /^2 owned dates weren't real days/);
+});
+
+test("a skipped character's bad owned date isn't warned about a second time", () => {
+  const result = parseGood({ format: "GOOD", version: 3, characters: [character, { key: "Amber", obtained: "nope" }] });
+  assert.ok(result.ok);
+  assert.equal(result.warnings.some((w) => /owned date/.test(w)), false);
+});

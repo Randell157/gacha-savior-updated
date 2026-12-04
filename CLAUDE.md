@@ -64,7 +64,7 @@ npx firebase deploy --only firestore:rules   # publish firestore.rules (needs `n
 
 The details are in [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md). **Before changing code, read the section for that area**, not the whole file (`grep -n '^### ' docs/ARCHITECTURE.md` lists them):
 
-- **Data flow:** uploads, parsing, Firestore storage (with the timeline's points), `useGenshinData`, remembered filters.
+- **Data flow:** uploads, parsing (with the Character Archive's owned dates and the dates-only file), Firestore storage (with the timeline's points), `useGenshinData`, remembered filters.
 - **Protected pages:** `RequireAuth`, signed-out views, skeletons, the quick view.
 - **Auth and Firestore:** collections, security rules, login, passwords, account routes, the Admin SDK, profile pictures.
 - **Games:** the hub, each game's section and tabs (Materials, Planner, Wishes and Timeline among them), the material planner's pages, today's farming list and switching plans off, adding a game.

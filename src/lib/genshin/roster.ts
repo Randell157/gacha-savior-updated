@@ -59,7 +59,7 @@ export function matchesCharacterFilters(
 }
 
 type BuildField = "level" | "constellation" | "auto" | "skill" | "burst";
-export type SortField = "name" | "release" | "obtained" | BuildField;
+export type SortField = "name" | "release" | "owned" | BuildField;
 export type OwnedFilter = "all" | "owned" | "unowned" | "favorites";
 
 /** What the roster is showing. The roster remembers these, and character pages step through the result. */
@@ -89,10 +89,12 @@ export const ROSTER_MEMORY_KEYS = {
   favoritesFirst: "roster:favoritesFirst",
 } as const;
 
-/** The player's own marks on characters, by export key: notes and tags, and the favorites. */
+/** The player's own marks on characters, by export key: notes and tags, the favorites, and when each was got. */
 export interface RosterMarks {
   notes: CharacterNotes;
   favorites: readonly string[];
+  /** When each owned character was got (a moment, for sorting), from `useOwnedSince` */
+  ownedSince?: ReadonlyMap<string, number>;
 }
 
 const NO_MARKS: RosterMarks = { notes: {}, favorites: [] };
@@ -106,9 +108,9 @@ export function releaseVersion(key: string): string {
   return getCharacterDetails(key)?.version ?? "0";
 }
 
-/** A remembered Obtained sort can outlive the upload that allowed it. */
-export function usableSortOrder(sortOrder: string, data: GenshinData | null | undefined): string {
-  return sortOrder.startsWith("obtained") && !hasObtainedOrder(data) ? DEFAULT_ROSTER_CHOICES.sortOrder : sortOrder;
+/** Before 1.4 the Date owned sort was "Obtained", only for Irminsul uploads; a remembered one becomes Date owned. */
+export function usableSortOrder(sortOrder: string): string {
+  return sortOrder.startsWith("obtained-") ? sortOrder.replace("obtained-", "owned-") : sortOrder;
 }
 
 /**
@@ -139,7 +141,7 @@ export function buildRoster(
   const favorites = new Set(marks.favorites);
   const isFavorite = (character: { owned: GoodCharacter | null }) =>
     !!character.owned && favorites.has(character.owned.key);
-  const sorted = sortRoster(data, choices, notes, isFavorite);
+  const sorted = sortRoster(data, choices, notes, isFavorite, marks.ownedSince);
   return choices.favoritesFirst ? favoritesFirst(sorted, isFavorite) : sorted;
 }
 
@@ -147,7 +149,8 @@ function sortRoster(
   data: GenshinData | null | undefined,
   choices: RosterChoices,
   notes: CharacterNotes,
-  isFavorite: (character: { owned: GoodCharacter | null }) => boolean
+  isFavorite: (character: { owned: GoodCharacter | null }) => boolean,
+  ownedSince: ReadonlyMap<string, number> = new Map()
 ) {
   const ownedByNormalizedKey = new Map<string, GoodCharacter>();
   for (const char of data?.characters ?? []) {
@@ -175,7 +178,7 @@ function sortRoster(
 
   const byName = (a: { key: string }, b: { key: string }) =>
     formatCharacterDisplayName(a.key).localeCompare(formatCharacterDisplayName(b.key));
-  const [field, direction] = usableSortOrder(choices.sortOrder, data).split("-") as [SortField, "asc" | "desc"];
+  const [field, direction] = usableSortOrder(choices.sortOrder).split("-") as [SortField, "asc" | "desc"];
   if (field === "name") {
     return list.sort((a, b) => (direction === "asc" ? byName(a, b) : byName(b, a)));
   }
@@ -186,14 +189,21 @@ function sortRoster(
       return (direction === "asc" ? difference : -difference) || byName(a, b);
     });
   }
-  if (field === "obtained") {
+  if (field === "owned") {
+    // Dated characters by their date; then undated ones in an Irminsul upload's
+    // order (the order they were got); then the rest, and everyone not owned, by name.
+    const sign = direction === "asc" ? 1 : -1;
+    const when = (c: (typeof list)[number]) => (c.owned ? ownedSince.get(c.owned.key) : undefined);
+    const position = (c: (typeof list)[number]) =>
+      c.owned && hasObtainedOrder(data) ? positions.get(normalizeCharacterKey(c.key)) : undefined;
+    const rank = (c: (typeof list)[number]) => (when(c) !== undefined ? 0 : position(c) !== undefined ? 1 : 2);
     return list.sort((a, b) => {
-      const first = positions.get(normalizeCharacterKey(a.key));
-      const second = positions.get(normalizeCharacterKey(b.key));
-      if (first === undefined || second === undefined) {
-        return Number(first === undefined) - Number(second === undefined) || byName(a, b);
-      }
-      return direction === "asc" ? first - second : second - first;
+      const ra = rank(a);
+      const rb = rank(b);
+      if (ra !== rb) return ra - rb;
+      if (ra === 0) return sign * (when(a)! - when(b)!) || byName(a, b);
+      if (ra === 1) return sign * (position(a)! - position(b)!);
+      return Number(!a.owned) - Number(!b.owned) || byName(a, b);
     });
   }
   // Owned characters come first either way, so low-to-high starts on your

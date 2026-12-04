@@ -2,7 +2,7 @@
 
 import { useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
-import { LayoutGrid, List } from "lucide-react";
+import { BookOpen, LayoutGrid, List } from "lucide-react";
 import RarityIcon from "@/components/RarityIcon";
 import Segmented from "@/components/Segmented";
 import { Button } from "@/components/ui/button";
@@ -18,6 +18,7 @@ import {
   type HistoryMetric,
   type UndatedItem,
 } from "@/lib/genshin/accountHistory";
+import { datesForOwned, type OwnedDates } from "@/lib/genshin/ownedDates";
 import { hasObtainedOrder } from "@/lib/genshin/roster";
 import { axisTicks, type TimelinePoint } from "@/lib/genshin/timeline";
 import type { GenshinData } from "@/lib/genshin/types";
@@ -60,6 +61,7 @@ const GRID = "grid grid-cols-[repeat(auto-fill,minmax(96px,1fr))] gap-x-2.5 gap-
 
 export default function AccountHistory({
   data,
+  ownedDates,
   timeline,
   pulls,
   gameUid,
@@ -67,6 +69,7 @@ export default function AccountHistory({
   now,
 }: {
   data: GenshinData;
+  ownedDates: OwnedDates;
   timeline: TimelinePoint[];
   pulls: Pull[];
   gameUid: string | null;
@@ -95,8 +98,9 @@ export default function AccountHistory({
         points: timeline,
         characterRarity: getCharacterRarity,
         weaponRarity: (key) => getWeapon(key)?.rarity,
+        archiveDates: datesForOwned(ownedDates, data.characters.map((c) => c.key)),
       }),
-    [pulls, gameUid, data, placeByOrder, timeline]
+    [pulls, gameUid, data, placeByOrder, timeline, ownedDates]
   );
 
   const ownedCharacters = useMemo(() => new Set(data.characters.map((c) => c.key)), [data]);
@@ -116,14 +120,17 @@ export default function AccountHistory({
   const months = byMonth(listed);
   const undated = history.undated.filter((u) => kind === "all" || u.kind === kind);
   const placed = history.entries.filter((e) => e.how.type === "placed").length;
-  const noWishes = !wishesLoading && pulls.length === 0;
+  const archived = history.entries.filter((e) => e.how.type === "archive").length;
+  // Archive days can date every character, but weapons and constellations need wishes:
+  // the note stays until there's a wish history, unless the archive dated everything there is.
+  const noWishes = !wishesLoading && pulls.length === 0 && (archived === 0 || history.undated.length > 0);
 
   return (
     <>
       {noWishes && (
         <p className="mb-4 border border-dashed border-line bg-background px-3.5 py-2.5 text-sm text-ink-2">
-          <b className="font-bold">Import your wish history to see when you got each character.</b> Your uploads don&apos;t have dates, but every wish
-          does: import a UIGF or paimon.moe file on the{" "}
+          <b className="font-bold">Import your wish history to see when you got each character.</b> Every wish has its date: import a UIGF or
+          paimon.moe file on the{" "}
           <Link href="/genshin/wishes" className={link}>
             Wishes
           </Link>{" "}
@@ -344,7 +351,7 @@ export default function AccountHistory({
             </section>
           )}
 
-          <p className="mt-4 text-[13px] text-muted-foreground">{sourcesText(history.firstWish, history.lastWish, placeByOrder && placed > 0)}</p>
+          <p className="mt-4 text-[13px] text-muted-foreground">{sourcesText(history.firstWish, history.lastWish, placeByOrder && placed > 0, archived)}</p>
         </>
       )}
     </>
@@ -355,7 +362,9 @@ function undatedText(undated: UndatedItem[], placeByOrder: boolean, hasWishes: b
   const characters = undated.some((u) => u.kind === "character");
   const weapons = undated.some((u) => u.kind === "weapon");
   const why = [
-    characters && !hasWishes ? "Without a wish history, characters can't be dated." : "",
+    characters && !hasWishes
+      ? "These characters have no date from the Character Archive, and without a wish history they can't be dated otherwise."
+      : "",
     characters && hasWishes && !placeByOrder
       ? "These characters aren't in your wish history, and your upload lists characters in the game's own order, so they can't be placed."
       : "",
@@ -367,8 +376,9 @@ function undatedText(undated: UndatedItem[], placeByOrder: boolean, hasWishes: b
   return `${why.join(" ")} Anything new in your next uploads gets the day you upload it.`;
 }
 
-function sourcesText(firstWish: string | null, lastWish: string | null, placed: boolean) {
+function sourcesText(firstWish: string | null, lastWish: string | null, placed: boolean, archived: number) {
   const from = [
+    archived ? `the Character Archive (${archived} character${archived === 1 ? "" : "s"})` : "",
     firstWish && lastWish ? `your wish history (${monthOf(firstWish)} to ${monthOf(lastWish)})` : "",
     placed ? "your Irminsul upload's order" : "",
     "what each upload since version 1.4 added",
@@ -419,13 +429,30 @@ function entryInfo(entry: HistoryEntry, owned: boolean) {
   const icon = isCharacter ? getCharacterPortrait(entry.key) : weaponIcon(entry.key);
   const about = entry.how.type === "placed";
   const what = `${entry.rarity}★ ${isCharacter ? "character" : "weapon"}`;
+  const archive = entry.how.type === "archive";
   const how =
-    entry.how.type === "wish"
+    archive
+      ? `${what} · Character Archive`
+      : entry.how.type === "wish"
       ? `${entry.constellation ? "Constellation" : what} · ${poolLabel(entry)}`
       : entry.how.type === "upload"
         ? `${what} · first seen in your ${shortDay(entry.day)} upload`
         : `${what} · placed by your upload order`;
-  return { name, href, icon, about, how };
+  return { name, href, icon, about, how, what, archive };
+}
+
+/** How it was got, with a book before "Character Archive" */
+function HowText({ how, what, archive }: { how: string; what: string; archive: boolean }) {
+  if (!archive) return <>{how}</>;
+  return (
+    <>
+      {what} ·{" "}
+      <span className="inline-flex items-center gap-1 whitespace-nowrap">
+        <BookOpen className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+        Character Archive
+      </span>
+    </>
+  );
 }
 
 /** A character's entries in one month (newest first): the "C3–C6" badge, how they came and the days */
@@ -437,7 +464,8 @@ function groupInfo(entries: HistoryEntry[], firstCharacterWish: string | null) {
     .sort((a, b) => a - b);
   const got = entries.some((e) => e.constellation === 0);
   const badge = cons.length === 0 ? null : cons.length === 1 ? `C${cons[0]}` : `C${cons[0]}–C${cons[cons.length - 1]}`;
-  const pools = new Set(entries.map((e) => poolLabel(e)));
+  // An archive day has no banner, so only the wishes say which one.
+  const pools = new Set(entries.filter((e) => e.how.type === "wish").map((e) => poolLabel(e)));
   const what = `${first.rarity}★ character`;
   const consText = `${cons.length} constellation${cons.length === 1 ? "" : "s"}`;
   const how = [got ? `${what}, then ${consText}` : consText, pools.size === 1 && !pools.has("") ? [...pools][0] : ""].filter(Boolean).join(" · ");
@@ -457,7 +485,7 @@ function NameLink({ name, href }: { name: string; href: string | null }) {
 }
 
 function EntryRow({ entry, owned, firstCharacterWish }: { entry: HistoryEntry; owned: boolean; firstCharacterWish: string | null }) {
-  const { name, href, icon, about, how } = entryInfo(entry, owned);
+  const { name, href, icon, about, how, what, archive } = entryInfo(entry, owned);
   return (
     <li className="grid grid-cols-[44px_minmax(0,1fr)] items-center gap-x-3 gap-y-0.5 border-b border-line/25 py-2 sm:grid-cols-[44px_minmax(0,1fr)_auto]">
       <div className="row-span-2 sm:row-span-1">
@@ -476,7 +504,9 @@ function EntryRow({ entry, owned, firstCharacterWish }: { entry: HistoryEntry; o
             <span className="ml-1.5 inline-block border border-line px-1.5 align-[2px] text-[11px] font-bold text-ink-2">C{entry.constellation}</span>
           )}
         </div>
-        <div className="text-[13px] text-muted-foreground">{how}</div>
+        <div className="text-[13px] text-muted-foreground">
+          <HowText how={how} what={what} archive={archive} />
+        </div>
       </div>
       <div className={cn("whitespace-nowrap text-[13px] tabular-nums sm:text-right", about ? "italic text-muted-foreground" : "text-ink-2")}>
         {whenText(entry, firstCharacterWish)}
@@ -650,7 +680,10 @@ function HistoryChart({ entries, metric, now }: { entries: HistoryEntry[]; metri
     B = 24;
   const first = entries.length ? entries[0].t : now.getTime();
   const t1 = Math.max(now.getTime(), entries.length ? entries[entries.length - 1].t : 0);
-  const t0 = first - Math.max(864e5, (t1 - first) * 0.03);
+  // A little room before the first one, but never before the game's first day (Sep 27, 2020, the
+  // Americas' launch day), so a day-one account's line rises at the left edge with no empty months.
+  const gameStart = new Date(2020, 8, 27).getTime();
+  const t0 = Math.max(Math.min(first, gameStart), first - Math.max(864e5, (t1 - first) * 0.03));
   const x = (t: number) => L + ((t - t0) / (t1 - t0)) * (width - L - R);
   const yb = height - B;
   const top = steps.length ? steps[steps.length - 1].v : 0;

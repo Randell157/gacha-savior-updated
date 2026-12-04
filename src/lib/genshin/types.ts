@@ -16,6 +16,8 @@ export interface GoodCharacter {
   constellation: number;
   ascension?: number;
   talent?: GoodTalents;
+  /** The day they were got, "YYYY-MM-DD", from the Character Archive (Inventory Kamera fork 1.8.0 and later) */
+  obtained?: string;
 }
 
 export interface GoodWeapon {

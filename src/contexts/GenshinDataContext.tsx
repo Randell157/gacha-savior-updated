@@ -16,6 +16,7 @@ import {
   saveKeepMarks,
   saveCharacterNotes,
   saveFavorites,
+  saveOwnedDates,
   saveTravelerElement,
   type Showcase,
   type NamedShowcase,
@@ -32,6 +33,7 @@ import type { SavedPlan } from "@/lib/genshin/materialPlanner";
 import type { FarmingTicks } from "@/lib/genshin/farming";
 import { matchKeepMarks, type KeepMark } from "@/lib/genshin/artifactCleanup";
 import { alignTravelerFavorite, alignTravelerNote, type CharacterNotes } from "@/lib/genshin/characterNotes";
+import { datesFromCharacters, mergeOwnedDates, type OwnedDates } from "@/lib/genshin/ownedDates";
 import { summarize, type TimelinePoint } from "@/lib/genshin/timeline";
 import { getCharacterRarity } from "@/lib/genshinCharacters";
 
@@ -63,7 +65,7 @@ export interface GenshinDataContextValue {
   lastUploadedAt: Date | null;
   /** True right after data saved in this browser's localStorage was moved to the account */
   migratedFromLocal: boolean;
-  /** Replaces the saved upload (keeps the showcases, settings, Traveler element, plans, Keep marks and character notes) and adds a timeline point */
+  /** Replaces the saved upload (keeps the showcases, settings, Traveler element, plans, Keep marks, character notes and owned dates) and adds a timeline point */
   save: (data: GenshinData) => Promise<void>;
   /** Deletes the saved upload; rejects with a message for the player if it can't */
   deleteUpload: () => Promise<void>;
@@ -88,6 +90,10 @@ export interface GenshinDataContextValue {
   favorites: string[];
   /** Saves the favorites; resolves false (and puts the old ones back) if the write fails */
   setFavorites: (favorites: string[]) => Promise<boolean>;
+  /** When each character was got, from the Character Archive (the Traveler under "Traveler") */
+  ownedDates: OwnedDates;
+  /** Adds a dates-only file's dates to the saved ones; rejects with a message for the player if it can't */
+  addOwnedDates: (dates: OwnedDates) => Promise<void>;
   /** The Timeline tab's points, one per upload, oldest first */
   timeline: TimelinePoint[];
 }
@@ -96,6 +102,7 @@ const NO_PLANS: SavedPlan[] = [];
 const NO_MARKS: KeepMark[] = [];
 const NO_NOTES: CharacterNotes = {};
 const NO_FAVORITES: string[] = [];
+const NO_DATES: OwnedDates = {};
 const NO_POINTS: TimelinePoint[] = [];
 
 /** The point an upload saved before the timeline existed gets, dated to that upload. */
@@ -242,6 +249,8 @@ export function GenshinDataProvider({ children }: { children: React.ReactNode })
             data.characters.map((c) => c.key)
           ),
           [...alignTravelerFavorite(previous?.favorites ?? [], data.characters.map((c) => c.key))],
+          // Dates are kept through an upload without them; a newer read replaces a character's date.
+          mergeOwnedDates(previous?.ownedDates ?? {}, datesFromCharacters(data.characters)),
           timeline,
           newPoints,
           // Only when loading found no upload: after a failed load, a timeline may still be there.
@@ -459,6 +468,23 @@ export function GenshinDataProvider({ children }: { children: React.ReactNode })
     [uid, current?.stored]
   );
 
+  const addOwnedDates = useCallback(
+    async (dates: OwnedDates) => {
+      const stored = current?.stored;
+      if (!uid) throw new Error("Not signed in");
+      if (!stored) throw new Error("Upload a GOOD export first. The dates are added to the characters in it.");
+      const ownedDates = mergeOwnedDates(stored.ownedDates, dates);
+      try {
+        await saveOwnedDates(uid, ownedDates);
+      } catch (error) {
+        console.error("Saving owned dates failed:", error);
+        throw new Error(describeError(error));
+      }
+      setState((s) => (s && s.uid === uid && s.stored ? { ...s, stored: { ...s.stored, ownedDates } } : s));
+    },
+    [uid, current?.stored]
+  );
+
   const value: GenshinDataContextValue = {
     data: current?.stored?.data ?? null,
     showcase: current?.stored?.showcases[0]?.picks ?? emptyShowcase(),
@@ -471,6 +497,7 @@ export function GenshinDataProvider({ children }: { children: React.ReactNode })
     keepMarks: current?.stored?.keepMarks ?? NO_MARKS,
     characterNotes: current?.stored?.characterNotes ?? NO_NOTES,
     favorites: current?.stored?.favorites ?? NO_FAVORITES,
+    ownedDates: current?.stored?.ownedDates ?? NO_DATES,
     timeline: current?.stored?.timeline ?? NO_POINTS,
     droppedKeepMarks: current?.droppedKeepMarks ?? 0,
     loading: authLoading || (!!uid && !current),
@@ -487,6 +514,7 @@ export function GenshinDataProvider({ children }: { children: React.ReactNode })
     setKeepMarks,
     setCharacterNotes,
     setFavorites,
+    addOwnedDates,
   };
 
   return <GenshinDataContext.Provider value={value}>{children}</GenshinDataContext.Provider>;

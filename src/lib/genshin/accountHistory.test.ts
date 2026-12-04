@@ -208,3 +208,92 @@ test("dayOf follows the server's clock, or this device's without one", () => {
   const local = new Date(t);
   assert.equal(dayOf(t, null), `${local.getFullYear()}-${String(local.getMonth() + 1).padStart(2, "0")}-${String(local.getDate()).padStart(2, "0")}`);
 });
+
+test("a Character Archive day wins for when a character was got; their wishes still date the constellations", () => {
+  const h = accountHistory(input({
+    pulls: [pull("Furina", "2025-01-02 10:00:00"), pull("Furina", "2025-03-04 11:00:00"), pull("Furina", "2025-03-04 15:00:00")],
+    characters: [{ key: "Furina", constellation: 2 }],
+    archiveDates: { Furina: "2025-01-02" },
+  }));
+  const furina = h.entries.filter((e) => e.key === "Furina");
+  assert.deepEqual(furina.map((e) => [e.constellation, e.how.type, e.day]), [
+    [0, "archive", "2025-01-02"],
+    [1, "wish", "2025-03-04"],
+    [2, "wish", "2025-03-04"],
+  ]);
+  assert.equal(h.firstCharacterWish, null, "getting her is the archive's, not a wish's");
+});
+
+test("on the day of the first wish, the archive entry takes that wish's moment, so same-day constellations follow it", () => {
+  const h = accountHistory(input({
+    pulls: [pull("Furina", "2025-01-02 09:00:00"), pull("Furina", "2025-01-02 09:05:00")],
+    characters: [{ key: "Furina", constellation: 1 }],
+    archiveDates: { Furina: "2025-01-02" },
+  }));
+  assert.deepEqual(h.entries.map((e) => [e.constellation, e.how.type]), [[0, "archive"], [1, "wish"]]);
+});
+
+test("an archive day before the first wish makes every wish a constellation", () => {
+  const h = accountHistory(input({
+    pulls: [pull("Bennett", "2025-08-01 10:00:00", "Character", 4)],
+    characters: [{ key: "Bennett", constellation: 1 }],
+    archiveDates: { Bennett: "2024-05-24" },
+  }));
+  assert.deepEqual(h.entries.map((e) => [e.constellation, e.how.type, e.day]), [
+    [0, "archive", "2024-05-24"],
+    [1, "wish", "2025-08-01"],
+  ]);
+});
+
+test("an archive day wins over the first upload that saw a character, and empties No date", () => {
+  const h = accountHistory(input({
+    characters: [{ key: "Amber", constellation: 6 }, { key: "Citlali", constellation: 0 }, { key: "Kaeya", constellation: 0 }],
+    points: [point("2025-01-01T00:00:00.000Z"), point("2025-06-10T12:00:00.000Z", { characters: ["Citlali"], weapons: [] })],
+    archiveDates: { Amber: "2020-09-27", Citlali: "2025-01-14" },
+  }));
+  assert.deepEqual(h.entries.map((e) => [e.key, e.how.type, e.day]), [
+    ["Amber", "archive", "2020-09-27"],
+    ["Citlali", "archive", "2025-01-14"],
+  ]);
+  assert.deepEqual(h.undated.map((u) => u.key), ["Kaeya"]);
+});
+
+test("archive days anchor the placing of an Irminsul upload's undated characters", () => {
+  const h = accountHistory(input({
+    characters: [{ key: "Amber", constellation: 0 }, { key: "Lisa", constellation: 0 }, { key: "Furina", constellation: 0 }],
+    placeByOrder: true,
+    archiveDates: { Amber: "2020-09-27", Furina: "2023-11-08" },
+  }));
+  const lisa = h.entries.find((e) => e.key === "Lisa")!;
+  assert.deepEqual(lisa.how, { type: "placed", after: "2020-09-27", before: "2023-11-08" });
+});
+
+test("archive days for characters not owned or not known are ignored", () => {
+  const h = accountHistory(input({
+    characters: [{ key: "Amber", constellation: 0 }],
+    archiveDates: { Furina: "2023-11-08", Nobody: "2024-01-01" },
+  }));
+  assert.equal(h.entries.length, 0);
+  assert.deepEqual(h.undated.map((u) => u.key), ["Amber"]);
+});
+
+test("the Traveler is one character whatever key each upload uses", () => {
+  const RARITY_T: Record<string, number> = { ...RARITY, TravelerCryo: 5 };
+  const h = accountHistory(input({
+    characters: [{ key: "TravelerCryo", constellation: 2 }],
+    characterRarity: (k) => RARITY_T[k],
+    points: [point("2025-01-01T00:00:00.000Z"), point("2025-06-10T12:00:00.000Z", { characters: ["Traveler"], weapons: [] })],
+    archiveDates: { TravelerCryo: "2020-09-27" },
+  }));
+  assert.deepEqual(h.entries.map((e) => [e.key, e.how.type, e.day]), [["TravelerCryo", "archive", "2020-09-27"]]);
+});
+
+test("a character first seen under an older Traveler key is listed under the upload's key", () => {
+  const RARITY_T: Record<string, number> = { ...RARITY, TravelerCryo: 5 };
+  const h = accountHistory(input({
+    characters: [{ key: "TravelerCryo", constellation: 0 }],
+    characterRarity: (k) => RARITY_T[k],
+    points: [point("2025-01-01T00:00:00.000Z"), point("2025-06-10T12:00:00.000Z", { characters: ["Traveler"], weapons: [] })],
+  }));
+  assert.deepEqual(h.entries.map((e) => [e.key, e.how.type]), [["TravelerCryo", "upload"]]);
+});

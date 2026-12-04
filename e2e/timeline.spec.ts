@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test";
-import { createUser, firestoreAs, idTokenFor, logIn, OLDER_EXPORT, uploadSample, WISH_FILE, wishInput } from "./helpers";
+import { createUser, firestoreAs, idTokenFor, logIn, OLDER_EXPORT, uploadSample, uploadText, WISH_FILE, wishInput } from "./helpers";
 
 test("the timeline seeds a point for an older upload, adds one per upload and goes with Delete upload", async ({ page }) => {
   const user = await createUser("timeline");
@@ -89,4 +89,38 @@ test("Your account dates what each upload adds, then wishes and Irminsul's order
   await expect(page.getByRole("listitem").filter({ hasText: /★ weapon/ }).first()).toBeVisible();
   await page.reload();
   await expect(page.getByRole("group", { name: "Layout" }).getByRole("button", { name: "Grid" })).toHaveAttribute("aria-pressed", "true");
+});
+
+test("owned dates from Inventory Kamera's dates file date characters, survive an upload and sort the roster", async ({ page }) => {
+  const user = await createUser("owneddates");
+  await logIn(page, user);
+  await uploadSample(page);
+
+  // The dates-only file changes only the dates, and says what it skipped.
+  await uploadText(page, JSON.stringify({ Amber: "2020-09-27", Fischl: "2020-10-02", NotACharacter: "2025-01-01" }), "genshinData_obtained_2026_12_02_22_56.json");
+  const saved = page.getByRole("alert").filter({ hasText: "Saved" });
+  await expect(saved).toContainText("2 owned dates from the Character Archive");
+  await expect(saved).toContainText("didn't change");
+  await expect(page.getByRole("alert").filter({ hasText: "NotACharacter" })).toBeVisible();
+
+  // An upload without dates keeps them.
+  await uploadSample(page);
+
+  await page.goto("/genshin/timeline");
+  await page.getByRole("button", { name: "Your account" }).click();
+  await expect(page.getByText("Dates come from the Character Archive (2 characters)")).toBeVisible();
+
+  await page.goto("/genshin/characters/Amber");
+  await expect(page.getByText("Owned since", { exact: true })).toBeVisible();
+  await expect(page.getByText("Sep 27, 2020")).toBeVisible();
+  await expect(page.getByText("From the Character Archive")).toBeVisible();
+
+  // Dated characters come first in Date owned, newest first: Fischl, then Amber.
+  await page.goto("/genshin/characters");
+  const tiles = page.locator("main").locator('a[href^="/genshin/characters/"], [title$="(not owned)"]');
+  await page.locator("#sort-order").click();
+  await page.getByRole("option", { name: "Date owned (Newest First)" }).click();
+  await expect(tiles.nth(0)).toContainText("Fischl");
+  await expect(tiles.nth(0)).toContainText("Oct 2, 2020");
+  await expect(tiles.nth(1)).toContainText("Amber");
 });

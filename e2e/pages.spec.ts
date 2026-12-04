@@ -179,7 +179,7 @@ test.describe("signed in with the sample upload", () => {
     await expect(firstTile).not.toHaveAttribute("title", /\(not owned\)$/);
   });
 
-  test("the roster sorts by release and by the order characters were obtained", async () => {
+  test("the roster sorts by release and by date owned", async () => {
     await page.goto("/genshin/characters");
     const tiles = page.locator("main").locator('a[href^="/genshin/characters/"], [title$="(not owned)"]');
 
@@ -187,16 +187,15 @@ test.describe("signed in with the sample upload", () => {
     await page.getByRole("option", { name: "Release (Oldest First)" }).click();
     await expect(tiles.first()).toContainText("Version 1.0");
 
-    // The Irminsul sample lists the Traveler first, then Amber, then Fischl.
+    // With no dates, Date owned falls back to the Irminsul sample's order: the Traveler, then Amber, then Fischl.
     await page.locator("#sort-order").click();
-    await page.getByRole("option", { name: "Obtained (Oldest First)" }).click();
+    await page.getByRole("option", { name: "Date owned (Oldest First)" }).click();
     await expect(tiles.nth(0)).toContainText("Traveler");
-    await expect(tiles.nth(0)).toContainText("#1");
     await expect(tiles.nth(1)).toContainText("Amber");
     await expect(tiles.nth(2)).toContainText("Fischl");
 
     await page.locator("#sort-order").click();
-    await page.getByRole("option", { name: "Obtained (Newest First)" }).click();
+    await page.getByRole("option", { name: "Date owned (Newest First)" }).click();
     await expect(tiles.first()).not.toHaveAttribute("title", /\(not owned\)$/);
     await expect(tiles.first()).toContainText("Illuga");
   });

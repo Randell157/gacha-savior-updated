@@ -7,6 +7,8 @@ import Image from "next/image";
 import Link from "next/link";
 import { useGenshinData } from "@/hooks/useGenshinData";
 import { useRememberedState } from "@/hooks/useRememberedState";
+import { useOwnedSince, type OwnedSince as OwnedSinceValue } from "@/hooks/useOwnedSince";
+import { formatOwnedDay } from "@/lib/genshin/ownedDates";
 import { useAuth } from "@/contexts/AuthContext";
 import SignedOutBanner from "@/components/SignedOutBanner";
 import CharacterQuickView from "@/components/CharacterQuickView";
@@ -30,8 +32,6 @@ import {
   activeFilterCount,
   buildRoster,
   DEFAULT_ROSTER_CHOICES,
-  hasObtainedOrder as uploadHasObtainedOrder,
-  obtainedPositions,
   ownedTags,
   releaseVersion,
   ROSTER_MEMORY_KEYS,
@@ -42,7 +42,6 @@ import {
 } from "@/lib/genshin/roster";
 import {
   GENSHIN_CHARACTERS,
-  normalizeCharacterKey,
   rarityEdge,
 } from "@/lib/genshinCharacters";
 import { getCharacterDetails } from "@/lib/genshin/characterDetails";
@@ -136,7 +135,13 @@ function ComingSoonStrip() {
   );
 }
 
-/** The value behind a release or obtained sort, in the same gold as the sorted build value. */
+/** The date under a name in the Date owned sort. */
+function OwnedDate({ since }: { since: OwnedSinceValue }) {
+  const day = formatOwnedDay(since.day);
+  return <SortedValue text={day} spoken={`owned since ${day}`} />;
+}
+
+/** The value behind a release or date owned sort, in the same gold as the sorted build value. */
 function SortedValue({ text, spoken }: { text: string; spoken: string }) {
   return (
     <>
@@ -187,19 +192,21 @@ export default function CharactersPage() {
   const quickViewTile = useRef<HTMLElement | null>(null);
   const rosterGrid = useRef<HTMLDivElement>(null);
 
-  const hasObtainedOrder = uploadHasObtainedOrder(genshinData);
-  const sortOrder = usableSortOrder(rememberedSort, genshinData);
-  const obtainedPosition = useMemo(() => obtainedPositions(genshinData), [genshinData]);
-  const positionOf = (key: string) => obtainedPosition.get(normalizeCharacterKey(key));
+  const hasOwned = (genshinData?.characters.length ?? 0) > 0;
+  // Date owned needs an upload; without one a remembered Date owned sort falls back to the default.
+  const usableSort = usableSortOrder(rememberedSort);
+  const sortOrder = usableSort.startsWith("owned-") && !hasOwned ? DEFAULT_ROSTER_CHOICES.sortOrder : usableSort;
+  const { since } = useOwnedSince();
+  const ownedSince = useMemo(() => new Map([...since].map(([key, s]) => [key, s.t])), [since]);
 
   const roster = useMemo(
     () =>
       buildRoster(
         genshinData,
         { sortOrder, ownedFilter, search, filters, favoritesFirst },
-        { notes: characterNotes, favorites }
+        { notes: characterNotes, favorites, ownedSince }
       ),
-    [genshinData, sortOrder, ownedFilter, search, filters, favoritesFirst, characterNotes, favorites]
+    [genshinData, sortOrder, ownedFilter, search, filters, favoritesFirst, characterNotes, favorites, ownedSince]
   );
 
   const sortField = sortOrder.split("-")[0];
@@ -244,17 +251,11 @@ export default function CharactersPage() {
               <SelectItem value="name-desc">Name (Z-A)</SelectItem>
               <SelectItem value="release-desc">Release (Newest First)</SelectItem>
               <SelectItem value="release-asc">Release (Oldest First)</SelectItem>
-              {hasObtainedOrder ? (
+              {hasOwned && (
                 <>
-                  <SelectItem value="obtained-desc">Obtained (Newest First)</SelectItem>
-                  <SelectItem value="obtained-asc">Obtained (Oldest First)</SelectItem>
+                  <SelectItem value="owned-desc">Date owned (Newest First)</SelectItem>
+                  <SelectItem value="owned-asc">Date owned (Oldest First)</SelectItem>
                 </>
-              ) : (
-                genshinData?.characters.length ? (
-                  <SelectItem value="obtained-unavailable" disabled>
-                    Obtained (Irminsul exports only)
-                  </SelectItem>
-                ) : null
               )}
               <SelectItem value="level-desc">Level (High to Low)</SelectItem>
               <SelectItem value="level-asc">Level (Low to High)</SelectItem>
@@ -301,8 +302,8 @@ export default function CharactersPage() {
             : user && "Grayed-out portraits are characters you don't own yet.",
           genshinData?.characters.length &&
             "Under each name: level, constellation, then Normal Attack / Skill / Burst.",
-          sortField === "obtained" &&
-            "Obtained order comes from your Irminsul export, which lists characters in the order you got them.",
+          sortField === "owned" &&
+            "Dates come from the Character Archive, your wishes and uploads; characters without one come last.",
         ]
           .filter(Boolean)
           .join(" ")}
@@ -402,11 +403,8 @@ export default function CharactersPage() {
                   spoken={`released in version ${releaseVersion(character.key)}`}
                 />
               )}
-              {sortField === "obtained" && positionOf(character.key) !== undefined && (
-                <SortedValue
-                  text={`#${positionOf(character.key)}`}
-                  spoken={`number ${positionOf(character.key)} obtained`}
-                />
+              {sortField === "owned" && character.owned && since.get(character.owned.key) && (
+                <OwnedDate since={since.get(character.owned.key)!} />
               )}
               {character.owned && <BuildLines character={character.owned} sortField={sortField} />}
               {(mine || favorite) && (

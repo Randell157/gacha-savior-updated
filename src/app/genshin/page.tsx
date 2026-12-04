@@ -10,7 +10,9 @@ import UploadChanges from "@/components/UploadChanges";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { AlertCircle, CheckCircle2 } from "lucide-react";
 import { useGenshinData } from "@/hooks/useGenshinData";
-import { parseGoodText } from "@/lib/genshin/parseGood";
+import { readDatesFile } from "@/lib/genshin/ownedDates";
+import { parseGood, parseGoodText } from "@/lib/genshin/parseGood";
+import { getCharacterRarity } from "@/lib/genshinCharacters";
 import type { GenshinData } from "@/lib/genshin/types";
 import { noUploadChanges, uploadChanges, type UploadChanges as Changes } from "@/lib/genshin/uploadChanges";
 
@@ -20,6 +22,21 @@ export default function GenshinOverviewPage() {
       <GenshinOverview />
     </RequireAuth>
   );
+}
+
+/** "98 owned dates" */
+const datesText = (n: number) => `${n.toLocaleString()} owned date${n === 1 ? "" : "s"}`;
+
+/** The dates-only file's skipped entries, as warnings */
+function datesWarnings(unknown: string[], badDays: number) {
+  return [
+    unknown.length
+      ? `${unknown.length} date${unknown.length === 1 ? " was for a character" : "s were for characters"} the site doesn't know yet: ${unknown.join(", ")}. Upload the file again after the site's next game update to add ${unknown.length === 1 ? "it" : "them"}.`
+      : "",
+    badDays
+      ? `${badDays} date${badDays === 1 ? " wasn't a real day" : "s weren't real days"} between Sep 27, 2020 and today, so ${badDays === 1 ? "it was" : "they were"} left out.`
+      : "",
+  ].filter(Boolean);
 }
 
 /** "91 characters, 336 weapons and 1,717 artifacts" */
@@ -42,6 +59,7 @@ function GenshinOverview() {
     lastUploadedAt,
     migratedFromLocal,
     save,
+    addOwnedDates,
   } = useGenshinData();
   const [fileError, setFileError] = useState<string | null>(null);
   const [fileWarnings, setFileWarnings] = useState<string[]>([]);
@@ -53,7 +71,44 @@ function GenshinOverview() {
   const handleFile = async (file: File) => {
     setSavedSummary(null);
     setChanges(null);
-    const result = parseGoodText(await file.text());
+    const text = await file.text();
+    let json: unknown = undefined;
+    try {
+      json = JSON.parse(text);
+    } catch {
+      // parseGoodText says what's wrong with it.
+    }
+    // Inventory Kamera's dates-only file: only the owned dates change.
+    const datesFile = json === undefined ? null : readDatesFile(json, (key) => !!getCharacterRarity(key));
+    if (datesFile) {
+      const count = Object.keys(datesFile.dates).length;
+      if (!count) {
+        setFileError("None of the owned dates in this file could be read.");
+        setFileWarnings(datesWarnings(datesFile.unknown, datesFile.badDays));
+        return;
+      }
+      if (!genshinData) {
+        setFileError("Upload a GOOD export first. Owned dates are added to the characters in it.");
+        setFileWarnings([]);
+        return;
+      }
+      setIsSaving(true);
+      try {
+        await addOwnedDates(datesFile.dates);
+        setFileError(null);
+        setFileWarnings(datesWarnings(datesFile.unknown, datesFile.badDays));
+        setSavedSummary(
+          `${datesText(count)} from the Character Archive. Your characters, weapons, artifacts and materials didn't change`
+        );
+      } catch (error) {
+        setFileError(`Your file was read, but it couldn't be saved. ${error instanceof Error ? error.message : error}`);
+        setFileWarnings([]);
+      } finally {
+        setIsSaving(false);
+      }
+      return;
+    }
+    const result = json === undefined ? parseGoodText(text) : parseGood(json);
     if (!result.ok) {
       setFileError(result.error);
       setFileWarnings([]);
@@ -66,8 +121,10 @@ function GenshinOverview() {
       await save(result.data);
       setFileError(null);
       setFileWarnings(result.warnings);
+      const dated = result.data.characters.filter((c) => c.obtained).length;
       setSavedSummary(
         describeCounts(result.data) +
+          (dated ? `, with ${datesText(dated)} from the Character Archive` : "") +
           (replaced && noUploadChanges(replaced.changes) ? ". Nothing changed since your last upload" : "")
       );
       setChanges(replaced && !noUploadChanges(replaced.changes) ? replaced : null);

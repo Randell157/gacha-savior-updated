@@ -7,6 +7,7 @@ import { Button } from "@/components/ui/button";
 import { readRememberedTabState } from "@/hooks/useRememberedState";
 import type { GenshinData } from "@/lib/genshin/types";
 import { useGenshinData } from "@/hooks/useGenshinData";
+import { useOwnedSince } from "@/hooks/useOwnedSince";
 import {
   characterNeighbours,
   DEFAULT_ROSTER_CHOICES,
@@ -48,11 +49,13 @@ export default function CharacterStepper({
 }) {
   const [remembered] = useState(rememberedRosterChoices);
   const { characterNotes, favorites } = useGenshinData();
+  const { since } = useOwnedSince();
   const neighbours = useMemo(() => {
     const known = ownedTags(data, characterNotes).map(({ tag }) => tag);
     const choices = { ...remembered, filters: withKnownTags(remembered.filters, known) };
-    return characterNeighbours(data, characterKey, choices, { notes: characterNotes, favorites });
-  }, [data, characterKey, remembered, characterNotes, favorites]);
+    const ownedSince = new Map([...since].map(([key, s]) => [key, s.t]));
+    return characterNeighbours(data, characterKey, choices, { notes: characterNotes, favorites, ownedSince });
+  }, [data, characterKey, remembered, characterNotes, favorites, since]);
   const previousLink = useRef<HTMLAnchorElement>(null);
   const nextLink = useRef<HTMLAnchorElement>(null);
 

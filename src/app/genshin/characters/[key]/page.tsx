@@ -17,6 +17,7 @@ import CharacterStepper from "@/components/CharacterStepper";
 import CharacterPlan from "@/components/CharacterPlan";
 import CharacterNotes from "@/components/CharacterNotes";
 import FavoriteStar from "@/components/FavoriteStar";
+import OwnedSince from "@/components/OwnedSince";
 import BuildCard from "@/components/BuildCard";
 import { Dialog, DialogContent, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 import { IdCard } from "lucide-react";
@@ -214,6 +215,7 @@ function ProfileCard({ character, name }: { character: GoodCharacter; name: stri
             characterKey={character.key}
             travelerElement={travelerElement}
             onTravelerElement={setTravelerElement}
+            ownedSince={<OwnedSince characterKey={character.key} />}
           />
         </div>
       </div>
