@@ -17,8 +17,10 @@ Next.js refuses to build a version with a published security advisory (`Security
 
 ## Known `npm audit` reports
 
-These are known and accepted (checked 2026-11-23, Next 16.4.6). Don't run `npm audit fix --force`.
+These are known and accepted (checked 2026-11-23 with Next 16.4.6; rechecked 2026-12-04 with Next 16.5.0: 14 moderate, 5 high, none critical). Don't run `npm audit fix --force`, and skip plain `npm audit fix` too: it only removes `re2`, an optional part of the hosting emulator, and fixes nothing listed here.
 
 - Moderate ones in the ESLint toolchain, which is dev-only. npm's suggested "fixes" would downgrade to years-old versions.
 - High ones from `@grpc/grpc-js` ~1.9 bundled with the `firebase` client. Even the latest Firebase (13.1.0) still uses it, and the advisories concern gRPC servers and Node usage.
 - Since November, moderate ones under `firebase-tools` (the CLI, dev-only: `archiver`, `exegesis`, `re2`, `@google-cloud/pubsub`, `glob`, `minimatch`) and `firebase-admin` (`gaxios`, `google-gax`, `@opentelemetry/core`, `uuid`), plus a low one in `fast-xml-parser`. Not yet looked at.
+- Since December, a high one in `tar` 7.5.x, pulled in only by `firebase-tools` (dev-only), which requires tar 7, so it can't move to the fixed 8.x yet. The advisories are about unpacking untrusted archives. The CLI only unpacks Google's emulator downloads on this PC.
+- A critical one in `cross-spawn` (through `cross-env` and the ESLint and Firebase tools) was fixed on 2026-12-04 by `npm update` (now 7.1.2). If it comes back, check `npm ls cross-spawn`.

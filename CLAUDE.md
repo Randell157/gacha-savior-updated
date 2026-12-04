@@ -26,6 +26,8 @@ Update this file (commands, rules) and `docs/ARCHITECTURE.md` (how the code work
 
 **Before a release, read [docs/RELEASE.md](docs/RELEASE.md)**: the About timeline step and README version line every release gets, the security audit, and the known `npm audit` reports. Read it too when `npm run build` fails with `SecurityFatalError` or `npm audit` reports something.
 
+**Before suggesting or installing a Claude Code skill or plugin, read [docs/SKILL_CANDIDATES.md](docs/SKILL_CANDIDATES.md)**: the ones the user has already looked at, how each fits this project, and the checks to run first. Record what was decided there.
+
 ## Commands
 
 ```bash
