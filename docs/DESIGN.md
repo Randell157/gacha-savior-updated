@@ -53,7 +53,7 @@ Each phase builds on the one before it. Phase 2 comes first so later phases buil
 | 9 | Version 1.4: daily-reset countdown, spreadsheet export, materials tab, collection progress, account timeline, build card shapes, wide-screen sides | 8 | **Done** (2026-12-03, released as v1.4.0) |
 | 1.4.1 | Day One Player tag, material icons on the overview; later the same day, the timeline points cap and constellation fixes | 9 | **Done** (2026-12-04, released as v1.4.1) |
 | 1.4.2 | Security hardening: a Content-Security-Policy allowlist, the signed-out routes' timing difference, a per-IP daily reset limit | 1.4.1 | **Done** (2026-12-05, released as v1.4.2) |
-| 1.4.3 | A key on the Materials tab for the gold diamond (farmable today) | 1.4.2 | In progress |
+| 1.4.3 | A key on the Materials tab for the gold diamond (farmable today) | 1.4.2 | **Done** (2026-12-05, released as v1.4.3) |
 | 10 | Version 1.5: per-character artifact score, banner history, pull savings | 1.4.1 | Planned (2026-12-04) |
 | 11 | Version 1.6: Imaginarium Theater check, public profiles, installable app | 10 | To plan (chosen 2026-12-04) |
 
@@ -1001,10 +1001,11 @@ A step is finished only when every box is checked. Each check is verified (run, 
 
 ## Version 1.4.3: the Materials tab's diamond key
 
-> **In progress (2026-12-05, on a `version-1.4.3` branch from `main`).** A small patch at the user's request: the gold diamond on Materials tiles had no explanation on the page.
+> **Done (2026-12-05, released as v1.4.3; built the same day on a `version-1.4.3` branch from `main`).** A small patch at the user's request: the gold diamond on Materials tiles had no explanation on the page.
 
 - [x] A key beside the intro line on `/genshin/materials`: the diamond and "Farmable today (Weekday): its domain is open", with today's game day; shown only when the bag has items and the cost data has loaded. Checked on the emulator (`bagtest`, desktop and phone width).
-- [ ] The usual release steps from `docs/RELEASE.md` for a patch: README version line, `npm version 1.4.3`, the user's test build, then commit, merge to `main`, tag, deploy, each when the user says
+- [x] The usual release steps from `docs/RELEASE.md` for a patch: README version line, `npm version 1.4.3`, the user's test build, then commit (`ccf23bb`), fast-forward `main`, tag `v1.4.3`, push, deploy, each when the user said. No security audit (one line of copy, at the user's go-ahead to ship); live check: the deployed Materials page's code has the new key
+- [x] `phase-10` moved up to the new `main`
 
 ## Version 1.4.2: security hardening
 
