@@ -11,6 +11,9 @@ import { byOrder, poolOf, type Pull, type WishPool } from "./wishes.ts";
 //   2. uploads from 1.4 on: a timeline point's `added` keys, "first seen" then;
 //   3. for an Irminsul upload, which lists characters in the order the account
 //      got them, a character with no date is placed between its dated neighbours.
+// Constellations past the wishes' (free ones from events or the shop, or from
+// before the wish history starts) are dated
+// by the first upload that saw them, when a point records it.
 // Whatever is left goes in the "No date" group.
 
 export type HistoryHow =
@@ -44,12 +47,16 @@ export interface UndatedItem {
   kind: "character" | "weapon";
   key: string;
   rarity: number;
+  /** A character's constellations with no date (not from a wish, not seen by an upload), lowest and highest */
+  constellations?: { from: number; to: number };
+  /** True when the character has a date and only these constellations don't */
+  onlyConstellations?: true;
 }
 
 export interface AccountHistory {
   /** Oldest first */
   entries: HistoryEntry[];
-  /** Owned characters and 4★ and 5★ weapons with no date: characters first, then by rarity */
+  /** Owned characters, constellations and 4★ and 5★ weapons with no date: characters, then constellations only, then weapons, each by rarity */
   undated: UndatedItem[];
   /** The first and last wish's day, or null with no wish history */
   firstWish: string | null;
@@ -87,6 +94,7 @@ export const matchKey = (s: string) => {
 };
 
 const pad = (n: number) => String(n).padStart(2, "0");
+const DAY = 24 * 60 * 60 * 1000;
 
 /** A moment's day, "YYYY-MM-DD", on the server's clock when its offset is known, else this device's. */
 export function dayOf(t: number, serverOffset: number | null): string {
@@ -147,28 +155,33 @@ export function accountHistory(input: HistoryInput): AccountHistory {
     !!seen && seen.t < (firstWish.get(`${type}:${k}`) ?? Infinity);
 
   // 0. The Character Archive's days, by `matchKey`, for owned characters the roster knows.
-  type Archived = { t: number; day: string; key: string; rarity: number };
+  // The archive's day can be a day off the wish's server day (the game shows it
+  // on another clock), so one within a day of the first wish is that wish.
+  type Archived = { t: number; day: string; key: string; rarity: number; isFirstWish: boolean };
   const archived = new Map<string, Archived>();
   for (const [key, day] of Object.entries(input.archiveDates ?? {})) {
     const k = matchKey(key);
     const owned = ownedChars.get(k);
     const rarity = input.characterRarity(key);
     if (!owned || !rarity) continue;
-    // On the day of their first wish, that wish's moment keeps same-day constellations after it.
     const wished = firstWish.get(`Character:${k}`);
-    const t = wished !== undefined && dayOf(wished, serverOffset) === day ? wished : noonOf(day, serverOffset);
-    archived.set(k, { t, day, key: owned.key, rarity });
+    const isFirstWish =
+      wished !== undefined && Math.abs(noonOf(dayOf(wished, serverOffset), serverOffset) - noonOf(day, serverOffset)) <= 1.5 * DAY;
+    // That wish's moment keeps the constellations wished for the same day after it.
+    const t = isFirstWish ? wished : noonOf(day, serverOffset);
+    archived.set(k, { t, day, key: owned.key, rarity, isFirstWish });
   }
   /**
    * With an archive day, a character's first wish is getting them unless the
-   * archive day is earlier (got another way, then wished for): then every wish
-   * is a constellation. Without one, an upload that saw them first does the same.
+   * archive day is more than a day earlier (got another way, then wished for):
+   * then every wish is a constellation. Without one, an upload that saw them
+   * first does the same.
    */
   const firstIsConstellation = (k: string) => {
     const a = archived.get(k);
     if (!a) return seenFirst("Character", k, seenChar.get(k));
     const wished = firstWish.get(`Character:${k}`);
-    return wished !== undefined && a.day < dayOf(wished, serverOffset);
+    return wished !== undefined && !a.isFirstWish && a.day < dayOf(wished, serverOffset);
   };
 
   // 1. Wishes: a character's first is when they were got (unless an upload saw
@@ -257,6 +270,47 @@ export function accountHistory(input: HistoryInput): AccountHistory {
     });
   });
 
+  // Constellations no wish accounts for: the first upload that saw each, else No date.
+  const topDated = new Map<string, number>();
+  for (const e of entries) {
+    if (e.kind !== "character") continue;
+    const k = matchKey(e.key);
+    topDated.set(k, Math.max(e.constellation, topDated.get(k) ?? 0));
+  }
+  const seenCons: { t: number; day: string; at: string; seen: Map<string, number> }[] = input.points
+    .filter((p) => p.added?.constellations)
+    .map((p) => {
+      const t = Date.parse(p.at);
+      return {
+        t,
+        day: dayOf(t, serverOffset),
+        at: p.at,
+        seen: new Map(Object.entries(p.added!.constellations!).map(([key, n]) => [matchKey(key), n])),
+      };
+    })
+    .sort((a, b) => a.t - b.t);
+  for (const c of input.characters) {
+    const k = matchKey(c.key);
+    const rarity = input.characterRarity(c.key);
+    const owned = Math.min(6, c.constellation);
+    if (!rarity) continue;
+    const missing: number[] = [];
+    for (let level = (topDated.get(k) ?? 0) + 1; level <= owned; level++) {
+      const seen = seenCons.find((p) => (p.seen.get(k) ?? 0) >= level);
+      if (!seen) {
+        missing.push(level);
+        continue;
+      }
+      const how: HistoryHow = { type: "upload", at: seen.at };
+      entries.push({ id: `upload-${seen.at}-${c.key}-C${level}`, kind: "character", key: c.key, name: null, rarity, constellation: level, how, day: seen.day, t: seen.t });
+    }
+    if (!missing.length) continue;
+    const constellations = { from: missing[0], to: missing[missing.length - 1] };
+    const item = undated.find((u) => u.kind === "character" && matchKey(u.key) === k);
+    if (item) item.constellations = constellations;
+    else undated.push({ kind: "character", key: c.key, rarity, constellations, onlyConstellations: true });
+  }
+
   // Weapons with no date: the 4★ and 5★ ones owned, each once.
   const listed = new Set<string>();
   for (const key of input.weapons) {
@@ -267,7 +321,9 @@ export function accountHistory(input: HistoryInput): AccountHistory {
     listed.add(k);
     undated.push({ kind: "weapon", key, rarity });
   }
-  undated.sort((a, b) => (a.kind === b.kind ? b.rarity - a.rarity : a.kind === "character" ? -1 : 1));
+  // Characters with no date, then ones with only constellations without one, then weapons; higher rarity first.
+  const group = (u: UndatedItem) => (u.kind === "weapon" ? 2 : u.onlyConstellations ? 1 : 0);
+  undated.sort((a, b) => group(a) - group(b) || b.rarity - a.rarity);
 
   // Oldest first; on the same moment, getting someone comes before their constellations.
   entries.sort((a, b) => a.t - b.t || a.constellation - b.constellation);

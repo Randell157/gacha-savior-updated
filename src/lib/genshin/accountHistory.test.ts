@@ -54,7 +54,29 @@ test("copies from outside wishes don't move the first wish off being when they w
     characters: [{ key: "Xiao", constellation: 2 }],
   }));
   assert.deepEqual(h.entries.map((e) => e.constellation), [0, 1]);
-  assert.equal(h.undated.length, 0);
+  assert.deepEqual(h.undated, [{ kind: "character", key: "Xiao", rarity: 5, constellations: { from: 2, to: 2 }, onlyConstellations: true }]);
+});
+
+test("constellations past the wishes are dated by the first upload that saw them, the rest have no date", () => {
+  const h = accountHistory(input({
+    pulls: [pull("Xiao", "2025-01-02 10:00:00")],
+    characters: [{ key: "Xiao", constellation: 3 }, { key: "Kaeya", constellation: 2 }],
+    points: [
+      point("2025-01-01T00:00:00.000Z"),
+      point("2025-03-01T12:00:00.000Z", { characters: [], weapons: [], constellations: { Xiao: 1 } }),
+      point("2025-05-01T12:00:00.000Z", { characters: [], weapons: [], constellations: { Xiao: 2, Kaeya: 2 } }),
+    ],
+  }));
+  assert.deepEqual(
+    h.entries.filter((e) => e.key === "Xiao").map((e) => [e.constellation, e.how.type, e.day]),
+    [[0, "wish", "2025-01-02"], [1, "upload", "2025-03-01"], [2, "upload", "2025-05-01"]]
+  );
+  // Kaeya has no date, so his upload-dated constellations still list, and he stays in No date himself.
+  assert.deepEqual(h.entries.filter((e) => e.key === "Kaeya").map((e) => e.constellation), [1, 2]);
+  assert.deepEqual(
+    h.undated.map((u) => [u.key, u.constellations ?? null, u.onlyConstellations ?? false]),
+    [["Kaeya", null, false], ["Xiao", { from: 3, to: 3 }, true]]
+  );
 });
 
 test("an upload that saw something before its first wish dates it, and the wishes become constellations", () => {
@@ -245,6 +267,26 @@ test("an archive day before the first wish makes every wish a constellation", ()
   ]);
 });
 
+test("an archive day a day off the first wish (another clock) is that wish, not a constellation", () => {
+  for (const archive of ["2025-10-21", "2025-10-23"]) {
+    const h = accountHistory(input({
+      pulls: [pull("Furina", "2025-10-22 00:30:00"), pull("Furina", "2025-10-22 00:40:00")],
+      characters: [{ key: "Furina", constellation: 1 }],
+      archiveDates: { Furina: archive },
+    }));
+    assert.deepEqual(h.entries.map((e) => [e.constellation, e.how.type, e.day]), [
+      [0, "archive", archive],
+      [1, "wish", "2025-10-22"],
+    ], `archive ${archive}`);
+  }
+  const once = accountHistory(input({
+    pulls: [pull("Furina", "2025-10-22 00:30:00")],
+    characters: [{ key: "Furina", constellation: 0 }],
+    archiveDates: { Furina: "2025-10-21" },
+  }));
+  assert.deepEqual(once.entries.map((e) => [e.constellation, e.how.type]), [[0, "archive"]]);
+});
+
 test("an archive day wins over the first upload that saw a character, and empties No date", () => {
   const h = accountHistory(input({
     characters: [{ key: "Amber", constellation: 6 }, { key: "Citlali", constellation: 0 }, { key: "Kaeya", constellation: 0 }],
@@ -255,7 +297,8 @@ test("an archive day wins over the first upload that saw a character, and emptie
     ["Amber", "archive", "2020-09-27"],
     ["Citlali", "archive", "2025-01-14"],
   ]);
-  assert.deepEqual(h.undated.map((u) => u.key), ["Kaeya"]);
+  // Amber's six constellations have no wish or upload to date them.
+  assert.deepEqual(h.undated.map((u) => [u.key, u.constellations ?? null]), [["Kaeya", null], ["Amber", { from: 1, to: 6 }]]);
 });
 
 test("archive days anchor the placing of an Irminsul upload's undated characters", () => {

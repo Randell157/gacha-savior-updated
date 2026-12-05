@@ -32,6 +32,13 @@ export interface TimelinePoint {
 export interface TimelineAdded {
   characters: string[];
   weapons: string[];
+  /**
+   * Characters whose constellation went up since the upload before (newer
+   * points only; left out when none did), with the constellation now. A new
+   * character counts from C0. The "Your account" view dates constellations no
+   * wish accounts for (free ones) by these.
+   */
+  constellations?: Record<string, number>;
 }
 
 export type TimelineMetric = Exclude<keyof TimelinePoint, "at" | "seeded" | "added">;
@@ -63,9 +70,15 @@ export function addedSince(
     const had = new Set(before.map((x) => x.key));
     return [...new Set(now.map((x) => x.key).filter((k) => !had.has(k)))];
   };
+  const was = new Map(previous.characters.map((c) => [c.key, c.constellation]));
+  const constellations: Record<string, number> = {};
+  for (const c of data.characters) {
+    if (c.constellation > (was.get(c.key) ?? 0)) constellations[c.key] = c.constellation;
+  }
   return {
     characters: fresh(data.characters, previous.characters),
     weapons: fresh(data.weapons, previous.weapons).filter((k) => (weaponRarity(k) ?? 0) >= 4),
+    ...(Object.keys(constellations).length ? { constellations } : {}),
   };
 }
 
@@ -107,7 +120,26 @@ export function summarize(
 const keyList = (v: unknown) =>
   Array.isArray(v) ? v.filter((k): k is string => typeof k === "string" && k.length > 0) : [];
 
+/** A point's constellation changes: keys to whole numbers 1–6, the rest dropped. */
+function constellationMap(v: unknown): Record<string, number> | null {
+  if (!v || typeof v !== "object" || Array.isArray(v)) return null;
+  const out: Record<string, number> = {};
+  for (const [k, n] of Object.entries(v)) {
+    if (k.length > 0 && Number.isInteger(n) && (n as number) >= 1 && (n as number) <= 6) out[k] = n as number;
+  }
+  return Object.keys(out).length ? out : null;
+}
+
 const count = (v: unknown) => (typeof v === "number" && Number.isFinite(v) && v >= 0 ? v : null);
+
+function readAdded(a: Record<string, unknown>): TimelineAdded {
+  const constellations = constellationMap(a.constellations);
+  return {
+    characters: keyList(a.characters),
+    weapons: keyList(a.weapons),
+    ...(constellations ? { constellations } : {}),
+  };
+}
 
 /** The stored points, dropping malformed ones, oldest first. */
 export function readTimeline(value: unknown): TimelinePoint[] {
@@ -130,14 +162,7 @@ export function readTimeline(value: unknown): TimelinePoint[] {
       level90,
       averageLevel,
       ...(r.seeded === true ? { seeded: true as const } : {}),
-      ...(r.added && typeof r.added === "object"
-        ? {
-            added: {
-              characters: keyList((r.added as Record<string, unknown>).characters),
-              weapons: keyList((r.added as Record<string, unknown>).weapons),
-            },
-          }
-        : {}),
+      ...(r.added && typeof r.added === "object" ? { added: readAdded(r.added as Record<string, unknown>) } : {}),
     });
   }
   return points.sort((a, b) => Date.parse(a.at) - Date.parse(b.at));
@@ -184,9 +209,13 @@ export function capTimeline(
       const next = kept[drop];
       const before = JSON.stringify(next).length;
       const merge = (a: string[], b: string[]) => [...new Set([...a, ...b])];
+      // A constellation seen earlier is still owned by the next upload, so the higher one stays.
+      const constellations = { ...gone.added.constellations };
+      for (const [k, n] of Object.entries(next.added?.constellations ?? {})) constellations[k] = Math.max(n, constellations[k] ?? 0);
       next.added = {
         characters: merge(gone.added.characters, next.added?.characters ?? []),
         weapons: merge(gone.added.weapons, next.added?.weapons ?? []),
+        ...(Object.keys(constellations).length ? { constellations } : {}),
       };
       size += JSON.stringify(next).length - before;
     }

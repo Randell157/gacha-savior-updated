@@ -113,7 +113,9 @@ export default function AccountHistory({
     };
   }, [data]);
   const undatedOf = (m: HistoryMetric) =>
-    history.undated.filter((u) => (m === "weapons" ? u.kind === "weapon" : u.kind === "character" && (m === "characters" || u.rarity === 5))).length;
+    history.undated.filter((u) =>
+      m === "weapons" ? u.kind === "weapon" : u.kind === "character" && !u.onlyConstellations && (m === "characters" || u.rarity === 5)
+    ).length;
 
   const chosen = METRICS.find((m) => m.key === metric) ?? METRICS[0];
   const listed = history.entries.filter((e) => kind === "all" || e.kind === kind);
@@ -359,7 +361,8 @@ export default function AccountHistory({
 }
 
 function undatedText(undated: UndatedItem[], placeByOrder: boolean, hasWishes: boolean) {
-  const characters = undated.some((u) => u.kind === "character");
+  const characters = undated.some((u) => u.kind === "character" && !u.onlyConstellations);
+  const constellations = undated.some((u) => u.constellations);
   const weapons = undated.some((u) => u.kind === "weapon");
   const why = [
     characters && !hasWishes
@@ -371,6 +374,7 @@ function undatedText(undated: UndatedItem[], placeByOrder: boolean, hasWishes: b
     characters && hasWishes && placeByOrder
       ? "These characters aren't in your wish history, and nothing near them in your upload's order has a date."
       : "",
+    constellations ? "Some constellations aren't in your wish history: free ones from events or the shop, and ones from before it starts." : "",
     weapons ? "Crafted, shop and event weapons aren't in your wish history." : "",
   ].filter(Boolean);
   return `${why.join(" ")} Anything new in your next uploads gets the day you upload it.`;
@@ -436,7 +440,7 @@ function entryInfo(entry: HistoryEntry, owned: boolean) {
       : entry.how.type === "wish"
       ? `${entry.constellation ? "Constellation" : what} · ${poolLabel(entry)}`
       : entry.how.type === "upload"
-        ? `${what} · first seen in your ${shortDay(entry.day)} upload`
+        ? `${entry.constellation ? "Constellation" : what} · first seen in your ${shortDay(entry.day)} upload`
         : `${what} · placed by your upload order`;
   return { name, href, icon, about, how, what, archive };
 }
@@ -620,15 +624,16 @@ function UndatedCell({ item }: { item: UndatedItem }) {
   const href = isCharacter ? `/genshin/characters/${encodeURIComponent(item.key)}` : getWeapon(item.key) ? weaponHref(item.key) : null;
   return (
     <li className="min-w-0 text-center">
-      <div className="mx-auto mb-1 w-fit">
+      <div className="relative mx-auto mb-1 w-fit">
         <RarityIcon src={isCharacter ? getCharacterPortrait(item.key) : weaponIcon(item.key)} rarity={item.rarity} size={72} />
+        {item.constellations && (
+          <span className="absolute -bottom-1 -right-1.5 bg-foreground px-1.5 text-[11px] font-bold text-background">{consBadge(item.constellations)}</span>
+        )}
       </div>
       <div className="text-[13px] font-bold leading-tight [overflow-wrap:anywhere]">
         <NameLink name={name} href={href} />
       </div>
-      <div className="sr-only">
-        {item.rarity}★ {isCharacter ? "character" : "weapon"}
-      </div>
+      <div className="sr-only">{undatedWhat(item)}</div>
       <div className="text-xs italic text-muted-foreground">No date</div>
     </li>
   );
@@ -650,13 +655,28 @@ function UndatedRow({ item }: { item: UndatedItem }) {
           ) : (
             name
           )}
+          {item.constellations && (
+            <span className="ml-1.5 inline-block border border-line px-1.5 align-[2px] text-[11px] font-bold text-ink-2">{consBadge(item.constellations)}</span>
+          )}
         </div>
         <div className="text-[13px] text-muted-foreground">
-          {item.rarity}★ {isCharacter ? "character" : "weapon"} · no date
+          {undatedWhat(item)} · {item.onlyConstellations ? "not in your wish history, no date" : "no date"}
         </div>
       </div>
     </li>
   );
+}
+
+/** "C2–C3", or "C2" for one */
+const consBadge = (c: { from: number; to: number }) => (c.from === c.to ? `C${c.from}` : `C${c.from}–C${c.to}`);
+
+/** What an undated item is: "5★ character", or "2 constellations" when the character has a date */
+function undatedWhat(item: UndatedItem) {
+  if (item.onlyConstellations && item.constellations) {
+    const n = item.constellations.to - item.constellations.from + 1;
+    return `${n} constellation${n === 1 ? "" : "s"}`;
+  }
+  return `${item.rarity}★ ${item.kind === "character" ? "character" : "weapon"}`;
 }
 
 /** The chosen number as steps on the day each was got, running on to today. Every one is in the list below. */

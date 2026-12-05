@@ -194,8 +194,33 @@ test("readTimeline keeps a point's added keys and drops what isn't a key", () =>
   assert.deepEqual(p.added, { characters: ["Furina"], weapons: [] });
 });
 
+test("an upload saves which constellations went up, a new character's from C0", () => {
+  const before = {
+    ...DATA,
+    characters: [{ key: "Bennett", level: 80, constellation: 2 }, { key: "TravelerAnemo", level: 70, constellation: 0 }],
+  } as GenshinData;
+  const now = {
+    ...DATA,
+    characters: [...DATA.characters.filter((c) => c.key !== "Furina"), { key: "Furina", level: 90, constellation: 1 }],
+  } as GenshinData;
+  const added = summarize(now, new Date("2026-12-01T10:00:00Z"), rarity, false, before).added;
+  assert.deepEqual(added?.constellations, { Bennett: 6, Furina: 1 });
+  // None went up: the field is left out.
+  assert.equal(summarize(now, new Date("2026-12-02T10:00:00Z"), rarity, false, now).added?.constellations, undefined);
+});
+
+test("readTimeline keeps constellation changes from 1 to 6 and drops the rest", () => {
+  const base = summarize(DATA, new Date("2026-12-01T10:00:00Z"), rarity);
+  const [p, q] = readTimeline([
+    { ...base, added: { characters: [], weapons: [], constellations: { Furina: 2, Bennett: 7, Xiao: 0, Amber: "3", "": 1 } } },
+    { ...base, at: "2026-12-02T10:00:00Z", added: { characters: [], weapons: [], constellations: { Bennett: 9 } } },
+  ]);
+  assert.deepEqual(p.added?.constellations, { Furina: 2 });
+  assert.equal(q.added?.constellations, undefined);
+});
+
 /** A plain point at `day` days after 2026-01-01, with optional added keys. */
-function pointOn(day: number, added?: { characters: string[]; weapons: string[] }): TimelinePoint {
+function pointOn(day: number, added?: TimelinePoint["added"]): TimelinePoint {
   return {
     at: new Date(Date.UTC(2026, 0, 1) + day * 24 * 60 * 60 * 1000).toISOString(),
     characters: day,
@@ -245,4 +270,14 @@ test("capTimeline thins until the points fit the size limit", () => {
   assert.ok(capped.length >= 20);
   assert.equal(capped[0].characters, 0);
   assert.equal(capped[capped.length - 1].characters, 49);
+});
+
+test("capTimeline keeps the higher constellation when it moves a dropped point's changes", () => {
+  const points = [
+    pointOn(0),
+    pointOn(10, { characters: [], weapons: [], constellations: { Furina: 2, Bennett: 1 } }),
+    pointOn(11, { characters: [], weapons: [], constellations: { Furina: 1 } }),
+    pointOn(40),
+  ];
+  assert.deepEqual(capTimeline(points, 3)[1].added?.constellations, { Furina: 2, Bennett: 1 });
 });
