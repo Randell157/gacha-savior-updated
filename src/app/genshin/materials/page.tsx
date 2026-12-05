@@ -194,9 +194,16 @@ function Materials({ initialItem }: { initialItem: string | null }) {
 
   return (
     <GenshinShell title="Materials">
-      <p className="-mt-1 mb-5 text-sm text-muted-foreground">
-        {bag ? `${total.toLocaleString()} kinds of item in your upload, grouped like the game's bag.` : "Loading your materials…"}
-      </p>
+      <div className="-mt-1 mb-5 flex flex-wrap items-center gap-x-5 gap-y-1 text-sm text-muted-foreground">
+        <p>{bag ? `${total.toLocaleString()} kinds of item in your upload, grouped like the game's bag.` : "Loading your materials…"}</p>
+        {/* The key for the gold diamond on tiles whose domain is open today. */}
+        {bag && total > 0 && costs && (
+          <p className="inline-flex items-center gap-2">
+            <span aria-hidden="true" className="ornament inline-block h-2 w-2 rotate-45 bg-gold" />
+            Farmable today ({WEEKDAYS[today]}): its domain is open
+          </p>
+        )}
+      </div>
       {bag && total === 0 ? (
         <EmptyList>Your upload has no materials in it.</EmptyList>
       ) : bag ? (
