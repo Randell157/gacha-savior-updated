@@ -9,7 +9,9 @@ import {
   browserLocalPersistence,
   connectAuthEmulator,
   getAuth,
-  setPersistence,
+  indexedDBLocalPersistence,
+  initializeAuth,
+  type Auth,
 } from "firebase/auth";
 
 // Each variable is read by its full name so Next.js can inline it into the
@@ -46,7 +48,19 @@ try {
 } catch {
   db = getFirestore(app);
 }
-const auth = getAuth(app);
+// Not getAuth: it adds the popup and redirect sign-in helper, which Safari and
+// phones load at once (Google's api.js and an iframe on the auth domain), and
+// the Content-Security-Policy blocks both (version 1.4.2). The site signs in
+// only with a password or a custom token, so it doesn't need the helper.
+// Logins are kept in localStorage; IndexedDB, getAuth's old first choice, is
+// listed second so a login saved there is still found and moved over.
+let auth: Auth;
+try {
+  auth = initializeAuth(app, { persistence: [browserLocalPersistence, indexedDBLocalPersistence] });
+} catch {
+  // Already set up (a hot reload): use that instance.
+  auth = getAuth(app);
+}
 
 // `npm run dev:emu` points the app at the local Firebase emulators
 // (`npm run emulators`) instead of the real project.
@@ -54,14 +68,5 @@ if (process.env.NEXT_PUBLIC_USE_FIREBASE_EMULATORS === "true" && isFirstInit) {
   connectAuthEmulator(auth, "http://127.0.0.1:9099", { disableWarnings: true });
   connectFirestoreEmulator(db, "127.0.0.1", 8080);
 }
-
-// Set persistence to local
-setPersistence(auth, browserLocalPersistence)
-  .then(() => {
-    console.log('Persistence set to local')
-  })
-  .catch((error) => {
-    console.error('Error setting persistence:', error)
-  })
 
 export { app, db, auth };

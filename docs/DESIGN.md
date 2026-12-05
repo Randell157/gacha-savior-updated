@@ -50,7 +50,11 @@ Each phase builds on the one before it. Phase 2 comes first so later phases buil
 | 1.2.1 | Security fixes from audit run 3: shared rate limits, a daily reset-email cap, hardening | 7 | **Done** (2026-11-27, released as v1.2.1) |
 | 8 | Version 1.3: a redesign of the whole site (look, layout and navigation) | 7 | **Done** (2026-11-28, released as v1.3.0) |
 | 1.3.1 | Security fixes from audit runs 4 and 5: a per-route write ceiling, the username rule, a recent sign-in before renaming (App Check held) | 8 | **Done** (2026-11-29, released as v1.3.1) |
-| 9 | Version 1.4: daily-reset countdown, spreadsheet export, materials tab, collection progress, account timeline, build card shapes, wide-screen sides | 8 | Planned (2026-11-28), in progress on `phase-9` |
+| 9 | Version 1.4: daily-reset countdown, spreadsheet export, materials tab, collection progress, account timeline, build card shapes, wide-screen sides | 8 | **Done** (2026-12-03, released as v1.4.0) |
+| 1.4.1 | Day One Player tag, material icons on the overview; later the same day, the timeline points cap and constellation fixes | 9 | **Done** (2026-12-04, released as v1.4.1) |
+| 1.4.2 | Security hardening: a Content-Security-Policy allowlist, the signed-out routes' timing difference, a per-IP daily reset limit | 1.4.1 | Planned (2026-12-05) |
+| 10 | Version 1.5: per-character artifact score, banner history, pull savings | 1.4.1 | Planned (2026-12-04) |
+| 11 | Version 1.6: Imaginarium Theater check, public profiles, installable app | 10 | To plan (chosen 2026-12-04) |
 
 ---
 
@@ -994,25 +998,117 @@ A step is finished only when every box is checked. Each check is verified (run, 
 
 ---
 
+## Version 1.4.2: security hardening
+
+> **Planned (2026-12-05), on a `version-1.4.2` branch from `main`.** The rest of the security audit run 3 hardening notes, shipped as its own patch to the live 1.4.1, not folded into 1.5: a Content-Security-Policy, the timing difference between known and unknown accounts on the signed-out routes, and a per-IP daily limit on reset requests (see Later). When it ships, rebase `phase-10` onto it.
+
+### What the user decided (2026-12-05)
+
+- **Content-Security-Policy: an allowlist, pages stay static.** Set in `next.config.mjs` like today's headers: connections, images, fonts and frames only to the site itself and the Firebase addresses it really uses; no plugins (`object-src 'none'`), `base-uri` and `form-action` to the site, `frame-ancestors 'none'` kept. Inline scripts stay allowed, since Next.js needs them without a nonce; a nonce-based policy was turned down because every page would then render on the server on each visit (Principle 4).
+- **Password reset: answer first, work after.** The route answers "sent" right after the checks every request gets (rate limits, input, the daily pause), then looks up the account and sends the email after the reply with Next.js's `after()`, so a known and an unknown account take the same time.
+- **Username login: pad failed logins.** Every failed login waits until about 1 second has passed since the request started, known name or not. A correct login isn't slowed.
+- **Per-IP daily reset limit: 5 a day per IP**, on top of 3 per 15 minutes, shared by every instance and counted by Pacific day like the project-wide cap, so using up the 100-a-day cap takes 20 or more addresses.
+
+### Steps, and what finished means for each
+
+1. **Content-Security-Policy**
+   - [x] Every origin the site loads from is listed here, found by watching network requests on the production test build across every page signed in and out (Firebase Auth and Firestore, fonts, images, any others). **Found (2026-12-05):** only three outside origins, all Firebase: `identitytoolkit.googleapis.com` (sign-in), `securetoken.googleapis.com` (token refresh), `firestore.googleapis.com`. Fonts come from `next/font` (served by the site), every image is the site's own (`/_next/image`, `public/`), and profile pictures and saved images are `data:` / `blob:` URLs. The links to GitHub, X, YouTube, LinkedIn, Google Forms and uigf.org are plain links, which the policy doesn't govern.
+   - [x] The policy is set in `next.config.mjs` in place of `frame-ancestors 'none'` alone; `npm run dev` and `dev:emu` still work (the dev server's own needs, like eval and the emulators' local addresses, allowed only there). Checked 2026-12-05: `dev:emu` on port 3200 serves the policy with `'unsafe-eval'` and the emulator addresses, and signs in with no console errors.
+   - [x] On the production test build, no CSP violations in the console on every page, signed in and out, while: logging in by email and username, uploading an export, importing a wish file, saving the build card and year in review as images, downloading the spreadsheet, and changing the profile picture. **Checked 2026-12-05 on a production build pointed at the emulators** (`start:emu:3200`): every page signed in (copytest) and out, username login (copytest) and email login (emptytest), the export upload, a UIGF and a paimon.moe wish import, both images saved (`html-to-image`), the spreadsheet, and a profile picture upload: no violations (a deliberate outside image and `eval` were blocked and logged, so the check sees them). On the real-Firebase test build, signed out every page is clean and a failed email login reaches Auth. Then the user signed in on the real-Firebase test build: the overview, Characters, Wishes, Timeline and Profile loaded from `identitytoolkit` and `firestore.googleapis.com` with no violations. (The token refresh on `securetoken.googleapis.com` only runs after an hour, so it wasn't seen; it's on the allowlist.)
+   - [x] `docs/ARCHITECTURE.md` lists the policy and says what to add when the site starts using a new outside address
+2. **Password reset: same time for every account, and a per-IP daily limit**
+   - [x] The route answers before looking up the account; the lookup, the per-account and daily counts and the email run in `after()`, and their failures are still logged (`sendReset` in the route, its own `try`/`catch` logging "Password reset failed after the reply")
+   - [x] A sixth reset request from one IP on the same Pacific day gets the "too many tries" answer, while other IPs aren't affected (a tested helper, or checked on the emulators). Both: `takeHitAndDay` and `MemoryDays` in `rateWindow.ts` with four unit tests (sixth try refused while the 15-minute window has room, a new Pacific day starts over, a try refused by the window doesn't count, other IPs unaffected), and on 2026-12-05 on the emulator production build an IP given 5 tries today (none in the last 15 minutes) got 429 "Too many tries" while another IP got `{"ok":true}`.
+   - [x] On the emulators, a known and an unknown account get the same status and body, and the known one's reset email still arrives (the Auth emulator's log shows the link); 10 timed requests each come back within a few milliseconds of each other at the median, with the numbers recorded here. **2026-12-05, production build on the emulators (`start:emu:3200`), each request from its own IP, 300 ms apart:** by email, 30 each: known median 50.7 ms, unknown 51.9 ms; by username, 9 each (the route's 80-an-hour ceiling stopped more): known 50.8 ms, unknown 51.6 ms. Every reply was 200 `{"ok":true}`. Times cluster at about 36 or 52 ms on Windows' timer steps for both, so a 10-sample run without pauses can show a 15–20 ms gap either way. The Auth emulator logged a reset link for `emptytest` each time the per-account limit allowed (3 by email, 3 by username), and `rateLimits/resetEmails` counted 6.
+3. **Username login: padded failures**
+   - [x] Every failed username login (unknown name, wrong password, missing email) replies no sooner than about 1 second after the request started; a correct login isn't held back; rate-limit and server-error replies aren't padded. All five 401 paths in the route go through `invalid(started)`; the 429s (rate limit, Firebase's account lock) and the 500 don't. On 2026-12-05 a correct login answered in 55 ms with its token, and the 11th try in a minute from one IP got its 429 in 3 ms after ten padded 401s (1.007–1.030 s).
+   - [x] On the emulators, 10 timed tries each with an unknown name and a wrong password on a real one have medians within 50 ms of each other, recorded here; email login and the end-to-end login specs still pass where they touch this. **Timing done 2026-12-05** on the production build against the emulators (`start:emu:3200`), interleaved, each try from its own IP: unknown name median 1013.4 ms (1005–1016), wrong password on `emptytest` 1015.7 ms (1013–1017), both 401 with the same body. Email login is untouched by this change (it goes straight to Firebase) and worked on the same build in step 1. `e2e/auth.spec.ts` run at the user's request the same day: 22 passed (1.7 min), including email and username login, the one-message check for a wrong password or unknown name, and both reset specs with the reset emails now sent after the reply.
+4. **Review and release**
+   - [x] Reviewed by a fresh subagent against `docs/REVIEW_RUBRIC.md`, findings fixed (2026-12-05, 2 rounds, steps 1–3). Round 1 passed the rubric and found that Firebase's `getAuth` loads its popup and redirect helper (Google's `api.js` and an iframe on the auth domain) at once on Safari, iOS and phones, which the CSP blocks, so those browsers would log violations on every page. Fixed: `src/lib/firebase.ts` uses `initializeAuth` with `browserLocalPersistence` (IndexedDB second, so older saved logins carry over) and no popup helper, since the site has no popup or redirect sign-in; checked with Android Chrome emulation on the emulator production build (email and username login, reloads keep the login, no violations, no request to `apis.google.com`), and a login saved by the old code was still picked up. Also documented: Vercel's preview toolbar is blocked (previews aren't used). Left on purpose: the in-memory day count can refuse an IP a little early on one instance (only stricter, like `MemoryWindows`); a known username's login can pass 1 s if Firebase is slow, and Firebase's account-lock 429 is unpadded (stated trade-offs); a burst of resets for one account can abort a transaction after the reply and send no email (rare, logged); refused or malformed reset requests count toward an IP's day (by design). Round 2: no new findings, rubric passed.
+   - Security audit run 8 (2026-12-05; quick, scoped to the 1.4.2 change; report outside the repo in `~/security-audit-skill/gacha-savior-updated/run-8/`, both validators pass): 0 confirmed. Run 7's two leads stay `needs_validation` but cost more now: draining the 100-a-day reset cap takes about 20 real IPs (was one), and the Firestore daily quota about 10 warm instances all day (was about 6; username login, with no daily per-IP cap, is the remaining cost); whether a direct Identity Toolkit reset call bypasses the server while App Check is off is still an owner check. Two units deferred by the critic: login persistence after sign-out and account deletion (then checked on the emulator production build: both leave no login in localStorage or IndexedDB, and a login left in IndexedDB is moved, not duplicated), and the `AGENTS.md` block `next build` adds telling agents to follow Next.js CLI upgrade reminders (left out of the 1.4.2 commit at the user's choice).
+   - [ ] The usual release steps from `docs/RELEASE.md` for a patch: security audit (scoped to this change), README version line, `npm version 1.4.2`, tests after the bump, the user's test build, then commit, merge to `main`, tag, deploy, live checks (the CSP header on the live site, a reset and a login on a dummy account) and the GitHub release, each when the user says
+   - [ ] `phase-10` rebased onto the new `main`
+
+**Done when:** every step above is ticked and the user has approved 1.4.2 on the test build. (Approved on the test build 2026-12-05, checked in Vivaldi with its console: "everything looks good".)
+
+---
+
+## Phase 10: Version 1.5: per-character score, banners, pull savings
+
+> **Planned (2026-12-04), on a `phase-10` branch from `main`,** so `main` keeps matching the live 1.4.x and a patch (1.4.2) can go straight on it. Six features were chosen from Later the same day and split in two: this phase has the three that build on data the site already has (artifacts and the wish history); [Phase 11](#phase-11-version-16-theater-check-public-profiles-installable-app) has the other three. Every step with a visual change starts with a mockup in `.mockups/` that the user approves.
+
+### What the user decided (2026-12-04)
+
+- **Per-character artifact score** moves into scope (PRODUCT.md said out of scope until now). Each character gets substat weights from a **hand-written table**, drafted from [KQM's quick guides](https://keqingmains.com/) like the roles and reactions, for **every released playable character**, checked by the user in batches. The weights are labeled as the site's own picks, never as game data (Principle 3). The score shows **on the character page only**: each equipped piece's score for that character and a total, beside Total CV, with which substats count and why. Not on the Artifacts tab, the build card or Cleanup for now.
+- **Banner history**: past banners with the player's own pulls marked. The banner list (each banner's dates, wish type and featured 5★ and 4★ characters and weapons) is a **hand-written file**, backfilled once using [Game8's banner history](https://game8.co/games/Genshin-Impact/archives/603811) as the reference and credited to it in the README, then updated each patch. Only facts (dates, names) are taken, none of Game8's text or images.
+- **Pull savings**: from the saved account's own pity and 50/50 guarantee, plus Primogems and fates the player types in and a simple income choice (per day or per patch), answer one question: how many wishes by a chosen date, and whether that reaches hard pity. No income checklist, no several banners, no odds (Principle 1: answer a question, not a calculator).
+- **Where:** banner history and pull savings are two new views on the **Wishes** tab, next to the history, using the wish data already saved.
+
+### Steps, and what finished means for each
+
+1. **Substat weights for every character**
+   - [ ] A hand-written weights file (next to the other hand-written data) with a weight for each substat a character wants (for example CRIT Rate, CRIT DMG, ATK%, Energy Recharge, Elemental Mastery), with a one-line reason and the KQM guide it came from
+   - [ ] A check (unit test or script) passes: every playable character in the roster has weights, every weight names a real substat, and no character is listed twice; the Traveler's elements are covered
+   - [ ] The user checked the weights in batches, and each batch is recorded here with the date
+2. **Per-character score on the character page**
+   - [ ] A mockup of where the score sits beside Total CV, how each piece's score shows and how "which substats count" is explained, approved by the user, with the pick recorded here
+   - [ ] A tested helper scores a piece and a full build for a character from its weights (cases: a piece with no wanted substats, a full build, a character with no weights, rolled values not just counts)
+   - [ ] The character page shows the score for each equipped piece and the total, labeled as the site's own picks with where the weights came from; a character without weights says so plainly
+   - [ ] Checked on the emulators with the test account in both themes at 375, 768 and 1,280 px, axe-core clean, no console errors
+3. **Banner list**
+   - [ ] A hand-written banner file covering every Character Event, Weapon Event and Chronicled banner from version 1.0 to the game data's current version: dates, wish type, phase, featured 5★ and 4★ keys
+   - [ ] A check passes: every featured key resolves to a roster character or weapon, dates are in order with no overlapping phases of the same wish type, and the newest banner matches the game data's version
+   - [ ] Game8's banner history credited in the README's Credits (name, link, what was taken); `docs/ARCHITECTURE.md` says how to add a patch's banners
+4. **Banners view on the Wishes tab**
+   - [ ] A mockup of the view (banners in time order, the player's pulls on each, phone layout), approved by the user, with the pick recorded here
+   - [ ] A tested helper puts each pull on its banner by wish type and time, with cases for the two event wish types sharing a phase, a pull at a phase's first and last minute, and pulls on banners missing from the list
+   - [ ] The view lists the banners with the player's 5★ and 4★ pulls marked and how many wishes went into each; banners with no pulls are shown plainly or hidden, as decided in the mockup
+   - [ ] Checked on the emulators with a test wish history in both themes at three widths, axe-core clean, no console errors; the signed-out view works with the sample
+5. **Pull savings view on the Wishes tab**
+   - [ ] A mockup of the inputs (Primogems, fates, income choice, date) and the answer, approved by the user, with the pick recorded here, including where the inputs are kept (this device or the account)
+   - [ ] A tested helper turns the inputs plus saved pity and guarantee into wishes by the date and whether hard pity is reached (cases: no wish history, guaranteed vs 50/50, a date in the past, zero income)
+   - [ ] The view starts from the saved pity and guarantee, says so, and answers in one sentence plus the numbers behind it; with no wish history it says what's missing
+   - [ ] Checked on the emulators in both themes at three widths, axe-core clean, no console errors
+6. **Docs and release**
+   - [ ] `PRODUCT.md` updated: per-character scoring in scope, the planned versions, and anything the steps changed
+   - [ ] Each step reviewed by a fresh subagent against `docs/REVIEW_RUBRIC.md`, findings fixed
+   - [ ] The usual release steps from `docs/RELEASE.md`: security audit, README version line, About timeline step "Version 1.5, Month YYYY", `npm version 1.5.0`, tests after the bump, the user's test build, then commit, merge to `main`, tag, deploy, live checks and the GitHub release, each when the user says
+
+**Done when:** every step above is ticked and the user has approved 1.5 on the test build.
+
+---
+
+## Phase 11: Version 1.6: theater check, public profiles, installable app
+
+> **To plan (chosen 2026-12-04).** The other three features chosen with Phase 10. Ask the remaining planning questions, then write the steps and boxes before starting.
+
+### What the user decided so far (2026-12-04)
+
+- **Imaginarium Theater check**: which of the player's built characters fit the current season. The season's elements and special guests come from a **hand-written file per season**, updated when the user says; the page names the season it shows and labels the data as the site's own.
+- **Public profiles**: **opt-in, by link, showcase only**. Off by default; turning it on publishes a copy of the showcase teams and build card to a public document readable at `/u/{username}`, and turning it off deletes the copy. Nothing else is shown, and profiles aren't listed or searchable.
+- **Installable app (PWA)**: install to the home screen, and pages already visited open offline with the last-loaded data, read-only. Uploads and edits need a connection and say so.
+
+---
+
 ## Later
 
 Ideas that came up but aren't scheduled yet:
 
 - **More unit tests.** `parseGood`, CV scoring, the stat helpers and Phase 5's wish logic (UIGF and paimon.moe reading, merging, pity, storage chunks) are covered by `npm test`. Other pure helpers could follow. These are the parts where a silent bug gives users wrong numbers.
-- **Per-character artifact scoring**: weighting substats by what each character wants, shown next to CV.
+- **Per-character artifact scoring**: moved to [Phase 10](#phase-10-version-15-per-character-score-banners-pull-savings) (2026-12-04).
 - **Honkai: Star Rail and Zenless Zone Zero**, using the `games/{gameId}` structure from Phase 1.
-- **Public profiles**: a shareable read-only page for a user's showcase.
+- **Public profiles**: moved to [Phase 11](#phase-11-version-16-theater-check-public-profiles-installable-app) (2026-12-04).
 - **"Day One Player" tag**: planned as [version 1.4.1](#version-141-day-one-player-tag) (2026-12-04).
 - **Security audit run 4 leads**: moved to [Phase 9](#phase-9-version-14-features) step 1 (2026-11-28).
 - **Firebase App Check** (held 2026-11-28, see [version 1.3.1](#version-131-security-fixes)): ready on the local branch `app-check` (commit `c625e08`): Fraud Defense (reCAPTCHA Enterprise) score-based key "Gacha Savior web" in Google Cloud (domain `gacha-savior-updated.vercel.app`), registered in Firebase App Check with a 1-hour token, `NEXT_PUBLIC_RECAPTCHA_SITE_KEY` already in Vercel (Production and Preview, Config) and `.env.local`; the debug provider on localhost; the login and reset routes pass the token on; the badge hidden with Google's notice in the footer (option A from `.mockups/recaptcha-footer.html`). It would also close the direct-call half of the reset-email lead from audit runs 3-5 (`reset-password/per-account-cap-does-not-bound-project-email-quota`, kept here by the user's choice on 2026-11-29: anyone can drain the 100-a-day reset budget, or call Firebase's reset endpoint directly with the public key). Turn it on when the site has real users or sees abuse: rebase the branch, register the debug token, ship, watch the metrics for a few days, then enforce for Authentication and Firestore.
-- **Rest of the run 3 hardening notes:** a full Content-Security-Policy, and the timing difference between known and unknown accounts on the signed-out routes (a fix: answer at once and send in the background with `waitUntil`, or pad every reply to a fixed time). Also from the 1.2.1 commit review: a stricter per-IP daily limit (or App Check) before a reset counts against the 100-a-day cap, so one person with a few IPs can't pause resets for everyone. Details in the run 3 report outside the repo (`~/security-audit-skill/gacha-savior-updated/run-3/REPORT.md`), since the repo is public. The rest is in [version 1.2.1](#version-121-security-fixes).
+- **Rest of the run 3 hardening notes:** a full Content-Security-Policy, and the timing difference between known and unknown accounts on the signed-out routes (a fix: answer at once and send in the background with `waitUntil`, or pad every reply to a fixed time). Also from the 1.2.1 commit review: a stricter per-IP daily limit (or App Check) before a reset counts against the 100-a-day cap, so one person with a few IPs can't pause resets for everyone. Details in the run 3 report outside the repo (`~/security-audit-skill/gacha-savior-updated/run-3/REPORT.md`), since the repo is public. The rest is in [version 1.2.1](#version-121-security-fixes). Planned as [version 1.4.2](#version-142-security-hardening) (2026-12-04).
 
 Kept for a later release from the 1.2 ideas list (2026-11-15):
 
-- **Pull savings planner**: from your Primogems, fates, pity and guarantee, plus chosen income, estimate how many wishes you'll have by a date. Close to calculator ground, so it needs a decision against PRODUCT.md first.
-- **Imaginarium Theater roster check**: which of your built characters fit this season's elements. The season data would be hand-written each time.
-- **Installable app (PWA)**: add to home screen, with the last-loaded data readable offline.
-- **Banner timeline with your pulls on it** (paimon.moe has a timeline): past banners with your pulls marked. Needs a banner list as a data source.
+- **Pull savings planner**: moved to [Phase 10](#phase-10-version-15-per-character-score-banners-pull-savings) (2026-12-04).
+- **Imaginarium Theater roster check**: moved to [Phase 11](#phase-11-version-16-theater-check-public-profiles-installable-app) (2026-12-04).
+- **Installable app (PWA)**: moved to [Phase 11](#phase-11-version-16-theater-check-public-profiles-installable-app) (2026-12-04).
+- **Banner timeline with your pulls on it**: moved to [Phase 10](#phase-10-version-15-per-character-score-banners-pull-savings) (2026-12-04).
 - **Achievement checklist** (paimon.moe): ticked by hand, since GOOD exports have no achievements. Big; a maybe.
 - **Showcase import by UID** (Enka.Network style): would read the public in-game showcase through a server route, which goes against PRODUCT.md's "the site doesn't connect to game accounts". Only if that rule changes.
 

@@ -178,6 +178,10 @@ test.describe("passwords", () => {
       });
       expect(await response.json()).toEqual({ ok: true });
     }
+    // The emails go out after the reply (`after()`), so wait for them, then
+    // make sure a fourth doesn't arrive late.
+    await expect.poll(() => resetEmailsSentTo(user.email)).toBe(3);
+    await new Promise((resolve) => setTimeout(resolve, 1_000));
     expect(await resetEmailsSentTo(user.email)).toBe(3);
 
     // The email path is counted apart, so it still sends.
@@ -186,7 +190,7 @@ test.describe("passwords", () => {
       data: { email: user.email },
     });
     expect(await byEmail.json()).toEqual({ ok: true });
-    expect(await resetEmailsSentTo(user.email)).toBe(4);
+    await expect.poll(() => resetEmailsSentTo(user.email)).toBe(4);
   });
 
   test("a username reset suggests the email path too", async ({ page }) => {

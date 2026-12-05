@@ -3,7 +3,7 @@ import "server-only";
 import { createHmac } from "node:crypto";
 import type { DocumentReference } from "firebase-admin/firestore";
 import { adminDb } from "@/lib/firebaseAdmin";
-import { MemoryWindows, routeAllows, takeHit } from "@/lib/rateWindow";
+import { MemoryDays, MemoryWindows, routeAllows, takeHit, takeHitAndDay } from "@/lib/rateWindow";
 
 // Limits for the signed-out auth routes, counted in Firestore so every server
 // instance shares one count and a restart doesn't reset it (security audit
@@ -35,6 +35,8 @@ const memory = new MemoryWindows();
 // Kept apart, so a flood of new IPs that fills `memory` and clears it can't
 // clear the ceilings too.
 const ceilings = new MemoryWindows(100);
+// Each IP's daily count (resets), checked before Firestore like `memory`.
+const days = new MemoryDays();
 
 /**
  * A ceiling for each route across all IPs, per server instance (version 1.3.1,
@@ -59,6 +61,7 @@ const ceilings = new MemoryWindows(100);
  */
 export const ROUTE_CEILING_PER_HOUR = 80;
 const HOUR = 60 * 60_000;
+const DAY = 24 * HOUR;
 
 /**
  * Counts one try in `field` of `ref`; false if `max` tries were already made
@@ -77,21 +80,44 @@ export async function takeHitIn(ref: DocumentReference, field: string, max: numb
 
 /**
  * Whether this request goes over `max` per `windowMs` (a minute by default)
- * from its IP for the route called `name`. The IP is stored only as a keyed hash.
+ * from its IP for the route called `name`, or, with `dailyMax`, over that many
+ * a Pacific day from its IP (version 1.4.2, for resets). The IP is stored only
+ * as a keyed hash.
+ *
+ * The daily count is kept in the same document as the window, written in the
+ * same transaction, so it costs no extra Firestore write.
  */
-export async function isRateLimited(request: Request, name: string, max: number, windowMs = 60_000) {
+export async function isRateLimited(
+  request: Request,
+  name: string,
+  max: number,
+  windowMs = 60_000,
+  dailyMax?: number
+) {
   // Keyed with a server-only secret, so the stored hash can't be turned back
   // into an IP by trying every address.
   const secret = process.env.FIREBASE_SERVICE_ACCOUNT_KEY ?? "local";
   const ip = createHmac("sha256", secret).update(clientIp(request)).digest("hex").slice(0, 32);
   const key = `${name}:${ip}`;
   const now = Date.now();
-  // Both are checked before either counts (`routeAllows`): a try refused by
-  // one costs nothing in the other.
+  // All are checked before any counts (`routeAllows`): a try refused by one
+  // costs nothing in the others.
   const limit = { max, windowMs };
+  if (dailyMax !== undefined && !days.allows(key, now, dailyMax)) return true;
   if (!routeAllows(memory, ceilings, name, ip, now, limit, { max: ROUTE_CEILING_PER_HOUR, windowMs: HOUR })) return true;
+  if (dailyMax !== undefined) days.take(key, now, dailyMax);
+  const ref = adminDb.collection("rateLimits").doc(key);
   try {
-    return !(await takeHitIn(adminDb.collection("rateLimits").doc(key), "hits", max, windowMs));
+    if (dailyMax === undefined) return !(await takeHitIn(ref, "hits", max, windowMs));
+    return !(await adminDb.runTransaction(async (transaction) => {
+      const result = takeHitAndDay((await transaction.get(ref)).data(), Date.now(), limit, dailyMax);
+      if (result.allowed) {
+        const { hits, day, count } = result;
+        // Kept a day past the last try, so the TTL can't clear today's count early.
+        transaction.set(ref, { hits, day, count, expiresAt: new Date(Date.now() + DAY) });
+      }
+      return result.allowed;
+    }));
   } catch (error) {
     // Many tries at once on one document can make the transaction give up
     // (ABORTED, code 10): that's a flood, so answer "too many" rather than 500.

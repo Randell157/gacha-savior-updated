@@ -32,6 +32,12 @@
       "port": 3200
     },
     {
+      "name": "start:emu:3200",
+      "runtimeExecutable": "npx",
+      "runtimeArgs": ["cross-env", "NEXT_PUBLIC_USE_FIREBASE_EMULATORS=true", "NEXT_PUBLIC_FIREBASE_PROJECT_ID=demo-gachasavior", "FIRESTORE_EMULATOR_HOST=127.0.0.1:8080", "FIREBASE_AUTH_EMULATOR_HOST=127.0.0.1:9099", "next", "start", "-p", "3200"],
+      "port": 3200
+    },
+    {
       "name": "mockups",
       "runtimeExecutable": "python",
       "runtimeArgs": ["-m", "http.server", "4100", "--bind", "127.0.0.1", "--directory", ".mockups"],

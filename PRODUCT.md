@@ -31,9 +31,9 @@ One tidy home for your account: your roster, gear and builds organized and easy 
 
 **Today:** accounts with email or username login; upload and storage of GOOD exports; a "Your games" hub; and a Genshin section with an overview, team showcases and a featured build card, a filterable character roster, character and weapon pages, artifacts with Crit Value, a list of what changed since the last upload, a material planner with today's farming list, an artifact cleanup view, notes, tags and favorites on characters, spare weapon copies, a quick search, coming-soon characters, splash art, and a wish history tracker with a year in review. Light, dark and system themes, in the Codex look since version 1.3.
 
-**Planned, in `docs/DESIGN.md`:** version 1.4 (Phase 9), new features still to be chosen, with ideas under "Later". Honkai: Star Rail and Zenless Zone Zero are planned and appear as "Coming soon". The Genshin work comes first.
+**Planned, in `docs/DESIGN.md`:** version 1.4.2 (security hardening); version 1.5 (Phase 10): a per-character artifact score on character pages from hand-written substat weights, a banner history with the player's pulls marked, and a pull savings view; version 1.6 (Phase 11): an Imaginarium Theater check, opt-in public profiles showing only the showcase, and an installable app that reads the last data offline. Other ideas are under "Later". Honkai: Star Rail and Zenless Zone Zero are planned and appear as "Coming soon". The Genshin work comes first.
 
-**Out of scope for now:** full final stats or damage calculation, pulling wish history straight from the game, and per-character artifact scoring.
+**Out of scope for now:** full final stats or damage calculation, pulling wish history straight from the game, and odds or multi-banner planning in the pull savings view.
 
 **Constraints:**
 
@@ -43,7 +43,7 @@ One tidy home for your account: your roster, gear and builds organized and easy 
 
 **Terms:** "Dashboard" means the "Your games" hub only, and `/genshin` is the "Genshin overview". Say "owned", not "obtained". "Log in" and "Log out" are two words for the action.
 
-**Undecided:** when the planned games will arrive, and which features 1.4 brings.
+**Undecided:** when the planned games will arrive.
 
 ## Brand Commitments
 

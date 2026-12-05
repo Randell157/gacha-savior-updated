@@ -1,4 +1,4 @@
-import { NextResponse } from "next/server";
+import { after, NextResponse } from "next/server";
 import { adminDb } from "@/lib/firebaseAdmin";
 import { adminAuth } from "@/lib/firebaseAdminAuth";
 import { callAuthRest, loginEmail, siteOrigin } from "@/lib/firebaseAuthRest";
@@ -11,10 +11,16 @@ import { emailFrom, usernameFrom } from "@/lib/usernames";
 // account exists, so this can't be used to find out who has an account or what
 // a username's email is.
 //
+// The reply comes right after the checks every request gets (the per-IP limits,
+// the input, the daily pause). The account lookup, its counts and the email run
+// after it with Next.js's `after()`, so a known and an unknown account take the
+// same time to answer (version 1.4.2).
+//
 // The free Firebase plan sends only 150 reset emails a day for the whole
 // project, so both paths come through here (security audit run 3) and are
-// limited three ways:
-// - 3 requests per 15 minutes per IP (rateLimits/, shared by every instance);
+// limited four ways:
+// - 3 requests per 15 minutes and 5 a Pacific day per IP (rateLimits/, shared
+//   by every instance), so using up the daily cap below takes 20 or more IPs;
 // - 3 emails per rolling hour per account and path (resetRequests/{uid}, which
 //   the rules keep away from the browser), counted apart so someone who knows a
 //   username can't use up the email path too. Over it the reply stays the same,
@@ -28,6 +34,9 @@ const SENT = { ok: true };
 const TOO_MANY = "Too many tries right now. Please try again later.";
 const PAUSED = "Password resets are paused until tomorrow. Please try again then.";
 const INVALID_EMAIL = "That email address doesn't look right. Check it and try again.";
+const PER_IP = 3;
+const PER_IP_WINDOW_MS = 15 * 60_000;
+const PER_IP_DAILY = 5;
 const PER_ACCOUNT = 3;
 const ACCOUNT_WINDOW_MS = 60 * 60_000;
 const DAILY_CAP = 100;
@@ -60,9 +69,38 @@ async function uidForEmail(email: string) {
   }
 }
 
+/**
+ * Looks up the account and sends its email. Runs after the reply (`after()`),
+ * so a known and an unknown account take the same time to answer; failures are
+ * logged, never shown, since any difference would tell a stranger the account
+ * exists (security audit run 4).
+ */
+async function sendReset(byEmail: boolean, email: string, username: string, origin: string) {
+  try {
+    const uid = byEmail
+      ? await uidForEmail(email)
+      : (await adminDb.collection("usernames").doc(username.toLowerCase()).get()).get("uid");
+    if (typeof uid !== "string") return;
+    // The login's own email, not the profile's copy, which the user can edit.
+    const sendTo = await loginEmail(uid);
+    if (!sendTo) return;
+    const path = byEmail ? "email" : "username";
+    const accountRef = adminDb.collection("resetRequests").doc(uid);
+    if (!(await takeHitIn(accountRef, path, PER_ACCOUNT, ACCOUNT_WINDOW_MS))) return;
+    if (!(await takeDailyEmail())) return;
+
+    const result = await callAuthRest("sendOobCode", { requestType: "PASSWORD_RESET", email: sendTo }, origin);
+    if (!result.ok && !result.message.startsWith("EMAIL_NOT_FOUND")) {
+      console.error("Sending the reset email failed:", result.message);
+    }
+  } catch (error) {
+    console.error("Password reset failed after the reply:", error);
+  }
+}
+
 export async function POST(request: Request) {
   try {
-    if (await isRateLimited(request, "reset", 3, 15 * 60_000)) {
+    if (await isRateLimited(request, "reset", PER_IP, PER_IP_WINDOW_MS, PER_IP_DAILY)) {
       return NextResponse.json({ error: TOO_MANY }, { status: 429 });
     }
 
@@ -76,29 +114,9 @@ export async function POST(request: Request) {
     // Before any lookup, so the answer is the same for every account.
     if (await pausedToday()) return NextResponse.json({ error: PAUSED }, { status: 429 });
 
-    const uid = byEmail
-      ? await uidForEmail(email)
-      : (await adminDb.collection("usernames").doc(username.toLowerCase()).get()).get("uid");
-    if (typeof uid !== "string") return NextResponse.json(SENT);
-    // The login's own email, not the profile's copy, which the user can edit.
-    const sendTo = await loginEmail(uid);
-    if (!sendTo) return NextResponse.json(SENT);
-    const path = byEmail ? "email" : "username";
-    const accountRef = adminDb.collection("resetRequests").doc(uid);
-    if (!(await takeHitIn(accountRef, path, PER_ACCOUNT, ACCOUNT_WINDOW_MS))) return NextResponse.json(SENT);
-    // Only reached by a known account, so the reply can't differ from an unknown one's.
-    if (!(await takeDailyEmail())) return NextResponse.json(SENT);
-
-    const result = await callAuthRest(
-      "sendOobCode",
-      { requestType: "PASSWORD_RESET", email: sendTo },
-      siteOrigin(request)
-    );
-    // Only a known account gets this far, so a failure here still answers SENT:
-    // a different reply would tell a stranger the account exists (security audit run 4).
-    if (!result.ok && !result.message.startsWith("EMAIL_NOT_FOUND")) {
-      console.error("Sending the reset email failed:", result.message);
-    }
+    // Everything that depends on the account happens after the reply.
+    const origin = siteOrigin(request);
+    after(() => sendReset(byEmail, email, username, origin));
     return NextResponse.json(SENT);
   } catch (error) {
     console.error("Password reset failed:", error);

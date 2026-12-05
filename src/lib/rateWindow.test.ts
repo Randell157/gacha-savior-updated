@@ -1,6 +1,14 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { MemoryWindows, pacificDay, routeAllows, takeDaily, takeHit } from "./rateWindow.ts";
+import {
+  MemoryDays,
+  MemoryWindows,
+  pacificDay,
+  routeAllows,
+  takeDaily,
+  takeHit,
+  takeHitAndDay,
+} from "./rateWindow.ts";
 import { MAX_USERNAME_LENGTH, emailFrom, usernameFrom, usernameProblem } from "./usernames.ts";
 
 const MINUTE = 60_000;
@@ -56,6 +64,62 @@ test("a daily cap counts up to max and starts again the next Pacific day", () =>
   assert.equal(takeDaily({ day: "2026-11-27", count: 100 }, now, 100).allowed, false);
   assert.deepEqual(takeDaily({ day: "2026-11-26", count: 100 }, now, 100).count, 1);
   assert.equal(takeDaily({ day: "2026-11-27", count: "junk" }, now, 100).count, 1);
+});
+
+// The reset route's per-IP limits (version 1.4.2): 3 per 15 minutes and 5 a Pacific day.
+const RESET_LIMIT = { max: 3, windowMs: 15 * 60_000 };
+
+test("one IP's sixth reset of the Pacific day is refused, though its 15-minute window has room", () => {
+  const start = Date.UTC(2026, 11, 5, 18); // 10 AM Pacific
+  let saved: { hits?: unknown; day?: unknown; count?: unknown } | undefined;
+  // Five tries spread out, so the 15-minute window never fills.
+  for (let i = 0; i < 5; i++) {
+    const result = takeHitAndDay(saved, start + i * 20 * 60_000, RESET_LIMIT, 5);
+    assert.equal(result.allowed, true, `try ${i + 1}`);
+    saved = result;
+  }
+  assert.equal((saved as { count: number }).count, 5);
+  assert.equal(takeHitAndDay(saved, start + 5 * 20 * 60_000, RESET_LIMIT, 5).allowed, false);
+  // After midnight Pacific the same IP starts again.
+  const nextDay = Date.UTC(2026, 11, 6, 8, 1);
+  assert.deepEqual(takeHitAndDay(saved, nextDay, RESET_LIMIT, 5), {
+    allowed: true,
+    hits: [nextDay],
+    day: "2026-12-06",
+    count: 1,
+  });
+});
+
+test("a try refused by the 15-minute window doesn't count toward the day", () => {
+  const now = Date.UTC(2026, 11, 5, 18);
+  const saved = { hits: [now - 3, now - 2, now - 1], day: "2026-12-05", count: 3 };
+  assert.equal(takeHitAndDay(saved, now, RESET_LIMIT, 5).allowed, false);
+  // Saved data from before the daily count (only `hits`) starts the day at zero.
+  const older = takeHitAndDay({ hits: [] }, now, RESET_LIMIT, 5);
+  assert.equal(older.allowed && older.count, 1);
+});
+
+test("memory days count each IP apart, so another IP isn't affected", () => {
+  const days = new MemoryDays();
+  const now = Date.UTC(2026, 11, 5, 18);
+  for (let i = 0; i < 5; i++) assert.equal(days.take("reset:a", now + i, 5), true);
+  assert.equal(days.allows("reset:a", now + 5, 5), false);
+  assert.equal(days.take("reset:a", now + 5, 5), false);
+  assert.equal(days.take("reset:b", now + 5, 5), true);
+  assert.equal(days.take("reset:a", Date.UTC(2026, 11, 6, 8, 1), 5), true);
+});
+
+test("memory days drop earlier days' keys when full, and clear if that isn't enough", () => {
+  const days = new MemoryDays(2);
+  const yesterday = Date.UTC(2026, 11, 4, 18);
+  const today = Date.UTC(2026, 11, 5, 18);
+  days.take("old", yesterday, 5);
+  days.take("kept", today, 5);
+  days.take("new", today, 5);
+  assert.equal(days.size, 2);
+  assert.equal(days.allows("kept", today, 1), false);
+  days.take("another", today, 5);
+  assert.equal(days.size, 1);
 });
 
 test("usernames follow sign-up's rules and a length cap", () => {

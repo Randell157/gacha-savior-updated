@@ -94,3 +94,56 @@ export function takeDaily(saved: { day?: unknown; count?: unknown } | undefined,
   if (count >= max) return { allowed: false, day, count };
   return { allowed: true, day, count: count + 1 };
 }
+
+/**
+ * One try against a rolling window and a daily cap kept together (one IP's
+ * document in rateLimits/, with `hits`, `day` and `count`): allowed only if
+ * both allow, and then both count. A refused try counts in neither.
+ */
+export function takeHitAndDay(
+  saved: { hits?: unknown; day?: unknown; count?: unknown } | undefined,
+  now: number,
+  limit: { max: number; windowMs: number },
+  dailyMax: number
+) {
+  const window = takeHit(saved?.hits, now, limit.max, limit.windowMs);
+  const daily = takeDaily(saved, now, dailyMax);
+  if (!window.allowed || !daily.allowed) return { allowed: false as const };
+  return { allowed: true as const, hits: window.hits, day: daily.day, count: daily.count };
+}
+
+/**
+ * Daily counts kept in this server instance's memory, keyed by name, checked
+ * before Firestore like `MemoryWindows`. Past `maxKeys` keys, the ones from
+ * earlier days are dropped, and if that isn't enough everything is.
+ */
+export class MemoryDays {
+  private readonly days = new Map<string, { day: string; count: number }>();
+
+  private readonly maxKeys: number;
+
+  constructor(maxKeys = 10_000) {
+    this.maxKeys = maxKeys;
+  }
+
+  /** Whether one more under `key` would be allowed today, without counting it. */
+  allows(key: string, now: number, max: number) {
+    return takeDaily(this.days.get(key), now, max).allowed;
+  }
+
+  /** Counts one under `key`; false (nothing counted) once `max` were counted today. */
+  take(key: string, now: number, max: number) {
+    if (this.days.size >= this.maxKeys && !this.days.has(key)) {
+      const today = pacificDay(now);
+      for (const [k, entry] of this.days) if (entry.day !== today) this.days.delete(k);
+      if (this.days.size >= this.maxKeys) this.days.clear();
+    }
+    const result = takeDaily(this.days.get(key), now, max);
+    if (result.allowed) this.days.set(key, { day: result.day, count: result.count });
+    return result.allowed;
+  }
+
+  get size() {
+    return this.days.size;
+  }
+}
