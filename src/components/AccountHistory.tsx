@@ -374,7 +374,7 @@ function undatedText(undated: UndatedItem[], placeByOrder: boolean, hasWishes: b
     characters && hasWishes && placeByOrder
       ? "These characters aren't in your wish history, and nothing near them in your upload's order has a date."
       : "",
-    constellations ? "Some constellations aren't in your wish history: free ones from events or the shop, and ones from before it starts." : "",
+    constellations ? "Some constellations aren't in your wish history: ones bought in the shop, free ones from events, and ones from before it starts." : "",
     weapons ? "Crafted, shop and event weapons aren't in your wish history." : "",
   ].filter(Boolean);
   return `${why.join(" ")} Anything new in your next uploads gets the day you upload it.`;

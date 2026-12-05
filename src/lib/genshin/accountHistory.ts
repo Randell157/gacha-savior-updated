@@ -11,7 +11,7 @@ import { byOrder, poolOf, type Pull, type WishPool } from "./wishes.ts";
 //   2. uploads from 1.4 on: a timeline point's `added` keys, "first seen" then;
 //   3. for an Irminsul upload, which lists characters in the order the account
 //      got them, a character with no date is placed between its dated neighbours.
-// Constellations past the wishes' (free ones from events or the shop, or from
+// Constellations past the wishes' (ones bought in the shop or free from events, or from
 // before the wish history starts) are dated
 // by the first upload that saw them, when a point records it.
 // Whatever is left goes in the "No date" group.
