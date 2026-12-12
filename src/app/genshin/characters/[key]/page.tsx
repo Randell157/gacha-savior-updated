@@ -6,11 +6,13 @@ import Link from "next/link";
 import { useParams } from "next/navigation";
 import { useCharacterExtras } from "@/hooks/useCharacterExtras";
 import { useGenshinData } from "@/hooks/useGenshinData";
+import { useRememberedState } from "@/hooks/useRememberedState";
 import { Button } from "@/components/ui/button";
 import GenshinShell from "@/components/GenshinShell";
 import WeaponIcon from "@/components/WeaponIcon";
 import ArtifactSetBonuses from "@/components/ArtifactSetBonuses";
 import ArtifactSlotCard from "@/components/ArtifactSlotCard";
+import { CharacterScoreBox, usableScoreMode } from "@/components/CharacterScore";
 import { BaseStats, ChooseElementHint, ConstellationPicker, TalentKindLabel, TalentText } from "@/components/CharacterExtras";
 import CharacterGameInfo, { ELEMENT_CLASS, Stars } from "@/components/CharacterGameInfo";
 import CharacterStepper from "@/components/CharacterStepper";
@@ -31,6 +33,8 @@ import { weaponHref, weaponName } from "@/lib/genshin/weapons";
 import { getWeaponRarity, getWeaponStats } from "@/lib/genshin/weaponDetails";
 import { getCharacterDetails, isTraveler } from "@/lib/genshin/characterDetails";
 import { getSplashArt } from "@/lib/genshin/splashArt";
+import { scoreBuild, type ScoreMode } from "@/lib/genshin/characterScore";
+import { getSubstatWeights } from "@/lib/genshin/substatWeights";
 import { TALENT_KINDS, type GameText } from "@/lib/genshin/characterExtras";
 import { getCharacterPortrait, getCharacterRarity, rarityEdge } from "@/lib/genshinCharacters";
 import type { GoodArtifact, GoodCharacter, GoodWeapon } from "@/lib/genshin/types";
@@ -139,7 +143,7 @@ function CharacterDetail({ signedOut = false }: { signedOut?: boolean }) {
           <ProfileCard character={character} name={displayName} />
           <CharacterNotes key={`notes-${characterKey}`} characterKey={character.key} name={displayName} />
           <WeaponPanel weapon={weapon} />
-          <ArtifactsPanel artifacts={artifacts} />
+          <ArtifactsPanel artifacts={artifacts} characterKey={character.key} name={displayName} />
           <CharacterPlan key={characterKey} character={character} name={displayName} />
         </div>
         {/* Where you finish reading, so the next character is one press away. */}
@@ -431,11 +435,20 @@ function WeaponPanel({ weapon }: { weapon: GoodWeapon | null }) {
   );
 }
 
-/** Active set bonuses beside the five pieces, each with its main stat and substats. */
-function ArtifactsPanel({ artifacts }: { artifacts: GoodArtifact[] }) {
+/**
+ * Active set bonuses beside the five pieces, each with its main stat and substats.
+ * Under the bonuses, the pieces' score for this character (Phase 10), with a
+ * Rolls / % of best switch remembered on this device.
+ */
+function ArtifactsPanel({ artifacts, characterKey, name }: { artifacts: GoodArtifact[]; characterKey: string; name: string }) {
+  const { travelerElement } = useGenshinData();
+  const [savedMode, setMode] = useRememberedState<ScoreMode>("characterScore:mode", "rolls", "device");
+  const mode = usableScoreMode(savedMode);
   const pieces = [...artifacts].sort(
     (a, b) => SLOT_ORDER.indexOf(a.slotKey) - SLOT_ORDER.indexOf(b.slotKey)
   );
+  const entry = getSubstatWeights(characterKey, travelerElement);
+  const score = entry ? { weights: entry.weights, mode, name } : undefined;
   return (
     <section className={PANEL}>
       <PanelHeading>Artifacts</PanelHeading>
@@ -443,12 +456,24 @@ function ArtifactsPanel({ artifacts }: { artifacts: GoodArtifact[] }) {
         <p className="text-muted-foreground">No artifacts equipped.</p>
       ) : (
         <div className="grid gap-6 lg:grid-cols-[16rem_1fr]">
-          <div className="space-y-2 text-sm">
-            <ArtifactSetBonuses pieces={pieces} />
+          <div className="text-sm">
+            <div className="space-y-2">
+              <ArtifactSetBonuses pieces={pieces} />
+            </div>
+            <CharacterScoreBox
+              name={name}
+              entry={entry}
+              total={entry ? scoreBuild(pieces, entry.weights) : { rolls: 0, best: 0 }}
+              pieces={pieces}
+              mode={mode}
+              onModeChange={setMode}
+              needsElement={isTraveler(characterKey) && !travelerElement}
+              guideName={isTraveler(characterKey) && travelerElement ? `${travelerElement} Traveler` : name}
+            />
           </div>
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 md:grid-cols-3 xl:grid-cols-5">
             {pieces.map((piece, i) => (
-              <ArtifactSlotCard key={`${piece.slotKey}-${i}`} artifact={piece} />
+              <ArtifactSlotCard key={`${piece.slotKey}-${i}`} artifact={piece} score={score} />
             ))}
           </div>
         </div>

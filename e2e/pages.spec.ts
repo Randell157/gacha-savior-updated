@@ -394,6 +394,33 @@ test.describe("signed in with the sample upload", () => {
     await expect(page.getByText("CRIT DMG 13.2%").first()).toBeVisible();
   });
 
+  test("a character page scores the artifacts for that character", async () => {
+    await page.goto("/genshin/characters/Furina");
+    const box = page.getByRole("region", { name: "Score for Furina" });
+    await expect(box.getByText("22.1", { exact: true })).toBeVisible();
+    await expect(box.getByText("rolls, all five pieces")).toBeVisible();
+    await expect(box.getByRole("link", { name: /KQM's Furina guide/ })).toHaveAttribute(
+      "href",
+      "https://keqingmains.com/q/furina-quickguide/"
+    );
+    // "How the score works" opens with a worked example from Furina's own flower.
+    await box.getByText("How the score works").click();
+    await expect(box.getByText(/^For example, CRIT DMG 28% on the flower is 3\.6 full-size rolls/)).toBeVisible();
+    // Each piece has its own score, and the substats that count are marked for screen readers.
+    await expect(page.getByText("Score for Furina:")).toHaveCount(5);
+    await expect(page.getByText(", counts fully").first()).toBeAttached();
+    // % of best changes the total and the chips, and stays after a reload (kept on this device).
+    const switcher = box.getByRole("group", { name: "Show the score as" });
+    await switcher.getByRole("button", { name: "% of best" }).click();
+    await expect(box.getByText("51%", { exact: true })).toBeVisible();
+    await page.reload();
+    await expect(page.getByRole("region", { name: "Score for Furina" }).getByRole("button", { name: "% of best" })).toHaveAttribute(
+      "aria-pressed",
+      "true"
+    );
+    await page.evaluate(() => localStorage.removeItem("gachasavior:characterScore:mode"));
+  });
+
   test("a character that isn't in the upload says so", async () => {
     await page.goto("/genshin/characters/NotARealOne");
     await expect(page.getByText("You don't have this character in your latest upload.")).toBeVisible();
@@ -404,11 +431,14 @@ test.describe("signed in with the sample upload", () => {
     const element = page.getByRole("combobox", { name: "Your Traveler's element" });
     await expect(element).toHaveText("Choose your element");
     await expect(page.getByText("Choose your element above")).toBeVisible();
+    // The score waits for the element too, since the Traveler's weights depend on it.
+    await expect(page.getByText("Choose your element at the top of the page to see the Traveler's score.")).toBeVisible();
     await element.click();
     await page.getByRole("option", { name: "Hydro" }).click();
     await expect(page.getByText("Vaporize (Pyro + Hydro):")).toBeVisible();
     // The talents follow the element.
     await expect(page.getByRole("button", { name: /Aquacrest Saber/ })).toBeVisible();
+    await expect(page.getByRole("link", { name: /KQM's Hydro Traveler guide/ })).toBeVisible();
     await page.reload();
     await expect(element).toHaveText("Hydro");
     await expect(page.getByText("Vaporize (Pyro + Hydro):")).toBeVisible();

@@ -1,6 +1,8 @@
 import ArtifactIcon from "@/components/ArtifactIcon";
 import { CvChip } from "@/components/ArtifactScore";
 import ArtifactSubstats from "@/components/ArtifactSubstats";
+import { ScoreChip } from "@/components/CharacterScore";
+import { scorePiece, type ScoreMode, type SubstatWeights } from "@/lib/genshin/characterScore";
 import { artifactSetName } from "@/lib/genshin/artifactSets";
 import { mainStatValue } from "@/lib/genshin/showcaseBuild";
 import { formatSlotName, formatStat, formatStatName } from "@/lib/genshin/stats";
@@ -18,12 +20,15 @@ export default function ArtifactSlotCard({
   artifact,
   slotNameNarrowOnly = false,
   showMainValue = false,
+  score,
   className,
 }: {
   artifact: GoodArtifact;
   slotNameNarrowOnly?: boolean;
   /** Add the main stat's value where it's known (5★ at +20), as on the build card */
   showMainValue?: boolean;
+  /** The character page: the piece's score for the character it's on, and marks on the substats that count */
+  score?: { weights: SubstatWeights; mode: ScoreMode; name: string };
   className?: string;
 }) {
   return (
@@ -48,7 +53,14 @@ export default function ArtifactSlotCard({
           <p>
             {artifact.rarity}★ · Lv. {artifact.level}
           </p>
-          <CvChip artifact={artifact} className="mt-0.5" />
+          {score ? (
+            <div className="mt-0.5 flex flex-wrap gap-1">
+              <CvChip artifact={artifact} />
+              <ScoreChip score={scorePiece(artifact, score.weights)} mode={score.mode} name={score.name} />
+            </div>
+          ) : (
+            <CvChip artifact={artifact} className="mt-0.5" />
+          )}
         </div>
       </div>
       <p className="mt-2 line-clamp-2 text-sm font-medium leading-snug text-foreground">
@@ -62,7 +74,7 @@ export default function ArtifactSlotCard({
           })()}
         </p>
       )}
-      <ArtifactSubstats substats={artifact.substats} />
+      <ArtifactSubstats substats={artifact.substats} weights={score?.weights} />
     </div>
   );
 }
