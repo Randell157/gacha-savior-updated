@@ -1,0 +1,758 @@
+{
+  "_note": "Artifact substat weights for the per-character score on the character page. Hand-written from each character's KeqingMains quick guide (the build the guide puts first) and checked by the site owner; the site's own picks, not game data. Keyed by roster key; the Traveler has one entry per element in travelerWeights. Each weight is 1 (wanted) or 0.5 (useful); a substat not listed counts 0. Only the percentage stats are listed (critRate_, critDMG_, atk_, hp_, def_, eleMas, enerRech_); flat ATK, HP and DEF count at about a third of their percentage stat, worked out by the score itself. A new character needs an entry added by hand. Characters in noGuideYet have no KQM quick guide yet and stay unweighted (their page says so) until one appears; for the Traveler they are listed as \"Traveler (Element)\".",
+  "noGuideYet": ["Mitya", "Valeriy", "Vesna", "WonderlandManekin", "Traveler (Cryo)"],
+  "characters": {
+    "Aino": {
+      "build": "Off-field Hydro support",
+      "weights": { "enerRech_": 1, "critRate_": 0.5, "critDMG_": 0.5, "eleMas": 0.5 },
+      "reason": "Energy Recharge comes first; CRIT Rate for Favonius, and Elemental Mastery for Bloom and Lunar-Charged teams.",
+      "source": "https://keqingmains.com/q/aino-quickguide/"
+    },
+    "Albedo": {
+      "build": "Off-field Geo damage",
+      "weights": { "critRate_": 1, "critDMG_": 1, "def_": 1, "enerRech_": 0.5 },
+      "reason": "His Skill scales with DEF, so CRIT and DEF% lead; ATK% and Elemental Mastery don't help it.",
+      "source": "https://keqingmains.com/q/albedo-quickguide/"
+    },
+    "Alhaitham": {
+      "build": "On-field Dendro damage (Spread)",
+      "weights": { "critRate_": 1, "critDMG_": 1, "eleMas": 1, "enerRech_": 0.5, "atk_": 0.5 },
+      "reason": "CRIT and Elemental Mastery for Spread; ATK% after them, and a little Energy Recharge.",
+      "source": "https://keqingmains.com/q/alhaitham-quickguide/"
+    },
+    "Aloy": {
+      "build": "Melt damage",
+      "weights": { "critRate_": 1, "critDMG_": 1, "eleMas": 1, "enerRech_": 0.5, "atk_": 0.5 },
+      "reason": "CRIT and Elemental Mastery for Melt, then a little Energy Recharge and ATK%, which is worth less beside Bennett's flat ATK.",
+      "source": "https://keqingmains.com/q/aloy-quickguide/"
+    },
+    "Alyosha": {
+      "build": "Off-field Electro support",
+      "weights": { "enerRech_": 1, "critRate_": 0.5, "atk_": 0.5 },
+      "reason": "A very high Energy Recharge need with few Electro teammates; then CRIT Rate for Favonius and ATK%.",
+      "source": "https://keqingmains.com/q/alyosha-quickguide/"
+    },
+    "Amber": {
+      "build": "Melt Charged Attack damage",
+      "weights": { "critRate_": 1, "critDMG_": 1, "eleMas": 1, "enerRech_": 0.5, "atk_": 0.5 },
+      "reason": "CRIT and Elemental Mastery for Melt aimed shots, then ATK%.",
+      "source": "https://keqingmains.com/q/amber-quickguide/"
+    },
+    "AratakiItto": {
+      "build": "On-field Geo damage",
+      "weights": { "critRate_": 1, "critDMG_": 1, "def_": 1, "enerRech_": 0.5 },
+      "reason": "His Burst scales with DEF, so CRIT and DEF% lead, then a little Energy Recharge; ATK% isn't counted.",
+      "source": "https://keqingmains.com/q/itto-quickguide/"
+    },
+    "Arlecchino": {
+      "build": "On-field Pyro damage",
+      "weights": { "critRate_": 1, "critDMG_": 1, "atk_": 1, "eleMas": 0.5 },
+      "reason": "CRIT and ATK%, with Elemental Mastery in Vaporize; she doesn't need Energy Recharge or HP.",
+      "source": "https://keqingmains.com/q/arlecchino-quickguide/"
+    },
+    "Baizhu": {
+      "build": "Dendro healer and support",
+      "weights": { "enerRech_": 1, "hp_": 1, "critRate_": 0.5 },
+      "reason": "HP% for healing and his buffs, Energy Recharge for his Burst; CRIT Rate only for Favonius.",
+      "source": "https://keqingmains.com/q/baizhu-quickguide/"
+    },
+    "Barbara": {
+      "build": "Healer",
+      "weights": { "hp_": 1 },
+      "reason": "Her healing scales with HP; she shouldn't need to Burst every rotation, so Energy Recharge isn't counted.",
+      "source": "https://keqingmains.com/q/barbara-quickguide/"
+    },
+    "Beidou": {
+      "build": "Off-field Electro damage",
+      "weights": { "enerRech_": 1, "critRate_": 1, "critDMG_": 1, "atk_": 0.5 },
+      "reason": "Her Burst needs a lot of Energy Recharge, then CRIT and ATK%. Elemental Mastery isn't counted; it only helps in Aggravate.",
+      "source": "https://keqingmains.com/q/beidou-quickguide/"
+    },
+    "Bennett": {
+      "build": "Healer and ATK buffer",
+      "weights": { "enerRech_": 1, "hp_": 1 },
+      "reason": "His ATK buff uses his base ATK only, so ATK% adds nothing; HP% for healing and Energy Recharge for his Burst.",
+      "source": "https://keqingmains.com/q/bennett-quickguide/"
+    },
+    "Candace": {
+      "build": "Off-field Hydro support",
+      "weights": { "enerRech_": 1, "critRate_": 0.5, "hp_": 0.5 },
+      "reason": "Energy Recharge first; CRIT Rate for Favonius, then HP%.",
+      "source": "https://keqingmains.com/q/candace-quickguide/"
+    },
+    "Charlotte": {
+      "build": "Healer",
+      "weights": { "enerRech_": 1, "atk_": 1, "critRate_": 0.5 },
+      "reason": "Her healing scales with ATK; Energy Recharge for her Burst, CRIT Rate for Favonius.",
+      "source": "https://keqingmains.com/q/charlotte-quickguide/"
+    },
+    "Chasca": {
+      "build": "On-field Anemo damage",
+      "weights": { "critRate_": 1, "critDMG_": 1, "atk_": 1, "eleMas": 0.5, "enerRech_": 0.5 },
+      "reason": "CRIT and ATK%, then Elemental Mastery; she only needs a little Energy Recharge.",
+      "source": "https://keqingmains.com/q/chasca-quickguide/"
+    },
+    "Chevreuse": {
+      "build": "Overloaded support",
+      "weights": { "hp_": 1, "enerRech_": 0.5 },
+      "reason": "Her buffs and healing scale with HP (about 40,000 is the aim); some Energy Recharge helps, though she doesn't need to Burst every rotation.",
+      "source": "https://keqingmains.com/q/chevreuse-quickguide/"
+    },
+    "Chiori": {
+      "build": "Off-field Geo damage",
+      "weights": { "critRate_": 1, "critDMG_": 1, "def_": 1, "atk_": 0.5 },
+      "reason": "She scales with DEF and ATK, DEF first; Energy Recharge isn't worth substats.",
+      "source": "https://keqingmains.com/q/chiori-quickguide/"
+    },
+    "Chongyun": {
+      "build": "Cryo Burst damage and infuser",
+      "weights": { "enerRech_": 1, "critRate_": 1, "critDMG_": 1, "atk_": 0.5, "eleMas": 0.5 },
+      "reason": "Energy Recharge for his Burst, then CRIT; Elemental Mastery helps when his Burst can Melt.",
+      "source": "https://keqingmains.com/q/chongyun-quickguide/"
+    },
+    "Citlali": {
+      "build": "Shield and Cryo support",
+      "weights": { "enerRech_": 1, "eleMas": 1, "critRate_": 0.5, "critDMG_": 0.5 },
+      "reason": "Her shield and personal damage scale with Elemental Mastery; Energy Recharge first.",
+      "source": "https://keqingmains.com/q/citlali-quickguide/"
+    },
+    "Clorinde": {
+      "build": "On-field Electro damage",
+      "weights": { "critRate_": 1, "critDMG_": 1, "enerRech_": 0.5, "atk_": 0.5 },
+      "reason": "CRIT far above the rest, then ATK% and a little Energy Recharge; Elemental Mastery is close to useless in her teams.",
+      "source": "https://keqingmains.com/q/clorinde-quickguide/"
+    },
+    "Collei": {
+      "build": "Off-field Dendro support",
+      "weights": { "enerRech_": 1, "critRate_": 0.5, "critDMG_": 0.5, "eleMas": 0.5 },
+      "reason": "Energy Recharge first (about 160 to 200%), then CRIT Rate for Favonius, CRIT DMG and Elemental Mastery; her set matters more than damage stats.",
+      "source": "https://keqingmains.com/q/collei-quickguide/"
+    },
+    "Columbina": {
+      "build": "Off-field Hydro support and damage (Lunar reactions)",
+      "weights": { "enerRech_": 1, "critRate_": 1, "critDMG_": 1, "hp_": 1, "eleMas": 0.5 },
+      "reason": "She scales with HP, so CRIT and HP% share second place after Energy Recharge; then Elemental Mastery.",
+      "source": "https://keqingmains.com/q/columbina-quickguide/"
+    },
+    "Cyno": {
+      "build": "On-field Electro damage (Quickbloom)",
+      "weights": { "critRate_": 1, "critDMG_": 1, "eleMas": 1, "enerRech_": 0.5, "atk_": 0.5 },
+      "reason": "CRIT and Elemental Mastery for his reactions, after the Energy Recharge his Burst needs; ATK% last.",
+      "source": "https://keqingmains.com/q/cyno-quickguide/"
+    },
+    "Dahlia": {
+      "build": "Shield and Attack SPD support",
+      "weights": { "enerRech_": 1, "critRate_": 0.5, "hp_": 0.5 },
+      "reason": "Energy Recharge first, CRIT Rate for Favonius, then HP% for her shield.",
+      "source": "https://keqingmains.com/q/dahlia-quickguide/"
+    },
+    "Dehya": {
+      "build": "Off-field Pyro support",
+      "weights": { "critRate_": 1, "eleMas": 0.5, "hp_": 0.5 },
+      "reason": "CRIT Rate for Favonius, then Elemental Mastery and HP%; she skips her Burst off-field, so no Energy Recharge.",
+      "source": "https://keqingmains.com/q/dehya-quickguide/"
+    },
+    "Diluc": {
+      "build": "On-field Pyro damage (Vaporize and Melt)",
+      "weights": { "critRate_": 1, "critDMG_": 1, "eleMas": 1, "atk_": 1 },
+      "reason": "CRIT, then Elemental Mastery and ATK% equally; Elemental Mastery counts more beside Bennett.",
+      "source": "https://keqingmains.com/q/diluc-quickguide/"
+    },
+    "Diona": {
+      "build": "Shield and healing support",
+      "weights": { "enerRech_": 1, "hp_": 1, "critRate_": 0.5 },
+      "reason": "Her shield and healing scale with HP; Energy Recharge first and CRIT Rate for Favonius.",
+      "source": "https://keqingmains.com/q/diona-quickguide/"
+    },
+    "Dori": {
+      "build": "Hyperbloom driver",
+      "weights": { "enerRech_": 1, "eleMas": 1, "critRate_": 0.5, "hp_": 0.5 },
+      "reason": "Elemental Mastery for Hyperbloom after Energy Recharge; CRIT Rate for Favonius. Her Aggravate build (C6) wants CRIT instead.",
+      "source": "https://keqingmains.com/q/dori-quickguide/"
+    },
+    "Durin": {
+      "build": "Off-field Burst support",
+      "weights": { "enerRech_": 1, "critRate_": 1, "critDMG_": 1, "atk_": 0.5, "eleMas": 0.5 },
+      "reason": "Energy Recharge first, then CRIT and ATK%; Elemental Mastery helps in Overloaded or Burgeon teams.",
+      "source": "https://keqingmains.com/q/durin-quickguide/"
+    },
+    "Emilie": {
+      "build": "Off-field Dendro damage (Burning)",
+      "weights": { "critRate_": 1, "critDMG_": 1, "atk_": 1, "enerRech_": 0.5 },
+      "reason": "CRIT and ATK%; Energy Recharge helps only a little, and she shouldn't build Elemental Mastery.",
+      "source": "https://keqingmains.com/q/emilie-quickguide/"
+    },
+    "Escoffier": {
+      "build": "Off-field Cryo damage and support (Freeze)",
+      "weights": { "enerRech_": 1, "critRate_": 1, "critDMG_": 1, "atk_": 0.5 },
+      "reason": "Energy Recharge first, then CRIT and ATK%; she needs less Energy Recharge beside Kokomi or Charlotte.",
+      "source": "https://keqingmains.com/q/escoffier-quickguide/"
+    },
+    "Eula": {
+      "build": "On-field Physical damage",
+      "weights": { "critRate_": 1, "critDMG_": 1, "enerRech_": 1, "atk_": 0.5 },
+      "reason": "Her Burst needs about 140 to 160% Energy Recharge in Double Cryo, then CRIT and ATK%.",
+      "source": "https://keqingmains.com/q/eula-quickguide/"
+    },
+    "Faruzan": {
+      "build": "Anemo support",
+      "weights": { "enerRech_": 1, "critRate_": 0.5, "critDMG_": 0.5, "atk_": 0.5 },
+      "reason": "Energy Recharge far above the rest (about 160 to 300%); CRIT and ATK% help a little once that's met.",
+      "source": "https://keqingmains.com/q/faruzan-quickguide/"
+    },
+    "Fischl": {
+      "build": "Off-field Electro damage",
+      "weights": { "critRate_": 1, "critDMG_": 1, "enerRech_": 0.5, "atk_": 0.5, "eleMas": 0.5 },
+      "reason": "CRIT for Oz's damage, then ATK%; Elemental Mastery in Aggravate teams.",
+      "source": "https://keqingmains.com/q/fischl-quickguide/"
+    },
+    "Flins": {
+      "build": "On-field Electro damage (Lunar-Charged)",
+      "weights": { "critRate_": 1, "critDMG_": 1, "enerRech_": 0.5, "atk_": 0.5, "eleMas": 0.5 },
+      "reason": "CRIT after the Energy Recharge his Burst needs, then ATK% and Elemental Mastery.",
+      "source": "https://keqingmains.com/q/flins-quickguide/"
+    },
+    "Freminet": {
+      "build": "On-field Cryo or Physical damage",
+      "weights": { "critRate_": 1, "critDMG_": 1, "enerRech_": 0.5, "atk_": 0.5, "eleMas": 0.5 },
+      "reason": "CRIT, then ATK% and a little Elemental Mastery; a full Elemental Mastery build isn't worth it.",
+      "source": "https://keqingmains.com/q/freminet-quickguide/"
+    },
+    "Furina": {
+      "build": "Off-field Hydro damage and support",
+      "weights": { "enerRech_": 1, "critRate_": 1, "critDMG_": 1, "hp_": 1 },
+      "reason": "Her damage scales with HP; Energy Recharge for her Burst, then CRIT, then HP%.",
+      "source": "https://keqingmains.com/q/furina-quickguide/"
+    },
+    "Gaming": {
+      "build": "Plunge damage (Melt)",
+      "weights": { "critRate_": 1, "critDMG_": 1, "eleMas": 1, "enerRech_": 0.5, "atk_": 0.5 },
+      "reason": "CRIT and Elemental Mastery for Melt after the Energy Recharge his Burst needs; ATK% last.",
+      "source": "https://keqingmains.com/q/gaming-quickguide/"
+    },
+    "Ganyu": {
+      "build": "Freeze damage",
+      "weights": { "critDMG_": 1, "atk_": 1, "critRate_": 0.5, "enerRech_": 0.5 },
+      "reason": "In Freeze her set and Cryo resonance give CRIT Rate, so CRIT DMG and ATK% lead.",
+      "source": "https://keqingmains.com/q/ganyu-quickguide/"
+    },
+    "Gorou": {
+      "build": "Geo support",
+      "weights": { "enerRech_": 1, "critRate_": 0.5, "def_": 0.5 },
+      "reason": "Energy Recharge far above the rest; CRIT Rate for Favonius. His own damage is low.",
+      "source": "https://keqingmains.com/q/gorou-quickguide/"
+    },
+    "HuTao": {
+      "build": "On-field Pyro damage",
+      "weights": { "critRate_": 1, "critDMG_": 1, "eleMas": 1, "hp_": 1, "atk_": 0.5 },
+      "reason": "Elemental Mastery up to about 100, then CRIT, more Elemental Mastery, then HP%; she shouldn't chase Energy Recharge.",
+      "source": "https://keqingmains.com/q/hu-tao-quickguide/"
+    },
+    "Iansan": {
+      "build": "ATK buff support",
+      "weights": { "enerRech_": 1, "atk_": 1, "critRate_": 0.5 },
+      "reason": "Energy Recharge for her Burst, then ATK% for her buff; CRIT Rate only with Favonius.",
+      "source": "https://keqingmains.com/q/iansan-quickguide/"
+    },
+    "Ifa": {
+      "build": "Healer and Swirl support",
+      "weights": { "enerRech_": 1, "eleMas": 1, "critRate_": 0.5 },
+      "reason": "Elemental Mastery for Swirl after Energy Recharge; a little CRIT Rate only with Favonius.",
+      "source": "https://keqingmains.com/q/ifa-quickguide/"
+    },
+    "Illuga": {
+      "build": "Lunar-Crystallize support",
+      "weights": { "enerRech_": 1, "eleMas": 1, "critRate_": 0.5, "critDMG_": 0.5, "def_": 0.5 },
+      "reason": "Energy Recharge (about 160% at C0), then Elemental Mastery; CRIT helps Favonius, DEF% last.",
+      "source": "https://keqingmains.com/q/illuga-quickguide/"
+    },
+    "Ineffa": {
+      "build": "Off-field Electro damage and shield (Lunar-Charged)",
+      "weights": { "critRate_": 1, "critDMG_": 1, "enerRech_": 0.5, "atk_": 0.5, "eleMas": 0.5 },
+      "reason": "CRIT after a modest Energy Recharge need (about 140%), then ATK%; Elemental Mastery in Hyperbloom.",
+      "source": "https://keqingmains.com/q/ineffa-quickguide/"
+    },
+    "Jahoda": {
+      "build": "Off-field healer",
+      "weights": { "enerRech_": 1, "atk_": 1, "critRate_": 0.5 },
+      "reason": "Her healing scales with ATK; Energy Recharge first and CRIT Rate for Favonius.",
+      "source": "https://keqingmains.com/q/jahoda-quickguide/"
+    },
+    "Jean": {
+      "build": "Healer and support",
+      "weights": { "enerRech_": 1, "critRate_": 1, "critDMG_": 0.5, "atk_": 0.5 },
+      "reason": "Energy Recharge, then CRIT Rate for Favonius; ATK% helps both healing and damage. Elemental Mastery isn't counted; it only matters in her Sunfire build.",
+      "source": "https://keqingmains.com/q/jean-quickguide/"
+    },
+    "Kachina": {
+      "build": "Off-field Geo support",
+      "weights": { "def_": 1, "critRate_": 1, "critDMG_": 1, "enerRech_": 0.5 },
+      "reason": "DEF% and CRIT equally, and a little Energy Recharge; her set matters more, and she doesn't need her Burst for it.",
+      "source": "https://keqingmains.com/q/kachina-quickguide/"
+    },
+    "KaedeharaKazuha": {
+      "build": "Swirl support",
+      "weights": { "eleMas": 1, "enerRech_": 1, "critRate_": 0.5, "atk_": 0.5 },
+      "reason": "His buff scales with Elemental Mastery; about 20% CRIT Rate is enough for Favonius.",
+      "source": "https://keqingmains.com/q/kazuha-quickguide/"
+    },
+    "Kaeya": {
+      "build": "Off-field Cryo damage and support",
+      "weights": { "enerRech_": 1, "critRate_": 1, "critDMG_": 1, "atk_": 0.5 },
+      "reason": "Energy Recharge, then CRIT (Favonius likes CRIT Rate) and ATK%. Elemental Mastery isn't counted; it only helps when his Burst Melts.",
+      "source": "https://keqingmains.com/q/kaeya-quickguide/"
+    },
+    "KamisatoAyaka": {
+      "build": "On-field Cryo damage (Freeze)",
+      "weights": { "critRate_": 1, "critDMG_": 1, "enerRech_": 0.5, "atk_": 0.5 },
+      "reason": "CRIT after the Energy Recharge her Burst needs, then ATK%.",
+      "source": "https://keqingmains.com/q/ayaka-quickguide/"
+    },
+    "KamisatoAyato": {
+      "build": "On-field Hydro damage",
+      "weights": { "critRate_": 1, "critDMG_": 1, "enerRech_": 0.5, "atk_": 0.5, "hp_": 0.5 },
+      "reason": "CRIT, then ATK%, then HP%; HP% shouldn't come before the others.",
+      "source": "https://keqingmains.com/q/ayato-quickguide/"
+    },
+    "Kaveh": {
+      "build": "Bloom driver",
+      "weights": { "enerRech_": 1, "eleMas": 1, "critRate_": 0.5 },
+      "reason": "Elemental Mastery for Bloom (about 700, or 900 with Nilou at C0) after Energy Recharge; CRIT Rate only for Favonius.",
+      "source": "https://keqingmains.com/q/kaveh-quickguide/"
+    },
+    "Keqing": {
+      "build": "On-field Electro damage (Aggravate)",
+      "weights": { "critRate_": 1, "critDMG_": 1, "atk_": 1, "eleMas": 1 },
+      "reason": "CRIT, then ATK% and Elemental Mastery equally; she doesn't need Energy Recharge.",
+      "source": "https://keqingmains.com/q/keqing-quickguide/"
+    },
+    "Kinich": {
+      "build": "On-field Dendro damage (Burning)",
+      "weights": { "critRate_": 1, "critDMG_": 1, "atk_": 1, "enerRech_": 0.5 },
+      "reason": "CRIT and ATK%; Energy Recharge is optional if bursting every rotation costs too much.",
+      "source": "https://keqingmains.com/q/kinich-quickguide/"
+    },
+    "Kirara": {
+      "build": "Shield support",
+      "weights": { "enerRech_": 1, "hp_": 1, "critRate_": 0.5 },
+      "reason": "Her shield scales with HP; Energy Recharge first and CRIT Rate for Favonius.",
+      "source": "https://keqingmains.com/q/kirara-quickguide/"
+    },
+    "Klee": {
+      "build": "On-field Pyro damage (Overloaded)",
+      "weights": { "critRate_": 1, "critDMG_": 1, "enerRech_": 0.5, "atk_": 0.5 },
+      "reason": "CRIT after the Energy Recharge her Burst needs, then ATK%.",
+      "source": "https://keqingmains.com/q/klee-quickguide/"
+    },
+    "KujouSara": {
+      "build": "Electro Burst damage and ATK buffer",
+      "weights": { "enerRech_": 1, "critRate_": 1, "critDMG_": 1, "atk_": 0.5 },
+      "reason": "Her buff uses her base ATK; Energy Recharge (about 140 to 160%) for her Burst, then CRIT.",
+      "source": "https://keqingmains.com/q/sara-quickguide/"
+    },
+    "KukiShinobu": {
+      "build": "Hyperbloom trigger",
+      "weights": { "eleMas": 1, "enerRech_": 0.5, "hp_": 0.5 },
+      "reason": "Elemental Mastery for Hyperbloom above all, then Energy Recharge and HP% for her healing.",
+      "source": "https://keqingmains.com/q/shinobu-quickguide/"
+    },
+    "LanYan": {
+      "build": "Off-field shield support",
+      "weights": { "enerRech_": 1, "atk_": 1, "critRate_": 0.5, "critDMG_": 0.5 },
+      "reason": "Her shield scales with ATK, so ATK% beats CRIT here; Energy Recharge first unless she's the only Anemo.",
+      "source": "https://keqingmains.com/q/lan-yan-quickguide/"
+    },
+    "Lauma": {
+      "build": "Bloom and Lunar-Bloom support",
+      "weights": { "enerRech_": 1, "eleMas": 1, "critRate_": 0.5, "critDMG_": 0.5 },
+      "reason": "Energy Recharge, then Elemental Mastery for her reactions; CRIT only for her own damage.",
+      "source": "https://keqingmains.com/q/lauma-quickguide/"
+    },
+    "Layla": {
+      "build": "Shield support",
+      "weights": { "enerRech_": 1, "hp_": 1, "critRate_": 0.5, "critDMG_": 0.5 },
+      "reason": "Her shield scales with HP; Energy Recharge first, CRIT only for her own damage.",
+      "source": "https://keqingmains.com/q/layla-quickguide/"
+    },
+    "Linnea": {
+      "build": "Off-field Lunar-Crystallize damage and healer",
+      "weights": { "critRate_": 1, "critDMG_": 1, "def_": 1, "enerRech_": 0.5 },
+      "reason": "CRIT, then DEF%; Energy Recharge (170 to 185%) only if she bursts every rotation.",
+      "source": "https://keqingmains.com/q/linnea-quickguide/"
+    },
+    "Lisa": {
+      "build": "On-field Electro damage (Aggravate)",
+      "weights": { "critRate_": 1, "critDMG_": 1, "enerRech_": 1, "atk_": 0.5, "eleMas": 0.5 },
+      "reason": "CRIT, then Energy Recharge for her Burst, then ATK% or Elemental Mastery.",
+      "source": "https://keqingmains.com/q/lisa-quickguide/"
+    },
+    "Lohen": {
+      "build": "On-field Melt damage",
+      "weights": { "critRate_": 1, "critDMG_": 1, "atk_": 1, "eleMas": 0.5 },
+      "reason": "CRIT, then ATK% a little ahead of Elemental Mastery; his Burst isn't worth Energy Recharge.",
+      "source": "https://keqingmains.com/q/lohen-quickguide/"
+    },
+    "Lynette": {
+      "build": "Anemo support",
+      "weights": { "enerRech_": 1, "critRate_": 1, "critDMG_": 1, "atk_": 0.5 },
+      "reason": "Energy Recharge, then CRIT and ATK%; Elemental Mastery instead in Hyperbloom.",
+      "source": "https://keqingmains.com/q/lynette-quickguide/"
+    },
+    "Lyney": {
+      "build": "On-field Pyro damage",
+      "weights": { "critRate_": 1, "critDMG_": 1, "atk_": 1 },
+      "reason": "CRIT and ATK%; skip Energy Recharge unless he bursts every rotation.",
+      "source": "https://keqingmains.com/q/lyney-quickguide/"
+    },
+    "Mavuika": {
+      "build": "On-field Pyro damage (Melt)",
+      "weights": { "critRate_": 1, "critDMG_": 1, "eleMas": 1, "atk_": 0.5 },
+      "reason": "CRIT and Elemental Mastery for Melt, then ATK%; her Burst charges without Energy, so no Energy Recharge.",
+      "source": "https://keqingmains.com/q/mavuika-quickguide/"
+    },
+    "Mika": {
+      "build": "Healer and Attack SPD support",
+      "weights": { "enerRech_": 1, "critRate_": 0.5, "hp_": 0.5 },
+      "reason": "Energy Recharge, CRIT Rate only for Favonius, then HP%; CRIT DMG and ATK% aren't needed.",
+      "source": "https://keqingmains.com/q/mika-quickguide/"
+    },
+    "Mona": {
+      "build": "Hydro support",
+      "weights": { "enerRech_": 1, "critRate_": 1, "critDMG_": 0.5, "atk_": 0.5, "eleMas": 0.5 },
+      "reason": "Energy Recharge, then CRIT Rate for Favonius; Elemental Mastery helps in reaction teams.",
+      "source": "https://keqingmains.com/q/mona-quickguide/"
+    },
+    "Mualani": {
+      "build": "On-field Hydro damage (Vaporize)",
+      "weights": { "critDMG_": 1, "hp_": 1, "eleMas": 0.5 },
+      "reason": "She scales with HP and gets plenty of CRIT Rate from her passive and set, so CRIT DMG and HP% lead.",
+      "source": "https://keqingmains.com/q/mualani-quickguide/"
+    },
+    "Nahida": {
+      "build": "Off-field Dendro damage and support",
+      "weights": { "enerRech_": 1, "eleMas": 1, "critRate_": 0.5, "critDMG_": 0.5 },
+      "reason": "Energy Recharge, then Elemental Mastery, then CRIT; 1,000 Elemental Mastery isn't required.",
+      "source": "https://keqingmains.com/q/nahida-quickguide/"
+    },
+    "Navia": {
+      "build": "On-field Geo damage",
+      "weights": { "critRate_": 1, "critDMG_": 1, "enerRech_": 0.5, "atk_": 0.5 },
+      "reason": "CRIT after the Energy Recharge her Burst needs, then ATK%.",
+      "source": "https://keqingmains.com/q/navia-quickguide/"
+    },
+    "Nefer": {
+      "build": "Lunar-Bloom damage",
+      "weights": { "critDMG_": 1, "eleMas": 1, "critRate_": 0.5, "enerRech_": 0.5 },
+      "reason": "Her set and Lauma give about 40% CRIT Rate, so CRIT DMG and Elemental Mastery lead.",
+      "source": "https://keqingmains.com/q/nefer-quickguide/"
+    },
+    "Neuvillette": {
+      "build": "On-field Hydro damage",
+      "weights": { "critRate_": 1, "critDMG_": 1, "hp_": 1, "enerRech_": 0.5 },
+      "reason": "He scales with HP, so CRIT and HP% equally, after the Energy Recharge he needs.",
+      "source": "https://keqingmains.com/q/neuvillette-quickguide/"
+    },
+    "Nicole": {
+      "build": "ATK buff support",
+      "weights": { "atk_": 1, "enerRech_": 0.5 },
+      "reason": "Her Skill buff scales with her ATK (aim for about 4,000); Energy Recharge only if she bursts every rotation.",
+      "source": "https://keqingmains.com/q/nicole-quickguide/"
+    },
+    "Nilou": {
+      "build": "Bloom support",
+      "weights": { "hp_": 1, "eleMas": 0.5, "enerRech_": 0.5 },
+      "reason": "Her Bloom buff scales with HP; Elemental Mastery and Energy Recharge help a little, Elemental Mastery when she triggers Bloom herself.",
+      "source": "https://keqingmains.com/q/nilou-quickguide/"
+    },
+    "Ningguang": {
+      "build": "On-field Geo damage",
+      "weights": { "critRate_": 1, "critDMG_": 1, "enerRech_": 0.5, "atk_": 0.5 },
+      "reason": "CRIT after the Energy Recharge she needs, then ATK%.",
+      "source": "https://keqingmains.com/q/ningguang-quickguide/"
+    },
+    "Noelle": {
+      "build": "On-field Geo damage",
+      "weights": { "critRate_": 1, "critDMG_": 1, "enerRech_": 0.5, "atk_": 0.5, "def_": 0.5 },
+      "reason": "CRIT after Energy Recharge, then ATK% before DEF%; DEF% moves ahead at C6 or Burst level 10.",
+      "source": "https://keqingmains.com/q/noelle-quickguide/"
+    },
+    "Odette": {
+      "build": "Off-field Stellar Glimmer support",
+      "weights": { "critRate_": 1, "critDMG_": 1, "atk_": 1, "eleMas": 0.5 },
+      "reason": "CRIT and ATK%, then Elemental Mastery; her Burst is often skipped, so no Energy Recharge.",
+      "source": "https://keqingmains.com/q/odette-quickguide/"
+    },
+    "Ororon": {
+      "build": "Off-field Electro damage (Electro-Charged)",
+      "weights": { "critRate_": 1, "critDMG_": 1, "enerRech_": 0.5, "atk_": 0.5 },
+      "reason": "CRIT after the Energy Recharge he needs, then ATK%; Elemental Mastery isn't worth chasing in Electro-Charged.",
+      "source": "https://keqingmains.com/q/ororon-quickguide/"
+    },
+    "Prune": {
+      "build": "Team damage buff support",
+      "weights": { "enerRech_": 1, "atk_": 1, "critRate_": 0.5 },
+      "reason": "Energy Recharge, then ATK%; a few CRIT Rate rolls for Favonius, more CRIT adds little.",
+      "source": "https://keqingmains.com/q/prune-quickguide/"
+    },
+    "Qiqi": {
+      "build": "Off-field Cryo healer",
+      "weights": { "enerRech_": 1, "atk_": 1, "critRate_": 0.5 },
+      "reason": "Her healing scales with ATK; Energy Recharge first and CRIT Rate for Favonius.",
+      "source": "https://keqingmains.com/q/qiqi-quickguide/"
+    },
+    "RaidenShogun": {
+      "build": "On-field Electro Burst damage",
+      "weights": { "enerRech_": 1, "critRate_": 1, "critDMG_": 1, "atk_": 0.5 },
+      "reason": "Her Burst grows with Energy Recharge (about 200 to 220% in Solo Electro), then CRIT and ATK%.",
+      "source": "https://keqingmains.com/q/raiden-quickguide/"
+    },
+    "Razor": {
+      "build": "On-field Physical damage",
+      "weights": { "critRate_": 1, "critDMG_": 1, "enerRech_": 0.5, "atk_": 0.5 },
+      "reason": "CRIT after the Energy Recharge his Burst needs, then ATK%. Elemental Mastery isn't counted; it only matters in his reaction builds.",
+      "source": "https://keqingmains.com/q/razor-quickguide/"
+    },
+    "Rosaria": {
+      "build": "Melt damage",
+      "weights": { "critRate_": 1, "critDMG_": 1, "enerRech_": 0.5, "eleMas": 0.5 },
+      "reason": "CRIT Rate a little ahead of CRIT DMG, since her passive shares it; then Elemental Mastery for Melt and a little Energy Recharge. ATK% isn't counted.",
+      "source": "https://keqingmains.com/q/rosaria-quickguide/"
+    },
+    "Sandrone": {
+      "build": "On-field Stellar-Conduct damage",
+      "weights": { "critRate_": 1, "critDMG_": 1, "atk_": 1, "eleMas": 0.5 },
+      "reason": "CRIT and ATK%; Elemental Mastery scales worse, and she can skip Energy Recharge above about 140%.",
+      "source": "https://keqingmains.com/q/sandrone-quickguide/"
+    },
+    "SangonomiyaKokomi": {
+      "build": "On-field healer",
+      "weights": { "enerRech_": 1, "hp_": 1 },
+      "reason": "She scales with HP and her passive lowers her CRIT Rate by 100%, so CRIT counts for nothing.",
+      "source": "https://keqingmains.com/q/kokomi-quickguide/"
+    },
+    "Sayu": {
+      "build": "Off-field Burst support",
+      "weights": { "enerRech_": 1, "atk_": 0.5, "eleMas": 0.5 },
+      "reason": "Over 200% Energy Recharge to burst every rotation; ATK% for healing or Elemental Mastery for Swirl.",
+      "source": "https://keqingmains.com/q/sayu-quickguide/"
+    },
+    "Sethos": {
+      "build": "Electro damage (Quicken)",
+      "weights": { "critRate_": 1, "critDMG_": 1, "eleMas": 1, "enerRech_": 0.5, "atk_": 0.5 },
+      "reason": "CRIT and Elemental Mastery after the Energy Recharge he needs; ATK% last.",
+      "source": "https://keqingmains.com/q/sethos-quickguide/"
+    },
+    "Shenhe": {
+      "build": "Cryo buff support",
+      "weights": { "enerRech_": 1, "atk_": 1, "critRate_": 0.5 },
+      "reason": "Her Icy Quill buff scales with ATK; Energy Recharge first and CRIT Rate for Favonius.",
+      "source": "https://keqingmains.com/q/shenhe-quickguide/"
+    },
+    "ShikanoinHeizou": {
+      "build": "Anemo damage and support",
+      "weights": { "critRate_": 1, "critDMG_": 1, "atk_": 1, "enerRech_": 0.5, "eleMas": 0.5 },
+      "reason": "CRIT and ATK% about equally after Energy Recharge; Elemental Mastery for his driver build.",
+      "source": "https://keqingmains.com/q/heizou-quickguide/"
+    },
+    "Sigewinne": {
+      "build": "Hydro healer",
+      "weights": { "enerRech_": 1, "hp_": 1, "critRate_": 0.5, "critDMG_": 0.5 },
+      "reason": "She scales with HP; Energy Recharge first, CRIT after.",
+      "source": "https://keqingmains.com/q/sigewinne-quickguide/"
+    },
+    "Skirk": {
+      "build": "On-field Cryo damage",
+      "weights": { "critRate_": 1, "critDMG_": 1, "atk_": 1 },
+      "reason": "CRIT and ATK%; she has no Energy Recharge need.",
+      "source": "https://keqingmains.com/q/skirk-quickguide/"
+    },
+    "Sucrose": {
+      "build": "Swirl support and driver",
+      "weights": { "eleMas": 1, "enerRech_": 1, "critRate_": 0.5 },
+      "reason": "Her buff and Swirls scale with Elemental Mastery; CRIT Rate only for Favonius.",
+      "source": "https://keqingmains.com/q/sucrose-quickguide/"
+    },
+    "Tartaglia": {
+      "build": "Hydro Burst damage (Vaporize)",
+      "weights": { "critRate_": 1, "critDMG_": 1, "atk_": 1, "enerRech_": 0.5, "eleMas": 0.5 },
+      "reason": "CRIT and ATK% once his Burst is up every rotation (about 100 to 130% Energy Recharge); Elemental Mastery after.",
+      "source": "https://keqingmains.com/q/tartaglia-quickguide/"
+    },
+    "Thoma": {
+      "build": "Burgeon trigger",
+      "weights": { "enerRech_": 1, "eleMas": 1 },
+      "reason": "Energy Recharge for his Burst, then Elemental Mastery for Burgeon. His shield build wants HP% instead.",
+      "source": "https://keqingmains.com/q/thoma-quickguide/"
+    },
+    "Tighnari": {
+      "build": "Dendro Charged Attack damage (Quicken)",
+      "weights": { "critRate_": 1, "critDMG_": 1, "enerRech_": 0.5, "eleMas": 0.5, "atk_": 0.5 },
+      "reason": "CRIT after the Energy Recharge he needs, then Elemental Mastery and ATK% equally.",
+      "source": "https://keqingmains.com/q/tighnari-quickguide/"
+    },
+    "Varesa": {
+      "build": "On-field Electro Plunge damage",
+      "weights": { "critRate_": 1, "critDMG_": 1, "atk_": 1, "enerRech_": 0.5 },
+      "reason": "CRIT and ATK%; a little Energy Recharge helps, though she doesn't strictly need it and needs none in Solo Electro.",
+      "source": "https://keqingmains.com/q/varesa-quickguide/"
+    },
+    "Varka": {
+      "build": "On-field Anemo damage",
+      "weights": { "critRate_": 1, "critDMG_": 1, "atk_": 1, "eleMas": 0.5 },
+      "reason": "CRIT and ATK%, with some Elemental Mastery against enemies with an aura; he rarely bursts, so no Energy Recharge.",
+      "source": "https://keqingmains.com/q/varka-quickguide/"
+    },
+    "Venti": {
+      "build": "Off-field Swirl support",
+      "weights": { "enerRech_": 1, "eleMas": 1, "critRate_": 0.5, "critDMG_": 0.5, "atk_": 0.5 },
+      "reason": "Energy Recharge, then Elemental Mastery for Swirl; CRIT and ATK% after.",
+      "source": "https://keqingmains.com/q/venti-quickguide/"
+    },
+    "Vodyanitsa": {
+      "build": "Hydro and Cryo support",
+      "weights": { "hp_": 1, "enerRech_": 0.5, "critRate_": 0.5, "critDMG_": 0.5 },
+      "reason": "She mostly wants HP%; Energy Recharge and CRIT only if she bursts every rotation.",
+      "source": "https://keqingmains.com/q/vodyanitsa-quickguide/"
+    },
+    "Wanderer": {
+      "build": "On-field Anemo damage",
+      "weights": { "critRate_": 1, "critDMG_": 1, "atk_": 1, "enerRech_": 0.5 },
+      "reason": "CRIT and ATK%; he needs no Energy Recharge before C2.",
+      "source": "https://keqingmains.com/q/wanderer-quickguide/"
+    },
+    "Wriothesley": {
+      "build": "On-field Cryo damage (Stellar-Conduct)",
+      "weights": { "critRate_": 1, "critDMG_": 1, "atk_": 1, "eleMas": 0.5 },
+      "reason": "CRIT, then ATK% a little ahead of Elemental Mastery; no Energy Recharge in these teams.",
+      "source": "https://keqingmains.com/q/wriothesley-quickguide/"
+    },
+    "Xiangling": {
+      "build": "Off-field Pyro Burst damage",
+      "weights": { "enerRech_": 1, "critRate_": 1, "critDMG_": 1, "atk_": 0.5, "eleMas": 0.5 },
+      "reason": "Her Burst needs a lot of Energy Recharge, then CRIT; ATK% and Elemental Mastery about equal.",
+      "source": "https://keqingmains.com/q/xiangling-quickguide/"
+    },
+    "Xianyun": {
+      "build": "Plunging Attack support and healer",
+      "weights": { "enerRech_": 1, "atk_": 1 },
+      "reason": "Her buff scales with ATK (up to 4,500); Energy Recharge for her Burst. CRIT and Elemental Mastery barely matter.",
+      "source": "https://keqingmains.com/q/xianyun-quickguide/"
+    },
+    "Xiao": {
+      "build": "On-field Plunging Attack damage",
+      "weights": { "critRate_": 1, "critDMG_": 1, "enerRech_": 0.5, "atk_": 0.5 },
+      "reason": "CRIT after the Energy Recharge his Burst needs, then ATK%.",
+      "source": "https://keqingmains.com/q/xiao-quickguide/"
+    },
+    "Xilonen": {
+      "build": "Off-field Geo support",
+      "weights": { "enerRech_": 1, "critRate_": 0.5, "def_": 0.5 },
+      "reason": "Energy Recharge, CRIT Rate for Favonius, then DEF% up to about 3,200 DEF; her own damage isn't built.",
+      "source": "https://keqingmains.com/q/xilonen-quickguide/"
+    },
+    "Xingqiu": {
+      "build": "Off-field Hydro damage",
+      "weights": { "enerRech_": 1, "critRate_": 1, "critDMG_": 1, "atk_": 0.5 },
+      "reason": "Energy Recharge for his Burst, then CRIT and ATK%.",
+      "source": "https://keqingmains.com/q/xingqiu-quickguide/"
+    },
+    "Xinyan": {
+      "build": "Physical damage",
+      "weights": { "critRate_": 1, "critDMG_": 1, "enerRech_": 0.5, "atk_": 0.5, "def_": 0.5 },
+      "reason": "CRIT after the Energy Recharge her Burst needs, then ATK% and DEF%; no Elemental Mastery.",
+      "source": "https://keqingmains.com/xinyan/"
+    },
+    "YaeMiko": {
+      "build": "Stellar-Conduct damage",
+      "weights": { "critRate_": 1, "critDMG_": 1, "atk_": 1, "eleMas": 0.5 },
+      "reason": "CRIT, then ATK% a little ahead of Elemental Mastery (about 100 to 300 is enough).",
+      "source": "https://keqingmains.com/q/yae-quickguide/"
+    },
+    "Yanfei": {
+      "build": "On-field Pyro damage (Vaporize)",
+      "weights": { "critRate_": 1, "critDMG_": 1, "eleMas": 1, "atk_": 0.5, "enerRech_": 0.5 },
+      "reason": "CRIT, then Elemental Mastery a little ahead of ATK%; Energy Recharge only to burst every other rotation.",
+      "source": "https://keqingmains.com/q/yanfei-quickguide/"
+    },
+    "Yaoyao": {
+      "build": "Healer",
+      "weights": { "enerRech_": 1, "critRate_": 0.5, "hp_": 0.5 },
+      "reason": "Energy Recharge, CRIT Rate for Favonius, then HP% for her healing.",
+      "source": "https://keqingmains.com/q/yaoyao-quickguide/"
+    },
+    "Yelan": {
+      "build": "Off-field Hydro Burst damage",
+      "weights": { "enerRech_": 1, "hp_": 1, "critRate_": 1, "critDMG_": 1 },
+      "reason": "She scales with HP (about 30,000 first), then CRIT; Energy Recharge for her Burst.",
+      "source": "https://keqingmains.com/q/yelan-quickguide/"
+    },
+    "Yoimiya": {
+      "build": "On-field Pyro damage (Vaporize)",
+      "weights": { "critRate_": 1, "critDMG_": 1, "atk_": 1, "eleMas": 0.5 },
+      "reason": "CRIT, then ATK% a little ahead of Elemental Mastery; she uses her Burst when it's ready, so no Energy Recharge.",
+      "source": "https://keqingmains.com/q/yoimiya-quickguide/"
+    },
+    "YumemizukiMizuki": {
+      "build": "On-field Swirl damage",
+      "weights": { "critRate_": 1, "critDMG_": 1, "eleMas": 1 },
+      "reason": "CRIT and Elemental Mastery about equally; she doesn't build Energy Recharge.",
+      "source": "https://keqingmains.com/q/mizuki-quickguide/"
+    },
+    "YunJin": {
+      "build": "Normal Attack buffer",
+      "weights": { "enerRech_": 1, "def_": 1, "critRate_": 0.5 },
+      "reason": "Her buff scales with DEF; Energy Recharge first and CRIT Rate for Favonius.",
+      "source": "https://keqingmains.com/q/yunjin-quickguide/"
+    },
+    "Zhongli": {
+      "build": "Shielder",
+      "weights": { "hp_": 1, "critRate_": 0.5 },
+      "reason": "His shield scales with HP; CRIT Rate only for Favonius (about 30% at R5).",
+      "source": "https://keqingmains.com/q/zhongli-quickguide/"
+    },
+    "Zibai": {
+      "build": "On-field Lunar-Crystallize damage",
+      "weights": { "critRate_": 1, "critDMG_": 1, "def_": 1, "eleMas": 0.5 },
+      "reason": "CRIT and DEF%, then Elemental Mastery; Energy Recharge only in triple Geo with Linnea.",
+      "source": "https://keqingmains.com/q/zibai-quickguide/"
+    }
+  },
+  "travelerWeights": {
+    "Anemo": {
+      "build": "Anemo support and quickswap damage",
+      "weights": { "enerRech_": 1, "eleMas": 1, "atk_": 0.5, "critRate_": 0.5, "critDMG_": 0.5 },
+      "reason": "Energy Recharge (about 160 to 180%), then Elemental Mastery for Swirl.",
+      "source": "https://keqingmains.com/anemo-traveler/"
+    },
+    "Geo": {
+      "build": "Geo quickswap damage",
+      "weights": { "critRate_": 1, "critDMG_": 1, "atk_": 1, "enerRech_": 0.5 },
+      "reason": "CRIT and ATK% after about 130% Energy Recharge.",
+      "source": "https://keqingmains.com/geo-traveler/"
+    },
+    "Electro": {
+      "build": "Energy battery",
+      "weights": { "enerRech_": 1, "critRate_": 0.5, "critDMG_": 0.5 },
+      "reason": "Energy Recharge far above the rest; CRIT helps a little, but a battery's other substats matter little.",
+      "source": "https://keqingmains.com/electro-traveler/"
+    },
+    "Dendro": {
+      "build": "Off-field Dendro enabler",
+      "weights": { "enerRech_": 1, "eleMas": 1, "critRate_": 0.5, "critDMG_": 0.5, "atk_": 0.5 },
+      "reason": "Energy Recharge, then Elemental Mastery for Bloom or CRIT for Quicken.",
+      "source": "https://keqingmains.com/q/dendro-traveler-quickguide/"
+    },
+    "Hydro": {
+      "build": "Hydro damage",
+      "weights": { "critRate_": 1, "critDMG_": 1, "atk_": 1, "eleMas": 0.5, "hp_": 0.5 },
+      "reason": "CRIT, then ATK% (Elemental Mastery in Vaporize), then HP%. Energy Recharge isn't counted: damage stats come first for this build.",
+      "source": "https://keqingmains.com/q/hydro-traveler-quickguide/"
+    },
+    "Pyro": {
+      "build": "Off-field Pyro enabler",
+      "weights": { "enerRech_": 1, "critRate_": 1, "critDMG_": 0.5, "atk_": 0.5 },
+      "reason": "Energy Recharge, CRIT Rate for Favonius, then CRIT and ATK%.",
+      "source": "https://keqingmains.com/q/pyro-traveler-quickguide/"
+    }
+  }
+}

@@ -1056,9 +1056,17 @@ A step is finished only when every box is checked. Each check is verified (run, 
 ### Steps, and what finished means for each
 
 1. **Substat weights for every character**
-   - [ ] A hand-written weights file (next to the other hand-written data) with a weight for each substat a character wants (for example CRIT Rate, CRIT DMG, ATK%, Energy Recharge, Elemental Mastery), with a one-line reason and the KQM guide it came from
-   - [ ] A check (unit test or script) passes: every playable character in the roster has weights, every weight names a real substat, and no character is listed twice; the Traveler's elements are covered
-   - [ ] The user checked the weights in batches, and each batch is recorded here with the date
+   - [x] A hand-written weights file (next to the other hand-written data) with a weight for each substat a character wants (for example CRIT Rate, CRIT DMG, ATK%, Energy Recharge, Elemental Mastery), with a one-line reason and the KQM guide it came from: `src/data/genshin/substatWeights.json`
+   - [x] A check (unit test or script) passes: every playable character in the roster has weights, every weight names a real substat, and no character is listed twice; the Traveler's elements are covered: `src/data/genshin/substatWeights.test.ts` in `npm test` (characters without a KQM guide must be in `noGuideYet` instead)
+   - [x] The user checked the weights in batches, and each batch is recorded here with the date
+     - Scale picked 2026-12-12: 1 (wanted), 0.5 (useful), unlisted 0; flat ATK, HP and DEF at about a third of their percentage stat. Each character's weights follow the build its KQM quick guide lists first, read from the guide itself.
+     - Batch 1 (Aino to Clorinde, 20 characters): approved 2026-12-12, no changes.
+     - Batch 2 (Collei to Gorou, 20 characters): approved 2026-12-12; Amber's Elemental Mastery raised from 0.5 to 1 to match the other Melt damage dealers (Aloy, Gaming).
+     - Batch 3 (Hu Tao to Lan Yan, 20 characters): approved 2026-12-12; Illuga's build renamed from "support for Zibai" to "Lunar-Crystallize support", since he supports those teams in general.
+     - Batch 4 (Lauma to Noelle, 19 characters): approved 2026-12-12, no changes. Mitya has no KQM quick guide yet, so she waits for the end with any others that have none.
+     - Batch 5 (Odette to Tighnari, 19 characters): approved 2026-12-12, no changes. Valeriy has no KQM quick guide yet either.
+     - Batch 6 (Varesa to Zibai, 21 characters, and 6 Traveler elements): approved 2026-12-12, no changes. The guides' "≥" ties keep the batch 4 rule (first stat 1, second 0.5).
+     - No KQM guide yet (2026-12-12): Mitya, Valeriy, Vesna, Wonderland Manekin and the Cryo Traveler. The user chose to leave them unweighted (`noGuideYet` in the weights file) until KQM writes guides; their character pages will say there are no weights yet.
 2. **Per-character score on the character page**
    - [ ] A mockup of where the score sits beside Total CV, how each piece's score shows and how "which substats count" is explained, approved by the user, with the pick recorded here
    - [ ] A tested helper scores a piece and a full build for a character from its weights (cases: a piece with no wanted substats, a full build, a character with no weights, rolled values not just counts)
