@@ -32,11 +32,40 @@ test("signed out, the page shows the made-up history with a log-in banner", asyn
   await expect(page.locator("li[data-picked]")).toHaveCount(1);
   await expect(page.locator("li[data-picked]")).toContainText("Jean");
   await expect(page.getByText("Found in the 5★ history: Jean, Feb 14, 2024.")).toBeAttached();
-  await chart.getByRole("button", { name: /^Jan 2026: .*Venti. Show in the history$/ }).click();
+  await chart.getByRole("button", { name: /^Jan 2026: .*Varesa. Show in the history$/ }).click();
   await expect(page.getByText("Page 1 of 2")).toBeVisible();
-  await expect(page.locator("li[data-picked]")).toContainText("Venti");
+  await expect(page.locator("li[data-picked]")).toContainText("Varesa");
   await page.getByRole("button", { name: "Next", exact: true }).click();
   await expect(page.locator("li[data-picked]")).toHaveCount(0);
+});
+
+test("signed out, the Banners view puts the made-up history on each banner", async ({ page }) => {
+  // Phase 10 step 4 (layout A and pick 1 from .mockups/banners-view.html).
+  await page.goto("/genshin/wishes");
+  const view = page.getByRole("group", { name: "View" });
+  await expect(view.getByRole("button", { name: "History" })).toHaveAttribute("aria-pressed", "true");
+  await view.getByRole("button", { name: "Banners" }).click();
+  // Chapters by major version (step 5, pick A from .mockups/banners-chapters.html), newest first.
+  const newest = page.getByRole("region", { name: "Version 6 · Nod-Krai" });
+  await expect(newest.getByRole("heading", { level: 3 })).toHaveText("Version 6 · Nod-Krai");
+  await expect(newest).toContainText("from Sep 10, 2025");
+  // The list ends at the newest wish (6.3 phase 1), not at the newest banner.
+  await expect(newest.getByRole("heading", { level: 4 }).first()).toHaveText("6.3 · Phase 1");
+  const phase = newest.getByRole("listitem").filter({ has: page.getByRole("heading", { name: "6.2 · Phase 2" }) });
+  await expect(phase).toContainText("61 wishes");
+  await expect(phase).toContainText("Varesa at 79");
+  await expect(phase).toContainText("Won 50/50");
+  // See more adds 10 phases at a time and moves focus to the first new one.
+  await expect(page.getByRole("heading", { level: 4 })).toHaveCount(10);
+  await page.getByRole("button", { name: /^See 10 more · 27 older phases left$/ }).click();
+  await expect(page.getByRole("heading", { level: 4 })).toHaveCount(20);
+  await expect(page.getByRole("heading", { level: 4 }).nth(10)).toBeFocused();
+  await expect(page.getByRole("region", { name: "Version 5 · Natlan" }).getByRole("heading", { level: 3 })).toHaveText("Version 5 · Natlan");
+  await page.getByRole("button", { name: /^See 10 more/ }).click();
+  await page.getByRole("button", { name: /^See 7 more · 7 older phases left$/ }).click();
+  await expect(page.getByText("That's every banner back to your first wish.")).toBeVisible();
+  // Every wish in the sample is on a listed banner.
+  await expect(page.getByText(/on any banner in the site's list/)).toHaveCount(0);
 });
 
 test("signed out, the year in review shows the made-up history's years and saves every shape", async ({ page }) => {
@@ -53,13 +82,13 @@ test("signed out, the year in review shows the made-up history's years and saves
   await expect(card).toContainText("2025: year in review");
   await expect(card).toContainText("≈ 157,120 Primogems");
   await expect(card).toContainText("3–3");
-  await expect(card).toContainText("Skyward Blade");
+  await expect(card).toContainText("Primordial Jade Winged-Spear");
   await expect(card).toContainText("81 wishes without a 5★");
   await expect(card.getByRole("list", { name: /Every 5★ in 2025/ }).getByRole("listitem")).toHaveCount(17);
   await expect(card).toContainText("luckier than about 80% of players");
   await expect(card).toContainText("Best ten-pull");
   await expect(card).toContainText("1× 5★ and 3× 4★ · Character Event · Nov 5");
-  await expect(card).toContainText("22 characters new to your wish history · 30 constellations");
+  await expect(card).toContainText("19 characters new to your wish history · 68 constellations");
   // The test browser is desktop-sized, so Horizontal is picked to start with.
   await expect(page.getByRole("button", { name: /^Horizontal/ })).toHaveAttribute("aria-pressed", "true");
   for (const [shape, file] of [
@@ -102,7 +131,7 @@ test("a paimon.moe file and UIGF exports merge into one history", async ({ page 
   await expect(chart).toContainText("Last 2 years · 1,092 wishes on Character Event");
   await chart.getByRole("button", { name: "All" }).click();
   await expect(chart).toContainText("All time · 1,137 wishes on Character Event");
-  await expect(chart.getByRole("button", { name: "Jan 2026: 22 wishes, 5★: Venti. Show in the history" })).toBeAttached();
+  await expect(chart.getByRole("button", { name: "Jan 2026: 22 wishes, 5★: Varesa. Show in the history" })).toBeAttached();
 
   await page.getByRole("button", { name: "Weapon Event" }).click();
   await expect(page.getByText("15 / 80")).toBeVisible();

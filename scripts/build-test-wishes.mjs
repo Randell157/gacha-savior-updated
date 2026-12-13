@@ -35,6 +35,12 @@ const FEATURED_CHARACTERS = entries.filter(
   (e) => e.type === "Character" && e.rarity === 5 && !NOT_ON_BANNERS.has(e.name) && !STANDARD_CHARACTERS.includes(e)
 );
 const FEATURED_WEAPONS = entries.filter((e) => e.type === "Weapon" && e.rarity === 5 && !STANDARD_WEAPONS.includes(e));
+const byKey = new Map(entries.map((e) => [e.name.toLowerCase().replace(/[^a-z0-9]/g, ""), e]));
+
+// The real banners (src/data/genshin/banners.json), so the sample's featured 5★s and 4★s are the ones
+// each banner had. The sample is an Asia server account, so the times are used as written.
+const BANNERS = JSON.parse(readFileSync("src/data/genshin/banners.json", "utf8")).banners;
+const bannerAt = (type, time) => BANNERS.find((b) => b.type === type && b.start <= time && time <= b.end);
 const FOUR_STARS = entries.filter((e) => e.rarity === 4 && !NOT_ON_BANNERS.has(e.name));
 const THREE_STARS = entries.filter((e) => e.rarity === 3 && e.type === "Weapon");
 
@@ -79,19 +85,23 @@ function record(pool, item, time, wish2 = false) {
   });
 }
 
-function fiveStar(pool, featured) {
+// Each choice takes the same random numbers it always did, so the pity, counts and dates stay as they were
+// before the sample followed the real banners; only which featured item comes out changed.
+function fiveStar(pool, featured, banner, wish2) {
   const s = state[pool];
   if (pool === "character") {
     const win = s.lost || random() < 0.5;
     s.lost = !win;
-    return win ? featured.character : pick(STANDARD_CHARACTERS);
+    const own = banner && byKey.get(banner.fiveStars[wish2 && banner.fiveStars.length > 1 ? 1 : 0]);
+    return win ? (own ?? featured.character) : pick(STANDARD_CHARACTERS);
   }
-  if (pool === "weapon") return random() < 0.75 ? pick(featured.weapons) : pick(STANDARD_WEAPONS);
-  if (pool === "chronicled") return pick([...STANDARD_CHARACTERS, ...STANDARD_WEAPONS]);
+  if (pool === "weapon") return random() < 0.75 ? pick(banner ? banner.fiveStars.map((k) => byKey.get(k)) : featured.weapons) : pick(STANDARD_WEAPONS);
+  if (pool === "chronicled") return pick(banner ? banner.fiveStars.map((k) => byKey.get(k)) : [...STANDARD_CHARACTERS, ...STANDARD_WEAPONS]);
   return pick([...STANDARD_CHARACTERS, ...STANDARD_WEAPONS]);
 }
 
 function pull(pool, time, featured, wish2) {
+  const banner = pool === "character" || pool === "weapon" || pool === "chronicled" ? bannerAt(pool, time) : undefined;
   const r = RATES[pool];
   const s = state[pool];
   s.pity5++;
@@ -101,10 +111,13 @@ function pull(pool, time, featured, wish2) {
   const roll = random();
   if (roll < chance5) {
     s.pity5 = 0;
-    record(pool, fiveStar(pool, featured), time, wish2);
+    record(pool, fiveStar(pool, featured, banner, wish2), time, wish2);
   } else if (roll < chance5 + chance4) {
     s.pity4 = 0;
-    record(pool, pick(FOUR_STARS), time, wish2);
+    // Half the 4★s are the banner's featured ones, from the same one random number.
+    const x = random();
+    const four = banner && x < 0.5 ? byKey.get(banner.fourStars[Math.floor(x * 2 * banner.fourStars.length)]) : FOUR_STARS[Math.floor(x * FOUR_STARS.length)];
+    record(pool, four, time, wish2);
   } else {
     record(pool, pick(THREE_STARS), time, wish2);
   }
@@ -147,7 +160,10 @@ for (let day = new Date(start.getTime() + 3 * 86_400_000); day < end; day = new 
   let minute = 0;
   plan.forEach(([pool, count], i) => {
     for (let n = 0; n < count; n += count === 10 ? 10 : 1) {
-      const time = stamp(new Date(day.getTime() + (18 * 60 + minute++) * 60_000));
+      // Noon the next day on the Asia server: never in the gap before a patch, and before the 18:00 phase change.
+      // Chronicled wishes are dated 38 days earlier, into 5.3's Chronicled Wish (Jan 21 to Feb 11, 2025).
+      const at = new Date(day.getTime() + (26 * 60 + minute++) * 60_000 - (pool === "chronicled" ? 38 * 86_400_000 : 0));
+      const time = stamp(at);
       for (let k = 0; k < Math.min(count, 10); k++) pull(pool, time, featured, i === 1);
     }
   });

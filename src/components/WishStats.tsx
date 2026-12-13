@@ -38,13 +38,13 @@ const TAG = {
   plain: "border-input bg-transparent text-ink-2",
 };
 
-const FIFTY_FIFTY: Record<FiftyFifty, { label: string; chip: string }> = {
+export const FIFTY_FIFTY: Record<FiftyFifty, { label: string; chip: string }> = {
   won: { label: "Won 50/50", chip: TAG.ink },
   lost: { label: "Lost 50/50", chip: TAG.plain },
   guaranteed: { label: "Guaranteed", chip: TAG.muted },
 };
 
-const chipClass = "inline-block whitespace-nowrap rounded-[3px] border px-2 py-px text-xs font-bold";
+export const chipClass = "inline-block whitespace-nowrap rounded-[3px] border px-2 py-px text-xs font-bold";
 
 /** A 5★'s portrait or weapon icon, from its name with punctuation removed. */
 export function itemIcon(pull: Pull): string | null {

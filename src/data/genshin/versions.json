@@ -1,0 +1,12 @@
+{
+  "source": "Hand-written (Phase 10 step 5): each major Genshin Impact version, the region it opened (as characters.json names it), the day its first banners started (as banners.json has it) and one line in the site's own words. Facts only. Add an entry when a new x.0 version comes out.",
+  "majors": [
+    { "version": "1.0", "region": "Mondstadt and Liyue", "start": "2020-09-28", "line": "The journey begins in Mondstadt, the city of freedom, and Liyue, the harbor of contracts." },
+    { "version": "2.0", "region": "Inazuma", "start": "2021-07-21", "line": "The islands of the Electro Archon, closed to outsiders under the Sakoku Decree." },
+    { "version": "3.0", "region": "Sumeru", "start": "2022-08-24", "line": "The nation of wisdom, from its rainforest to its desert." },
+    { "version": "4.0", "region": "Fontaine", "start": "2023-08-16", "line": "The nation of justice, with its courts, its waters and its prophecy." },
+    { "version": "5.0", "region": "Natlan", "start": "2024-08-28", "line": "The nation of war, its tribes and the Pyro Archon." },
+    { "version": "6.0", "region": "Nod-Krai", "start": "2025-09-10", "line": "A frontier land on the road to Snezhnaya." },
+    { "version": "7.0", "region": "Snezhnaya", "start": "2026-08-12", "line": "The journey reaches Snezhnaya, the Cryo nation and home of the Fatui." }
+  ]
+}

@@ -7,6 +7,8 @@ import GenshinShell from "@/components/GenshinShell";
 import PageSkeleton from "@/components/PageSkeleton";
 import RequireAuth from "@/components/RequireAuth";
 import SignedOutBanner from "@/components/SignedOutBanner";
+import BannerHistory from "@/components/BannerHistory";
+import Segmented from "@/components/Segmented";
 import { UploadBar, UploadDropZone } from "@/components/UploadArea";
 import WishStats, { wishDate } from "@/components/WishStats";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
@@ -193,7 +195,7 @@ function Wishes() {
               }
             />
           </div>
-          <WishStats pulls={pulls} />
+          <WishViews pulls={pulls} uid={saved?.gameUid ?? ""} />
           <DownloadDialog
             open={downloading}
             onOpenChange={setDownloading}
@@ -394,6 +396,34 @@ function DownloadDialog({
   );
 }
 
+type WishView = "history" | "banners";
+
+/** The made-up test history's UID (an Asia server one), for placing its wishes on banners. */
+const SAMPLE_UID = "800000001";
+
+/**
+ * The History / Banners switch under the import bar (Phase 10 step 4, from
+ * .mockups/banners-view.html); Pull savings joins it in step 5.
+ */
+function WishViews({ pulls, uid }: { pulls: Pull[]; uid: string }) {
+  const [view, setView] = useState<WishView>("history");
+  return (
+    <>
+      <Segmented
+        label="View"
+        className="mb-5"
+        value={view}
+        onChange={setView}
+        options={[
+          { value: "history", label: "History" },
+          { value: "banners", label: "Banners" },
+        ]}
+      />
+      {view === "history" ? <WishStats pulls={pulls} /> : <BannerHistory pulls={pulls} uid={uid} />}
+    </>
+  );
+}
+
 /** Signed out: the made-up test history, so visitors can see what the page does. */
 function SampleWishes() {
   const pulls = useSampleWishes();
@@ -418,7 +448,7 @@ function SampleWishes() {
                 </Link>
               </Button>
             </div>
-            <WishStats pulls={pulls} />
+            <WishViews pulls={pulls} uid={SAMPLE_UID} />
           </>
         )
       )}
