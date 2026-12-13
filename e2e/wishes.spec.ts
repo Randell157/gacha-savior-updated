@@ -68,6 +68,26 @@ test("signed out, the Banners view puts the made-up history on each banner", asy
   await expect(page.getByText(/on any banner in the site's list/)).toHaveCount(0);
 });
 
+test("signed out, the contents jump down the Banners view", async ({ page }) => {
+  // Phase 10 step 6 (pick A1 from .mockups/banners-toc.html): a numbered table of contents beside the ledger
+  // (the test browser is 1,280 px wide, so it shows beside it, open).
+  await page.goto("/genshin/wishes");
+  await page.getByRole("group", { name: "View" }).getByRole("button", { name: "Banners" }).click();
+  const toc = page.getByRole("navigation", { name: "Contents" });
+  await expect(toc.getByRole("link", { name: "1. 6.0 · Nod-Krai" })).toBeVisible();
+  await expect(toc.getByRole("link", { name: /^1\.1\. Version 6\.3/ })).toBeVisible();
+  await expect(page.getByRole("heading", { level: 4 })).toHaveCount(10);
+  // A chapter shows every phase down to the end of it and moves focus to its band.
+  await toc.getByRole("link", { name: "3. 4.0 · Fontaine" }).click();
+  await expect(page.getByRole("heading", { level: 4 })).toHaveCount(37);
+  await expect(page.getByRole("heading", { level: 3, name: "Version 4 · Fontaine" })).toBeFocused();
+  await expect(page.getByRole("button", { name: /^See \d+ more/ })).toHaveCount(0);
+  // A version already shown only scrolls, to its newest phase.
+  await toc.getByRole("link", { name: /^2\.1\. Version 5\.8/ }).click();
+  await expect(page.getByRole("heading", { level: 4, name: "5.8 · Phase 2" })).toBeFocused();
+  await expect(page.getByRole("heading", { level: 4 })).toHaveCount(37);
+});
+
 test("signed out, the year in review shows the made-up history's years and saves every shape", async ({ page }) => {
   // Phase 7 step 6 (picks 1A, 2A and 4A from .mockups/year-review.html, with four image shapes).
   await page.goto("/genshin/wishes");

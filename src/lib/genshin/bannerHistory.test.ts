@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { bannerHistory, bannerWindow, chapters, itemKey, majorOf, newestVersion, phaseHasWishes, shiftTime, type Banner, type BannerPhase } from "./bannerHistory.ts";
+import { bannerHistory, bannerWindow, chapters, contents, itemKey, majorOf, newestVersion, phaseHasWishes, phasesThrough, phasesThroughVersion, shiftTime, type Banner, type BannerPhase } from "./bannerHistory.ts";
 import { mergePulls, parseUigfText, type Pull } from "./wishes.ts";
 
 const banner = (b: Partial<Banner> & Pick<Banner, "version" | "phase" | "type" | "start" | "end">): Banner => ({
@@ -212,4 +212,25 @@ test("phases group into chapters by major version, keeping their order", () => {
   assert.equal(newestVersion(BANNERS, "9"), "9.1");
   assert.equal(newestVersion(BANNERS, "8"), undefined);
   assert.equal(majorOf("10.2"), "10");
+});
+
+test("jumping to a version shows every phase down to the end of its chapter", () => {
+  const list = [{ version: "7.1" }, { version: "7.0" }, { version: "6.8" }, { version: "6.0" }, { version: "5.8" }] as BannerPhase[];
+  assert.equal(phasesThrough(list, "7"), 2);
+  assert.equal(phasesThrough(list, "6"), 4);
+  assert.equal(phasesThrough(list, "5"), 5);
+  assert.equal(phasesThrough(list, "4"), 0);
+});
+
+test("the table of contents lists each chapter's versions with the day each began", () => {
+  const p = (version: string, phase: number, start: string) => ({ version, phase, start, end: start }) as BannerPhase;
+  const list = [p("7.1", 1, "2026-09-23 06:00:00"), p("7.0", 2, "2026-09-01 18:00:00"), p("7.0", 1, "2026-08-12 06:00:00"), p("6.8", 2, "2026-07-21 18:00:00")];
+  assert.deepEqual(contents(list), [
+    { major: "7", versions: [{ version: "7.1", start: "2026-09-23 06:00:00" }, { version: "7.0", start: "2026-08-12 06:00:00" }] },
+    { major: "6", versions: [{ version: "6.8", start: "2026-07-21 18:00:00" }] },
+  ]);
+  assert.equal(phasesThroughVersion(list, "7.0"), 3);
+  assert.equal(phasesThroughVersion(list, "7.1"), 1);
+  assert.equal(phasesThroughVersion(list, "5.0"), 0);
+  assert.deepEqual(contents([]), []);
 });

@@ -186,3 +186,34 @@ export function newestVersion(banners: Banner[], major: string): string | undefi
     .sort((a, b) => a.localeCompare(b, undefined, { numeric: true }))
     .at(-1);
 }
+
+/** How many phases to show so a major version's chapter is shown in full (0 when it isn't in the list). */
+export function phasesThrough(phases: BannerPhase[], major: string): number {
+  let last = -1;
+  phases.forEach((p, i) => {
+    if (majorOf(p.version) === major) last = i;
+  });
+  return last + 1;
+}
+
+/** How many phases to show so every phase of a version is shown (0 when it isn't in the list). */
+export function phasesThroughVersion(phases: BannerPhase[], version: string): number {
+  let last = -1;
+  phases.forEach((p, i) => {
+    if (p.version === version) last = i;
+  });
+  return last + 1;
+}
+
+/** The table of contents: each chapter's major version and its versions, newest first, with the day each began. */
+export function contents(phases: BannerPhase[]): { major: string; versions: { version: string; start: string }[] }[] {
+  return chapters(phases).map((chapter) => {
+    const versions: { version: string; start: string }[] = [];
+    for (const phase of chapter.phases) {
+      const entry = versions.find((v) => v.version === phase.version);
+      if (!entry) versions.push({ version: phase.version, start: phase.start });
+      else if (phase.start < entry.start) entry.start = phase.start;
+    }
+    return { major: chapter.major, versions };
+  });
+}

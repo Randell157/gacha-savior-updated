@@ -1,13 +1,14 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
+import { ChevronDown } from "lucide-react";
 import RarityIcon from "@/components/RarityIcon";
 import { Button } from "@/components/ui/button";
 import { FIFTY_FIFTY, chipClass } from "@/components/WishStats";
 import bannerData from "@/data/genshin/banners.json";
 import versionData from "@/data/genshin/versions.json";
 import wishItems from "@/data/genshin/wishItems.json";
-import { bannerHistory, bannerWindow, chapters, itemKey, newestVersion, type Banner, type BannerPhase, type BannerPulls, type BannerType } from "@/lib/genshin/bannerHistory";
+import { bannerHistory, bannerWindow, chapters, contents, itemKey, newestVersion, phasesThrough, phasesThroughVersion, type Banner, type BannerPhase, type BannerPulls, type BannerType } from "@/lib/genshin/bannerHistory";
 import type { Pull, WishItem } from "@/lib/genshin/wishes";
 import { getCharacterPortrait } from "@/lib/genshinCharacters";
 import { weaponIcon } from "@/lib/genshin/weapons";
@@ -22,7 +23,10 @@ import { cn } from "@/lib/utils";
 // Banners with no wishes stay in place, faded, saying so. Step 5 (pick A from
 // .mockups/banners-chapters.html) splits the ledger into chapters with a band
 // where each major version begins, and shows 10 phases at first with a See more
-// button for 10 more.
+// button for 10 more. Step 6 (pick A1 from .mockups/banners-toc.html) adds a
+// table of contents beside the ledger on wide screens (a box that opens and
+// closes above it otherwise): each chapter and its versions, numbered like a
+// guide, with the part in view marked.
 
 const BANNERS = bannerData.banners as Banner[];
 const NEWEST_VERSION = BANNERS.at(-1)!.version;
@@ -154,11 +158,15 @@ function ChronicledCell({ entry }: { entry: BannerPulls }) {
   );
 }
 
-function PhaseRow({ phase, index }: { phase: BannerPhase; index: number }) {
+function PhaseRow({ phase, index, anchor }: { phase: BannerPhase; index: number; anchor: boolean }) {
   return (
     <li data-phase-index={index} className="grid grid-cols-1 border-t border-line/45 first:border-t-0 sm:grid-cols-[10.5rem_minmax(0,1fr)_minmax(0,1fr)]">
       <div className="px-3 py-2.5">
-        <h4 tabIndex={-1} className="scroll-mt-24 font-display text-[0.9375rem] font-semibold outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-card">
+        <h4
+          id={anchor ? `phase-${phase.version}` : undefined}
+          data-toc-version={anchor ? phase.version : undefined}
+          tabIndex={-1}
+          className="scroll-mt-24 font-display text-[0.9375rem] font-semibold outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-card">
           {phase.version} · Phase {phase.phase}
         </h4>
         <p className="text-xs font-semibold text-muted-foreground">{bannerDates(phase.start, phase.end)}</p>
@@ -171,7 +179,7 @@ function PhaseRow({ phase, index }: { phase: BannerPhase; index: number }) {
 }
 
 /** The band where a major version begins: its region, its versions in the list, its first day and its line. */
-function VersionBand({ major, uid, headingId }: { major: string; uid: string; headingId: string }) {
+function VersionBand({ major, uid, headingId, tocVersion }: { major: string; uid: string; headingId: string; tocVersion: string }) {
   const info = MAJORS.get(major);
   const newest = newestVersion(BANNERS, major);
   // On the account's server clock, like the phase rows (as written with no UID).
@@ -181,7 +189,13 @@ function VersionBand({ major, uid, headingId }: { major: string; uid: string; he
     <div className="flex items-start gap-3 border-b border-line/45 bg-accent/40 px-3 py-3">
       <span aria-hidden="true" className="diamond mt-2 shrink-0" />
       <div>
-        <h3 id={headingId} className="font-display text-lg font-semibold text-gold">
+        <h3
+          id={headingId}
+          // The chapter's newest version, so the contents mark it as soon as a jump lands on the band.
+          data-toc-version={tocVersion}
+          tabIndex={-1}
+          className="scroll-mt-24 font-display text-lg font-semibold text-gold outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-card"
+        >
           Version {major}
           {info && ` · ${info.region}`}
         </h3>
@@ -195,19 +209,143 @@ function VersionBand({ major, uid, headingId }: { major: string; uid: string; he
   );
 }
 
+type Target = { phase: number } | { major: string } | { version: string };
+
+/** The table of contents: each chapter, then its versions with the day each began, numbered like a guide. */
+function BannerContents({
+  entries,
+  current,
+  onGo,
+}: {
+  entries: ReturnType<typeof contents>;
+  current: string | null;
+  onGo: (target: { major: string } | { version: string }) => void;
+}) {
+  // Below xl it's a box above the ledger that opens and closes; from xl it's always open beside it.
+  const [open, setOpen] = useState(false);
+  const go = (e: React.MouseEvent, target: { major: string } | { version: string }) => {
+    e.preventDefault();
+    setOpen(false);
+    onGo(target);
+  };
+  const link = "block border-l-2 py-1 pr-3 hover:bg-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring";
+  return (
+    <nav
+      aria-labelledby="banner-contents"
+      className="border border-line bg-card xl:sticky xl:top-4 xl:max-h-[calc(100vh-2rem)] xl:overflow-y-auto"
+    >
+      <h3 id="banner-contents" className="font-display text-base font-semibold text-gold">
+        <button
+          type="button"
+          aria-expanded={open}
+          aria-controls="banner-contents-list"
+          onClick={() => setOpen(!open)}
+          className="flex w-full items-center justify-between px-3 py-2.5 text-left xl:hidden"
+        >
+          Contents
+          <ChevronDown aria-hidden="true" className={cn("h-4 w-4 transition-transform", open && "rotate-180")} />
+        </button>
+        <span className="hidden border-b border-line/45 px-3 pb-1.5 pt-2.5 xl:block">Contents</span>
+      </h3>
+      <ol id="banner-contents-list" className={cn("border-t border-line/45 py-1.5 xl:border-t-0", !open && "max-xl:hidden")}>
+        {entries.map((chapter, i) => {
+          const info = MAJORS.get(chapter.major);
+          const inChapter = current?.split(".")[0] === chapter.major;
+          return (
+            <li key={chapter.major}>
+              <a
+                href={`#version-${chapter.major}`}
+                onClick={(e) => go(e, { major: chapter.major })}
+                className={cn(link, "mt-1 border-transparent pl-3 text-sm font-bold", inChapter ? "text-gold" : "text-foreground")}
+              >
+                <span className="tabular-nums text-gold">{i + 1}.</span> {chapter.major}.0{info && ` · ${info.region}`}
+              </a>
+              <ol>
+                {chapter.versions.map((v, j) => (
+                  <li key={v.version}>
+                    <a
+                      href={`#phase-${v.version}`}
+                      onClick={(e) => go(e, { version: v.version })}
+                      aria-current={current === v.version ? "location" : undefined}
+                      className={cn(
+                        link,
+                        "pl-7 text-[0.8125rem]",
+                        current === v.version ? "border-gold bg-accent/60 text-gold" : "border-transparent text-ink-2",
+                      )}
+                    >
+                      <span className="tabular-nums text-gold">
+                        {i + 1}.{j + 1}.
+                      </span>{" "}
+                      Version {v.version}{" "}
+                      <span className="block text-[0.6875rem] font-semibold text-muted-foreground">{fullDay(v.start.slice(0, 10))}</span>
+                    </a>
+                  </li>
+                ))}
+              </ol>
+            </li>
+          );
+        })}
+      </ol>
+    </nav>
+  );
+}
+
 export default function BannerHistory({ pulls, uid }: { pulls: Pull[]; uid: string }) {
   const history = useMemo(() => bannerHistory(pulls, BANNERS, uid), [pulls, uid]);
   const [count, setCount] = useState(STEP);
-  // The first phase See more added, to move focus to (a DOM effect only; no state is set there).
-  const [added, setAdded] = useState<number | null>(null);
+  // Where focus goes after See more (the first phase it added) or a contents entry (that chapter's band or
+  // version's first phase). Each press makes a new object, so pressing the same entry again scrolls again.
+  // The effect only touches the DOM.
+  const [target, setTarget] = useState<Target | null>(null);
+  // The version in view, marked in the contents; set from scroll events, never in an effect body.
+  const [current, setCurrent] = useState<string | null>(null);
   const shown = history.phases.slice(0, count);
   const left = history.phases.length - shown.length;
-  // Each phase's place in the whole list, for focusing the first newly shown one.
+  const entries = useMemo(() => contents(history.phases), [history]);
 
   useEffect(() => {
-    if (added === null) return;
-    document.querySelector<HTMLElement>(`[data-phase-index="${added}"] h4`)?.focus();
-  }, [added]);
+    if (!target) return;
+    if ("phase" in target) {
+      document.querySelector<HTMLElement>(`[data-phase-index="${target.phase}"] h4`)?.focus();
+      return;
+    }
+    const el = document.getElementById("major" in target ? `version-${target.major}` : `phase-${target.version}`);
+    if (!el) return;
+    const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    // Focus first: focusing during a smooth scroll cancels it.
+    el.focus({ preventScroll: true });
+    el.scrollIntoView({ block: "start", behavior: reduce ? "auto" : "smooth" });
+  }, [target]);
+
+  // Marks the version whose phases are at the top of the screen.
+  useEffect(() => {
+    let frame = 0;
+    const update = () => {
+      frame = 0;
+      let inView: string | null = null;
+      for (const el of document.querySelectorAll<HTMLElement>("[data-toc-version]")) {
+        if (el.getBoundingClientRect().top < 140) inView = el.dataset.tocVersion ?? null;
+      }
+      setCurrent(inView);
+    };
+    const onScroll = () => {
+      if (!frame) frame = requestAnimationFrame(update);
+    };
+    window.addEventListener("scroll", onScroll, { passive: true });
+    // Mark once on first view and whenever See more or a jump changes what's shown (in a frame, not the effect body).
+    onScroll();
+    return () => {
+      window.removeEventListener("scroll", onScroll);
+      if (frame) cancelAnimationFrame(frame);
+    };
+  }, [count]);
+
+  // Shows everything down to the entry (keeping anything already shown), then scrolls to it.
+  const goTo = (to: { major: string } | { version: string }) => {
+    const through = "major" in to ? phasesThrough(history.phases, to.major) : phasesThroughVersion(history.phases, to.version);
+    setCount(Math.max(count, through));
+    setTarget(to);
+  };
 
   if (history.phases.length === 0)
     return (
@@ -229,50 +367,64 @@ export default function BannerHistory({ pulls, uid }: { pulls: Pull[]; uid: stri
           list, so {history.unplaced === 1 ? "it isn't" : "they aren't"} shown here. The list goes up to version {NEWEST_VERSION}.
         </p>
       )}
-      <div className="mt-3 border border-line bg-card">
-        <div aria-hidden="true" className="hidden grid-cols-[10.5rem_minmax(0,1fr)_minmax(0,1fr)] border-b border-gold text-xs font-bold text-muted-foreground sm:grid">
-          <span className="px-3 py-2">Version and phase</span>
-          <span className="px-3 py-2">{TYPE_LABEL.character}</span>
-          <span className="px-3 py-2">{TYPE_LABEL.weapon}</span>
-        </div>
-        {chapters(shown).map((chapter, i, all) => (
-          <section
-            key={chapter.major}
-            aria-labelledby={`version-${chapter.major}`}
-            className={cn(i > 0 && "border-t border-line")}
-          >
-            <VersionBand major={chapter.major} uid={uid} headingId={`version-${chapter.major}`} />
-            <ol aria-label={`Version ${chapter.major} banners, newest first`}>
-              {chapter.phases.map((phase, j) => (
-                <PhaseRow
-                  key={`${phase.version}-${phase.phase}`}
-                  phase={phase}
-                  index={all.slice(0, i).reduce((sum, c) => sum + c.phases.length, 0) + j}
+      <div className="mt-3 grid gap-3 xl:grid-cols-[15rem_minmax(0,1fr)] xl:items-start xl:gap-5">
+        <BannerContents entries={entries} current={current} onGo={goTo} />
+        <div className="min-w-0">
+          <div className="border border-line bg-card">
+            <div aria-hidden="true" className="hidden grid-cols-[10.5rem_minmax(0,1fr)_minmax(0,1fr)] border-b border-gold text-xs font-bold text-muted-foreground sm:grid">
+              <span className="px-3 py-2">Version and phase</span>
+              <span className="px-3 py-2">{TYPE_LABEL.character}</span>
+              <span className="px-3 py-2">{TYPE_LABEL.weapon}</span>
+            </div>
+            {chapters(shown).map((chapter, i, all) => (
+              <section
+                key={chapter.major}
+                aria-labelledby={`version-${chapter.major}`}
+                className={cn(i > 0 && "border-t border-line")}
+              >
+                <VersionBand
+                  major={chapter.major}
+                  uid={uid}
+                  headingId={`version-${chapter.major}`}
+                  tocVersion={chapter.phases[0].version}
                 />
-              ))}
-            </ol>
-          </section>
-        ))}
+                <ol aria-label={`Version ${chapter.major} banners, newest first`}>
+                  {chapter.phases.map((phase, j) => {
+                    const index = all.slice(0, i).reduce((sum, c) => sum + c.phases.length, 0) + j;
+                    return (
+                      <PhaseRow
+                        key={`${phase.version}-${phase.phase}`}
+                        phase={phase}
+                        index={index}
+                        anchor={index === 0 || history.phases[index - 1].version !== phase.version}
+                      />
+                    );
+                  })}
+                </ol>
+              </section>
+            ))}
+          </div>
+          {left > 0 ? (
+            <Button
+              variant="outline"
+              className="mt-3 w-full"
+              onClick={() => {
+                setTarget({ phase: count });
+                setCount(count + STEP);
+              }}
+            >
+              See {Math.min(STEP, left)} more{" "}
+              <span className="font-semibold text-muted-foreground">
+                · {n(left)} older {left === 1 ? "phase" : "phases"} left
+              </span>
+            </Button>
+          ) : (
+            history.phases.length > STEP && (
+              <p className="mt-3 text-center text-sm text-muted-foreground">That&apos;s every banner back to your first wish.</p>
+            )
+          )}
+        </div>
       </div>
-      {left > 0 ? (
-        <Button
-          variant="outline"
-          className="mt-3 w-full"
-          onClick={() => {
-            setAdded(count);
-            setCount(count + STEP);
-          }}
-        >
-          See {Math.min(STEP, left)} more{" "}
-          <span className="font-semibold text-muted-foreground">
-            · {n(left)} older {left === 1 ? "phase" : "phases"} left
-          </span>
-        </Button>
-      ) : (
-        history.phases.length > STEP && (
-          <p className="mt-3 text-center text-sm text-muted-foreground">That&apos;s every banner back to your first wish.</p>
-        )
-      )}
     </div>
   );
 }
