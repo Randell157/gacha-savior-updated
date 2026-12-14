@@ -79,7 +79,7 @@ test("Your account dates what each upload adds, then wishes and Irminsul's order
   await expect(page.getByText(/^Dates come from your wish history \(/)).toContainText("your Irminsul upload's order");
 
   // The chips narrow the list to weapons.
-  await page.getByRole("group", { name: "Show" }).getByRole("button", { name: "Weapons" }).click();
+  await page.getByRole("group", { name: "Show" }).getByRole("button", { name: "Weapons", exact: true }).click();
   await expect(page.getByText(/★ character ·/)).toHaveCount(0);
 
   // The grid shows the same entries as portraits, and is remembered.
@@ -124,7 +124,7 @@ test("owned dates from Inventory Kamera's dates file date characters, make a Day
 
   // Dated characters come first in Date owned, newest first: Fischl, then Amber.
   await page.goto("/genshin/characters");
-  const tiles = page.locator("main").locator('a[href^="/genshin/characters/"], [title$="(not owned)"]');
+  const tiles = page.locator("main").locator('a[href^="/genshin/characters/"]:not([href="/genshin/characters/collection"]), [title$="(not owned)"]');
   await page.locator("#sort-order").click();
   await page.getByRole("option", { name: "Date owned (Newest First)" }).click();
   await expect(tiles.nth(0)).toContainText("Fischl");

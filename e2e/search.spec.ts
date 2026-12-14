@@ -18,6 +18,7 @@ test("signed out, quick search opens a character's page with the game's informat
 
   // Ctrl+K, keyboard only: grouped results, the first one picked, Enter opens it.
   await page.keyboard.press("Control+k");
+  await expect(dialog.getByRole("combobox")).toBeFocused();
   await page.keyboard.type("fur");
   await expect(dialog.getByRole("group", { name: "Characters" }).getByRole("option", { name: /Furina/ })).toBeVisible();
   await expect(dialog.getByRole("group", { name: "Artifact sets" }).getByRole("option", { name: /Heart of the Furnace/ })).toBeVisible();
@@ -30,6 +31,7 @@ test("signed out, quick search opens a character's page with the game's informat
 
   // A weapon's page, signed out, with its passive.
   await page.keyboard.press("Control+k");
+  await expect(dialog.getByRole("combobox")).toBeFocused();
   await page.keyboard.type("amos");
   await page.keyboard.press("Enter");
   await expect(page.getByRole("heading", { level: 1, name: "Amos' Bow" })).toBeVisible();
@@ -38,6 +40,7 @@ test("signed out, quick search opens a character's page with the game's informat
 
   // The last ones opened come back with nothing typed; nothing found says so.
   await page.keyboard.press("Control+k");
+  await expect(dialog.getByRole("combobox")).toBeFocused();
   await expect(dialog.getByRole("group", { name: "Recently opened" }).getByRole("option")).toHaveCount(2);
   // Clearing it, by keyboard, opens nothing and puts focus back in the box.
   await page.keyboard.press("Tab");
@@ -56,6 +59,7 @@ test("signed in, results show what you have, sets open Artifacts and materials o
   const dialog = page.getByRole("dialog", { name: "Search" });
 
   await page.keyboard.press("Control+k");
+  await expect(dialog.getByRole("combobox")).toBeFocused();
   // Wait for the box: right after the upload, typing could start before the dialog takes focus.
   await expect(dialog.getByRole("combobox")).toBeFocused();
   await page.keyboard.type("favonius lance");
@@ -69,12 +73,14 @@ test("signed in, results show what you have, sets open Artifacts and materials o
 
   // A material: a panel with where it drops, and back to the results.
   await page.keyboard.press("Control+k");
+  await expect(dialog.getByRole("combobox")).toBeFocused();
   await page.keyboard.type("philosophies freedom");
   await page.keyboard.press("Enter");
   await expect(dialog.getByText("Forsaken Rift · Mon/Thu + Sun")).toBeVisible();
   await expect(dialog.getByRole("link", { name: "Open the planner" })).toBeVisible();
   await dialog.getByRole("button", { name: "Back to results" }).click();
   await expect(dialog.getByRole("combobox")).toHaveValue("philosophies freedom");
+  await expect(dialog.getByRole("combobox")).toBeFocused();
 
   // Show in Materials opens the Materials tab on that item.
   await page.keyboard.press("Enter");

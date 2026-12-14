@@ -306,7 +306,7 @@ test("deleting the upload keeps the wish history, which Profile deletes on its o
 
   await page.goto("/profile");
   await panel.getByRole("button", { name: "Delete wish history" }).click();
-  await expect(page.getByRole("dialog")).toContainText("This removes all 1,004 saved wishes.");
+  await expect(page.getByRole("dialog")).toContainText("This removes all 1,004 saved wishes and your Pull savings numbers.");
   await page.getByRole("dialog").getByRole("button", { name: "Delete wish history" }).click();
   await expect(panel.getByRole("status")).toHaveText("Your wish history was deleted.");
   await expect(panel.getByRole("button", { name: "Delete wish history" })).toHaveCount(0);

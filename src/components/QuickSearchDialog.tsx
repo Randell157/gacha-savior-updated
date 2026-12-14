@@ -1,6 +1,7 @@
 "use client";
 
 import { useMemo, useRef, useState } from "react";
+import { flushSync } from "react-dom";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { ArrowLeft } from "lucide-react";
@@ -149,7 +150,11 @@ export default function QuickSearchDialog({
           Find a character, weapon, artifact set or material. Use the arrow keys to move and Enter to open.
         </DialogDescription>
         {material ? (
-          <MaterialPanel item={material} count={owned.materialCount(material.id)} signedIn={!!data} onBack={() => setMaterial(null)} onClose={close} plans={plans} data={data} travelerElement={travelerElement} />
+          <MaterialPanel item={material} count={owned.materialCount(material.id)} signedIn={!!data} onBack={() => {
+            // The Back button leaves with the panel, so put focus back in the search box it returns to.
+            flushSync(() => setMaterial(null));
+            input.current?.focus();
+          }} onClose={close} plans={plans} data={data} travelerElement={travelerElement} />
         ) : (
           <Command shouldFilter={false} loop label="Search">
             <CommandInput

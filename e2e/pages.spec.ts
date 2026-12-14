@@ -19,7 +19,7 @@ test.describe("signed out", () => {
     await expect(page.getByText("You're not logged in.")).toBeVisible();
     await expect(page.locator("main").getByRole("link", { name: "Log in" })).toHaveAttribute("href", "/login");
     await expect(page.locator('[title$="(not owned)"]').first()).toBeVisible();
-    await expect(page.locator('main a[href^="/genshin/characters/"]')).toHaveCount(0);
+    await expect(page.locator('main a[href^="/genshin/characters/"]:not([href="/genshin/characters/collection"])')).toHaveCount(0);
 
     // Announced characters sit in their own strip: portrait, name and version, nothing to click.
     const comingSoon = page.getByRole("region", { name: /^Coming in version/ });
@@ -42,6 +42,8 @@ test.describe("signed out", () => {
       await page.getByRole("button", { name: new RegExp(`^${menu}`) }).click();
       await page.getByRole("menuitemcheckbox", { name }).click();
       await page.keyboard.press("Escape");
+      // Let it finish closing, or the next click lands on the closing menu.
+      await expect(page.getByRole("menu")).toHaveCount(0);
     };
 
     // An element chip replaces the current one; across groups they narrow (and Main DPS).
@@ -150,7 +152,7 @@ test.describe("signed in with the sample upload", () => {
 
   test("the roster marks owned characters and filters them", async () => {
     await page.goto("/genshin/characters");
-    const owned = page.locator('main a[href^="/genshin/characters/"]');
+    const owned = page.locator('main a[href^="/genshin/characters/"]:not([href="/genshin/characters/collection"])');
     await expect(owned.first()).toBeVisible();
     const ownedCount = await owned.count();
     expect(ownedCount).toBeGreaterThan(80);
@@ -168,20 +170,20 @@ test.describe("signed in with the sample upload", () => {
 
   test("owned roster tiles show the build, and sorting keeps owned characters first", async () => {
     await page.goto("/genshin/characters");
-    const owned = page.locator('main a[href^="/genshin/characters/"]');
+    const owned = page.locator('main a[href^="/genshin/characters/"]:not([href="/genshin/characters/collection"])');
     const aino = owned.filter({ hasText: "Aino" });
     await expect(aino).toContainText("Lv 70 · C6");
     await expect(aino).toContainText("1/1/1");
 
     await page.locator("#sort-order").click();
     await page.getByRole("option", { name: "Level (Low to High)" }).click();
-    const firstTile = page.locator("main").locator('a[href^="/genshin/characters/"], [title$="(not owned)"]').first();
+    const firstTile = page.locator("main").locator('a[href^="/genshin/characters/"]:not([href="/genshin/characters/collection"]), [title$="(not owned)"]').first();
     await expect(firstTile).not.toHaveAttribute("title", /\(not owned\)$/);
   });
 
   test("the roster sorts by release and by date owned", async () => {
     await page.goto("/genshin/characters");
-    const tiles = page.locator("main").locator('a[href^="/genshin/characters/"], [title$="(not owned)"]');
+    const tiles = page.locator("main").locator('a[href^="/genshin/characters/"]:not([href="/genshin/characters/collection"]), [title$="(not owned)"]');
 
     await page.locator("#sort-order").click();
     await page.getByRole("option", { name: "Release (Oldest First)" }).click();
