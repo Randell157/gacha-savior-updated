@@ -8,6 +8,7 @@ import PageSkeleton from "@/components/PageSkeleton";
 import RequireAuth from "@/components/RequireAuth";
 import SignedOutBanner from "@/components/SignedOutBanner";
 import BannerHistory from "@/components/BannerHistory";
+import PullSavings from "@/components/PullSavings";
 import Segmented from "@/components/Segmented";
 import { UploadBar, UploadDropZone } from "@/components/UploadArea";
 import WishStats, { wishDate } from "@/components/WishStats";
@@ -76,7 +77,7 @@ async function readWishFile(file: File): Promise<ParseUigfResult> {
 }
 
 function Wishes() {
-  const { wishes: saved, loading, loadError, importPulls } = useWishData();
+  const { wishes: saved, loading, loadError, importPulls, savings, updateSavings, savingsError } = useWishData();
   const [error, setError] = useState<string | null>(null);
   const [warnings, setWarnings] = useState<string[]>([]);
   const [done, setDone] = useState<string | null>(null);
@@ -195,7 +196,7 @@ function Wishes() {
               }
             />
           </div>
-          <WishViews pulls={pulls} uid={saved?.gameUid ?? ""} />
+          <WishViews pulls={pulls} uid={saved?.gameUid ?? ""} savings={{ savings, updateSavings, savingsError }} />
           <DownloadDialog
             open={downloading}
             onOpenChange={setDownloading}
@@ -396,16 +397,26 @@ function DownloadDialog({
   );
 }
 
-type WishView = "history" | "banners";
+type WishView = "history" | "banners" | "savings";
 
 /** The made-up test history's UID (an Asia server one), for placing its wishes on banners. */
 const SAMPLE_UID = "800000001";
 
 /**
- * The History / Banners switch under the import bar (Phase 10 step 4, from
- * .mockups/banners-view.html); Pull savings joins it in step 5.
+ * The History / Banners / Pull savings switch under the import bar (Phase 10
+ * steps 4 and 7, from .mockups/banners-view.html and pull-savings.html).
+ * Signed in, Pull savings keeps its inputs with the account (`savings`);
+ * the signed-out sample leaves it out, so they last only while the view is open.
  */
-function WishViews({ pulls, uid }: { pulls: Pull[]; uid: string }) {
+function WishViews({
+  pulls,
+  uid,
+  savings,
+}: {
+  pulls: Pull[];
+  uid: string;
+  savings?: Pick<ReturnType<typeof useWishData>, "savings" | "updateSavings" | "savingsError">;
+}) {
   const [view, setView] = useState<WishView>("history");
   return (
     <>
@@ -417,9 +428,21 @@ function WishViews({ pulls, uid }: { pulls: Pull[]; uid: string }) {
         options={[
           { value: "history", label: "History" },
           { value: "banners", label: "Banners" },
+          { value: "savings", label: "Pull savings" },
         ]}
       />
-      {view === "history" ? <WishStats pulls={pulls} /> : <BannerHistory pulls={pulls} uid={uid} />}
+      {view === "history" ? (
+        <WishStats pulls={pulls} />
+      ) : view === "banners" ? (
+        <BannerHistory pulls={pulls} uid={uid} />
+      ) : (
+        <PullSavings
+          pulls={pulls}
+          initial={savings?.savings ?? null}
+          onChange={savings?.updateSavings}
+          saveError={savings?.savingsError}
+        />
+      )}
     </>
   );
 }

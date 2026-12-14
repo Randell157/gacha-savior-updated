@@ -1,11 +1,13 @@
-import { doc, getDoc, serverTimestamp, Timestamp, writeBatch } from "firebase/firestore";
+import { doc, getDoc, serverTimestamp, setDoc, Timestamp, writeBatch } from "firebase/firestore";
 import { db } from "@/lib/firebase";
+import { readSavings, type SavingsInput } from "./pullSavings";
 import { chunkIds, pullsFromChunks, wishDocuments, type Pull, type WishMeta } from "./wishes";
 
 // Firestore layout for a user's wish history, kept apart from the GOOD upload
 // so deleting or replacing an upload never touches it:
 //   users/{uid}/games/genshin/wishes/meta         { gameUid, lastImportedAt, totals, chunks }
 //   users/{uid}/games/genshin/wishes/{pool}_{n}   { items: Pull[] }, at most 2,000 each
+//   users/{uid}/games/genshin/wishes/savings      { primogems, fates, income, per, date }, the Pull savings inputs
 
 export interface StoredWishes {
   gameUid: string;
@@ -52,10 +54,23 @@ export async function saveWishes(
   return { gameUid, pulls: pullsFromChunks(chunks.map((c) => c.items)), lastImportedAt: new Date(), chunks: meta.chunks };
 }
 
-/** Deletes the whole wish history. */
+/** Loads the Pull savings inputs, or null before they're first saved. */
+export async function loadSavings(uid: string): Promise<SavingsInput | null> {
+  const snapshot = await getDoc(wishRef(uid, "savings"));
+  return snapshot.exists() ? readSavings(snapshot.data()) : null;
+}
+
+/** Saves the Pull savings inputs, replacing the last ones. */
+export async function saveSavings(uid: string, input: SavingsInput) {
+  const { primogems, fates, income, per, date } = readSavings(input);
+  await setDoc(wishRef(uid, "savings"), { primogems, fates, income, per, date, savedAt: serverTimestamp() });
+}
+
+/** Deletes the whole wish history, and the Pull savings inputs with it. */
 export async function deleteWishes(uid: string, chunks: WishMeta["chunks"]) {
   const batch = writeBatch(db);
   batch.delete(wishRef(uid, "meta"));
+  batch.delete(wishRef(uid, "savings"));
   for (const id of chunkIds(chunks)) batch.delete(wishRef(uid, id));
   await batch.commit();
 }

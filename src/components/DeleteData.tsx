@@ -252,7 +252,7 @@ function DeleteWishes({
         <DialogHeader>
           <DialogTitle>Delete your wish history?</DialogTitle>
           <DialogDescription>
-            This removes all {count.toLocaleString("en-US")} saved wishes. The game only shows the last six months, so
+            This removes all {count.toLocaleString("en-US")} saved wishes and your Pull savings numbers. The game only shows the last six months, so
             older wishes come back only if you still have a file that holds them, such as a paimon.moe export.
           </DialogDescription>
         </DialogHeader>

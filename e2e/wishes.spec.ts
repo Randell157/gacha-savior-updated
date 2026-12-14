@@ -88,6 +88,38 @@ test("signed out, the contents jump down the Banners view", async ({ page }) => 
   await expect(page.getByRole("heading", { level: 4 })).toHaveCount(37);
 });
 
+test("Pull savings counts wishes by a day from the saved pity and keeps the numbers with the account", async ({ page }) => {
+  // Phase 10 step 7 (layout A, answer 1 from .mockups/pull-savings.html). Income is left at 0,
+  // so the answer doesn't depend on today's date.
+  await logIn(page, await createUser());
+  await page.goto("/genshin/wishes");
+  await wishInput(page).setInputFiles(WISH_FILE("wishes-newer.json"));
+  await expect(importDone(page)).toBeVisible();
+  await page.getByRole("group", { name: "View" }).getByRole("button", { name: "Pull savings" }).click();
+  const savings = page.getByRole("region", { name: "Pull savings" });
+  await expect(savings).toContainText("6 pity, and your next 5★ is a 50/50.");
+  // The how-to starts closed and opens on a click.
+  await expect(savings.getByText("Your 90th wish since the last 5★ is always a 5★.")).toBeHidden();
+  await savings.getByText("How to use Pull savings").click();
+  await expect(savings.getByText("Your 90th wish since the last 5★ is always a 5★.")).toBeVisible();
+  await savings.getByLabel("Primogems").fill("12,480");
+  await savings.getByLabel("Intertwined Fates").fill("14");
+  await savings.getByRole("button", { name: "In 3 weeks" }).click();
+  await expect(savings.getByText(/you'll have 92 wishes: enough to reach hard pity, so at least one 5★, but 82 short of a sure featured 5★/)).toBeVisible();
+  await expect(savings.getByRole("img", { name: /^6 pity now; 92 wishes by .* would take it to 98\./ })).toBeVisible();
+
+  // Kept with the account: saved a moment after typing stops, and read back on a fresh load.
+  await page.waitForTimeout(1_500);
+  await page.reload();
+  await page.getByRole("group", { name: "View" }).getByRole("button", { name: "Pull savings" }).click();
+  await expect(savings.getByLabel("Primogems")).toHaveValue("12480");
+  await expect(savings.getByLabel("Intertwined Fates")).toHaveValue("14");
+  await expect(savings.getByText(/you'll have 92 wishes/)).toBeVisible();
+
+  await savings.getByLabel("Wish by").fill("2020-01-01");
+  await expect(savings.getByText("That day has passed. Pick today or a later day.")).toBeVisible();
+});
+
 test("signed out, the year in review shows the made-up history's years and saves every shape", async ({ page }) => {
   // Phase 7 step 6 (picks 1A, 2A and 4A from .mockups/year-review.html, with four image shapes).
   await page.goto("/genshin/wishes");
