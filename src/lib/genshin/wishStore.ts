@@ -7,7 +7,7 @@ import { chunkIds, pullsFromChunks, wishDocuments, type Pull, type WishMeta } fr
 // so deleting or replacing an upload never touches it:
 //   users/{uid}/games/genshin/wishes/meta         { gameUid, lastImportedAt, totals, chunks }
 //   users/{uid}/games/genshin/wishes/{pool}_{n}   { items: Pull[] }, at most 2,000 each
-//   users/{uid}/games/genshin/wishes/savings      { primogems, fates, income, per, date }, the Pull savings inputs
+//   users/{uid}/games/genshin/wishes/savings      { primogems, fates, starglitter, stardust, income, per, date }, the Pull savings inputs
 
 export interface StoredWishes {
   gameUid: string;
@@ -62,8 +62,17 @@ export async function loadSavings(uid: string): Promise<SavingsInput | null> {
 
 /** Saves the Pull savings inputs, replacing the last ones. */
 export async function saveSavings(uid: string, input: SavingsInput) {
-  const { primogems, fates, income, per, date } = readSavings(input);
-  await setDoc(wishRef(uid, "savings"), { primogems, fates, income, per, date, savedAt: serverTimestamp() });
+  const { primogems, fates, starglitter, stardust, income, per, date } = readSavings(input);
+  await setDoc(wishRef(uid, "savings"), {
+    primogems,
+    fates,
+    starglitter,
+    stardust,
+    income,
+    per,
+    date,
+    savedAt: serverTimestamp(),
+  });
 }
 
 /** Deletes the whole wish history, and the Pull savings inputs with it. */

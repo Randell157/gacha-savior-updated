@@ -1,6 +1,6 @@
 import { readFileSync } from "node:fs";
 import { expect, test, type Page } from "@playwright/test";
-import { createUser, logIn, uploadSample, WISH_FILE, wishInput } from "./helpers";
+import { COUNTS_FILE, createUser, logIn, uploadSample, WISH_FILE, wishInput } from "./helpers";
 
 // The Wishes page (Phase 5). The made-up exports: wishes-older.json (1,253
 // wishes) and wishes-newer.json (1,004, 476 of them also in the older one) for
@@ -102,7 +102,7 @@ test("Pull savings counts wishes by a day from the saved pity and keeps the numb
   await expect(savings.getByText("Your 90th wish since the last 5★ is always a 5★.")).toBeHidden();
   await savings.getByText("How to use Pull savings").click();
   await expect(savings.getByText("Your 90th wish since the last 5★ is always a 5★.")).toBeVisible();
-  await savings.getByLabel("Primogems").fill("12,480");
+  await savings.getByLabel("Primogems", { exact: true }).fill("12,480");
   await savings.getByLabel("Intertwined Fates").fill("14");
   await savings.getByRole("button", { name: "In 3 weeks" }).click();
   await expect(savings.getByText(/you'll have 92 wishes: enough to reach hard pity, so at least one 5★, but 82 short of a sure featured 5★/)).toBeVisible();
@@ -112,12 +112,54 @@ test("Pull savings counts wishes by a day from the saved pity and keeps the numb
   await page.waitForTimeout(1_500);
   await page.reload();
   await page.getByRole("group", { name: "View" }).getByRole("button", { name: "Pull savings" }).click();
-  await expect(savings.getByLabel("Primogems")).toHaveValue("12480");
+  await expect(savings.getByLabel("Primogems", { exact: true })).toHaveValue("12480");
   await expect(savings.getByLabel("Intertwined Fates")).toHaveValue("14");
   await expect(savings.getByText(/you'll have 92 wishes/)).toBeVisible();
 
   await savings.getByLabel("Wish by").fill("2020-01-01");
   await expect(savings.getByText("That day has passed. Pick today or a later day.")).toBeVisible();
+});
+
+test("Pull savings fills from an Inventory Kamera counts file and counts Starglitter and Stardust", async ({ page }) => {
+  // Phase 10 step 8 (picks A and 2 from .mockups/pull-savings.html). The made-up counts file has
+  // 14,320 Primogems, 9 Intertwined Fates, 31 Acquaint Fates, 67 Starglitter and 425 Stardust.
+  // Wishing today: no income and no shop reset, so 89 + 9 + 13 + 0 = 111 wishes.
+  await logIn(page, await createUser());
+  await page.goto("/genshin/wishes");
+  await wishInput(page).setInputFiles(WISH_FILE("wishes-newer.json"));
+  await expect(importDone(page)).toBeVisible();
+  await page.getByRole("group", { name: "View" }).getByRole("button", { name: "Pull savings" }).click();
+  const savings = page.getByRole("region", { name: "Pull savings" });
+  const scanFile = savings.locator('input[type="file"]');
+
+  // Another file is refused and changes nothing.
+  await scanFile.setInputFiles(WISH_FILE("wishes-newer.json"));
+  await expect(savings.getByText("That isn't an Inventory Kamera counts file (genshinData_currency_….json). Nothing changed.")).toBeVisible();
+  await expect(savings.getByLabel("Primogems", { exact: true })).toHaveValue("");
+
+  await scanFile.setInputFiles(COUNTS_FILE);
+  await expect(savings.getByText(/^Filled from your scan of Dec 14/)).toBeVisible();
+  await expect(savings.getByLabel("Primogems", { exact: true })).toHaveValue("14320");
+  await expect(savings.getByLabel("Intertwined Fates")).toHaveValue("9");
+  await expect(savings.getByLabel("Masterless Starglitter")).toHaveValue("67");
+  await expect(savings.getByLabel("Masterless Stardust")).toHaveValue("425");
+  await expect(savings.getByText("31 Acquaint Fates from your scan: Standard banner only, not counted.")).toBeVisible();
+
+  const now = new Date();
+  const today = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}-${String(now.getDate()).padStart(2, "0")}`;
+  await savings.getByLabel("Wish by").fill(today);
+  await expect(savings.getByText(/^Today you have 111 wishes/)).toBeVisible();
+  await expect(savings.getByText("no shop reset before then")).toBeVisible();
+
+  // Typing in a filled count says so, and the new counts are kept with the account.
+  await savings.getByLabel("Masterless Starglitter").fill("70");
+  await expect(savings.getByText(/then changed by you\.$/)).toBeVisible();
+  await expect(savings.getByText(/^Today you have 112 wishes/)).toBeVisible();
+  await page.waitForTimeout(1_500);
+  await page.reload();
+  await page.getByRole("group", { name: "View" }).getByRole("button", { name: "Pull savings" }).click();
+  await expect(savings.getByLabel("Masterless Starglitter")).toHaveValue("70");
+  await expect(savings.getByLabel("Masterless Stardust")).toHaveValue("425");
 });
 
 test("signed out, the year in review shows the made-up history's years and saves every shape", async ({ page }) => {

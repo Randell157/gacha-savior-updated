@@ -21,6 +21,12 @@ export const OLDER_EXPORT = path.join(
 export const WISH_FILE = (name: "wishes-older.json" | "wishes-newer.json" | "wishes-paimon.xlsx") =>
   path.join(__dirname, "../public/sample-data/test-account", name);
 
+/** A made-up counts file in the shape Inventory Kamera 1.9.0 (the user's fork) writes, for Pull savings. */
+export const COUNTS_FILE = path.join(
+  __dirname,
+  "../public/sample-data/test-account/genshinData_currency_2026_12_14_00_30.json"
+);
+
 /** The Wishes page's file input. */
 export const wishInput = (page: Page) => page.getByLabel("Import a wish history file (.xlsx or .json)");
 

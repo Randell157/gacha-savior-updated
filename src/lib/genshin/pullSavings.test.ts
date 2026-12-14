@@ -1,10 +1,12 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { addDays, clampCount, dayNumber, pullSavings, readSavings, type SavingsInput } from "./pullSavings.ts";
+import { addDays, clampCount, dayNumber, monthlyResets, pullSavings, readSavings, type SavingsInput } from "./pullSavings.ts";
 
 const input = (over: Partial<SavingsInput> = {}): SavingsInput => ({
   primogems: 12_480,
   fates: 14,
+  starglitter: 0,
+  stardust: 0,
   income: 60,
   per: "day",
   date: "2027-01-03",
@@ -102,16 +104,55 @@ test("clampCount and readSavings keep only valid values", () => {
   assert.equal(clampCount("abc", 100), 0);
   assert.equal(clampCount(Infinity, 100), 0);
   assert.equal(clampCount(500, 100), 100);
-  assert.deepEqual(readSavings(null), { primogems: 0, fates: 0, income: 0, per: "day", date: "" });
+  const empty = { primogems: 0, fates: 0, starglitter: 0, stardust: 0, income: 0, per: "day", date: "" };
+  assert.deepEqual(readSavings(null), empty);
+  // Numbers saved before step 8 have no Starglitter or Stardust: they read as 0.
   assert.deepEqual(
     readSavings({ primogems: 1600, fates: "3", income: 60, per: "patch", date: "2027-01-03", extra: true }),
-    { primogems: 1600, fates: 3, income: 60, per: "patch", date: "2027-01-03" }
+    { primogems: 1600, fates: 3, starglitter: 0, stardust: 0, income: 60, per: "patch", date: "2027-01-03" }
   );
+  assert.deepEqual(readSavings({ starglitter: 67.9, stardust: -4 }), { ...empty, starglitter: 67 });
   assert.deepEqual(readSavings({ primogems: 1e12, per: "week", date: "tomorrow" }), {
     primogems: 10_000_000,
     fates: 0,
+    starglitter: 0,
+    stardust: 0,
     income: 0,
     per: "day",
     date: "",
   });
+});
+
+test("Starglitter buys a fate per 5 with no limit", () => {
+  const r = ok(pullSavings(input({ primogems: 0, fates: 0, income: 0, starglitter: 1_003 }), TODAY, null));
+  assert.equal(r.fromStarglitter, 200);
+  assert.equal(r.starglitterLeftOver, 3);
+  assert.equal(r.wishes, 200);
+});
+
+test("Stardust buys at most 5 fates per shop reset after today, never this month's", () => {
+  const only = { primogems: 0, fates: 0, income: 0 };
+  // Dec 13 to Jan 3: the Jan 1 reset, so 5 of the 5 that 425 Stardust could buy.
+  const jan = ok(pullSavings(input({ ...only, stardust: 425 }), TODAY, null));
+  assert.equal(jan.resets, 1);
+  assert.equal(jan.stardustFates, 5);
+  assert.equal(jan.fromStardust, 5);
+  // Before the next reset: none, however much Stardust there is.
+  const dec = ok(pullSavings(input({ ...only, stardust: 10_000, date: "2026-12-31" }), TODAY, null));
+  assert.equal(dec.resets, 0);
+  assert.equal(dec.fromStardust, 0);
+  // A reset on the chosen day counts; three resets allow 15, but 900 Stardust buys only 12.
+  const mar = ok(pullSavings(input({ ...only, stardust: 900, date: "2027-03-01" }), TODAY, null));
+  assert.equal(mar.resets, 3);
+  assert.equal(mar.fromStardust, 12);
+  // The mockup's scan: 14,320 + 60 × 21 Primogems, 9 fates, 67 Starglitter, 425 Stardust by Jan 3.
+  const scan = ok(pullSavings(input({ primogems: 14_320, fates: 9, starglitter: 67, stardust: 425 }), TODAY, null));
+  assert.equal(scan.wishes, 97 + 9 + 13 + 5);
+});
+
+test("monthly resets cross the year and ignore a today on the 1st", () => {
+  assert.equal(monthlyResets("2026-12-01", "2026-12-31"), 0);
+  assert.equal(monthlyResets("2026-12-01", "2027-01-01"), 1);
+  assert.equal(monthlyResets("2026-11-30", "2028-01-01"), 14);
+  assert.equal(monthlyResets("2026-12-13", "bad"), 0);
 });

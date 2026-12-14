@@ -1,6 +1,7 @@
 "use client";
 
 import { useId, useMemo, useRef, useState } from "react";
+import { FileUp } from "lucide-react";
 import Image from "next/image";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -19,12 +20,15 @@ import {
   type SavingsInput,
   type SavingsResult,
 } from "@/lib/genshin/pullSavings";
+import { CURRENCY_FILE_MAX_BYTES, readCurrencyFile } from "@/lib/genshin/currencyFile";
 import { byOrder, poolOf, poolStats, PRIMOGEMS_PER_WISH, type Pull } from "@/lib/genshin/wishes";
 
 // The Pull savings view on the Wishes tab (Phase 10 step 7; layout A, answer 1
 // from .mockups/pull-savings.html): what the player has and earns on the left,
 // and on the right one sentence on how many Character Event wishes they'll have
-// by a day they choose, a pity track, and the sum behind it. No odds.
+// by a day they choose, a pity track, and the sum behind it. No odds. Step 8
+// (picks A and 2) adds Starglitter and Stardust, in pairs with Primogems and
+// fates, and "Fill from a scan" for Inventory Kamera's counts file.
 
 /** How long the answer waits after the last change before screen readers hear it. */
 const ANNOUNCE_DELAY = 1000;
@@ -75,6 +79,8 @@ export default function PullSavings({
     return {
       primogems: text(saved?.primogems),
       fates: text(saved?.fates),
+      starglitter: text(saved?.starglitter),
+      stardust: text(saved?.stardust),
       income: text(saved?.income),
       per: (saved?.per ?? "day") as IncomePer,
       // A day that has gone by (set on an earlier visit) starts over at three weeks out.
@@ -92,6 +98,13 @@ export default function PullSavings({
   // The newest fields, so two changes before a re-render (a click, then typing) both count.
   const latest = useRef<typeof fields | null>(null);
 
+  // The last scan that filled the fields (its day and Acquaint Fates), and whether the last file was
+  // refused: a refusal keeps the filled scan's note, and each new message remounts so it's announced again.
+  const [scan, setScan] = useState<FilledScan | null>(null);
+  const [refused, setRefused] = useState(false);
+  const [reads, setReads] = useState(0);
+  const fileInput = useRef<HTMLInputElement>(null);
+
   const change = (next: Partial<typeof fields>) => {
     const merged = { ...(latest.current ?? fields), ...next };
     latest.current = merged;
@@ -105,10 +118,42 @@ export default function PullSavings({
     );
   };
 
-  const numberField = (key: "primogems" | "fates", label: string, icon: string, max: number) => (
+  /** Typing in a filled count means the numbers are no longer just the scan's. */
+  const typed = (next: Partial<typeof fields>) => {
+    change(next);
+    if (scan && !scan.edited) setScan({ ...scan, edited: true });
+    setRefused(false);
+  };
+
+  const readScan = async (file: File | undefined) => {
+    if (fileInput.current) fileInput.current.value = "";
+    if (!file) return;
+    let read = null;
+    try {
+      if (file.size <= CURRENCY_FILE_MAX_BYTES) read = readCurrencyFile(await file.text(), file.name);
+    } catch {
+      // The file couldn't be read (moved, or access lost): refused like any other.
+    }
+    setReads((n) => n + 1);
+    if (!read?.ok) {
+      setRefused(true);
+      return;
+    }
+    setRefused(false);
+    const text = (n: number) => (n ? String(n) : "");
+    change({
+      primogems: text(read.counts.primogems),
+      fates: text(read.counts.intertwinedFate),
+      starglitter: text(read.counts.starglitter),
+      stardust: text(read.counts.stardust),
+    });
+    setScan({ scannedOn: read.scannedOn, acquaint: read.counts.acquaintFate, edited: false });
+  };
+
+  const numberField = (key: "primogems" | "fates" | "starglitter" | "stardust", label: string, icon: string, max: number) => (
     <div className="flex flex-col gap-1">
-      <label htmlFor={`${id}-${key}`} className="flex items-center gap-1.5 text-sm font-bold text-ink-2">
-        <Image src={`/material-icons/${icon}.webp`} alt="" width={20} height={20} className="h-5 w-5" />
+      <label htmlFor={`${id}-${key}`} className="flex items-start gap-1.5 text-sm font-bold leading-tight text-ink-2">
+        <Image src={`/material-icons/${icon}.webp`} alt="" width={20} height={20} className="h-5 w-5 shrink-0" />
         {label}
       </label>
       <Input
@@ -118,8 +163,8 @@ export default function PullSavings({
         placeholder="0"
         maxLength={12}
         value={fields[key]}
-        onChange={(e) => change({ [key]: digits(e.target.value, max) })}
-        className="tabular-nums"
+        onChange={(e) => typed({ [key]: digits(e.target.value, max) })}
+        className="mt-auto tabular-nums"
       />
     </div>
   );
@@ -137,8 +182,36 @@ export default function PullSavings({
 
       <div className="grid grid-cols-1 md:grid-cols-[20rem_minmax(0,1fr)]">
         <div className="flex flex-col gap-3.5 border-b border-line pb-4 md:border-b-0 md:border-r md:pb-0 md:pr-5">
-          {numberField("primogems", "Primogems", "primogem", SAVINGS_LIMITS.primogems)}
-          {numberField("fates", "Intertwined Fates", "intertwinedfate", SAVINGS_LIMITS.fates)}
+          <div className="flex flex-col items-start gap-1">
+            <input
+              ref={fileInput}
+              type="file"
+              accept=".json,application/json"
+              className="sr-only"
+              tabIndex={-1}
+              aria-hidden="true"
+              onChange={(e) => void readScan(e.target.files?.[0])}
+            />
+            <Button type="button" size="sm" variant="outline" onClick={() => fileInput.current?.click()}>
+              <FileUp aria-hidden="true" className="h-4 w-4" />
+              Fill from a scan
+            </Button>
+            <ScanLine key={reads} scan={scan} refused={refused} today={today} />
+          </div>
+          <div className="grid grid-cols-2 gap-x-3 gap-y-3.5">
+            {numberField("primogems", "Primogems", "primogem", SAVINGS_LIMITS.primogems)}
+            {numberField("fates", "Intertwined Fates", "intertwinedfate", SAVINGS_LIMITS.fates)}
+            {numberField("starglitter", "Masterless Starglitter", "masterlessstarglitter", SAVINGS_LIMITS.starglitter)}
+            {numberField("stardust", "Masterless Stardust", "masterlessstardust", SAVINGS_LIMITS.stardust)}
+          </div>
+          {scan && scan.acquaint > 0 && (
+            <p className="flex items-start gap-1.5 text-xs text-muted-foreground">
+              <Image src="/material-icons/acquaintfate.webp" alt="" width={16} height={16} className="h-4 w-4 shrink-0" />
+              <span>
+                {plural(scan.acquaint, "Acquaint Fate", "Acquaint Fates")} from your scan: Standard banner only, not counted.
+              </span>
+            </p>
+          )}
           <div className="flex flex-col gap-1">
             <label htmlFor={`${id}-income`} className="text-sm font-bold text-ink-2">
               Income, in Primogems
@@ -211,7 +284,7 @@ export default function PullSavings({
             </>
           )}
           <p className="mt-3 text-xs text-muted-foreground">
-            Counts wishes only: no odds. Primogems from events, Starglitter and the shop aren&apos;t counted unless you add them.
+            Counts wishes only: no odds. Primogems from events and other rewards aren&apos;t counted unless you add them.
           </p>
         </div>
       </div>
@@ -224,10 +297,13 @@ const HOW_TO_STEPS: [string, string][] = [
     "Import your wish history",
     " on the History view. Your pity and 50/50 come from your newest Character Event wish in it, so import again after wishing to keep them current.",
   ],
-  ["Type the Primogems and Intertwined Fates you have now.", " Both show at the top of the Wish screen in the game."],
+  [
+    "Type what you have now,",
+    " or fill it from a scan. Primogems and Intertwined Fates show at the top of the Wish screen in the game, and Masterless Starglitter and Stardust at its bottom left. If your Inventory Kamera writes a counts file (genshinData_currency_….json), “Fill from a scan” reads it.",
+  ],
   [
     "Add what you earn.",
-    " Daily commissions give about 60 Primogems a day, or 150 with the Blessing of the Welkin Moon. Switch to \u201ca patch\u201d if you\u2019d rather count by patch.",
+    " Daily commissions give about 60 Primogems a day, or 150 with the Blessing of the Welkin Moon, but that leaves out events, Spiral Abyss, Imaginarium Theater, update compensation and redeem codes, which often add up to more. For a truer number, switch to \u201ca patch\u201d and add up everything a patch gives.",
   ],
   ["Pick the day you'll wish,", " such as the day the banner you want starts. \u201cIn a patch\u201d adds 42 days."],
   [
@@ -237,6 +313,10 @@ const HOW_TO_STEPS: [string, string][] = [
 ];
 
 const HOW_TO_WORDS: [string, string][] = [
+  [
+    "Starglitter and Stardust",
+    "Paimon’s Bargains sells Intertwined Fates for 5 Masterless Starglitter each, with no limit, and for 75 Masterless Stardust each, 5 a month. Stardust counts only the months that start after today, since this month’s may already be bought.",
+  ],
   ["Pity", "How many Character Event wishes you\u2019ve made since your last 5\u2605. It carries over from banner to banner."],
   ["Hard pity", "Your 90th wish since the last 5\u2605 is always a 5\u2605."],
   [
@@ -248,6 +328,26 @@ const HOW_TO_WORDS: [string, string][] = [
     "You lost the last 50/50, so your next 5\u2605 is the featured character. Capturing Radiance can also win a 50/50 you would have lost, but it can\u2019t be counted on, so the answer leaves it out.",
   ],
 ];
+
+type FilledScan = { scannedOn: string | null; acquaint: number; edited: boolean };
+
+/** Under "Fill from a scan": what it reads, what the last file filled, or that the last file was refused. */
+function ScanLine({ scan, refused, today }: { scan: FilledScan | null; refused: boolean; today: string }) {
+  if (refused)
+    return (
+      <p role="alert" className="text-xs font-semibold text-danger-text">
+        That isn&apos;t an Inventory Kamera counts file (genshinData_currency_….json). Nothing changed.
+      </p>
+    );
+  if (!scan)
+    return <p className="text-xs text-muted-foreground">Inventory Kamera&apos;s counts file (genshinData_currency_….json).</p>;
+  const from = scan.scannedOn ? `your scan of ${dayWords(scan.scannedOn, today)}` : "your scan";
+  return (
+    <p role="status" className="text-xs text-muted-foreground">
+      {scan.edited ? `Filled from ${from}, then changed by you.` : `Filled from ${from}.`}
+    </p>
+  );
+}
 
 /** The closed "How to use" dropdown under the intro: five steps, then the words the answer uses. */
 function HowTo() {
@@ -408,6 +508,27 @@ function Sum({ result, input }: { result: OkResult; input: SavingsInput }) {
       </>,
     ],
     ["Intertwined Fates", `+ ${count(input.fates)}`],
+    [
+      "Masterless Starglitter ÷ 5",
+      <>
+        + {count(result.fromStarglitter)}
+        {result.starglitterLeftOver > 0 && <span className={aside}>{result.starglitterLeftOver} left over</span>}
+      </>,
+    ],
+    [
+      "Masterless Stardust ÷ 75, at most 5 a month",
+      <>
+        + {count(result.fromStardust)}
+        <span className={aside}>
+          {result.resets === 0
+            ? "no shop reset before then"
+            : `${plural(result.resets, "shop reset", "shop resets")} after today` +
+              (result.stardustFates > result.fromStardust
+                ? `, ${count(result.stardustFates - result.fromStardust)} more need later resets`
+                : "")}
+        </span>
+      </>,
+    ],
     ["Wishes by then", count(result.wishes), true],
     [`To hard pity (${CHARACTER_HARD_PITY} − ${result.pity})`, count(result.toHardPity)],
     [
