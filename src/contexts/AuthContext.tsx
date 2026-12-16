@@ -9,6 +9,7 @@ import React, {
 import { onAuthStateChanged, User } from "firebase/auth";
 import { doc, onSnapshot } from "firebase/firestore";
 import { auth, db } from "@/lib/firebase";
+import { setSignedInCookie } from "@/lib/signedInCookie";
 
 interface AuthContextType {
   user: User | null;
@@ -72,6 +73,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({
         unsubscribeProfile?.();
         unsubscribeProfile = undefined;
         setUser(user);
+        setSignedInCookie(!!user);
         if (!user) {
           setUsername(null);
           setCreatedAt(null);
