@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { useAuth } from "@/contexts/AuthContext";
 import { useGenshinData } from "@/hooks/useGenshinData";
 import PageSkeleton, { type SkeletonKind } from "@/components/PageSkeleton";
+import FinishSignup from "@/components/FinishSignup";
 import { useFadeAfterLoading } from "@/hooks/useFadeAfterLoading";
 
 /**
@@ -12,7 +13,8 @@ import { useFadeAfterLoading } from "@/hooks/useFadeAfterLoading";
  * the page until auth and the user's saved data are ready, and sends
  * signed-out visitors to /login, unless the page passes `signedOut`, which is
  * shown to them instead. Children only render once `useGenshinData()` has
- * finished loading.
+ * finished loading. An account with no profile (a cut-off sign-up) gets
+ * FinishSignup instead, until it picks a username.
  */
 export default function RequireAuth({
   skeleton,
@@ -25,7 +27,7 @@ export default function RequireAuth({
   signedOut?: React.ReactNode;
   children: React.ReactNode;
 }) {
-  const { user, loading: authLoading } = useAuth();
+  const { user, profileMissing, loading: authLoading } = useAuth();
   const { loading: dataLoading } = useGenshinData();
   const router = useRouter();
   const redirect = !authLoading && !user && !signedOut;
@@ -42,6 +44,10 @@ export default function RequireAuth({
   }
   if (authLoading || !user || dataLoading) {
     return <PageSkeleton kind={skeleton} />;
+  }
+  if (profileMissing) {
+    // Keyed to the account, so another account's check starts over.
+    return <FinishSignup key={user.uid} user={user} skeleton={skeleton} />;
   }
 
   return <>{children}</>;

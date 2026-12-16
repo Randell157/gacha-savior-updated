@@ -1,5 +1,6 @@
 import { expect, test, type Page } from "@playwright/test";
 import {
+  createLoginOnly,
   createUser,
   firestoreAs,
   formError,
@@ -15,6 +16,31 @@ import {
 const BAD_CREDENTIALS = "That email, username or password isn't right. Check them and try again.";
 
 test.describe("sign-up", () => {
+  test("a sign-up cut off before its username was saved can be finished", async ({ page }) => {
+    const user = await createLoginOnly("Cutoff");
+    const taken = await createUser("Taken");
+    await page.goto("/login");
+    await page.locator("#identifier").fill(user.email);
+    await page.locator("#password").fill(user.password);
+    await page.getByRole("button", { name: "Log in" }).click();
+
+    // Every signed-in page asks for a username first, and the header never shows the email.
+    await expect(page.getByRole("heading", { name: "Finish setting up" })).toBeVisible();
+    await expect(page.getByText(user.email)).toHaveCount(0);
+    await page.goto("/profile");
+    await expect(page.getByRole("heading", { name: "Finish setting up" })).toBeVisible();
+
+    await page.getByLabel("Username").fill(taken.username);
+    await page.getByRole("button", { name: "Finish setting up" }).click();
+    await expect(page.getByText("That username is already taken. Please choose another.")).toBeVisible();
+
+    await page.getByLabel("Username").fill(user.username);
+    await page.getByRole("button", { name: "Finish setting up" }).click();
+    await expect(page.getByRole("heading", { name: "Profile" })).toBeVisible();
+    await expect(page.getByRole("button", { name: "Change username" })).toBeVisible();
+    await expect(page.getByText(user.username, { exact: true }).first()).toBeVisible();
+  });
+
   test("creates an account, greets the user and logs out", async ({ page }) => {
     const username = uniqueName("Signup");
     await page.goto("/create-account");

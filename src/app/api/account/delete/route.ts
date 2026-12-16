@@ -42,15 +42,18 @@ export async function POST(request: Request) {
     // No new sessions or token refreshes from here on.
     await adminAuth.updateUser(uid, { disabled: true });
     await adminAuth.revokeRefreshTokens(uid);
-    await adminDb.recursiveDelete(adminDb.collection("users").doc(uid));
-    // Every claim that points at this account, not just the one the profile
-    // names (older accounts could hold more than one).
+    // The username claims go before the profile: if a later step fails, a
+    // profile-less login has no claims left, so finishing sign-up again
+    // (FinishSignup) can't leave it holding two names. Every claim that points
+    // at this account, not just the one the profile names (older accounts
+    // could hold more than one).
     const claims = await adminDb.collection("usernames").where("uid", "==", uid).get();
     const batch = adminDb.batch();
     for (const claim of claims.docs) batch.delete(claim.ref);
     // The reset-email counter from /api/auth/reset-password, if there is one.
     batch.delete(adminDb.collection("resetRequests").doc(uid));
     await batch.commit();
+    await adminDb.recursiveDelete(adminDb.collection("users").doc(uid));
     // The login goes last, so if a step fails the person can log in and try again.
     await adminAuth.deleteUser(uid);
     loginDeleted = true;

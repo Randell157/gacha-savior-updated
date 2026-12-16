@@ -4,6 +4,7 @@ import { useRef, useState } from "react";
 import { EmailAuthProvider, reauthenticateWithCredential, signOut } from "firebase/auth";
 import { FirebaseError } from "firebase/app";
 import { auth } from "@/lib/firebase";
+import { useAuth } from "@/contexts/AuthContext";
 import { clearRememberedTabState } from "@/hooks/useRememberedState";
 import { useGenshinData } from "@/hooks/useGenshinData";
 import { useWishData } from "@/hooks/useWishData";
@@ -275,6 +276,7 @@ function DeleteWishes({
 }
 
 function DeleteAccount() {
+  const { startAccountDelete } = useAuth();
   const [isOpen, setIsOpen] = useState(false);
   const [password, setPassword] = useState("");
   const [isDeleting, setIsDeleting] = useState(false);
@@ -293,6 +295,8 @@ function DeleteAccount() {
     try {
       await reauthenticateWithCredential(user, EmailAuthProvider.credential(user.email, password));
       const token = await user.getIdToken(true);
+      // The route deletes the profile partway: keep this page (and any error) up.
+      startAccountDelete();
       const response = await fetch("/api/account/delete", {
         method: "POST",
         headers: { Authorization: `Bearer ${token}` },

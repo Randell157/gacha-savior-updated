@@ -60,6 +60,17 @@ export async function resetEmailsSentTo(email: string): Promise<number> {
  * signed-in user don't go through the sign-up form.
  */
 export async function createUser(prefix?: string): Promise<TestUser> {
+  const user = await createLoginOnly(prefix);
+  await ownerWrite(`usernames/${user.username.toLowerCase()}`, { uid: user.uid });
+  await ownerWrite(`users/${user.uid}`, { username: user.username, email: user.email, createdAt: new Date().toISOString() });
+  return user;
+}
+
+/**
+ * Only the login, with no username claim or profile: a sign-up cut off between
+ * its two steps. `username` is the name the test may pick; nothing claims it yet.
+ */
+export async function createLoginOnly(prefix?: string): Promise<TestUser> {
   const username = uniqueName(prefix);
   const email = `${username}@example.test`;
   const password = `pw-${username}`;
@@ -70,9 +81,6 @@ export async function createUser(prefix?: string): Promise<TestUser> {
   });
   if (!signUp.ok) throw new Error(`Auth emulator sign-up failed: ${await signUp.text()}`);
   const { localId: uid } = await signUp.json();
-
-  await ownerWrite(`usernames/${username.toLowerCase()}`, { uid });
-  await ownerWrite(`users/${uid}`, { username, email, createdAt: new Date().toISOString() });
   return { username, email, password, uid };
 }
 

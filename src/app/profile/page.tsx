@@ -10,6 +10,7 @@ import ChangePassword from "@/components/ChangePassword";
 import ChangePicture from "@/components/ChangePicture";
 import ChangeUsername from "@/components/ChangeUsername";
 import DeleteData from "@/components/DeleteData";
+import ProfileEmail from "@/components/ProfileEmail";
 import { DetailRow, DetailRows } from "@/components/DetailRows";
 import { formatUploadTime } from "@/lib/utils";
 
@@ -38,7 +39,9 @@ function Profile() {
         <DetailRow label="Username">
           <ChangeUsername />
         </DetailRow>
-        <DetailRow label="Email">{user?.email ?? "—"}</DetailRow>
+        <DetailRow label="Email">
+          <ProfileEmail email={user?.email} />
+        </DetailRow>
         <DetailRow label="Joined">
           {joined && !Number.isNaN(joined.getTime())
             ? joined.toLocaleDateString(undefined, { dateStyle: "medium" })

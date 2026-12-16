@@ -1,6 +1,6 @@
 "use client";
 
-import { useId, useMemo, useRef, useState } from "react";
+import { type ReactNode, useId, useMemo, useRef, useState } from "react";
 import { FileUp } from "lucide-react";
 import Image from "next/image";
 import { Button } from "@/components/ui/button";
@@ -319,14 +319,17 @@ export default function PullSavings({
   );
 }
 
-const HOW_TO_STEPS: [string, string][] = [
+const HOW_TO_STEPS: [string, ReactNode][] = [
   [
     "Import your wish history",
     " on the History view. Your pity and 50/50 come from your newest Character Event wish in it, so import again after wishing to keep them current.",
   ],
   [
     "Type what you have now,",
-    " or fill it from a scan. Primogems and Intertwined Fates show at the top of the Wish screen in the game, and Masterless Starglitter and Stardust at its bottom left. If your Inventory Kamera writes a counts file (genshinData_currency_….json), “Fill from a scan” reads it.",
+    <>
+      {" or fill it from a scan. Primogems and Intertwined Fates show at the top of the Wish screen in the game, and Masterless Starglitter and Stardust at its bottom left. "}
+      <KameraLink /> 1.9.2 or later can write a counts file (genshinData_currency_….json), and &ldquo;Fill from a scan&rdquo; reads it.
+    </>,
   ],
   [
     "Add what you earn.",
@@ -384,12 +387,28 @@ function ScanLine({ scan, refused, today }: { scan: FilledScan | null; refused: 
       </p>
     );
   if (!scan)
-    return <p className="text-xs text-muted-foreground">Inventory Kamera&apos;s counts file (genshinData_currency_….json).</p>;
+    return (
+      <p className="text-xs text-muted-foreground">
+        A counts file from <KameraLink /> 1.9.2 or later (genshinData_currency_….json).
+      </p>
+    );
   const from = scan.scannedOn ? `your scan of ${dayWords(scan.scannedOn, today)}` : "your scan";
   return (
     <p role="status" className="text-xs text-muted-foreground">
       {scan.edited ? `Filled from ${from}, then changed by you.` : `Filled from ${from}.`}
     </p>
+  );
+}
+
+/** The Inventory Kamera fork that writes the counts file, on its latest release. */
+const KAMERA_URL = "https://github.com/Randell157/Inventory_Kamera_Fork/releases/latest";
+
+function KameraLink() {
+  return (
+    <a href={KAMERA_URL} target="_blank" rel="noopener noreferrer" className="font-semibold text-gold underline underline-offset-2">
+      Inventory Kamera
+      <span className="sr-only"> (opens in a new tab)</span>
+    </a>
   );
 }
 

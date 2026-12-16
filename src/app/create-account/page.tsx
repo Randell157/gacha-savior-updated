@@ -4,15 +4,13 @@ import { useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { createUserWithEmailAndPassword, deleteUser } from "firebase/auth";
-import { doc, runTransaction } from "firebase/firestore";
 import { FirebaseError } from "firebase/app";
-import { auth, db } from "@/lib/firebase";
+import { auth } from "@/lib/firebase";
+import { claimProfile, UsernameTakenError } from "@/lib/accountProfile";
 import { usernameProblem } from "@/lib/usernames";
 import { CenteredPage } from "@/components/PageShell";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-
-class UsernameTakenError extends Error {}
 
 /** Messages for the sign-up failures people can fix themselves. */
 const SIGN_UP_ERRORS: Record<string, string> = {
@@ -63,23 +61,9 @@ export default function CreateAccountPage() {
       );
       const user = userCredential.user;
 
-      // Claim the username and store the profile together. The transaction
-      // fails if someone already has the username, so it can't be overwritten.
-      // The claim is stored lowercase so "Zach" and "zach" count as the same
-      // name; the profile keeps it as typed, for display.
+      // Claim the username and store the profile together (src/lib/accountProfile.ts).
       try {
-        await runTransaction(db, async (transaction) => {
-          const usernameRef = doc(db, "usernames", trimmedUsername.toLowerCase());
-          if ((await transaction.get(usernameRef)).exists()) {
-            throw new UsernameTakenError();
-          }
-          transaction.set(usernameRef, { uid: user.uid });
-          transaction.set(doc(db, "users", user.uid), {
-            username: trimmedUsername,
-            email,
-            createdAt: new Date().toISOString(),
-          });
-        });
+        await claimProfile(user, trimmedUsername);
       } catch (claimError) {
         // Don't leave behind a login with no username or profile.
         await deleteUser(user).catch((deleteError) =>

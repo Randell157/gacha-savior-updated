@@ -19,6 +19,18 @@ interface AuthContextType {
   avatar: string | null;
   /** The uploaded profile picture, a JPEG data URL (users/{uid}.avatarImage) */
   avatarImage: string | null;
+  /**
+   * Signed in, but users/{uid} doesn't exist: sign-up was cut off between
+   * making the login and saving the username. RequireAuth then shows
+   * FinishSignup instead of the page.
+   */
+  profileMissing: boolean;
+  /**
+   * Called by Delete account just before its request: the route deletes the
+   * profile partway through, and the page (with the dialog and any error it
+   * shows) must stay rather than turn into FinishSignup. Held until sign-out.
+   */
+  startAccountDelete: () => void;
   loading: boolean;
   error: string | null;
 }
@@ -29,6 +41,8 @@ const AuthContext = createContext<AuthContextType>({
   createdAt: null,
   avatar: null,
   avatarImage: null,
+  profileMissing: false,
+  startAccountDelete: () => {},
   loading: true,
   error: null,
 });
@@ -43,6 +57,8 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({
   const [createdAt, setCreatedAt] = useState<string | null>(null);
   const [avatar, setAvatar] = useState<string | null>(null);
   const [avatarImage, setAvatarImage] = useState<string | null>(null);
+  const [profileMissing, setProfileMissing] = useState(false);
+  const [deletingAccount, setDeletingAccount] = useState(false);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
@@ -61,6 +77,8 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({
           setCreatedAt(null);
           setAvatar(null);
           setAvatarImage(null);
+          setProfileMissing(false);
+          setDeletingAccount(false);
           setLoading(false);
           return;
         }
@@ -69,8 +87,13 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({
         // written a moment after the account exists.
         unsubscribeProfile = onSnapshot(
           doc(db, "users", user.uid),
+          // Metadata changes too, so a "no profile" read from the cache (offline)
+          // is followed by the server's answer even when the data is the same.
+          { includeMetadataChanges: true },
           (snapshot) => {
             const profile = snapshot.exists() ? snapshot.data() : undefined;
+            // Only the server can say there's no profile: offline, the cache doesn't know.
+            setProfileMissing(!snapshot.exists() && !snapshot.metadata.fromCache);
             setUsername(profile?.username ?? null);
             setCreatedAt(typeof profile?.createdAt === "string" ? profile.createdAt : null);
             setAvatar(typeof profile?.avatar === "string" ? profile.avatar : null);
@@ -104,7 +127,17 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({
   }, []);
 
   return (
-    <AuthContext.Provider value={{ user, username, createdAt, avatar, avatarImage, loading, error }}>
+    <AuthContext.Provider value={{
+        user,
+        username,
+        createdAt,
+        avatar,
+        avatarImage,
+        profileMissing: profileMissing && !deletingAccount,
+        startAccountDelete: () => setDeletingAccount(true),
+        loading,
+        error,
+      }}>
       {children}
     </AuthContext.Provider>
   );

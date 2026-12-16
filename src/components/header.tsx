@@ -158,7 +158,8 @@ export default function Header() {
               <DropdownMenuTrigger asChild>
                 <Button variant="ghost" className={cn("h-9 gap-2 px-1.5 text-sm font-semibold", RAIL_BUTTON, "text-rail-foreground")}>
                   <ProfilePicture size={28} />
-                  <span className="max-w-28 truncate max-sm:sr-only">{username || user.email || "Account"}</span>
+                  <span className="max-w-28 truncate max-sm:sr-only">{/* Never the email: a cut-off sign-up has no username, and the email shouldn't show on a shared screen. */}
+                  {username || "Account"}</span>
                   <ChevronDown className="h-4 w-4 max-sm:hidden" aria-hidden />
                 </Button>
               </DropdownMenuTrigger>

@@ -1,5 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
-import { createUser, logIn, uploadSample } from "./helpers";
+import { createUser, logIn, uploadSample, type TestUser } from "./helpers";
 
 test.describe("signed out", () => {
   test("the home page hero leads to the sample account", async ({ page }) => {
@@ -136,10 +136,12 @@ test.describe("signed in with the sample upload", () => {
   // One account and upload for the whole group; each test opens its own page.
   test.describe.configure({ mode: "serial" });
   let page: Page;
+  let user: TestUser;
 
   test.beforeAll(async ({ browser }) => {
     page = await browser.newPage();
-    await logIn(page, await createUser());
+    user = await createUser();
+    await logIn(page, user);
     await uploadSample(page);
   });
   // Filters are remembered for the browser tab, and this group shares one.
@@ -902,6 +904,14 @@ test.describe("signed in with the sample upload", () => {
   test("the profile shows the account and links back to the hub", async () => {
     await page.goto("/profile");
     await expect(page.getByText("Last upload")).toBeVisible();
+    // The email loads hidden (first letter, five dots, the domain) and isn't in the page until shown.
+    const [name, domain] = user.email.split("@");
+    await expect(page.getByText(`${name[0]}\u2022\u2022\u2022\u2022\u2022@${domain}`)).toBeVisible();
+    await expect(page.getByText(user.email)).toHaveCount(0);
+    await page.getByRole("button", { name: "Show email" }).click();
+    await expect(page.getByText(user.email)).toBeVisible();
+    await page.getByRole("button", { name: "Hide email" }).click();
+    await expect(page.getByText(user.email)).toHaveCount(0);
     await page.getByRole("link", { name: "Back to your games" }).click();
     await expect(page).toHaveURL(/\/dashboard$/);
   });
