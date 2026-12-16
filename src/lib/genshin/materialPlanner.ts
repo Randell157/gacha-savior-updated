@@ -6,6 +6,8 @@
 // `npm run data:genshin`) and are passed in, so this file stays free of `@/`
 // imports and runs under the unit tests.
 
+import { cachedCraftChains, craftNeeds, type CraftChains } from "./crafting.ts";
+
 /** A step's materials: [index into `materials`, count]. */
 type CostStep = [number, number][];
 
@@ -157,7 +159,75 @@ export interface PlanLine {
   rarity: number | null;
   need: number;
   have: number | null;
+  /** Still missing once crafting from lower tiers is counted */
   missing: number;
+  /** How many to craft at the Alchemy bench for this need (0 when none), and from how many of which material */
+  craft: number;
+  craftFrom: {
+    key: string;
+    name: string;
+    count: number;
+    /**
+     * When there aren't enough of the tier below to spare, what to craft first,
+     * tier by tier down the family: how many of `key`'s tier above to make, from how many `key`.
+     */
+    first: { count: number; made: string; key: string; name: string; from: number }[];
+  } | null;
+}
+
+type CraftStep = NonNullable<PlanLine["craftFrom"]>["first"][number];
+
+/**
+ * For each line crafted from a tier that has to be crafted too: what to craft
+ * first, tier by tier down its family. Lines in one family share each tier's
+ * spare (what it doesn't need itself) and what's crafted there, the top tier
+ * first, as `craftNeeds` counts them, so the steps of all the lines add up to
+ * what's crafted at each tier.
+ */
+function craftFirst(
+  crafted: ReturnType<typeof craftNeeds>,
+  craft: { chains: CraftChains; names: Map<string, string> }
+): Map<string, CraftStep[]> {
+  const result = new Map<string, CraftStep[]>();
+  const spare = new Map<string, number>();
+  const made = new Map<string, number>();
+  for (const [key, at] of crafted) {
+    spare.set(key, Math.max(0, at.have - at.need));
+    made.set(key, at.crafted - at.craft);
+  }
+  const lines = [...crafted.values()]
+    .filter((line) => line.craft > 0 && craft.chains.has(line.key))
+    .sort((a, b) => craft.chains.get(b.key)!.tier - craft.chains.get(a.key)!.tier);
+  for (const line of lines) {
+    const { chain, tier: top } = craft.chains.get(line.key)!;
+    const steps: CraftStep[] = [];
+    let demand = line.craft * chain.per[top - 1];
+    for (let tier = top - 1; tier > 0 && demand > 0; tier--) {
+      const key = chain.keys[tier];
+      const fromSpare = Math.min(spare.get(key) ?? 0, demand);
+      spare.set(key, (spare.get(key) ?? 0) - fromSpare);
+      const make = Math.min(made.get(key) ?? 0, demand - fromSpare);
+      if (make <= 0) break;
+      made.set(key, (made.get(key) ?? 0) - make);
+      const below = chain.keys[tier - 1];
+      const from = make * chain.per[tier - 1];
+      steps.push({ count: make, made: craft.names.get(key) ?? key, key: below, name: craft.names.get(below) ?? below, from });
+      demand = from;
+    }
+    result.set(line.key, steps);
+  }
+  return result;
+}
+
+/** The crafting families and material names, worked out once per cost file. */
+const craftingFor = new WeakMap<object, { chains: CraftChains; names: Map<string, string> }>();
+function crafting(costs: Pick<MaterialCosts, "materials" | "crafts">) {
+  let found = craftingFor.get(costs);
+  if (!found) {
+    found = { chains: cachedCraftChains(costs), names: new Map(costs.materials.map(([key, name]) => [key, name])) };
+    craftingFor.set(costs, found);
+  }
+  return found;
 }
 
 export interface ExpLine {
@@ -198,19 +268,55 @@ class Needs {
   }
 }
 
-function lines(needs: Needs, materials: Record<string, number>): PlanLine[] {
+function lines(
+  needs: Needs,
+  materials: Record<string, number>,
+  costs?: Pick<MaterialCosts, "materials" | "crafts">
+): PlanLine[] {
   const owned = new Map(Object.entries(materials).map(([key, count]) => [normalizeMaterialKey(key), count]));
-  const result = needs.entries().map(([key, { name, rarity, need }]) => {
+  const entries = needs.entries();
+  // Crafting from lower tiers (3 → 1 at the Alchemy bench), counted across the
+  // whole plan, so lower tiers spent on one material aren't counted for another.
+  const craft = costs ? crafting(costs) : null;
+  const crafted = craft
+    ? craftNeeds(Object.fromEntries(entries.map(([key, { need }]) => [key, need])), materials, craft.chains)
+    : null;
+  const firsts = craft && crafted ? craftFirst(crafted, craft) : new Map<string, CraftStep[]>();
+  const result: PlanLine[] = entries.map(([key, { name, rarity, need }]) => {
     const have = owned.has(key) ? owned.get(key)! : key === "mora" ? null : 0;
-    return { key, name, rarity, need, have, missing: Math.max(0, need - (have ?? 0)) };
+    const line = have === null ? undefined : crafted?.get(key);
+    const place = craft?.chains.get(key);
+    const own = line && line.from && line.craft > 0 && place ? line.craft : 0;
+    const first = firsts.get(key) ?? [];
+    return {
+      key,
+      name,
+      rarity,
+      need,
+      have,
+      missing: line ? line.short : Math.max(0, need - (have ?? 0)),
+      craft: own,
+      // Only what this need's own crafting uses; any more of the tier below goes into the tier above.
+      craftFrom:
+        own && line!.from && place
+          ? {
+              key: line!.from.key,
+              name: craft!.names.get(line!.from.key) ?? line!.from.key,
+              count: own * place.chain.per[place.tier - 1],
+              first,
+            }
+          : null,
+    };
   });
-  // Mora first, then what's missing most, as a share of what's needed; ties keep the cost order.
+  // Mora first, then what's missing most, as a share of what's needed, then what
+  // has to be crafted; ties keep the cost order.
   return result
     .map((line, i) => ({ line, i }))
     .sort(
       (a, b) =>
         Number(b.line.key === "mora") - Number(a.line.key === "mora") ||
         b.line.missing / b.line.need - a.line.missing / a.line.need ||
+        b.line.craft / b.line.need - a.line.craft / a.line.need ||
         a.i - b.i
     )
     .map(({ line }) => line);
@@ -277,7 +383,7 @@ export function planCharacter(
 
   const exp = characterExp(now.level, toLevel);
   needs.add("mora", "Mora", Math.round(exp * MORA_PER_CHARACTER_EXP), MORA_RARITY);
-  return { materials: lines(needs, materials), exp: expLine(exp, CHARACTER_EXP_ITEMS, materials) };
+  return { materials: lines(needs, materials, costs), exp: expLine(exp, CHARACTER_EXP_ITEMS, materials) };
 }
 
 export interface WeaponNow {
@@ -302,7 +408,7 @@ export function planWeapon(
   needs.addSteps(costs, steps.slice(ascended, Math.max(ascended, ascensionFor(toLevel))));
   const exp = weaponExp(rarity, now.level, toLevel);
   needs.add("mora", "Mora", Math.round(exp * MORA_PER_WEAPON_EXP), MORA_RARITY);
-  return { materials: lines(needs, materials), exp: expLine(exp, WEAPON_EXP_ITEMS, materials) };
+  return { materials: lines(needs, materials, costs), exp: expLine(exp, WEAPON_EXP_ITEMS, materials) };
 }
 
 /**
@@ -413,7 +519,13 @@ export function findPlannedWeapon<W extends { key: string; level: number; locati
  * Several plans added up: each material's need summed, compared once with
  * what you have. EXP is added up separately for characters and weapons.
  */
-export function combinePlans(plans: Plan[], kinds: ("character" | "weapon")[], materials: Record<string, number>): {
+export function combinePlans(
+  plans: Plan[],
+  kinds: ("character" | "weapon")[],
+  materials: Record<string, number>,
+  /** For crafting from lower tiers; without it nothing is crafted */
+  costs?: Pick<MaterialCosts, "materials" | "crafts">
+): {
   materials: PlanLine[];
   characterExp: ExpLine | null;
   weaponExp: ExpLine | null;
@@ -429,7 +541,7 @@ export function combinePlans(plans: Plan[], kinds: ("character" | "weapon")[], m
     }
   });
   return {
-    materials: lines(needs, materials),
+    materials: lines(needs, materials, costs),
     characterExp: expLine(characterNeed, CHARACTER_EXP_ITEMS, materials),
     weaponExp: expLine(weaponNeed, WEAPON_EXP_ITEMS, materials),
   };

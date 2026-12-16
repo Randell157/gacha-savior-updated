@@ -17,6 +17,7 @@ import { Button } from "@/components/ui/button";
 import { useGenshinData } from "@/hooks/useGenshinData";
 import { useMaterialBag } from "@/hooks/useMaterialBag";
 import { useMaterialCosts } from "@/hooks/useMaterialCosts";
+import { cachedCraftChains, craftableUp } from "@/lib/genshin/crafting";
 import { useNow } from "@/hooks/useNow";
 import { useRememberedState } from "@/hooks/useRememberedState";
 import { useWishData } from "@/hooks/useWishData";
@@ -475,6 +476,8 @@ function MaterialDetail({
         </button>
       </div>
 
+      {costs && <CraftUp item={item} costs={costs} />}
+
       {place ? (
         <FarmingDays place={place} today={today} />
       ) : costs && (group.key === "talent" || group.key === "weapon") ? (
@@ -484,6 +487,25 @@ function MaterialDetail({
       ) : null}
 
       <WhoUsesIt item={item} users={users} loading={usersLoading} failed={costsFailed} />
+    </div>
+  );
+}
+
+/**
+ * What this material can be crafted into at the Alchemy bench right now, from
+ * the bag alone (option 2, `.mockups/crafting.html`: in the details, not on the tiles).
+ */
+function CraftUp({ item, costs }: { item: BagItem; costs: MaterialCosts }) {
+  const up = craftableUp({ [item.id]: item.count }, cachedCraftChains(costs)).get(item.id);
+  if (!up) return null;
+  const into = costs.materials.find(([key]) => key === up.into)?.[1] ?? up.into;
+  return (
+    <div className="mt-4 border-l-[3px] border-gold bg-accent px-3 py-2 text-sm">
+      <p>
+        Craft up: <span className="font-bold text-gold">{up.count.toLocaleString()} {into}</span> from{" "}
+        {(up.count * up.per).toLocaleString()} of these ({up.per} each)
+      </p>
+      <p className="mt-0.5 text-xs text-muted-foreground">At the Alchemy bench. Your plans may still need some of these.</p>
     </div>
   );
 }

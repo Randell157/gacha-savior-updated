@@ -124,6 +124,15 @@ test("only materials still missing count, and a covered plan drops off", () => {
   assert.equal(covered.next, null);
 });
 
+test("what crafting from lower tiers covers isn't listed to farm", () => {
+  // 30 spare Guides craft 10 of the 114 Philosophies; 342 spare would craft them all.
+  const part = { TeachingsOfResistance: 9, GuideToResistance: 63 + 30 };
+  const partly = farmingList(costs, [bennett(part)], part, TUESDAY);
+  assert.deepEqual(partly.today[0].materials.map((m) => [m.key, m.missing]), [["philosophiesofresistance", 104]]);
+  const all = { TeachingsOfResistance: 9, GuideToResistance: 63 + 342 };
+  assert.equal(farmingList(costs, [bennett(all)], all, TUESDAY).today.length, 0);
+});
+
 test("plans sharing books are compared once with what you have, and each is named", () => {
   // Diluc and Bennett both use Resistance books; 120 Philosophies cover one but not both.
   const owned = { PhilosophiesOfResistance: 120 };

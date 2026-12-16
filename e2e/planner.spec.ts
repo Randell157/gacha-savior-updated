@@ -11,7 +11,12 @@ test("a character's plan, saved to the Planner tab and added up there", async ({
   await expect(plan.getByText("2 materials still short.")).toBeVisible();
   await plan.getByRole("button", { name: "Raise Skill target" }).click();
   for (let i = 0; i < 8; i++) await plan.getByRole("button", { name: "Raise Burst target" }).click();
-  await expect(plan.getByText("4 materials still short.")).toBeVisible();
+  // Crafting from lower tiers covers the Philosophies of Order and Mechanical Spur Gears.
+  await expect(plan.getByText("2 materials still short. You can craft 2 more from lower tiers.")).toBeVisible();
+  // The note is shown under the name and read once, in the Missing cell, by screen readers.
+  const order = plan.getByRole("row", { name: /Philosophies of Order/ });
+  await expect(order.locator("th")).toContainText("Craft 19 from 57 Guide to Order (craft 8 of those from 24 Teachings of Order)");
+  await expect(order).toContainText("None once you craft");
   const unihorn = plan.getByRole("row", { name: /Fontemer Unihorn/ });
   await expect(unihorn).toContainText("20");
   await expect(unihorn).toContainText("17");
@@ -52,26 +57,34 @@ test("a character's plan, saved to the Planner tab and added up there", async ({
   await page.reload();
   await expect(page.getByRole("button", { name: /^Remove/ })).toHaveCount(2);
 
-  // Today's farming list: Chevreuse is still 19 Philosophies of Order short, from
-  // Pale Forgotten Glory (Wednesday and Saturday), so it's today's or under "Other days".
+  // Today's farming list: the weapon is still 3 Boreal Wolf's Nostalgia short, from
+  // Cecilia Garden (Tuesday and Friday), so it's today's or under "Other days".
+  // Chevreuse can craft her 19 Philosophies of Order, so Pale Forgotten Glory isn't listed.
   const farming = page.getByRole("region", { name: /^Today's farming: (Mon|Tues|Wednes|Thurs|Fri|Satur|Sun)day$/ });
-  await expect(farming).toContainText("Pale Forgotten Glory");
-  await expect(farming).toContainText(/for Chevreuse/i);
+  await expect(farming).toContainText("Cecilia Garden");
+  await expect(farming).toContainText(/for Thrilling Tales of Dragon Slayers \(Citlali\)/i);
+  await expect(farming).not.toContainText("Pale Forgotten Glory");
   await expect(farming).toContainText("Resets at 4 AM your time");
   await expect(farming).toContainText(/Resets in (\d+h \d+m|\d+m|under a minute)/);
 
-  // Switching Chevreuse off leaves her card but drops her from the totals and the farming list.
+  // Switching Chevreuse off leaves her card but drops her from the totals.
   const chevreuseSwitch = page.getByRole("switch", { name: "Count Chevreuse in the totals" });
   await chevreuseSwitch.click();
   await expect(chevreuseSwitch).toHaveAttribute("aria-checked", "false");
   await expect(total.getByText("1 of 2 plans added up (1 switched off), against your last upload")).toBeVisible();
-  await expect(farming).not.toContainText("Pale Forgotten Glory");
   await expect(page.getByRole("switch", { name: /^Characters/ })).toHaveAttribute("aria-checked", "false");
   await page.reload();
   await expect(chevreuseSwitch).toHaveAttribute("aria-checked", "false");
   await page.getByRole("switch", { name: /^Characters/ }).click();
   await expect(chevreuseSwitch).toHaveAttribute("aria-checked", "true");
   await expect(total.getByText("All 2 plans added up, against your last upload")).toBeVisible();
+
+  // Switching the weapon off drops its domain from the farming list, and on brings it back.
+  const weaponSwitch = page.getByRole("switch", { name: "Count Thrilling Tales of Dragon Slayers (Citlali) in the totals" });
+  await weaponSwitch.click();
+  await expect(farming).not.toContainText("Cecilia Garden");
+  await weaponSwitch.click();
+  await expect(farming).toContainText("Cecilia Garden");
 
   // Edit, then remove.
   await page.getByRole("button", { name: "Edit Chevreuse's plan" }).click();

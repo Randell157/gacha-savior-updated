@@ -4,7 +4,7 @@ import { useRef, useState } from "react";
 import Link from "next/link";
 import { Plus } from "lucide-react";
 import CharacterPicker from "@/components/CharacterPicker";
-import { characterNow, shortCount, targetFrom } from "@/components/CharacterPlan";
+import { characterNow, craftCount, CRAFTING_NOTE, shortCount, targetFrom } from "@/components/CharacterPlan";
 import FarmingToday from "@/components/FarmingToday";
 import { planName, rowsFor, type PlanRow as Row } from "@/components/plannerRows";
 import GenshinShell from "@/components/GenshinShell";
@@ -92,7 +92,8 @@ function Planner() {
   const total = combinePlans(
     live.map((r) => r.plan),
     live.map((r) => r.saved.kind),
-    data.materials
+    data.materials,
+    costs ?? undefined
   );
   const exp: ExpRow[] = [
     ...(total.characterExp ? [{ label: "Character EXP", line: total.characterExp, covers: "books", icon: CHARACTER_EXP_ITEMS[0] }] : []),
@@ -215,8 +216,8 @@ function Planner() {
                 <MaterialList materials={total.materials} exp={exp} view={view} />
               )}
               <p className="mt-4 text-xs text-muted-foreground">
-                Counts ascension, talent and EXP materials from the game&apos;s costs. It doesn&apos;t count resin or days, or
-                materials you could craft from lower tiers. Your plans are saved with your account.
+                Counts ascension, talent and EXP materials from the game&apos;s costs, {CRAFTING_NOTE} Your plans are saved with
+                your account.
               </p>
             </section>
           </>
@@ -318,6 +319,7 @@ function PlanCard({
   const isCharacter = row.saved.kind === "character";
   const href = isCharacter ? `/genshin/characters/${encodeURIComponent(row.saved.key)}` : weaponHref(row.saved.key);
   const short = row.plan ? shortCount(row.plan) : null;
+  const craft = row.plan ? craftCount(row.plan) : 0;
   const missingFromUpload = isCharacter ? !row.character : !row.weapon;
   return (
     // The status and buttons wrap under the name when the card is narrow.
@@ -355,7 +357,17 @@ function PlanCard({
             }
           >
             {on ? "" : "Off · "}
-            {short ? `${short} short` : <><span aria-hidden="true">✓ </span>Ready</>}
+            {short ? (
+              <>
+                {short} short
+                {craft > 0 && <span className={on ? "text-gold" : undefined}> · {craft} to craft</span>}
+              </>
+            ) : (
+              <>
+                <span aria-hidden="true">✓ </span>
+                {craft > 0 ? `Ready after crafting ${craft}` : "Ready"}
+              </>
+            )}
           </span>
         )}
         {/* The switch's text is for screen readers; the card already shows the name. */}

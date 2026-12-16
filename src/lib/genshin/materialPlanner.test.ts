@@ -243,3 +243,85 @@ test("plans switched off are read back, kept through edits, and switched one by 
   assert.deepEqual(setKindOn(noCharacters, "character", true), [furina, kazuha, lance]);
   assert.deepEqual(setKindOn([furina, lance], "weapon", false).map(isPlanOn), [true, false]);
 });
+
+test("a plan counts crafting from lower tiers, without counting them twice", () => {
+  // Bennett's talents 1 → 10 need 9 Teachings, 63 Guides and 114 Philosophies of Resistance.
+  const owned = { TeachingsOfResistance: 27, GuideToResistance: 60, PhilosophiesOfResistance: 110 };
+  const plan = planCharacter(costs, { key: "Bennett", level: 90, ascension: 6, talent: one }, { level: 90, talent: ten }, owned)!;
+  const line = (name: string) => plan.materials.find((m) => m.name === name)!;
+  // 18 spare Teachings make 6 Guides: 3 for the Guides' own need, 3 more make 1 Philosophies.
+  assert.deepEqual(
+    [line("Teachings of Resistance").missing, line("Teachings of Resistance").craft, line("Teachings of Resistance").craftFrom],
+    [0, 0, null]
+  );
+  const guide = line("Guide to Resistance");
+  assert.equal(guide.missing, 0);
+  assert.equal(guide.craft, 3);
+  assert.deepEqual(guide.craftFrom, { key: "teachingsofresistance", name: "Teachings of Resistance", count: 9, first: [] });
+  const top = line("Philosophies of Resistance");
+  assert.equal(top.craft, 1);
+  assert.equal(top.missing, 3);
+  // None of the Guides are spare, so the 3 for it are crafted first, from 9 Teachings.
+  assert.deepEqual(top.craftFrom, {
+    key: "guidetoresistance",
+    name: "Guide to Resistance",
+    count: 3,
+    first: [{ count: 3, made: "Guide to Resistance", key: "teachingsofresistance", name: "Teachings of Resistance", from: 9 }],
+  });
+  // What's still missing comes first, then what has to be crafted.
+  const order = plan.materials.map((m) => m.name);
+  assert.ok(order.indexOf("Philosophies of Resistance") < order.indexOf("Guide to Resistance"));
+});
+
+test("combinePlans crafts only when given the cost data", () => {
+  const bennett = planCharacter(costs, { key: "Bennett", level: 90, ascension: 6, talent: one }, { level: 90, talent: ten }, {})!;
+  const owned = { TeachingsOfResistance: 9, GuideToResistance: 63 + 30 };
+  const plain = combinePlans([bennett], ["character"], owned).materials.find((m) => m.name === "Philosophies of Resistance")!;
+  assert.deepEqual([plain.missing, plain.craft, plain.craftFrom], [114, 0, null]);
+  const crafted = combinePlans([bennett], ["character"], owned, costs).materials.find((m) => m.name === "Philosophies of Resistance")!;
+  assert.deepEqual([crafted.missing, crafted.craft], [104, 10]);
+  // Mora is never crafted.
+  const mora = combinePlans([bennett], ["character"], { ...owned, Mora: 5 }, costs).materials.find((m) => m.key === "mora")!;
+  assert.deepEqual([mora.missing, mora.craft], [mora.need - 5, 0]);
+});
+
+test("what has to be crafted first is followed down a four-tier family, counting only each line's own use", () => {
+  // Amber 1 → 90 ascends with 1 Sliver, 9 Fragments, 9 Chunks and 6 Gemstones of Agnidus Agate.
+  const amber = (owned: Record<string, number>) =>
+    planCharacter(costs, { key: "Amber", level: 1, ascension: 0, talent: one }, { level: 90, talent: one }, owned)!;
+  const line = (plan: Plan, name: string) => plan.materials.find((m) => m.name === `Agnidus Agate ${name}`)!;
+  const steps = (plan: Plan, name: string) => line(plan, name).craftFrom!.first.map((f) => [f.count, f.made, f.from, f.name]);
+
+  // 200 Slivers make 66 Fragments; past the 9 needed, those make 19 Chunks; past those 9, 3 Gemstones.
+  const slivers = amber({ AgnidusAgateSliver: 200 });
+  assert.deepEqual([line(slivers, "Gemstone").craft, line(slivers, "Gemstone").missing], [3, 3]);
+  assert.deepEqual(steps(slivers, "Gemstone"), [
+    [9, "Agnidus Agate Chunk", 27, "Agnidus Agate Fragment"],
+    [27, "Agnidus Agate Fragment", 81, "Agnidus Agate Sliver"],
+  ]);
+  // The Chunks' own 9 need 27 Fragments; the ones crafted for the Gemstones aren't counted here.
+  assert.deepEqual(steps(slivers, "Chunk"), [[27, "Agnidus Agate Fragment", 81, "Agnidus Agate Sliver"]]);
+  assert.deepEqual(steps(slivers, "Fragment"), []);
+
+  // With 2 Chunks owned, the Chunks' own crafting is 7, from 21 Fragments.
+  const withChunks = amber({ AgnidusAgateSliver: 200, AgnidusAgateChunk: 2 });
+  assert.equal(line(withChunks, "Chunk").craft, 7);
+  assert.deepEqual(steps(withChunks, "Chunk"), [[21, "Agnidus Agate Fragment", 63, "Agnidus Agate Sliver"]]);
+});
+
+test("lines in one family share a tier's spare, so their steps add up to what's crafted there", () => {
+  const owned = { AgnidusAgateSliver: 200, AgnidusAgateFragment: 20 };
+  const plan = planCharacter(costs, { key: "Amber", level: 1, ascension: 0, talent: one }, { level: 90, talent: one }, owned)!;
+  // How many of each tier the lines say to craft first, all added up.
+  const firstMade = new Map<string, number>();
+  for (const line of plan.materials) {
+    if (!line.craftFrom) continue;
+    for (const step of line.craftFrom.first) firstMade.set(step.made, (firstMade.get(step.made) ?? 0) + step.count);
+  }
+  // Fragments: 20 owned, 9 needed, 11 spare; 24 Chunks (9 for themselves, 15 for 5 Gemstones) take 72,
+  // so 61 are crafted from Slivers, and the lines' steps say exactly 61.
+  const chunks = plan.materials.find((m) => m.name === "Agnidus Agate Chunk")!;
+  const gem = plan.materials.find((m) => m.name === "Agnidus Agate Gemstone")!;
+  assert.equal(chunks.craft + gem.craftFrom!.first[0].count, 24);
+  assert.equal(firstMade.get("Agnidus Agate Fragment"), 72 - 11);
+});

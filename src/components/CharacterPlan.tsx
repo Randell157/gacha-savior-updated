@@ -40,10 +40,49 @@ export function targetFrom(saved: SavedPlan | undefined, now: CharacterTarget): 
   };
 }
 
-/** How many materials (and EXP) a plan is still short of, leaving out any the export doesn't list (Irminsul's Mora). */
+/**
+ * How many materials (and EXP) a plan is still short of once crafting from
+ * lower tiers is counted, leaving out any the export doesn't list (Irminsul's Mora).
+ */
 export function shortCount(plan: Plan): number {
   return plan.materials.filter((line) => line.have !== null && line.missing > 0).length + (plan.exp?.missing ? 1 : 0);
 }
+
+/** How many materials crafting from lower tiers fully covers. */
+export function craftCount(plan: Plan): number {
+  return plan.materials.filter((line) => line.have !== null && line.missing === 0 && line.craft > 0).length;
+}
+
+/** The sentence above a plan's materials: what's still short, and what crafting covers. */
+export function PlanSummary({ plan }: { plan: Plan }) {
+  if (plan.materials.length === 0 && !plan.exp) return null;
+  const short = shortCount(plan);
+  const craft = craftCount(plan);
+  const materials = (count: number) => `${count} ${count === 1 ? "material" : "materials"}`;
+  if (!short && !craft) return <span className="font-semibold text-gold">You have everything this needs.</span>;
+  if (!short) {
+    return (
+      <span className="font-semibold text-gold">
+        You have everything this needs once you craft {materials(craft)} from lower tiers.
+      </span>
+    );
+  }
+  return (
+    <>
+      <span className="font-semibold text-foreground">{materials(short)}</span> still short.
+      {craft > 0 && (
+        <>
+          {" "}
+          <span className="font-semibold text-gold">You can craft {craft} more from lower tiers.</span>
+        </>
+      )}
+    </>
+  );
+}
+
+/** What the planner counts, under each plan's materials. */
+export const CRAFTING_NOTE =
+  "and crafting at the Alchemy bench (3 of one tier make 1 of the next; the Mora that crafting costs isn't counted). It doesn't count resin or days.";
 
 const sameTarget = (a: CharacterTarget, b: CharacterTarget) =>
   a.level === b.level && a.talent.auto === b.talent.auto && a.talent.skill === b.talent.skill && a.talent.burst === b.talent.burst;
@@ -72,7 +111,6 @@ export default function CharacterPlan({ character, name }: { character: GoodChar
   };
 
   const exp: ExpRow[] = plan?.exp ? [{ label: "Character EXP", line: plan.exp, covers: "books", icon: CHARACTER_EXP_ITEMS[0] }] : [];
-  const short = plan ? shortCount(plan) : 0;
 
   return (
     <section aria-labelledby="plan-heading" className="border border-line bg-card p-5 sm:p-6">
@@ -119,23 +157,13 @@ export default function CharacterPlan({ character, name }: { character: GoodChar
         <>
           <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
             <p className="text-sm text-ink-2">
-              {plan.materials.length === 0 && !plan.exp ? null : short ? (
-                <>
-                  <span className="font-semibold text-foreground">
-                    {short} {short === 1 ? "material" : "materials"}
-                  </span>{" "}
-                  still short.
-                </>
-              ) : (
-                <span className="font-semibold text-gold">You have everything this needs.</span>
-              )}
+              <PlanSummary plan={plan} />
             </p>
             <MaterialViewToggle value={view} onChange={setView} />
           </div>
           <MaterialList materials={plan.materials} exp={exp} view={view} />
           <p className="mt-4 text-xs text-muted-foreground">
-            Counts ascension, talent and EXP materials from the game&apos;s costs. It doesn&apos;t count resin or days, or
-            materials you could craft from lower tiers.
+            Counts ascension, talent and EXP materials from the game&apos;s costs, {CRAFTING_NOTE}
           </p>
         </>
       )}

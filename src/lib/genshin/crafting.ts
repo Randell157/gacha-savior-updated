@@ -5,7 +5,11 @@
 //
 // No `@/` imports, so this runs under the unit tests.
 
-import { normalizeMaterialKey, type MaterialCosts } from "./materialPlanner.ts";
+// Only a type from the planner, which itself imports this file.
+import type { MaterialCosts } from "./materialPlanner.ts";
+
+/** The export's key as the cost data keeps it (same as `normalizeMaterialKey` in the planner) */
+const normalizeMaterialKey = (key: string) => key.toLowerCase().replace(/[^a-z0-9]/g, "");
 
 /** [result, source, how many of the source make one result], places in `MaterialCosts.materials` */
 export type CraftRecipe = [number, number, number];
@@ -44,6 +48,17 @@ export function craftChains(costs: Pick<MaterialCosts, "materials" | "crafts">):
       step = up.get(step.result);
     }
     chain.keys.forEach((key, tier) => chains.set(key, { chain, tier }));
+  }
+  return chains;
+}
+
+const chainsCache = new WeakMap<object, CraftChains>();
+/** `craftChains`, worked out once per cost file (the pages hold one for the session). */
+export function cachedCraftChains(costs: Pick<MaterialCosts, "materials" | "crafts">): CraftChains {
+  let chains = chainsCache.get(costs);
+  if (!chains) {
+    chains = craftChains(costs);
+    chainsCache.set(costs, chains);
   }
   return chains;
 }

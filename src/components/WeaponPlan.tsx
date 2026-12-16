@@ -6,7 +6,7 @@ import { Check } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import MaterialList, { MaterialViewToggle, useMaterialView, type ExpRow } from "@/components/MaterialList";
-import { shortCount } from "@/components/CharacterPlan";
+import { CRAFTING_NOTE, PlanSummary } from "@/components/CharacterPlan";
 import { LevelTarget } from "@/components/PlanTargets";
 import { useGenshinData } from "@/hooks/useGenshinData";
 import { useMaterialCosts } from "@/hooks/useMaterialCosts";
@@ -71,7 +71,6 @@ export default function WeaponPlan({ copies, rarity }: { copies: GoodWeapon[]; r
   };
 
   const exp: ExpRow[] = plan?.exp ? [{ label: "Weapon EXP", line: plan.exp, covers: "ore", icon: WEAPON_EXP_ITEMS[0] }] : [];
-  const short = plan ? shortCount(plan) : 0;
 
   return (
     <section aria-labelledby="plan-heading" className="border border-line bg-card p-5 sm:p-6">
@@ -137,23 +136,13 @@ export default function WeaponPlan({ copies, rarity }: { copies: GoodWeapon[]; r
         <>
           <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
             <p className="text-sm text-ink-2">
-              {plan.materials.length === 0 && !plan.exp ? null : short ? (
-                <>
-                  <span className="font-semibold text-foreground">
-                    {short} {short === 1 ? "material" : "materials"}
-                  </span>{" "}
-                  still short.
-                </>
-              ) : (
-                <span className="font-semibold text-gold">You have everything this needs.</span>
-              )}
+              <PlanSummary plan={plan} />
             </p>
             <MaterialViewToggle value={view} onChange={setView} />
           </div>
           <MaterialList materials={plan.materials} exp={exp} view={view} />
           <p className="mt-4 text-xs text-muted-foreground">
-            Counts ascension materials and ore from the game&apos;s costs. It doesn&apos;t count resin or days, or
-            materials you could craft from lower tiers.
+            Counts ascension materials and ore from the game&apos;s costs, {CRAFTING_NOTE}
           </p>
         </>
       )}

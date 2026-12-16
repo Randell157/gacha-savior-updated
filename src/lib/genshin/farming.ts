@@ -114,7 +114,8 @@ export interface FarmingList {
 
 /**
  * What the plans are still short of, by domain and days. Only materials still
- * missing after adding every plan up count, so a fully covered plan drops off.
+ * missing after adding every plan up and crafting from lower tiers count, so a
+ * fully covered plan drops off, and so does a book the player can craft.
  * A group is "weapon" when weapon ascensions use its materials (a Domain of
  * Forgery), "talent" otherwise (a Domain of Mastery).
  */
@@ -129,7 +130,8 @@ export function farmingList(
   const combined = combinePlans(
     plans.map((p) => p.plan),
     plans.map(() => "character"),
-    owned
+    owned,
+    costs
   );
 
   const groups = new Map<string, FarmingGroup>();

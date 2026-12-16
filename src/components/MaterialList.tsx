@@ -54,12 +54,46 @@ function expNote(row: ExpRow) {
     : `Covered by your ${row.covers}`;
 }
 
-const isCovered = (line: PlanLine) => line.have !== null && line.missing === 0;
+/** Covered by what you have, with nothing to craft. */
+const isCovered = (line: PlanLine) => line.have !== null && line.missing === 0 && line.craft === 0;
+
+/** "Craft 19 from 57 Guide to Order (craft 8 of those from 24 Teachings of Order)", and what's still missing after that. */
+function craftText(line: PlanLine): string {
+  if (!line.craftFrom) return "";
+  const { first } = line.craftFrom;
+  const steps = first
+    .map((step, i) => (i === 0 ? `craft ${n(step.count)} of those` : `then ${n(step.count)} ${step.made}`) + ` from ${n(step.from)} ${step.name}`)
+    .join(", ");
+  return (
+    `Craft ${n(line.craft)} from ${n(line.craftFrom.count)} ${line.craftFrom.name}` +
+    (steps ? ` (${steps})` : "") +
+    (line.missing > 0 ? `; ${n(line.missing)} still missing` : "")
+  );
+}
+
+/**
+ * Under a material's name: what to craft it from, and what's still missing
+ * after that (option A, `.mockups/crafting.html`). In the table it's hidden
+ * from screen readers, since a row header is read before every cell; the
+ * Missing cell reads it once instead.
+ */
+function CraftNote({ line, hidden = false }: { line: PlanLine; hidden?: boolean }) {
+  if (!line.craftFrom) return null;
+  return (
+    <span className="mt-0.5 flex items-start gap-1 text-xs font-bold text-gold" aria-hidden={hidden || undefined}>
+      <span className="mt-px">
+        <RarityIcon src={`/material-icons/${line.craftFrom.key}.webp`} rarity={line.rarity ? line.rarity - 1 : 1} size={16} />
+      </span>
+      <span>{craftText(line)}</span>
+    </span>
+  );
+}
 
 /**
  * What a plan needs: each material with how many are needed, how many you
- * have and how many are missing, the ones still short first. Materials you
- * already have enough of fold away under "Show them".
+ * have and how many are missing, the ones still short first, then the ones
+ * crafting from lower tiers covers (with what to craft them from). Materials
+ * you already have enough of fold away under "Show them".
  */
 export default function MaterialList({
   materials,
@@ -122,6 +156,7 @@ export default function MaterialList({
                         {line.have === null && (
                           <span className="block text-xs text-muted-foreground sm:hidden">Not in your export</span>
                         )}
+                        <CraftNote line={line} hidden />
                       </span>
                     </span>
                   </th>
@@ -131,7 +166,7 @@ export default function MaterialList({
                   ) : (
                     <td className="hidden px-2 py-2 text-right sm:table-cell">{n(line.have)}</td>
                   )}
-                  <MissingCell missing={line.missing} have={line.have} />
+                  <MissingCell missing={line.missing} have={line.have} craft={line.craft} note={craftText(line)} />
                 </tr>
               ))}
             </tbody>
@@ -160,6 +195,7 @@ export default function MaterialList({
               need={line.need}
               have={line.have}
               missing={line.missing}
+              line={line}
             />
           ))}
         </ul>
@@ -181,7 +217,18 @@ export default function MaterialList({
   );
 }
 
-function MissingCell({ missing, have }: { missing: number; have: number | null }) {
+function MissingCell({
+  missing,
+  have,
+  craft = 0,
+  note = "",
+}: {
+  missing: number;
+  have: number | null;
+  craft?: number;
+  /** The crafting note, read here once for screen readers */
+  note?: string;
+}) {
   if (have === null) {
     return (
       <td className="py-2 pl-2 text-right text-muted-foreground">
@@ -190,8 +237,21 @@ function MissingCell({ missing, have }: { missing: number; have: number | null }
       </td>
     );
   }
+  if (!missing && craft) {
+    return (
+      <td className="whitespace-nowrap py-2 pl-2 text-right font-extrabold text-gold">
+        <span aria-hidden="true">⇡ </span>
+        <span className="sr-only">None once you craft </span>
+        {n(craft)}
+        {note && <span className="sr-only">. {note}</span>}
+      </td>
+    );
+  }
   return missing ? (
-    <td className="py-2 pl-2 text-right font-bold text-foreground">{n(missing)}</td>
+    <td className="py-2 pl-2 text-right font-bold text-foreground">
+      {n(missing)}
+      {note && <span className="sr-only">. {note}</span>}
+    </td>
   ) : (
     <td className="py-2 pl-2 text-right font-semibold text-gold">
       <span aria-hidden="true">✓</span>
@@ -208,6 +268,7 @@ function BarRow({
   need,
   have,
   missing,
+  line,
 }: {
   icon: string;
   rarity: number | null;
@@ -216,8 +277,13 @@ function BarRow({
   need: number;
   have: number | null;
   missing: number;
+  /** A material's plan line, for crafting (EXP rows have none) */
+  line?: PlanLine;
 }) {
   const percent = have === null ? 0 : Math.min(100, Math.round((have / need) * 100));
+  const craft = line?.craft ?? 0;
+  // What crafting adds, drawn striped after the solid part you have.
+  const craftPercent = have === null || !craft ? 0 : Math.min(100, Math.round(((have + craft) / need) * 100)) - percent;
   return (
     <li className="flex min-w-0 items-center gap-2.5">
       <MaterialIcon materialKey={icon} rarity={rarity} />
@@ -227,6 +293,7 @@ function BarRow({
           <span className="min-w-0">
             {name}
             {note && <span className="block text-xs text-muted-foreground">{note}</span>}
+            {line && <CraftNote line={line} />}
           </span>
           <span className="ml-auto shrink-0 tabular-nums text-muted-foreground">
             {have === null ? (
@@ -235,6 +302,13 @@ function BarRow({
               <>
                 {n(have)} / {n(need)} ·{" "}
                 <span className="font-bold text-foreground">{n(missing)} missing</span>
+              </>
+            ) : craft ? (
+              <>
+                {n(have)} / {n(need)} ·{" "}
+                <span className="font-extrabold text-gold">
+                  <span aria-hidden="true">⇡ </span>craft {n(craft)}
+                </span>
               </>
             ) : (
               <>
@@ -250,10 +324,18 @@ function BarRow({
           className="mt-1 h-1.5 overflow-hidden border border-line/55 bg-muted"
           role="presentation"
         >
-          <div
-            className="h-full bg-gold"
-            style={{ width: `${percent}%` }}
-          />
+          <div className="flex h-full">
+            <div className="h-full bg-gold" style={{ width: `${percent}%` }} />
+            {craftPercent > 0 && (
+              <div
+                className="h-full"
+                style={{
+                  width: `${craftPercent}%`,
+                  backgroundImage: "repeating-linear-gradient(135deg, hsl(var(--gold)) 0 3px, transparent 3px 6px)",
+                }}
+              />
+            )}
+          </div>
         </div>
       </div>
     </li>
