@@ -19,6 +19,8 @@ export interface MaterialCosts {
   domains: [string, string][];
   /** Place in `materials` → [weekday bits, Sunday as bit 0; place in `domains`], for talent books and weapon materials */
   farming: Record<string, [number, number]>;
+  /** Alchemy-bench recipes for `crafting.ts`: [result, source, how many of the source per result], places in `materials` */
+  crafts?: [number, number, number][];
 }
 
 /**

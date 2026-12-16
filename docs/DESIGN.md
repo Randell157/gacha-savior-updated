@@ -55,7 +55,7 @@ Each phase builds on the one before it. Phase 2 comes first so later phases buil
 | 1.4.2 | Security hardening: a Content-Security-Policy allowlist, the signed-out routes' timing difference, a per-IP daily reset limit | 1.4.1 | **Done** (2026-12-05, released as v1.4.2) |
 | 1.4.3 | A key on the Materials tab for the gold diamond (farmable today) | 1.4.2 | **Done** (2026-12-05, released as v1.4.3) |
 | 10 | Version 1.5: per-character artifact score, banner history, pull savings, a hidden Profile email, finishing a cut-off sign-up | 1.4.1 | **Done** (2026-12-15, released as v1.5.0) |
-| 11 | Version 1.6: Imaginarium Theater check, public profiles, installable app | 10 | To plan (chosen 2026-12-04) |
+| 11 | Version 1.6: crafting hints, endgame modes (Spiral Abyss and Imaginarium Theater), public profiles, installable app | 10 | Planned 2026-12-15 |
 
 ---
 
@@ -1044,7 +1044,7 @@ A step is finished only when every box is checked. Each check is verified (run, 
 
 ## Phase 10: Version 1.5: per-character score, banners, pull savings
 
-> **Done (2026-12-15, released as v1.5.0; planned 2026-12-04 on a `phase-10` branch from `main`,** so `main` kept matching the live 1.4.x and a patch (1.4.2) could go straight on it; fast-forwarded into `main` when 1.5 shipped). Steps 9 and 10 (a hidden Profile email, finishing a cut-off sign-up) were added on 2026-12-15 at the user's request, before the release. Six features were chosen from Later the same day and split in two: this phase has the three that build on data the site already has (artifacts and the wish history); [Phase 11](#phase-11-version-16-theater-check-public-profiles-installable-app) has the other three. Every step with a visual change starts with a mockup in `.mockups/` that the user approves.
+> **Done (2026-12-15, released as v1.5.0; planned 2026-12-04 on a `phase-10` branch from `main`,** so `main` kept matching the live 1.4.x and a patch (1.4.2) could go straight on it; fast-forwarded into `main` when 1.5 shipped). Steps 9 and 10 (a hidden Profile email, finishing a cut-off sign-up) were added on 2026-12-15 at the user's request, before the release. Six features were chosen from Later the same day and split in two: this phase has the three that build on data the site already has (artifacts and the wish history); [Phase 11](#phase-11-version-16-crafting-endgame-modes-public-profiles-installable-app) has the other three. Every step with a visual change starts with a mockup in `.mockups/` that the user approves.
 
 ### What the user decided (2026-12-04)
 
@@ -1138,15 +1138,78 @@ A step is finished only when every box is checked. Each check is verified (run, 
 
 ---
 
-## Phase 11: Version 1.6: theater check, public profiles, installable app
+## Phase 11: Version 1.6: crafting, endgame modes, public profiles, installable app
 
-> **To plan (chosen 2026-12-04).** The other three features chosen with Phase 10. Ask the remaining planning questions, then write the steps and boxes before starting.
+> **Planned 2026-12-15, on a `phase-11` branch from `main`,** so `main` keeps matching the live 1.5.x and a patch can go straight on it; fast-forwarded into `main` when 1.6 ships. Three features were chosen with Phase 10 on 2026-12-04; crafting hints were added on 2026-12-15 at the user's request. Spiral Abyss was added to the Theater check the same day, making it an Endgame modes tab. Order: crafting, credits on the About page (added 2026-12-15 at the user's request), the Endgame modes tab, public profiles, then the installable app (it goes last because offline mode touches every page). Every step with a visual change starts with a mockup in `.mockups/` that the user approves.
 
-### What the user decided so far (2026-12-04)
+### What the user decided (2026-12-04 and 2026-12-15)
 
-- **Imaginarium Theater check**: which of the player's built characters fit the current season. The season's elements and special guests come from a **hand-written file per season**, updated when the user says; the page names the season it shows and labels the data as the site's own.
-- **Public profiles**: **opt-in, by link, showcase only**. Off by default; turning it on publishes a copy of the showcase teams and build card to a public document readable at `/u/{username}`, and turning it off deletes the copy. Nothing else is shown, and profiles aren't listed or searchable.
+- **Crafting hints** (added 2026-12-15). The player's problem: the planner says it "doesn't count materials you could craft from lower tiers", so it calls a material short when the player could craft it from what they already hold. Materials that the game lets you craft 3 → 1 at the Alchemy bench (talent books, ascension gems, common enemy drops and weapon ascension materials) get a **"can craft" state**:
+  - **Planner:** three states per material: have it, can craft it (how many and from what), short. Lower tiers spent on crafting are taken out of the count, so nothing is counted twice.
+  - **Materials tab:** a mark on items you can craft up, with how many.
+  - Out of scope: Mora for crafting, Dust of Azoth and other conversions, boss and weekly boss drops (they can't be crafted), and cooking or forging.
+- **Endgame modes tab** (Spiral Abyss added 2026-12-15): a new Genshin tab, **Endgame modes** (`/genshin/endgame`), beside Materials, Planner and Wishes, with an **Abyss / Theater switch** at the top, like the Wishes tab's views; Stygian Onslaught could join later without a new tab. Both views use **hand-written files**, one per Abyss cycle and one per Theater season, drafted by Claude when the user says a new one is out, from the [Genshin Impact fandom wiki](https://genshin-impact.fandom.com/wiki/Imaginarium_Theater#Seasons) (the Imaginarium Theater seasons and the Spiral Abyss floors; the user's pick, 2026-12-15), and checked by the user. Only facts are taken (dates, elements, guests, enemies, disorders), none of the wiki's text or images, and the wiki is credited in the README. Each view names the cycle or season it shows, labels the data as the site's own, and says when no file covers today instead of showing an old one as current. Under-built characters still show, faded, so the gap is visible.
+  - **Spiral Abyss:** each half of Floor 12 with its enemies, Ley Line Disorder and the elements that suit it (hand-picked, labeled as the site's own picks, not game data), then the player's **ready characters (level 80+)** of those elements, and whether they have 8 ready for the two teams. No team suggestions.
+  - **Imaginarium Theater:** the season's elements and special guests, every owned character of those elements with those at **level 70+** marked ready, and each difficulty mode's count, for example "14 of 16 for Visionary".
+- **Public profiles**: **opt-in, by link, showcase only**.
+  - Off by default. Turning it on publishes a copy of the showcase teams and build card to a public document readable at `/u/{username}`, and turning it off deletes the copy. Nothing else is shown, and profiles aren't listed or searchable.
+  - The copy **updates automatically** whenever the player uploads or changes their showcase.
+  - **A rename moves the link** to `/u/{new name}`. The old link stops working, so nobody who later takes the old name can pass as the player through an old shared link.
 - **Installable app (PWA)**: install to the home screen, and pages already visited open offline with the last-loaded data, read-only. Uploads and edits need a connection and say so.
+  - The browser's own install works. An **"Install app" item in the account menu** appears when the browser offers install; on iPhone, Safari has no install prompt, so the item shows a short how-to instead.
+
+### Steps, and what finished means for each
+
+1. **Crafting rules**
+   - [x] A pure helper (for example `src/lib/genshin/crafting.ts`, no `@/` imports) knows each craftable family's tiers in order and, given a bag of counts and what's needed, says per material: have, can craft (how many, from which tier), or short. Lower tiers used for one tier aren't counted again for the next. (2026-12-15: `crafting.ts` with `craftChains`, `craftNeeds`, `craftState` and `craftableUp`, from the 247 one-ingredient 3 → 1 recipes `npm run data:genshin` now writes as `crafts` in `materialCosts.json` (genshin-db 5.2.15; nothing else in the file moved); each tier's own need is met first and only the rest is crafted up; needs round up, the bag down)
+   - [x] Unit tests in `npm test` cover: a 3 → 1 craft, a two-step craft (green → blue → purple), lower tiers shared between two needs without double counting, a family that can't be crafted (boss drops), and an empty bag. (2026-12-15: `crafting.test.ts`, 16 tests, also a need at every tier, the four-tier gems from 27 slivers, a part-covered shortfall, rounding, and branching or looping recipes; `npm test` 408 of 408)
+   - [x] A check (unit test or script) passes: every material the planner or Materials tab can show is either in a craftable family or marked not craftable, read from the game data. (2026-12-15: every planner material and every Materials tab item in the talent, gems, drops and weapon groups is in a linear 3 → 1 family or on `NOT_CRAFTABLE` (the four Brilliant Diamond gems, Crown of Insight and 27 weapon refinement items, none with a recipe in genshin-db); boss drops, local specialties and the other groups are never crafted; Kristallfold, Shattered Stability Anchor and Fairy Wormwood are too new for genshin-db's material list and have no recipe (`NO_BAG_GROUP`); both lists are compared exactly, so a new material fails until it's looked at, as ARCHITECTURE's after-a-patch steps say. Reviewed by a fresh subagent against `docs/REVIEW_RUBRIC.md` in 2 rounds: round 1 found the check missed the Materials tab's items and planner materials with no bag group, needs rounded down, and two untested cases, all fixed; round 2 passed all three boxes)
+2. **Crafting in the planner and the Materials tab**
+   - [ ] A mockup in `.mockups/` (planner rows in the three states, the Materials tab's mark) and the user's pick recorded here.
+   - [ ] On the emulators with `bagtest`: a planner material that's short but craftable shows "can craft" with how many and from what, a truly short one still shows short, and the totals match a count done by hand for one plan (recorded here). The planner's "doesn't count materials you could craft" note is updated.
+   - [ ] The Materials tab marks the items you can craft up, with counts matching the helper for three items checked by hand.
+   - [ ] Both themes at 375 and 1,280 px, axe-core clean, no console errors, no sideways scroll; ARCHITECTURE updated; e2e specs updated where copy changed; reviewed by a fresh subagent against `docs/REVIEW_RUBRIC.md`.
+3. **Credits on the About page** (added 2026-12-15 at the user's request). The player's problem: the site leans on other people's work (HoYoverse's art and names, data sources, scanners and file formats), but the credits are only in the README on GitHub, where players don't look. In scope: a "Credits" section on the About page in the players' view: HoYoverse for the game's art, names and text; the data sources (genshin-db, KQM's quick guides, Game8's banner history, and the fandom wiki once step 4 uses it); the scanners and formats (Inventory Kamera and its forks, Irminsul, GOOD, UIGF, paimon.moe), each with a link; libraries stay in the README, linked from the section. Out of scope: a separate page. The README stays the full list.
+   - [ ] A mockup in `.mockups/` (where the section sits on About, and the footer link to it) and the user's pick recorded here.
+   - [ ] The section on `/about` (an `id` so `/about#credits` scrolls to it, linked from the footer), every entry matching the README's credits with working links (each opened once, recorded here), and a link to the README for libraries.
+   - [ ] CLAUDE.md's credits rule says that a credit players would see (game content, data sources, scanners and formats) also goes in the About section, in the same change.
+   - [ ] Both themes at 375 and 1,280 px, axe-core clean, no console errors, no sideways scroll; external links open safely (`rel="noopener noreferrer"`); ARCHITECTURE updated; e2e specs updated if About's text they read changed; reviewed by a fresh subagent against `docs/REVIEW_RUBRIC.md`.
+4. **Endgame data: Abyss cycles and Theater seasons**
+   - [ ] Two hand-written file formats (for example `src/data/genshin/abyss/{cycle}.json`: dates, Floor 12's two halves per chamber with enemies, the Ley Line Disorder, the blessing and the suited elements; `src/data/genshin/theater/{season}.json`: dates, elements, special guests, each mode's required character count), with the current cycle and season written in, checked by the user against the game, and the dates recorded here.
+   - [ ] A pure helper picks the cycle and season covering today and sorts the player's characters: for the Abyss, ready (level 80+) and not ready per half, and whether 8 are ready; for the Theater, ready (level 70+), not ready, and missing guests. Unit tests in `npm test`.
+   - [ ] A unit test checks every file: real element names, enemies and guests that exist in the game data where the data has them, dates that don't overlap.
+   - [ ] `docs/ARCHITECTURE.md` says how to add a new cycle and season.
+5. **The Endgame modes tab**
+   - [ ] A mockup in `.mockups/` (the Abyss and Theater views, the switch, how the tab label fits on phones) and the user's pick recorded here.
+   - [ ] A `/genshin/endgame` route with a `layout.tsx` title, in the game's tabs, using `PageShell`, with an Abyss / Theater switch; signed out it shows the cycle and season and the log-in banner, like the other tabs.
+   - [ ] On the emulators with `bagtest`: the Abyss view lists each Floor 12 half's suited elements and the ready characters of them, with "8 ready" matching a count by hand; the Theater view lists owned characters of the season's elements with 70+ marked ready and each mode's "N of M" matching a count by hand (both recorded here). With no file covering today, each view says so.
+   - [ ] Both themes at 375 and 1,280 px, axe-core clean, no console errors, no sideways scroll; quick search finds the tab if other tabs are listed there; ARCHITECTURE updated; an e2e case for each view; reviewed by a fresh subagent against `docs/REVIEW_RUBRIC.md`.
+6. **Public profile data and rules**
+   - [ ] A public collection (for example `publicProfiles/{lowercased username}`) holding only the showcase teams and build card data, plus the uid that owns it. `firestore.rules`: anyone can `get` one document but no one can list the collection; only the owner can write it, only under the name their `usernames` claim holds; nothing else from the account is in it.
+   - [ ] On the emulators, the rules are checked with requests (recorded here): a stranger can read a published profile; listing fails; another account can't write or delete it; the owner can't publish under a name that isn't theirs.
+   - [ ] Turning it off deletes the document; an upload or a showcase change rewrites it; a rename (through `/api/account/username`) moves it to the new name in the same transaction and the old name's document is gone; deleting the account deletes it.
+   - [ ] The user publishes the new rules (console Rules tab) when the step ships, and the date is recorded here.
+7. **Public profile page and the Profile switch**
+   - [ ] A mockup in `.mockups/` (the `/u/{username}` page and the Profile row that turns it on, with the copyable link) and the user's pick recorded here.
+   - [ ] `/u/[username]` shows the showcase teams and build card for a published profile, and a plain "No public profile here" for an unknown or unpublished name (the same answer, so it doesn't reveal whether the account exists); no email, uid or other account data in the page or its requests.
+   - [ ] On the emulators: turn on, open the link signed out in a fresh tab, change the showcase and see it update, rename and see the old link stop working, turn off and see the page go.
+   - [ ] Both themes at 375 and 1,280 px, axe-core clean, no console errors, no sideways scroll; ARCHITECTURE (Auth and Firestore, and a new route) updated; an e2e case; reviewed by a fresh subagent against `docs/REVIEW_RUBRIC.md`.
+8. **Installable app**
+   - [ ] A web app manifest (name, icons from the GS monogram in the sizes browsers need, theme colors for light and dark) and the icons credited if anything outside the site is used.
+   - [ ] A mockup of the account menu's "Install app" item and the iPhone how-to, and the user's pick recorded here.
+   - [ ] On a production build, Chrome's Application panel (or Lighthouse) reports the site installable; installing from the menu item opens it in its own window; the item is hidden where install isn't offered and after installing.
+   - [ ] The Content-Security-Policy still has no violations on a production build (`start:emu:3200`).
+9. **Offline, read-only**
+   - [ ] A service worker that caches the pages and assets visited, and the account's data kept on the device (for example Firestore's persistent cache), so that with the network off a page visited before opens with the last-loaded data.
+   - [ ] Offline, uploads, plan and note edits, Profile changes and logging in are turned off with one line saying they need a connection; nothing appears to save and then vanish.
+   - [ ] Checked on a production build on the emulators with the network off in the browser: the dashboard, Characters, a character page and Wishes open; a page never visited shows a plain offline page; coming back online works without a reload loop. Recorded here.
+   - [ ] A new deploy replaces the old cached version (no one stuck on an old build); the CSP allows the worker (`worker-src`); ARCHITECTURE updated; reviewed by a fresh subagent against `docs/REVIEW_RUBRIC.md`.
+10. **Docs and release**
+   - [ ] `PRODUCT.md` updated (crafting, the Endgame modes tab, public profiles, the app), and README credits for anything new.
+   - [ ] Each step reviewed by a fresh subagent against `docs/REVIEW_RUBRIC.md`, findings fixed.
+   - [ ] The usual release steps from `docs/RELEASE.md`: security audit (public profiles add the first data anyone can read, so the audit covers the new rules and route), README version line, About timeline step "Version 1.6, Month YYYY", `npm version 1.6.0`, tests after the bump, the user's test build, then commit, merge to `main`, tag, deploy, live checks and the GitHub release, each when the user says.
+
+**Done when:** every step above is ticked and the user has approved 1.6 on the test build.
 
 ---
 
@@ -1158,7 +1221,7 @@ Ideas that came up but aren't scheduled yet:
 - **Per-character artifact scoring**: moved to [Phase 10](#phase-10-version-15-per-character-score-banners-pull-savings) (2026-12-04).
 - **Honkai: Star Rail and Zenless Zone Zero**, using the `games/{gameId}` structure from Phase 1.
 - **Security audit run 8 leads** (2026-12-05, both `needs_validation`, details in `~/security-audit-skill/gacha-savior-updated/run-8/NEEDS-VALIDATION.md`): (1) the 100-a-day reset cap can still be drained by someone with about 20 IPs, and a direct Identity Toolkit reset call with the public key may skip the server while App Check is off (an owner check with a test account; App Check on the `app-check` branch would close it); (2) the per-instance route ceiling still multiplies by instance count: using up Firestore's free daily quota takes about 10 warm instances all day, with username login (no daily per-IP cap) the remaining cost; fixes: a daily per-IP cap for login in the same document, or a Vercel Firewall rule on `/api/auth/*`. Not yet planned.
-- **Public profiles**: moved to [Phase 11](#phase-11-version-16-theater-check-public-profiles-installable-app) (2026-12-04).
+- **Public profiles**: moved to [Phase 11](#phase-11-version-16-crafting-endgame-modes-public-profiles-installable-app) (2026-12-04).
 - **"Day One Player" tag**: planned as [version 1.4.1](#version-141-day-one-player-tag) (2026-12-04).
 - **Security audit run 4 leads**: moved to [Phase 9](#phase-9-version-14-features) step 1 (2026-11-28).
 - **Firebase App Check** (held 2026-11-28, see [version 1.3.1](#version-131-security-fixes)): ready on the local branch `app-check` (commit `c625e08`): Fraud Defense (reCAPTCHA Enterprise) score-based key "Gacha Savior web" in Google Cloud (domain `gacha-savior-updated.vercel.app`), registered in Firebase App Check with a 1-hour token, `NEXT_PUBLIC_RECAPTCHA_SITE_KEY` already in Vercel (Production and Preview, Config) and `.env.local`; the debug provider on localhost; the login and reset routes pass the token on; the badge hidden with Google's notice in the footer (option A from `.mockups/recaptcha-footer.html`). It would also close the direct-call half of the reset-email lead from audit runs 3-5 (`reset-password/per-account-cap-does-not-bound-project-email-quota`, kept here by the user's choice on 2026-11-29: anyone can drain the 100-a-day reset budget, or call Firebase's reset endpoint directly with the public key). Turn it on when the site has real users or sees abuse: rebase the branch, register the debug token, ship, watch the metrics for a few days, then enforce for Authentication and Firestore.
@@ -1167,8 +1230,8 @@ Ideas that came up but aren't scheduled yet:
 Kept for a later release from the 1.2 ideas list (2026-11-15):
 
 - **Pull savings planner**: moved to [Phase 10](#phase-10-version-15-per-character-score-banners-pull-savings) (2026-12-04).
-- **Imaginarium Theater roster check**: moved to [Phase 11](#phase-11-version-16-theater-check-public-profiles-installable-app) (2026-12-04).
-- **Installable app (PWA)**: moved to [Phase 11](#phase-11-version-16-theater-check-public-profiles-installable-app) (2026-12-04).
+- **Imaginarium Theater roster check**: moved to [Phase 11](#phase-11-version-16-crafting-endgame-modes-public-profiles-installable-app) (2026-12-04).
+- **Installable app (PWA)**: moved to [Phase 11](#phase-11-version-16-crafting-endgame-modes-public-profiles-installable-app) (2026-12-04).
 - **Banner timeline with your pulls on it**: moved to [Phase 10](#phase-10-version-15-per-character-score-banners-pull-savings) (2026-12-04).
 - **Achievement checklist** (paimon.moe): ticked by hand, since GOOD exports have no achievements. Big; a maybe.
 - **Showcase import by UID** (Enka.Network style): would read the public in-game showcase through a server route, which goes against PRODUCT.md's "the site doesn't connect to game accounts". Only if that rule changes.

@@ -358,6 +358,27 @@ costMaterials.forEach(([, name], i) => {
   }
   farming[i] = [days, domainIndex.get(id)];
 });
+// Alchemy-bench crafting for the planner and the Materials tab (Phase 11):
+// [result, source, count], places in `materials`. Only the one-ingredient
+// recipes of the four kinds the plan covers (talent books, ascension gems,
+// enemy drops and weapon materials, all 3 → 1); conversions that need Dust of
+// Azoth, potions, bait and the rest are left out. A material only crafting
+// uses is added to the end of `materials`, so the cost steps' places don't move.
+const CRAFT_KINDS = new Set([
+  "Character Talent Material",
+  "Character Ascension Material",
+  "Character and Weapon Enhancement Material",
+  "Weapon Ascension Material",
+]);
+const costPlace = (name) => costList([{ name, count: 0 }])[0][0];
+const crafts = [];
+for (const name of db.crafts("names", { matchCategories: true })) {
+  const c = db.crafts(name);
+  if (!CRAFT_KINDS.has(c?.filterText) || c.recipe?.length !== 1 || c.resultCount !== 1) continue;
+  crafts.push([costPlace(c.name), costPlace(c.recipe[0].name), c.recipe[0].count]);
+}
+crafts.sort((a, b) => a[0] - b[0]);
+console.log(`Wrote ${crafts.length} crafting recipes.`);
 writeFileSync(
   "src/data/genshin/materialCosts.json",
   JSON.stringify({
@@ -368,6 +389,7 @@ writeFileSync(
     weapons: weaponCosts,
     domains,
     farming,
+    crafts,
   }) + "\n"
 );
 console.log(
