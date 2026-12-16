@@ -54,7 +54,7 @@ Each phase builds on the one before it. Phase 2 comes first so later phases buil
 | 1.4.1 | Day One Player tag, material icons on the overview; later the same day, the timeline points cap and constellation fixes | 9 | **Done** (2026-12-04, released as v1.4.1) |
 | 1.4.2 | Security hardening: a Content-Security-Policy allowlist, the signed-out routes' timing difference, a per-IP daily reset limit | 1.4.1 | **Done** (2026-12-05, released as v1.4.2) |
 | 1.4.3 | A key on the Materials tab for the gold diamond (farmable today) | 1.4.2 | **Done** (2026-12-05, released as v1.4.3) |
-| 10 | Version 1.5: per-character artifact score, banner history, pull savings | 1.4.1 | Planned (2026-12-04) |
+| 10 | Version 1.5: per-character artifact score, banner history, pull savings, a hidden Profile email, finishing a cut-off sign-up | 1.4.1 | **Done** (2026-12-15, released as v1.5.0) |
 | 11 | Version 1.6: Imaginarium Theater check, public profiles, installable app | 10 | To plan (chosen 2026-12-04) |
 
 ---
@@ -1044,7 +1044,7 @@ A step is finished only when every box is checked. Each check is verified (run, 
 
 ## Phase 10: Version 1.5: per-character score, banners, pull savings
 
-> **Planned (2026-12-04), on a `phase-10` branch from `main`,** so `main` keeps matching the live 1.4.x and a patch (1.4.2) can go straight on it. Six features were chosen from Later the same day and split in two: this phase has the three that build on data the site already has (artifacts and the wish history); [Phase 11](#phase-11-version-16-theater-check-public-profiles-installable-app) has the other three. Every step with a visual change starts with a mockup in `.mockups/` that the user approves.
+> **Done (2026-12-15, released as v1.5.0; planned 2026-12-04 on a `phase-10` branch from `main`,** so `main` kept matching the live 1.4.x and a patch (1.4.2) could go straight on it; fast-forwarded into `main` when 1.5 shipped). Steps 9 and 10 (a hidden Profile email, finishing a cut-off sign-up) were added on 2026-12-15 at the user's request, before the release. Six features were chosen from Later the same day and split in two: this phase has the three that build on data the site already has (artifacts and the wish history); [Phase 11](#phase-11-version-16-theater-check-public-profiles-installable-app) has the other three. Every step with a visual change starts with a mockup in `.mockups/` that the user approves.
 
 ### What the user decided (2026-12-04)
 
@@ -1132,7 +1132,7 @@ A step is finished only when every box is checked. Each check is verified (run, 
 11. **Docs and release**
    - [x] `PRODUCT.md` updated: per-character scoring in scope, the planned versions, and anything the steps changed (2026-12-14: Today now lists the banner history, pull savings with the counts file, and the per-character score; Planned lists only 1.6; the operating context names the fork's dates and counts files and the wish exports; the constraints name the hand-written substat weights and banner list)
    - [x] Each step reviewed by a fresh subagent against `docs/REVIEW_RUBRIC.md`, findings fixed (2026-12-14: steps 2, 3, 4 and 7 in 2 rounds, 5 and 6 in 1, 8 in 2; step 1 is hand-written data, checked by the user in six batches and by its unit test)
-   - [ ] The usual release steps from `docs/RELEASE.md`: security audit, README version line, About timeline step "Version 1.5, Month YYYY", `npm version 1.5.0`, tests after the bump, the user's test build, then commit, merge to `main`, tag, deploy, live checks and the GitHub release, each when the user says (2026-12-15: full e2e run on 3cb9ab5, 102 of 104 passed, including the new cases for steps 8-10; the two failures were the a11y "signed-in pages" test in each theme timing out at 90 s under the full suite's load, not a violation; alone, all 8 a11y tests passed in 4.2 minutes, and that test is now `test.slow()`)
+   - [x] The usual release steps from `docs/RELEASE.md`: security audit, README version line, About timeline step "Version 1.5, Month YYYY", `npm version 1.5.0`, tests after the bump, the user's test build, then commit, merge to `main`, tag, deploy, live checks and the GitHub release, each when the user says (2026-12-15: full e2e run on 3cb9ab5, 102 of 104 passed, including the new cases for steps 8-10; the two failures were the a11y "signed-in pages" test in each theme timing out at 90 s under the full suite's load, not a violation; alone, all 8 a11y tests passed in 4.2 minutes, and that test is now `test.slow()`) Released 2026-12-15: commits through `6f2674a`, `main` fast-forwarded and tag `v1.5.0` pushed, deployed with `npx vercel --prod` (Ready). Live checks: the About page's "Version 1.5, December 2026" step, Pull savings' Inventory Kamera links to the fork's latest release with "1.9.2 or later", no console errors (so the CSP allows it). Security audit run 9 came before steps 9 and 10; their auth changes (the shared `claimProfile`, the delete route removing claims first) were checked by the step 10 review against `firestore.rules`, not by a new audit run.
 
 **Done when:** every step above is ticked and the user has approved 1.5 on the test build.
 
