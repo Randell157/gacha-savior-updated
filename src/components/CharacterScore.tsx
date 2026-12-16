@@ -15,6 +15,7 @@ import {
 import { formatSlotName, formatStat, formatStatName } from "@/lib/genshin/stats";
 import type { GoodArtifact } from "@/lib/genshin/types";
 import type { SubstatWeightsEntry } from "@/lib/genshin/substatWeights";
+import { isKqmGuide } from "@/lib/genshin/weightsLookup";
 import { cn } from "@/lib/utils";
 
 const MODE_OPTIONS: { value: ScoreMode; label: string }[] = [
@@ -150,10 +151,15 @@ export function CharacterScoreBox({
       <HowItWorks name={name} weights={entry.weights} pieces={pieces} />
       <p className="mt-2.5 text-xs text-muted-foreground">
         Weighted for <span className="font-semibold text-ink-2">{entry.build}</span>. The site&apos;s own picks from{" "}
-        <a href={entry.source} target="_blank" rel="noopener noreferrer" className="font-semibold text-gold underline underline-offset-2">
-          KQM&apos;s {guideName} guide
-          <span className="sr-only"> (opens in a new tab)</span>
-        </a>
+        {/* The weights file only holds KQM links (its test checks); this keeps it so if one slips in. */}
+        {isKqmGuide(entry.source) ? (
+          <a href={entry.source} target="_blank" rel="noopener noreferrer" className="font-semibold text-gold underline underline-offset-2">
+            KQM&apos;s {guideName} guide
+            <span className="sr-only"> (opens in a new tab)</span>
+          </a>
+        ) : (
+          <span className="font-semibold text-ink-2">KQM&apos;s {guideName} guide</span>
+        )}
         , not game data.
       </p>
     </section>

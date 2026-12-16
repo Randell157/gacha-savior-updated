@@ -22,6 +22,7 @@ import {
 } from "@/lib/genshin/pullSavings";
 import { CURRENCY_FILE_MAX_BYTES, readCurrencyFile } from "@/lib/genshin/currencyFile";
 import { byOrder, poolOf, poolStats, PRIMOGEMS_PER_WISH, type Pull } from "@/lib/genshin/wishes";
+import { cn } from "@/lib/utils";
 
 // The Pull savings view on the Wishes tab (Phase 10 step 7; layout A, answer 1
 // from .mockups/pull-savings.html): what the player has and earns on the left,
@@ -98,10 +99,11 @@ export default function PullSavings({
   // The newest fields, so two changes before a re-render (a click, then typing) both count.
   const latest = useRef<typeof fields | null>(null);
 
-  // The last scan that filled the fields (its day and Acquaint Fates), and whether the last file was
-  // refused: a refusal keeps the filled scan's note, and each new message remounts so it's announced again.
+  // The last scan that filled the fields (its day, Acquaint Fates and the counts it couldn't read), and
+  // why the last file was refused, if it was: a refusal keeps the filled scan's note, and each new
+  // message remounts so it's announced again.
   const [scan, setScan] = useState<FilledScan | null>(null);
-  const [refused, setRefused] = useState(false);
+  const [refused, setRefused] = useState<Refusal | null>(null);
   const [reads, setReads] = useState(0);
   const fileInput = useRef<HTMLInputElement>(null);
 
@@ -121,8 +123,9 @@ export default function PullSavings({
   /** Typing in a filled count means the numbers are no longer just the scan's. */
   const typed = (next: Partial<typeof fields>) => {
     change(next);
-    if (scan && !scan.edited) setScan({ ...scan, edited: true });
-    setRefused(false);
+    // A count typed in is no longer one the scan couldn't read.
+    if (scan) setScan({ ...scan, edited: true, unread: scan.unread.filter((key) => !(key in next)) });
+    setRefused(null);
   };
 
   const readScan = async (file: File | undefined) => {
@@ -134,23 +137,32 @@ export default function PullSavings({
     } catch {
       // The file couldn't be read (moved, or access lost): refused like any other.
     }
-    setReads((n) => n + 1);
+    const readNumber = reads + 1;
+    setReads(readNumber);
     if (!read?.ok) {
-      setRefused(true);
+      setRefused(read?.reason === "nothingRead" ? "nothingRead" : "notCounts");
       return;
     }
-    setRefused(false);
-    const text = (n: number) => (n ? String(n) : "");
-    change({
-      primogems: text(read.counts.primogems),
-      fates: text(read.counts.intertwinedFate),
-      starglitter: text(read.counts.starglitter),
-      stardust: text(read.counts.stardust),
-    });
-    setScan({ scannedOn: read.scannedOn, acquaint: read.counts.acquaintFate, edited: false });
+    setRefused(null);
+    // A count the scan couldn't read (null) keeps the number already in its box.
+    const counts: Record<CountKey, number | null> = {
+      primogems: read.counts.primogems,
+      fates: read.counts.intertwinedFate,
+      starglitter: read.counts.starglitter,
+      stardust: read.counts.stardust,
+    };
+    const filled: Partial<typeof fields> = {};
+    const unread: CountKey[] = [];
+    for (const key of COUNT_KEYS) {
+      const n = counts[key];
+      if (n === null) unread.push(key);
+      else filled[key] = n ? String(n) : "";
+    }
+    change(filled);
+    setScan({ id: readNumber, scannedOn: read.scannedOn, acquaint: read.counts.acquaintFate, edited: false, unread });
   };
 
-  const numberField = (key: "primogems" | "fates" | "starglitter" | "stardust", label: string, icon: string, max: number) => (
+  const numberField = (key: CountKey, label: string, icon: string, max: number) => (
     <div className="flex flex-col gap-1">
       <label htmlFor={`${id}-${key}`} className="flex items-start gap-1.5 text-sm font-bold leading-tight text-ink-2">
         <Image src={`/material-icons/${icon}.webp`} alt="" width={20} height={20} className="h-5 w-5 shrink-0" />
@@ -164,7 +176,10 @@ export default function PullSavings({
         maxLength={12}
         value={fields[key]}
         onChange={(e) => typed({ [key]: digits(e.target.value, max) })}
-        className="mt-auto tabular-nums"
+        // The gold line says why the box wasn't filled, for screen readers that reach it later.
+        aria-describedby={scan?.unread.includes(key) ? `${id}-unread` : undefined}
+        // Dashed while it holds a number the last scan couldn't read.
+        className={cn("mt-auto tabular-nums", scan?.unread.includes(key) && "border-dashed")}
       />
     </div>
   );
@@ -198,17 +213,29 @@ export default function PullSavings({
             </Button>
             <ScanLine key={reads} scan={scan} refused={refused} today={today} />
           </div>
+          {scan && scan.unread.length > 0 && (
+            // Keyed to the scan that filled the boxes, so a refused file after it doesn't announce it again.
+            <p key={scan.id} id={`${id}-unread`} role="status" className="flex items-start gap-1.5 text-xs font-bold text-gold">
+              <span aria-hidden="true" className="mt-[5px] h-[7px] w-[7px] shrink-0 rotate-45 bg-gold" />
+              <span>
+                Your scan couldn&apos;t read {listWords(scan.unread.map((key) => COUNT_NAMES[key]))},{" "}
+                {scan.unread.length === 1 ? "so it's left as it was." : "so they're left as they were."}
+              </span>
+            </p>
+          )}
           <div className="grid grid-cols-2 gap-x-3 gap-y-3.5">
             {numberField("primogems", "Primogems", "primogem", SAVINGS_LIMITS.primogems)}
             {numberField("fates", "Intertwined Fates", "intertwinedfate", SAVINGS_LIMITS.fates)}
             {numberField("starglitter", "Masterless Starglitter", "masterlessstarglitter", SAVINGS_LIMITS.starglitter)}
             {numberField("stardust", "Masterless Stardust", "masterlessstardust", SAVINGS_LIMITS.stardust)}
           </div>
-          {scan && scan.acquaint > 0 && (
+          {scan && scan.acquaint !== 0 && (
             <p className="flex items-start gap-1.5 text-xs text-muted-foreground">
               <Image src="/material-icons/acquaintfate.webp" alt="" width={16} height={16} className="h-4 w-4 shrink-0" />
               <span>
-                {plural(scan.acquaint, "Acquaint Fate", "Acquaint Fates")} from your scan: Standard banner only, not counted.
+                {scan.acquaint === null
+                  ? "Your scan couldn't read Acquaint Fates (Standard banner only, not counted)."
+                  : `${plural(scan.acquaint, "Acquaint Fate", "Acquaint Fates")} from your scan: Standard banner only, not counted.`}
               </span>
             </p>
           )}
@@ -329,14 +356,31 @@ const HOW_TO_WORDS: [string, string][] = [
   ],
 ];
 
-type FilledScan = { scannedOn: string | null; acquaint: number; edited: boolean };
+type CountKey = "primogems" | "fates" | "starglitter" | "stardust";
+const COUNT_KEYS: CountKey[] = ["primogems", "fates", "starglitter", "stardust"];
+const COUNT_NAMES: Record<CountKey, string> = {
+  primogems: "Primogems",
+  fates: "Intertwined Fates",
+  starglitter: "Masterless Starglitter",
+  stardust: "Masterless Stardust",
+};
+
+/** "A", "A and B", "A, B and C". */
+const listWords = (words: string[]) =>
+  words.length < 2 ? words.join("") : `${words.slice(0, -1).join(", ")} and ${words[words.length - 1]}`;
+
+/** `acquaint` is null when the scan couldn't read it; `unread` lists the counts it couldn't read, until typed in. */
+type FilledScan = { id: number; scannedOn: string | null; acquaint: number | null; edited: boolean; unread: CountKey[] };
+type Refusal = "notCounts" | "nothingRead";
 
 /** Under "Fill from a scan": what it reads, what the last file filled, or that the last file was refused. */
-function ScanLine({ scan, refused, today }: { scan: FilledScan | null; refused: boolean; today: string }) {
+function ScanLine({ scan, refused, today }: { scan: FilledScan | null; refused: Refusal | null; today: string }) {
   if (refused)
     return (
       <p role="alert" className="text-xs font-semibold text-danger-text">
-        That isn&apos;t an Inventory Kamera counts file (genshinData_currency_….json). Nothing changed.
+        {refused === "nothingRead"
+          ? "That scan didn't read any numbers. Nothing changed."
+          : "That isn't an Inventory Kamera counts file (genshinData_currency_….json). Nothing changed."}
       </p>
     );
   if (!scan)

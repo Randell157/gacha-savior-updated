@@ -23,6 +23,29 @@ test("reads the fork's planned file and the scan's day from its name", () => {
   assert.equal(readCurrencyFile(JSON.stringify(noPulls), NAME).ok, true);
 });
 
+test("a count the scan couldn't read is null, and the rest still count", () => {
+  const one = readCurrencyFile(JSON.stringify({ ...FILE, masterlessStarglitter: null, pullsAvailable: null }), NAME);
+  assert.deepEqual(one, {
+    ok: true,
+    counts: { primogems: 14_320, intertwinedFate: 9, acquaintFate: 31, starglitter: null, stardust: 425 },
+    scannedOn: "2026-12-14",
+  });
+  const two = readCurrencyFile(JSON.stringify({ ...FILE, primogems: null, acquaintFate: null }), NAME);
+  assert.ok(two.ok);
+  assert.equal(two.counts.primogems, null);
+  assert.equal(two.counts.acquaintFate, null);
+  assert.equal(two.counts.stardust, 425);
+});
+
+test("a counts file with nothing read is told apart from other files", () => {
+  const none = { primogems: null, intertwinedFate: null, acquaintFate: null, masterlessStarglitter: null, masterlessStardust: null, pullsAvailable: null };
+  assert.deepEqual(readCurrencyFile(JSON.stringify(none), NAME), { ok: false, reason: "nothingRead" });
+  // Acquaint Fates alone fill nothing either.
+  assert.deepEqual(readCurrencyFile(JSON.stringify({ ...none, acquaintFate: 31 }), NAME), { ok: false, reason: "nothingRead" });
+  // A non-number beside nulls still isn't a counts file.
+  assert.deepEqual(readCurrencyFile(JSON.stringify({ ...none, primogems: "1" }), NAME), { ok: false, reason: "notCounts" });
+});
+
 test("a missing or non-number count makes it not a counts file", () => {
   const { masterlessStardust: _, ...missing } = FILE;
   assert.deepEqual(readCurrencyFile(JSON.stringify(missing), NAME), { ok: false, reason: "notCounts" });
@@ -30,7 +53,7 @@ test("a missing or non-number count makes it not a counts file", () => {
     ok: false,
     reason: "notCounts",
   });
-  assert.deepEqual(readCurrencyFile(JSON.stringify({ ...FILE, primogems: null }), NAME), {
+  assert.deepEqual(readCurrencyFile(JSON.stringify({ ...FILE, primogems: true }), NAME), {
     ok: false,
     reason: "notCounts",
   });

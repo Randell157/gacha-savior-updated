@@ -160,6 +160,37 @@ test("Pull savings fills from an Inventory Kamera counts file and counts Stargli
   await page.getByRole("group", { name: "View" }).getByRole("button", { name: "Pull savings" }).click();
   await expect(savings.getByLabel("Masterless Starglitter")).toHaveValue("70");
   await expect(savings.getByLabel("Masterless Stardust")).toHaveValue("425");
+
+  // Inventory Kamera 1.9.0 writes null for a count it couldn't read (picks A and keep from
+  // .mockups/unread-counts.html): the rest fill, the unread box keeps its number, dashed, and a line says so.
+  const scan = (counts: Record<string, number | null>) => ({
+    name: "genshinData_currency_2026_12_15_09_00.json",
+    mimeType: "application/json",
+    buffer: Buffer.from(JSON.stringify({ ...counts, pullsAvailable: null })),
+  });
+  await scanFile.setInputFiles(
+    scan({ primogems: 16_000, intertwinedFate: 5, acquaintFate: null, masterlessStarglitter: null, masterlessStardust: 150 })
+  );
+  await expect(savings.getByText(/^Filled from your scan of Dec 15/)).toBeVisible();
+  await expect(savings.getByText("Your scan couldn't read Masterless Starglitter, so it's left as it was.")).toBeVisible();
+  await expect(savings.getByLabel("Primogems", { exact: true })).toHaveValue("16000");
+  await expect(savings.getByLabel("Masterless Starglitter")).toHaveValue("70");
+  await expect(savings.getByLabel("Masterless Starglitter")).toHaveClass(/border-dashed/);
+  await expect(savings.getByLabel("Masterless Stardust")).toHaveValue("150");
+  await expect(savings.getByText("Your scan couldn't read Acquaint Fates (Standard banner only, not counted).")).toBeVisible();
+  // 100 + 5 + 14 Starglitter = 119.
+  await expect(savings.getByText(/^Today you have 119 wishes/)).toBeVisible();
+  // Typing the unread count in takes it off the line.
+  await savings.getByLabel("Masterless Starglitter").fill("75");
+  await expect(savings.getByLabel("Masterless Starglitter")).not.toHaveClass(/border-dashed/);
+  await expect(savings.getByText(/couldn't read Masterless Starglitter/)).toHaveCount(0);
+
+  // A file with nothing read changes nothing.
+  await scanFile.setInputFiles(
+    scan({ primogems: null, intertwinedFate: null, acquaintFate: null, masterlessStarglitter: null, masterlessStardust: null })
+  );
+  await expect(savings.getByText("That scan didn't read any numbers. Nothing changed.")).toBeVisible();
+  await expect(savings.getByLabel("Primogems", { exact: true })).toHaveValue("16000");
 });
 
 test("signed out, the year in review shows the made-up history's years and saves every shape", async ({ page }) => {

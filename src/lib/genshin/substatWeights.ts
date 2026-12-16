@@ -1,6 +1,7 @@
 import data from "@/data/genshin/substatWeights.json";
 import type { SubstatWeights } from "@/lib/genshin/characterScore";
 import { isTraveler } from "@/lib/genshin/characterDetails";
+import { ownEntry } from "@/lib/genshin/weightsLookup";
 
 export interface SubstatWeightsEntry {
   /** The build the KQM guide lists first, e.g. "Off-field Hydro damage and support" */
@@ -20,6 +21,6 @@ const traveler = data.travelerWeights as Record<string, SubstatWeightsEntry>;
  * element the player picked.
  */
 export function getSubstatWeights(key: string, travelerElement?: string | null): SubstatWeightsEntry | null {
-  if (isTraveler(key)) return travelerElement ? traveler[travelerElement] ?? null : null;
-  return characters[key] ?? null;
+  if (isTraveler(key)) return travelerElement ? ownEntry(traveler, travelerElement) : null;
+  return ownEntry(characters, key);
 }

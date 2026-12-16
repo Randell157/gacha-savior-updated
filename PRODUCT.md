@@ -24,14 +24,16 @@ One tidy home for your account: your roster, gear and builds organized and easy 
 
 - Players make the export outside the site, with Inventory Kamera or Irminsul running alongside Genshin, which saves a GOOD format `.json` file.
 - They upload that file on the Genshin overview and upload again when they want the site to catch up. Between uploads the data doesn't change.
+- The project's own Inventory Kamera fork can also save the day each character was got (from the game's Character Archive) and the Wish screen's counts (Primogems, fates, Starglitter and Stardust) in files of their own, which the Timeline and Pull savings read.
+- Wish history comes from UIGF or paimon.moe exports the player imports on the Wishes tab.
 - Inventories can be large: a sample export holds 1,717 artifacts.
 - Signed-out visitors can look around: the home page has a sample account, and the Genshin pages show their signed-out versions.
 
 ## Capabilities and Constraints
 
-**Today:** accounts with email or username login; upload and storage of GOOD exports; a "Your games" hub; and a Genshin section with an overview, team showcases and a featured build card, a filterable character roster, character and weapon pages, artifacts with Crit Value, a list of what changed since the last upload, a material planner with today's farming list, an artifact cleanup view, notes, tags and favorites on characters, spare weapon copies, a quick search, coming-soon characters, splash art, and a wish history tracker with a year in review. Light, dark and system themes, in the Codex look since version 1.3.
+**Today:** accounts with email or username login; upload and storage of GOOD exports; a "Your games" hub; and a Genshin section with an overview, team showcases and a featured build card, a filterable character roster, character and weapon pages, artifacts with Crit Value, a list of what changed since the last upload, a material planner with today's farming list, an artifact cleanup view, notes, tags and favorites on characters, spare weapon copies, a quick search, coming-soon characters, splash art, a wish history tracker with a year in review, a banner history with the player's own pulls on each banner, and a pull savings view that counts the wishes a player will have by a chosen day (from typed numbers or an Inventory Kamera counts file) and whether they reach hard pity and a sure featured 5★. Character pages score each piece's substats for that character, from hand-written weights. Light, dark and system themes, in the Codex look since version 1.3.
 
-**Planned, in `docs/DESIGN.md`:** version 1.4.2 (security hardening); version 1.5 (Phase 10): a per-character artifact score on character pages from hand-written substat weights, a banner history with the player's pulls marked, and a pull savings view; version 1.6 (Phase 11): an Imaginarium Theater check, opt-in public profiles showing only the showcase, and an installable app that reads the last data offline. Other ideas are under "Later". Honkai: Star Rail and Zenless Zone Zero are planned and appear as "Coming soon". The Genshin work comes first.
+**Planned, in `docs/DESIGN.md`:** version 1.6 (Phase 11): an Imaginarium Theater check, opt-in public profiles showing only the showcase, and an installable app that reads the last data offline. Other ideas are under "Later". Honkai: Star Rail and Zenless Zone Zero are planned and appear as "Coming soon". The Genshin work comes first.
 
 **Out of scope for now:** full final stats or damage calculation, pulling wish history straight from the game, and odds or multi-banner planning in the pull savings view.
 
@@ -39,7 +41,7 @@ One tidy home for your account: your roster, gear and builds organized and easy 
 
 - The Firebase project is on the free Spark plan, so usage has to stay within its limits.
 - Data comes from uploaded files. The site doesn't connect to game accounts.
-- Game data is a snapshot from `genshin-db`, updated by hand after a game patch. Playstyle roles and reactions are hand-written and need the user's input for new characters.
+- Game data is a snapshot from `genshin-db`, updated by hand after a game patch. Playstyle roles, reactions and each character's substat weights (from KQM's quick guides) are hand-written and need the user's input for new characters. The banner list is hand-kept too and gets each new phase's banners after a patch.
 
 **Terms:** "Dashboard" means the "Your games" hub only, and `/genshin` is the "Genshin overview". Say "owned", not "obtained". "Log in" and "Log out" are two words for the action.
 
