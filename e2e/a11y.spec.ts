@@ -75,6 +75,9 @@ for (const colorScheme of ["light", "dark"] as const) {
     });
 
     test("signed-in pages and the upload error", async ({ page }) => {
+      // Fourteen pages with an axe scan each: past the 90 s limit when the full
+      // suite keeps the dev server busy (it took about 50 s on its own, 2026-12-15).
+      test.slow();
       await logIn(page, await createUser());
       await uploadSample(page);
       for (const route of [
