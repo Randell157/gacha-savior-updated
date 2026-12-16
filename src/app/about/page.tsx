@@ -1,6 +1,6 @@
 import Image from "next/image";
 import Link from "next/link";
-import { CodeXml, Gamepad2, GraduationCap, Sparkles } from "lucide-react";
+import { Award, CodeXml, Gamepad2, GraduationCap, Sparkles } from "lucide-react";
 import PageShell from "@/components/PageShell";
 import SocialLinks from "@/components/SocialLinks";
 import GameIcon from "@/components/GameIcon";
@@ -26,6 +26,102 @@ const STORY = [
 ];
 
 const PLANNED_GAMES = GAMES.filter((game) => !game.href);
+
+const README_CREDITS = `${REPO_URL}#credits`;
+
+/** A link in the credits: [text, address]. */
+type CreditLink = [string, string];
+interface Credit {
+  /** Who, as links with words between them, e.g. [["genshin-db", url], " by theBowja"] */
+  who: (CreditLink | string)[];
+  what: (CreditLink | string)[];
+}
+
+/**
+ * The credits a player would care about, from the README's Credits (which stays
+ * the full list, with libraries, fonts and tools). Option A1 from `.mockups/credits.html`.
+ */
+const CREDITS: { title: string; items: Credit[] }[] = [
+  {
+    title: "Game content",
+    items: [
+      {
+        who: [["HoYoverse", "https://www.hoyoverse.com/"]],
+        what: ["Genshin Impact, Honkai: Star Rail and Zenless Zone Zero, and every character, name, picture and line of game text on this site."],
+      },
+      {
+        who: [["Genshin Impact Wiki", "https://genshin-impact.fandom.com/"], " on Fandom"],
+        what: ["Character portraits, and the banner pages that settled disagreements in the banner list."],
+      },
+      {
+        who: [["HoYoWiki", "https://wiki.hoyolab.com/"], " and ", ["HoYoLAB", "https://www.hoyolab.com/"]],
+        what: ["Splash art, the newest portraits, and weapon and artifact icons."],
+      },
+      {
+        who: [["Enka.Network", "https://enka.network/"], " and ", ["Project Amber", "https://gi.yatta.moe/"]],
+        what: ["Material and dish icons (Project Amber fills Enka.Network's gaps), and a few portraits, and icons HoYoLAB doesn't serve."],
+      },
+    ],
+  },
+  {
+    title: "Data and guides",
+    items: [
+      {
+        who: [["genshin-db", "https://github.com/theBowja/genshin-db"], " by theBowja"],
+        what: ["The game data: stats, talents, weapons, artifact sets and material costs."],
+      },
+      {
+        who: [["KQM (KeqingMains)", "https://keqingmains.com/"]],
+        what: ["The character quick guides the site's own reactions and artifact substat weights were written with."],
+      },
+      {
+        who: [["paimon.moe", "https://github.com/MadeBaruna/paimon-moe"], " by Made Baruna"],
+        what: [
+          "The banner list, checked against ",
+          ["Game8's banner history", "https://game8.co/games/Genshin-Impact/archives/603811"],
+          ", and the wish history spreadsheet the Wishes tab can read.",
+        ],
+      },
+      {
+        who: [["GGanalysis", "https://github.com/OneBST/GGanalysis"], " by OneBST"],
+        what: ["The 5★ odds behind the year in review's luck line."],
+      },
+      {
+        who: [["Snap.Hutao", "https://github.com/wangdage12/Snap.Hutao"], " by DGP Studio"],
+        what: ["The EXP each level takes, for the planner."],
+      },
+    ],
+  },
+  {
+    title: "Scanners and file formats",
+    items: [
+      {
+        who: [["Inventory Kamera", "https://github.com/Randell157/Inventory_Kamera_Fork"]],
+        what: [
+          "The scanner the site points to. I made this updated version, which keeps it working with the current game. It's built on ",
+          ["taiwenlee's fork", "https://github.com/taiwenlee/Inventory_Kamera"],
+          " of the ",
+          ["original by Andrewthe13th", "https://github.com/Andrewthe13th/Inventory_Kamera"],
+          " and contributors, with fixes from ",
+          ["dmitry-shishkin's fork", "https://github.com/dmitry-shishkin/Inventory_Kamera"],
+          ".",
+        ],
+      },
+      {
+        who: [["Irminsul", "https://github.com/konkers/irminsul"], " by konkers"],
+        what: ["The other exporter uploads come from."],
+      },
+      {
+        who: [["GOOD", "https://github.com/frzyc/genshin-optimizer"], " from Genshin Optimizer"],
+        what: ["The file format of every upload."],
+      },
+      {
+        who: [["UIGF", "https://uigf.org/"], " by UIGF-org"],
+        what: ["The wish history file format the Wishes tab reads."],
+      },
+    ],
+  },
+];
 
 /** The About page: an intro card, then cards (option B from .mockups/about-contact.html). */
 export default function AboutPage() {
@@ -122,8 +218,73 @@ export default function AboutPage() {
             I&apos;m planning to add Honkai: Star Rail and Zenless Zone Zero.
           </p>
         </Card>
+
+        <Credits />
       </div>
     </PageShell>
+  );
+}
+
+/** Who the site's game content, data and file formats come from (`/about#credits`, linked from the footer). */
+function Credits() {
+  return (
+    <Card id="credits" className="scroll-mt-4 md:col-span-2">
+      <CardHeader className="pb-2">
+        <Award className="h-6 w-6 text-gold" aria-hidden />
+        <CardTitle className="pt-2 font-display text-base tracking-[0.03em]">Credits</CardTitle>
+      </CardHeader>
+      <CardContent className="text-sm leading-relaxed text-ink-2">
+        <p>
+          Gacha Savior is an unofficial fan project, not affiliated with or endorsed by HoYoverse. It&apos;s built on
+          other people&apos;s work:
+        </p>
+        <div className="mt-4 grid gap-x-6 gap-y-5 md:grid-cols-3">
+          {CREDITS.map((group) => (
+            <div key={group.title}>
+              <h4 className="mb-2 border-b border-line pb-1.5 text-xs font-bold uppercase tracking-wider text-muted-foreground">
+                {group.title}
+              </h4>
+              <ul className="space-y-2">
+                {group.items.map((item) => (
+                  <li key={`${group.title}:${item.who.map((part) => (typeof part === "string" ? part : part[0])).join("")}`}>
+                    <CreditText parts={item.who} />: <CreditText parts={item.what} />
+                  </li>
+                ))}
+              </ul>
+            </div>
+          ))}
+        </div>
+        <p className="mt-4 border-t border-line pt-3 text-muted-foreground">
+          The code libraries, fonts and tools are credited in the{" "}
+          <ExternalLink href={README_CREDITS}>README on GitHub</ExternalLink>, with their licenses.
+        </p>
+      </CardContent>
+    </Card>
+  );
+}
+
+function CreditText({ parts }: { parts: (CreditLink | string)[] }) {
+  return (
+    <>
+      {parts.map((part, i) =>
+        typeof part === "string" ? (
+          part
+        ) : (
+          <ExternalLink key={i} href={part[1]}>
+            {part[0]}
+          </ExternalLink>
+        )
+      )}
+    </>
+  );
+}
+
+function ExternalLink({ href, children }: { href: string; children: React.ReactNode }) {
+  return (
+    <a href={href} target="_blank" rel="noopener noreferrer" className="font-bold text-gold underline underline-offset-2">
+      {children}
+      <span className="sr-only"> (opens in a new tab)</span>
+    </a>
   );
 }
 

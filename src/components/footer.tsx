@@ -13,6 +13,10 @@ export default function Footer() {
           <Link href="/contact" className="-my-2 py-2 underline-offset-2 hover:text-foreground hover:underline">
             Contact
           </Link>
+          <span aria-hidden className="ornament h-1 w-1 rotate-45 bg-line" />
+          <Link href="/about#credits" className="-my-2 py-2 underline-offset-2 hover:text-foreground hover:underline">
+            Credits
+          </Link>
         </nav>
       </div>
     </footer>

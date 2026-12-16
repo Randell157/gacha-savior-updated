@@ -2,6 +2,22 @@ import { expect, test, type Page } from "@playwright/test";
 import { createUser, logIn, uploadSample, type TestUser } from "./helpers";
 
 test.describe("signed out", () => {
+  test("the footer's Credits link opens the About page's credits", async ({ page }) => {
+    await page.goto("/contact");
+    await page.getByRole("navigation", { name: "Footer" }).getByRole("link", { name: "Credits" }).click();
+    await expect(page).toHaveURL(/\/about#credits$/);
+    const credits = page.locator("#credits");
+    await expect(credits.getByRole("heading", { name: "Credits" })).toBeVisible();
+    for (const group of ["Game content", "Data and guides", "Scanners and file formats"]) {
+      await expect(credits.getByRole("heading", { name: group })).toBeVisible();
+    }
+    // Credits open in a new tab, and the README link covers libraries, fonts and tools.
+    const irminsul = credits.getByRole("link", { name: "Irminsul" });
+    await expect(irminsul).toHaveAttribute("href", "https://github.com/konkers/irminsul");
+    await expect(irminsul).toHaveAttribute("target", "_blank");
+    await expect(credits.getByRole("link", { name: "README on GitHub" })).toHaveAttribute("href", /#credits$/);
+  });
+
   test("the home page hero leads to the sample account", async ({ page }) => {
     await page.goto("/");
     await page.getByRole("link", { name: "Try the sample account" }).click();
