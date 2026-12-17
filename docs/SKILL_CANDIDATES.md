@@ -108,9 +108,31 @@ Each repo was found on GitHub and its files read through `gh api`. Nothing was i
 
 Also noticed: the same Vercel pack has `react-best-practices` and `composition-patterns`, which match this project's stack (React 19, Next.js). Not checked yet; worth a look the same way if a React review skill is wanted.
 
+## Video 3: "Best Claude design skills you need to install" (checked 2026-12-17)
+
+Five skills, checked against the brief in `DESIGN-SKILLS-EVALUATION.md`. Each repo was read through `gh api`; nothing was installed or run. Stars and dates are as of that day.
+
+| Candidate | Real repo | What it runs | Verdict |
+|---|---|---|---|
+| Emil Kowalski's motion skills | `emilkowalski/skills` (MIT, 66k stars, pushed 2026-12-16; now 23 skills) | Text only, no scripts. `improve-animations` and `find-animation-opportunities` are read-only and say "no installs". `animate` says not to add a motion library for a fade. `review-animations` is `disable-model-invocation`, so it costs nothing until typed. | **Skip for now.** Codex already follows his rules: `.press` at 0.97, Radix menus grow from `--radix-*-transform-origin`, `ease-out-strong`, dialogs 180/120 ms. A scan of `src/` found one thing his review would flag (`transition-all` in `src/components/ui/tabs.tsx`). His `STANDARDS.md` allows modals up to 500 ms; Codex's 300 ms wins. The installed global `emil-design-eng` is a slightly older wording; `npx skills update` would refresh it. Revisit `review-animations` alone when a phase adds new motion. |
+| Hallmark | `Nutlope/hallmark` (MIT, 71k stars, pushed 2026-11-11) | `sloplint.mjs` (no network), Puppeteer screenshots, `imagegen.mjs` (Together AI, only with `TOGETHER_API_KEY`), and an opt-in `install-hook.mjs` that adds a PostToolUse hook to `.claude/settings.json`. | **Skip.** Its description fires on "build or design something new", so new Phase 11 pages (public profiles) would pull it in, with its 60 themes and own font and token rules, against Codex. `audit` is read-only but overlaps Impeccable's critique and detector. |
+| Huashu Design | `alchaincyf/huashu-design` (MIT, 32k stars, pushed 2026-12-10, branch `master`) | About 60 scripts (Playwright, PPTX/PDF/MP4 export, Wikimedia image fetch, Google Fonts download, image generation through OpenAI or Volcengine, Doubao TTS). Cloud scripts read only the skill's own `.env`, not the project's, and ask before sending. About 27 MB of music. | **Skip for this project.** Its triggers include "make an HTML page" and "UI mockup", which would collide with the `.mockups/` habit, and it always proposes three new directions. If wanted for YouTube or promo work, install it globally in its own folder, not here. |
+| Logo design | `kaankiziltug/logo-design-skill` (MIT, 9.5k stars, pushed 2026-12-07); confirmed the one from the video | Python scripts; `svg_audit.py` is standard-library only and offline. `render_png.py` calls `rsvg-convert`, Inkscape or a browser if present. 1.4 MB logo catalog. | **Skip.** No rebrand planned. A one-off `svg_audit.py` run on `public/gs-mark.svg` and `src/app/icon.svg` is possible without installing the skill. |
+| Dembrandt | `dembrandt/dembrandt` (CLI, MIT, v0.48.0) and `dembrandt/dembrandt-skills` (MIT, 264 stars) | The plugin adds an MCP server (`npx -y dembrandt@0.48.0 mcp`) and about 45 skills; the CLI downloads Chromium. `--tailwind <file>` and `--design-md` write into the project. | **Skip.** Pulling HoYoverse's look is off the table, and our own tokens already live in code and on `/dev/design`. 45 skill descriptions per session for no gain. |
+
+Also found: the November critique the brief points to (`.impeccable/critique/2026-11-04…`, 23/40) is out of date. Since then the roster and artifacts pages got search, weapons got Type and Rarity chips, and `useRememberedState` keeps filters after going back. A fresh `/impeccable critique` would show what's still open; that, not a new skill, is the better next design step.
+
+**Decision:** pending, the user decides after reading this.
+
+## FigCraft (set up 2026-12-17)
+
+The user asked to use FigCraft for the mobile version of the site. It's ArtCraft's desktop design app (FigCraft 0.21.0), which the user installed themselves; not the unrelated Figma plugin `divikwu/figcraft` that a web search turns up first. Its `figcraft-cli.exe mcp` serves MCP on stdio and must be confined with read and write roots.
+
+**Added 2026-12-17** as a local MCP server (`claude mcp add --scope local figcraft`, so it's in `~/.claude.json` for this folder only): read roots `public/` and `.mockups/`, write root `.mockups/figcraft/`. The project root isn't a root, so it can't read `.env.local`, the service account key or `src/`. A headless session only joins servers passed with `--automation-allow-server`; none are. Remove with `claude mcp remove figcraft -s local`. **Not used for mockups since 2026-12-17:** after trying it for the character page, the user chose to keep making mockups as HTML in the browser pane, which is built into Claude Code. FigCraft stays installed for when they ask for it by name; its window only allows its own agent folder, so keep "Let AI agents use this window" unticked and work headless.
+
 ## Short version
 
 1. **Installed 2026-12-04:** Vercel's Web Design Guidelines (this project only, as a UI review check) and Emil Kowalski's `emil-design-eng` (global, now through the skills CLI).
 2. **Maybe:** Emil Kowalski's other motion skills, such as `review-animations` on its own. Ponytail and Graphify were checked on 2026-12-04 and are set aside for now: both add hooks to every session.
 3. **Read for ideas only:** Agent Skills.
-4. **Skip:** Extract Design System, UI UX Pro Max, Image to UI, OmniRoute, DoNotSabotage.
+4. **Skip:** Extract Design System, UI UX Pro Max, Image to UI, OmniRoute, DoNotSabotage, and from video 3 (checked 2026-12-17) Hallmark, Huashu Design, the logo design skill and Dembrandt. Emil's other motion skills stay on hold; `review-animations` alone is the one to add if a phase brings new motion.
