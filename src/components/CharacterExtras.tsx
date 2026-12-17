@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { Fragment, useState } from "react";
 import { ChevronDown } from "lucide-react";
 import NumberButtons from "@/components/NumberButtons";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -9,7 +9,7 @@ import { cn } from "@/lib/utils";
 
 const LABEL = "text-xs font-semibold text-muted-foreground";
 
-/** Base stats before gear: a short list under the portrait, or a row of tiles. */
+/** Base stats before gear: a short list under the portrait, a row of tiles, or one line (the character page, under the strip). */
 export function BaseStats({
   stats,
   level,
@@ -19,9 +19,31 @@ export function BaseStats({
   stats: BaseStat[] | null;
   level: number;
   loading: boolean;
-  variant: "list" | "tiles";
+  variant: "list" | "tiles" | "inline";
 }) {
   if (!loading && !stats) return null;
+  if (variant === "inline") {
+    if (!stats) return <Skeleton className="h-5 max-w-md" />;
+    return (
+      <p className="text-sm text-muted-foreground">
+        Base stats at Lv. {level}, before gear:{" "}
+        {stats.map((stat, i) => (
+          <Fragment key={stat.label}>
+            {i > 0 && (
+              <>
+                <span aria-hidden="true"> · </span>
+                <span className="sr-only">, </span>{" "}
+              </>
+            )}
+            <span className="whitespace-nowrap">
+              <span className="font-semibold text-ink-2">{stat.label}</span>{" "}
+              <span className="font-semibold tabular-nums text-foreground">{stat.value}</span>
+            </span>
+          </Fragment>
+        ))}
+      </p>
+    );
+  }
   const heading = <p className={cn(LABEL, "mb-1.5")}>Base stats at Lv. {level}, before gear</p>;
   if (variant === "tiles") {
     return (
@@ -65,7 +87,7 @@ export function BaseStats({
 }
 
 /** Game text, whose newer entries mark terms as **bold**. */
-function MarkedText({ text }: { text: string }) {
+export function MarkedText({ text }: { text: string }) {
   return text.split(/\*\*(.+?)\*\*/g).map((part, i) =>
     i % 2 === 1 ? (
       <strong key={i} className="font-semibold text-foreground">
@@ -92,11 +114,14 @@ export function TalentText({ talent, id }: { talent: GameText; id: string }) {
 /** "Normal Attack" and so on, kept on one line with its arrow so the talent names below line up. */
 export function TalentKindLabel({
   kind,
+  short,
   arrow,
   open,
   className,
 }: {
   kind: string;
+  /** A shorter name for phones ("Skill" for "Elemental Skill"), where three sit side by side */
+  short?: string;
   arrow: boolean;
   open: boolean;
   className?: string;
@@ -108,7 +133,14 @@ export function TalentKindLabel({
         className
       )}
     >
-      {kind}
+      {short ? (
+        <>
+          <span className="sm:hidden">{short}</span>
+          <span className="max-sm:hidden">{kind}</span>
+        </>
+      ) : (
+        kind
+      )}
       {arrow && <ChevronDown aria-hidden="true" className={cn("h-3 w-3 shrink-0 transition-transform duration-150 ease-out-strong motion-reduce:transition-none", open && "rotate-180")} />}
     </span>
   );
@@ -156,10 +188,13 @@ export function ConstellationPicker({
   constellations,
   loading,
   owned,
+  bare = false,
 }: {
   constellations: GameText[] | null;
   loading: boolean;
   owned?: number;
+  /** Leave out the "Constellations" label, when a heading above already says it */
+  bare?: boolean;
 }) {
   const [picked, setPicked] = useState<number | null>(null);
   if (loading) return <Skeleton className="h-24" />;
@@ -172,7 +207,7 @@ export function ConstellationPicker({
   return (
     <div>
       <div className="flex flex-wrap items-center gap-2">
-        <span className={LABEL}>Constellations</span>
+        {!bare && <span className={LABEL}>Constellations</span>}
         <NumberButtons
           label="Constellation"
           prefix="C"

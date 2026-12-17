@@ -403,7 +403,11 @@ test.describe("signed in with the sample upload", () => {
     await expect(page.locator("#character-talent")).toBeVisible();
     await talent.click();
     await expect(page.locator("#character-talent")).toHaveCount(0);
-    // Constellations: picking one shows its effect.
+    // From the game: closed at first, under the gear; opening Constellations shows the picker,
+    // and picking one shows its effect.
+    const fromGame = page.locator("section", { has: page.getByRole("heading", { name: "From the game" }) });
+    await expect(page.getByRole("group", { name: "Constellation" })).toBeHidden();
+    await fromGame.locator("summary", { hasText: "Constellations" }).click();
     const constellations = page.getByRole("group", { name: "Constellation" });
     await constellations.getByRole("button", { name: /^C6/ }).click();
     await expect(constellations.getByRole("button", { name: /^C6/ })).toHaveAttribute("aria-pressed", "true");
@@ -491,7 +495,7 @@ test.describe("signed in with the sample upload", () => {
     await page.getByRole("button", { name: "Clear filters (2)" }).click();
     await expect(page.getByText("Showing 60 of 162 entries (336 weapons)")).toBeVisible();
 
-    await page.getByRole("button", { name: "Group copies" }).or(page.getByLabel("Group copies")).click();
+    await page.getByRole("switch", { name: "Group copies" }).click();
     await expect(page.getByText("Showing 60 of 336 weapons")).toBeVisible();
 
     await page.getByRole("button", { name: "Table" }).click();
@@ -610,8 +614,15 @@ test.describe("signed in with the sample upload", () => {
     await expect(page.getByRole("link", { name: "Aino" })).toHaveCount(0);
     await page.getByPlaceholder("Search by character").fill("");
 
-    // Every owned character has a row, filtered by how many pieces they have on.
+    // Characters with nothing on share one line at the end instead of rows; Show them lists them.
+    await expect(page.getByRole("link", { name: "Aloy" })).toHaveCount(0);
+    await expect(page.getByText("10 characters have nothing equipped.")).toBeVisible();
     const pieces = page.getByRole("group", { name: "Filter by how many pieces are equipped" });
+    await page.getByRole("button", { name: "Show them" }).click();
+    await expect(pieces.getByRole("button", { name: "No artifacts (10)" })).toHaveAttribute("aria-pressed", "true");
+    await pieces.getByRole("button", { name: "No artifacts (10)" }).click();
+
+    // Every owned character has a row, filtered by how many pieces they have on.
     await pieces.getByRole("button", { name: "No artifacts (10)" }).click();
     await expect(page.getByText("Showing 10 of 91 characters")).toBeVisible();
     await expect(page.getByRole("link", { name: "Aloy" })).toBeVisible();
@@ -826,6 +837,10 @@ test.describe("signed in with the sample upload", () => {
     await pieceCv.click();
     await expect(pieceCv).toHaveAttribute("aria-checked", "true");
     await page.reload();
+    // After a reload the showcase is a strip of tiles that picks the card above; Edit showcase opens the columns.
+    await expect(page.getByRole("button", { name: /^Amber, slot 1/ })).toHaveAttribute("aria-pressed", "true");
+    await page.getByRole("button", { name: "Edit showcase" }).click();
+    await expect(page.getByRole("button", { name: "Done" })).toBeFocused();
     await expect(page.getByRole("switch", { name: "CV on each piece" })).toHaveAttribute("aria-checked", "true");
     await page.getByRole("switch", { name: "CV on each piece" }).click();
     await expect(page.getByRole("switch", { name: "CV on each piece" })).toHaveAttribute("aria-checked", "false");

@@ -25,13 +25,15 @@ function markFor(weights: SubstatWeights, key: string): keyof typeof MARK | null
 export default function ArtifactSubstats({
   substats,
   weights,
+  className,
 }: {
   substats: GoodSubstat[];
   weights?: SubstatWeights | null;
+  className?: string;
 }) {
   if (substats.length === 0) return null;
   return (
-    <ul className="mt-2 space-y-0.5 text-muted-foreground">
+    <ul className={cn("mt-2 space-y-0.5 text-muted-foreground", className)}>
       {substats.map((substat, i) => {
         const text = formatStat(substat.key, substat.value);
         if (!weights) {

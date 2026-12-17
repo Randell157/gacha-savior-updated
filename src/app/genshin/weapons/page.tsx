@@ -25,7 +25,8 @@ import GenshinShell from "@/components/GenshinShell";
 import RequireAuth from "@/components/RequireAuth";
 import Segmented from "@/components/Segmented";
 import SearchInput from "@/components/SearchInput";
-import { ClearFilters, FilterChip, NoMatches, RARITY_CHIP, WEAPON_TYPES } from "@/components/FilterChip";
+import ToggleSwitch from "@/components/ToggleSwitch";
+import { ClearFilters, FilterChip, FilterRow, NoMatches, WEAPON_TYPES } from "@/components/FilterChip";
 import CharacterAvatar from "@/components/CharacterAvatar";
 import WeaponIcon from "@/components/WeaponIcon";
 import SignedOutBanner, { EmptyList } from "@/components/SignedOutBanner";
@@ -217,8 +218,10 @@ function Weapons({ signedOut = false }: { signedOut?: boolean }) {
             </Button>
             {/* Below the button on phones, and part of this row from sm up. */}
             <div className={cn(!filtersOpen && "hidden", "order-last w-full space-y-1 sm:contents")}>
+            {/* From sm up the same order as Characters and Artifacts: Show first, then search and sort. */}
             <Segmented
               label="Show"
+              className="sm:-order-1"
               value={show}
               onChange={setShow}
               options={[
@@ -230,18 +233,14 @@ function Weapons({ signedOut = false }: { signedOut?: boolean }) {
             />
             {/* The Spare view has a card per weapon, so grouping and the table don't apply there. */}
             {show !== "spare" && (
-            <label className="-mx-2 flex min-h-11 cursor-pointer items-center gap-2 rounded-md px-2 text-sm hover:bg-accent">
-              <input
-                type="checkbox"
-                checked={groupCopies}
-                onChange={(e) => setGroupCopies(e.target.checked)}
-                className="h-4 w-4 accent-[hsl(var(--gold))]"
-              />
-              Group copies
-            </label>
+            <div className="flex min-h-11 items-center sm:ml-auto">
+              <ToggleSwitch checked={groupCopies} onChange={setGroupCopies}>
+                Group copies
+              </ToggleSwitch>
+            </div>
             )}
             </div>
-            <div className={cn("ml-auto", show === "spare" && "invisible")}>
+            <div className={cn("ml-auto", show !== "spare" && "sm:ml-0", show === "spare" && "invisible")}>
               <Segmented
                 label="View"
                 value={view}
@@ -253,7 +252,8 @@ function Weapons({ signedOut = false }: { signedOut?: boolean }) {
               />
             </div>
           </div>
-          <div className={cn(filtersOpen ? "flex" : "hidden", "flex-wrap items-center gap-x-3 gap-y-2 sm:flex")}>
+          <div className={cn(filtersOpen ? "block" : "hidden", "space-y-2.5 sm:block")}>
+            <FilterRow label="Type">
             <div role="group" aria-label="Filter by weapon type" className="flex flex-wrap gap-2">
               {WEAPON_TYPES.map((type) => (
                 <FilterChip
@@ -265,24 +265,25 @@ function Weapons({ signedOut = false }: { signedOut?: boolean }) {
                 </FilterChip>
               ))}
             </div>
+            {rarities.length === 0 && <ClearFilters count={filterCount} onClick={clearFilters} />}
+            </FilterRow>
             {rarities.length > 0 && (
-              <>
-                <span className="h-5 w-px bg-line" aria-hidden />
+              <FilterRow label="Rarity">
                 <div role="group" aria-label="Filter by rarity" className="flex flex-wrap gap-2">
                   {rarities.map((rarity) => (
                     <FilterChip
                       key={rarity}
                       pressed={rarityFilter === rarity}
                       onClick={() => setRarityFilter(rarityFilter === rarity ? null : rarity)}
-                      colors={RARITY_CHIP[rarity]}
+                      rarity={rarity}
                     >
-                      {rarity}★
+                      {rarity}
                     </FilterChip>
                   ))}
                 </div>
-              </>
+                <ClearFilters count={filterCount} onClick={clearFilters} />
+              </FilterRow>
             )}
-            <ClearFilters count={filterCount} onClick={clearFilters} />
           </div>
         </div>
   );

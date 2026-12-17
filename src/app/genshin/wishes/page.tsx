@@ -18,6 +18,7 @@ import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, D
 import { Input } from "@/components/ui/input";
 import wishItems from "@/data/genshin/wishItems.json";
 import { useSampleWishes } from "@/hooks/useSampleWishes";
+import { useRememberedState } from "@/hooks/useRememberedState";
 import { useWishData } from "@/hooks/useWishData";
 import { nameLookup, parsePaimon, parseUigfText, toUigf, type ParseUigfResult, type Pull, type WishAccount, type WishItem } from "@/lib/genshin/wishes";
 import { formatUploadTime, cn } from "@/lib/utils";
@@ -407,6 +408,8 @@ const SAMPLE_UID = "800000001";
  * steps 4 and 7, from .mockups/banners-view.html and pull-savings.html).
  * Signed in, Pull savings keeps its inputs with the account (`savings`);
  * the signed-out sample leaves it out, so they last only while the view is open.
+ * The view is remembered for the browser tab (`wishes:view`), so the overview's
+ * Primogems line can open Pull savings.
  */
 function WishViews({
   pulls,
@@ -417,7 +420,7 @@ function WishViews({
   uid: string;
   savings?: Pick<ReturnType<typeof useWishData>, "savings" | "updateSavings" | "savingsError">;
 }) {
-  const [view, setView] = useState<WishView>("history");
+  const [view, setView] = useRememberedState<WishView>("wishes:view", "history");
   return (
     <>
       <Segmented

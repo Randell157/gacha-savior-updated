@@ -61,6 +61,8 @@ export function ScoreChip({ score, mode, name, className }: { score: Score; mode
  * The total score for the equipped pieces, with what counts for the character and
  * where the weights come from (the site's own picks from a KQM quick guide), and the
  * Rolls / % of best switch. A character without weights gets a plain note instead.
+ * `wide` (the character page, under the pieces) lays it out across the width from `lg` up:
+ * the total on the left, and the reason, what counts (in columns) and the rest on the right.
  */
 export function CharacterScoreBox({
   name,
@@ -71,6 +73,7 @@ export function CharacterScoreBox({
   onModeChange,
   needsElement = false,
   guideName = name,
+  wide = false,
 }: {
   name: string;
   /** Who the KQM guide is for, when it isn't the name: "Anemo Traveler" */
@@ -83,18 +86,19 @@ export function CharacterScoreBox({
   pieces: GoodArtifact[];
   mode: ScoreMode;
   onModeChange: (mode: ScoreMode) => void;
+  wide?: boolean;
 }) {
   const headingId = useId();
   if (!entry && needsElement) {
     return (
-      <p className="mt-4 border border-dashed border-line px-3 py-2.5 text-sm text-ink-2">
+      <p className={cn("mt-4 border border-dashed border-line px-3 py-2.5 text-sm text-ink-2", wide && "lg:mt-0")}>
         Choose your element at the top of the page to see the Traveler&apos;s score.
       </p>
     );
   }
   if (!entry) {
     return (
-      <div className="mt-4 border border-dashed border-line px-3 py-2.5 text-sm text-ink-2">
+      <div className={cn("mt-4 border border-dashed border-line px-3 py-2.5 text-sm text-ink-2", wide && "lg:mt-0")}>
         <p className="font-semibold text-foreground">No score for {guideName} yet.</p>
         <p className="mt-0.5">
           The site hasn&apos;t picked which substats count for {guideName}, as KQM has no guide for them yet. CV still
@@ -107,7 +111,14 @@ export function CharacterScoreBox({
   const half = PERCENT_STATS.filter((key) => entry.weights[key] === 0.5);
   const flats = PERCENT_STATS.filter((key) => FLAT_OF[key] && entry.weights[key]).map((key) => formatStatName(FLAT_OF[key]!));
   return (
-    <section aria-labelledby={headingId} className="mt-4 border border-line bg-background px-3.5 py-3">
+    <section
+      aria-labelledby={headingId}
+      className={cn(
+        "mt-4 border border-line bg-background px-3.5 py-3",
+        wide && "lg:mt-0 lg:grid lg:grid-cols-[15rem_minmax(0,1fr)] lg:gap-x-6 lg:px-4 lg:py-3.5"
+      )}
+    >
+      <div>
       <div className="flex flex-wrap items-center justify-between gap-2">
         <h3 id={headingId} className="text-xs font-semibold text-muted-foreground">Score for {name}</h3>
         <Segmented label="Show the score as" value={mode} onChange={onModeChange} options={MODE_OPTIONS} className="[&>button]:px-2 [&>button]:py-0.5 [&>button]:text-xs" />
@@ -116,8 +127,10 @@ export function CharacterScoreBox({
         <span className="font-display text-3xl font-semibold tabular-nums text-gold">{formatScore(total, mode)}</span>{" "}
         <span className="text-xs font-semibold text-muted-foreground">{modeUnit(mode, pieces.length)}</span>
       </p>
-      <p className="mt-2.5 text-sm text-ink-2">{entry.reason}</p>
-      <dl className="mt-2.5 space-y-1.5 text-sm text-ink-2">
+      </div>
+      <div>
+      <p className={cn("mt-2.5 text-sm text-ink-2", wide && "lg:mt-0")}>{entry.reason}</p>
+      <dl className={cn("mt-2.5 space-y-1.5 text-sm text-ink-2", wide && "xl:grid xl:grid-cols-3 xl:gap-x-5 xl:space-y-0")}>
         <div>
           <dt className="flex items-center gap-1.5 font-semibold text-foreground">
             <span aria-hidden="true" className="h-[7px] w-[7px] rotate-45 bg-gold" />
@@ -162,6 +175,7 @@ export function CharacterScoreBox({
         )}
         , not game data.
       </p>
+      </div>
     </section>
   );
 }

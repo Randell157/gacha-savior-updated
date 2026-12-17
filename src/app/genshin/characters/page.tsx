@@ -223,7 +223,28 @@ export default function CharactersPage() {
           character shows grayed out.
         </SignedOutBanner>
       )}
+      {/* One order on Characters, Weapons and Artifacts: Show, search, sort, then the page's own switches on the right. */}
       <div className="mb-3 flex flex-wrap items-center gap-3">
+        <Segmented
+          label="Show"
+          value={ownedFilter}
+          onChange={setOwnedFilter}
+          options={[
+            { value: "all", label: "All" },
+            { value: "owned", label: "Owned" },
+            { value: "unowned", label: "Not owned" },
+            // Design "3A" from `.mockups/favorites.html`; favorites need an account.
+            ...(canFavorite
+              ? [
+                  {
+                    value: "favorites" as const,
+                    label: "Favorites",
+                    icon: <Star className="h-3.5 w-3.5 fill-current" aria-hidden />,
+                  },
+                ]
+              : []),
+          ]}
+        />
         <SearchInput value={search} onChange={setSearch} label="Search characters" />
         {/* For keyboard users only: without it, the first character is 35 Tab stops down the page. */}
         {roster.length > 0 && (
@@ -267,31 +288,13 @@ export default function CharactersPage() {
             </SelectContent>
           </Select>
         </div>
-        <Segmented
-          label="Show"
-          value={ownedFilter}
-          onChange={setOwnedFilter}
-          options={[
-            { value: "all", label: "All" },
-            { value: "owned", label: "Owned" },
-            { value: "unowned", label: "Not owned" },
-            // Design "3A" from `.mockups/favorites.html`; favorites need an account.
-            ...(canFavorite
-              ? [
-                  {
-                    value: "favorites" as const,
-                    label: "Favorites",
-                    icon: <Star className="h-3.5 w-3.5 fill-current" aria-hidden />,
-                  },
-                ]
-              : []),
-          ]}
-        />
         {/* Design "4B": on by default and remembered, shown once there's a favorite to put first. */}
         {ownedFavorites > 0 && (
-          <ToggleSwitch checked={favoritesFirst} onChange={setFavoritesFirst}>
-            Favorites first
-          </ToggleSwitch>
+          <div className="lg:ml-auto">
+            <ToggleSwitch checked={favoritesFirst} onChange={setFavoritesFirst}>
+              Favorites first
+            </ToggleSwitch>
+          </div>
         )}
       </div>
       <CharacterFilters filters={filters} onChange={setFilters} tags={tags} />

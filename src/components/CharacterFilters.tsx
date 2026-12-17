@@ -3,7 +3,7 @@
 import { useState } from "react";
 import { ChevronDown } from "lucide-react";
 import { activeFilterCount, NO_FILTERS, type CharacterFilterState } from "@/lib/genshin/roster";
-import { ClearFilters, FilterChip, RARITY_CHIP, WEAPON_TYPES } from "@/components/FilterChip";
+import { ClearFilters, FilterChip, FilterRow, WEAPON_TYPES } from "@/components/FilterChip";
 import { Button } from "@/components/ui/button";
 import { ELEMENT_CHIP } from "@/components/CharacterGameInfo";
 import {
@@ -25,10 +25,10 @@ const SINGLE_CHOICE: (keyof CharacterFilterState)[] = ["element", "weapon", "rar
 
 type Group = keyof CharacterFilterState;
 
-const GROUPS: { group: Group; label: string; values: string[]; text?: (v: string) => string; colors?: Record<string, string> }[] = [
+const GROUPS: { group: Group; label: string; values: string[]; rarity?: boolean; colors?: Record<string, string> }[] = [
   { group: "element", label: "Element", values: ELEMENTS, colors: ELEMENT_CHIP },
   { group: "weapon", label: "Weapon", values: WEAPON_TYPES },
-  { group: "rarity", label: "Rarity", values: RARITIES, text: (v) => `${v}★`, colors: RARITY_CHIP },
+  { group: "rarity", label: "Rarity", values: RARITIES, rarity: true },
   { group: "role", label: "Playstyle", values: ROLES },
   { group: "region", label: "Region", values: REGIONS },
 ];
@@ -115,7 +115,7 @@ export default function CharacterFilters({
   const count = activeFilterCount(filters);
   const clear = () => onChange(NO_FILTERS);
   const chips = (group: Group) => {
-    const { label, values, text, colors } = groupInfo(group);
+    const { label, values, rarity, colors } = groupInfo(group);
     return (
       <div role="group" aria-label={`Filter by ${label.toLowerCase()}`} className="flex flex-wrap gap-2">
         {values.map((value) => (
@@ -124,8 +124,9 @@ export default function CharacterFilters({
             pressed={filters[group].includes(value)}
             onClick={() => toggle(group, value)}
             colors={colors?.[value]}
+            rarity={rarity ? value : undefined}
           >
-            {text ? text(value) : value}
+            {value}
           </FilterChip>
         ))}
       </div>
@@ -134,14 +135,12 @@ export default function CharacterFilters({
 
   return (
     <div className="mb-6">
-      <div className="hidden space-y-3 sm:block">
-        {chips("element")}
-        <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
-          {chips("weapon")}
-          <span className="h-5 w-px bg-line" aria-hidden />
-          {chips("rarity")}
-        </div>
-        <div className="flex flex-wrap items-center gap-3">
+      {/* Labeled rows, the same on Characters, Weapons and Artifacts (design "A" from `.mockups/filter-bar.html`). */}
+      <div className="hidden space-y-2.5 sm:block">
+        <FilterRow label="Element">{chips("element")}</FilterRow>
+        <FilterRow label="Weapon">{chips("weapon")}</FilterRow>
+        <FilterRow label="Rarity">{chips("rarity")}</FilterRow>
+        <FilterRow label="More">
           <FilterMenu label="Playstyle" values={ROLES} chosen={filters.role} onToggle={(v) => toggle("role", v)} />
           <FilterMenu label="Region" values={REGIONS} chosen={filters.region} onToggle={(v) => toggle("region", v)} />
           {tagValues.length > 0 && (
@@ -154,7 +153,7 @@ export default function CharacterFilters({
             />
           )}
           <ClearFilters count={count} onClick={clear} />
-        </div>
+        </FilterRow>
       </div>
 
       <div className="sm:hidden">

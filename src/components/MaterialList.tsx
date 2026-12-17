@@ -8,9 +8,13 @@ import type { ExpLine, PlanLine } from "@/lib/genshin/materialPlanner";
 
 export type MaterialView = "table" | "bars";
 
-/** Table or progress bars, the same choice everywhere, remembered on this device. */
+/**
+ * Progress bars (the default) or a table, the same choice everywhere, remembered on this device.
+ * The key was "planner:view" until 2026-12-17, when Bars became the default: every visit had saved
+ * "table" there, so a new key lets everyone start on Bars once.
+ */
 export function useMaterialView() {
-  return useRememberedState<MaterialView>("planner:view", "table", "device");
+  return useRememberedState<MaterialView>("planner:materialView", "bars", "device");
 }
 
 export function MaterialViewToggle({ value, onChange }: { value: MaterialView; onChange: (v: MaterialView) => void }) {
@@ -20,8 +24,8 @@ export function MaterialViewToggle({ value, onChange }: { value: MaterialView; o
       value={value}
       onChange={onChange}
       options={[
-        { value: "table", label: "Table" },
         { value: "bars", label: "Bars" },
+        { value: "table", label: "Table" },
       ]}
     />
   );

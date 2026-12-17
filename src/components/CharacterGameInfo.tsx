@@ -57,7 +57,7 @@ export function Stars({ rarity }: { rarity: number }) {
 
 /**
  * What's true of a character for every player: title, element / weapon type /
- * rarity / region chips, playstyle, reactions, then the lore and small facts.
+ * rarity / region chips, playstyle, reactions, then (unless `lore` is off) the lore and small facts.
  * The Traveler's element chip is a dropdown, since the export doesn't say which element.
  */
 export default function CharacterGameInfo({
@@ -65,22 +65,19 @@ export default function CharacterGameInfo({
   travelerElement,
   onTravelerElement,
   ownedSince,
+  lore = true,
 }: {
   characterKey: string;
   travelerElement: string | null;
   onTravelerElement: (element: string) => void;
   /** The "Owned since" line, shown above the description */
   ownedSince?: ReactNode;
+  /** The description and small facts at the end; the character page shows them under "From the game" instead */
+  lore?: boolean;
 }) {
   const details = getCharacterDetails(characterKey);
   const rarity = getCharacterRarity(characterKey);
   const roles = getCharacterRoles(characterKey);
-  const facts = [
-    details?.affiliation,
-    details?.version && `Version ${details.version}`,
-    details?.birthday && `Born ${details.birthday}`,
-    details?.constellation && `Constellation: ${details.constellation}`,
-  ].filter(Boolean);
   return (
     <>
       {details?.title && (
@@ -152,18 +149,37 @@ export default function CharacterGameInfo({
         />
       )}
       {ownedSince}
-      {(details?.description || facts.length > 0) && (
-        <div className="max-w-2xl">
-          {details?.description && (
-            <p className="text-sm italic text-muted-foreground">{details.description}</p>
-          )}
-          {facts.length > 0 && (
-            <p className="mt-1 text-xs text-muted-foreground">{facts.join(" · ")}</p>
-          )}
-        </div>
-      )}
+      {lore && <CharacterLore characterKey={characterKey} />}
     </>
   );
+}
+
+/** The character's description in italics, then small facts: affiliation, version, birthday, constellation. */
+export function CharacterLore({ characterKey }: { characterKey: string }) {
+  const details = getCharacterDetails(characterKey);
+  const facts = characterFacts(characterKey);
+  if (!details?.description && facts.length === 0) return null;
+  return (
+    <div className="max-w-2xl">
+      {details?.description && (
+        <p className="text-sm italic text-muted-foreground">{details.description}</p>
+      )}
+      {facts.length > 0 && (
+        <p className="mt-1 text-xs text-muted-foreground">{facts.join(" · ")}</p>
+      )}
+    </div>
+  );
+}
+
+/** Affiliation, version, birthday and constellation name, where the game data has them. */
+export function characterFacts(characterKey: string): string[] {
+  const details = getCharacterDetails(characterKey);
+  return [
+    details?.affiliation,
+    details?.version && `Version ${details.version}`,
+    details?.birthday && `Born ${details.birthday}`,
+    details?.constellation && `Constellation: ${details.constellation}`,
+  ].filter((fact): fact is string => !!fact);
 }
 
 /** A chip per reaction, with its elements as dots. The main reaction's note shows until another chip is pressed. */

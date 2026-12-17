@@ -3,29 +3,35 @@ import { cn } from "@/lib/utils";
 export const WEAPON_TYPES = ["Sword", "Claymore", "Polearm", "Bow", "Catalyst"];
 
 /** Rarity chips: edged and written in the rarity's color (Codex), plain below 3★. */
-export const RARITY_CHIP: Record<string, string> = {
-  "5": "border-rarity-5 text-rarity-5-text",
-  "4": "border-rarity-4 text-rarity-4-text",
-  "3": "border-rarity-3 text-rarity-3-text",
-  "2": "",
-  "1": "",
+/**
+ * The star's shade on a rarity chip. Only the star wears it, and only while the chip
+ * isn't pressed, so an unpressed 5★ doesn't look switched on (design critique of
+ * 2026-12-17, `.mockups/filter-bar.html`; the whole chip used to be colored).
+ */
+const RARITY_STAR: Record<string, string> = {
+  "5": "text-rarity-5-text",
+  "4": "text-rarity-4-text",
+  "3": "text-rarity-3-text",
 };
 
 /**
  * A toggle chip for filters: a square chip with a control border, filled with
- * ink (gold at night) when pressed. `colors` (a rarity edge and text, or an
- * element class) styles the chip while it isn't pressed; on the hover fill it
- * turns ink, since those text shades are measured on ground and panel only.
+ * ink (gold at night) when pressed. `colors` (an element class) styles the chip
+ * while it isn't pressed; on the hover fill it turns ink, since those text shades
+ * are measured on ground and panel only. `rarity` adds a star after the text, in
+ * the rarity's shade until pressed.
  */
 export function FilterChip({
   pressed,
   onClick,
   colors,
+  rarity,
   children,
 }: {
   pressed: boolean;
   onClick: () => void;
   colors?: string;
+  rarity?: number | string;
   children: React.ReactNode;
 }) {
   return (
@@ -41,7 +47,23 @@ export function FilterChip({
       )}
     >
       {children}
+      {rarity !== undefined && (
+        <span className={cn("-ml-1.5", !pressed && RARITY_STAR[String(rarity)])}>★</span>
+      )}
     </button>
+  );
+}
+
+/**
+ * One labeled row of filters ("Element", "Rarity"…), so the rows line up the same way on
+ * Characters, Weapons and Artifacts (design "A" from `.mockups/filter-bar.html`).
+ */
+export function FilterRow({ label, children }: { label: string; children: React.ReactNode }) {
+  return (
+    <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
+      <span className="w-16 shrink-0 text-xs font-bold text-muted-foreground">{label}</span>
+      {children}
+    </div>
   );
 }
 

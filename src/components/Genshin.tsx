@@ -7,7 +7,11 @@ import {
   CardHeader,
   CardTitle,
 } from "@/components/ui/card";
+import { useEffect, useState } from "react";
 import Link from "next/link";
+import { useAuth } from "@/contexts/AuthContext";
+import { setRememberedTabState } from "@/hooks/useRememberedState";
+import { loadSavings } from "@/lib/genshin/wishStore";
 import { ArrowRight } from "lucide-react";
 import { cn, formatCharacterDisplayName } from "@/lib/utils";
 import { rarityBackground } from "@/lib/genshinCharacters";
@@ -38,6 +42,73 @@ const NO_ICON = new Set(iconGaps.ids);
  * items without one. Until the item list loads it's an empty square, so the
  * placeholder doesn't flash. Decoration: the name beside it is what's read.
  */
+/**
+ * Mora (from the upload) and Primogems (what Pull savings on the Wishes tab last saved) on one line
+ * above the materials list. `primogems` is off for the home page sample, which has no account.
+ */
+function Currency({ mora, primogems }: { mora: number | undefined; primogems: boolean }) {
+  const { user } = useAuth();
+  const uid = primogems ? user?.uid : undefined;
+  // undefined while loading; null when Pull savings has nothing saved, or couldn't be read.
+  const [saved, setSaved] = useState<{ uid: string; count: number | null } | null>(null);
+  useEffect(() => {
+    if (!uid) return;
+    let current = true;
+    loadSavings(uid)
+      .then((input) => {
+        if (current) setSaved({ uid, count: input ? input.primogems : null });
+      })
+      .catch(() => {
+        if (current) setSaved({ uid, count: null });
+      });
+    return () => {
+      current = false;
+    };
+  }, [uid]);
+  const count = saved && saved.uid === uid ? saved.count : undefined;
+  if (mora === undefined && !uid) return null;
+  const openSavings = () => setRememberedTabState({ "wishes:view": "savings" });
+  return (
+    <dl className={cn("mb-2 grid border border-line bg-background text-sm", uid ? "grid-cols-2" : "grid-cols-1")}>
+      <div className="px-3 py-2">
+        <dt className="text-xs font-semibold text-muted-foreground">Mora</dt>
+        <dd className="font-display text-lg font-semibold tabular-nums text-gold">
+          {mora !== undefined ? mora.toLocaleString() : "—"}
+        </dd>
+      </div>
+      {uid && (
+        <div className="border-l border-line px-3 py-2">
+          <dt className="text-xs font-semibold text-muted-foreground">Primogems</dt>
+          <dd>
+            {count === undefined ? (
+              <span className="block h-7 w-24 animate-pulse bg-muted motion-reduce:animate-none" aria-label="Loading" />
+            ) : count === null ? (
+              <Link
+                href="/genshin/wishes"
+                onClick={openSavings}
+                className="text-sm font-semibold text-gold underline underline-offset-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+              >
+                Add them in Pull savings
+              </Link>
+            ) : (
+              <Link
+                href="/genshin/wishes"
+                onClick={openSavings}
+                title="From Pull savings on the Wishes tab"
+                className="group inline-flex items-center gap-1 rounded-sm font-display text-lg font-semibold tabular-nums text-gold focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+              >
+                {count.toLocaleString()}
+                <span className="sr-only">, from Pull savings</span>
+                <ArrowRight aria-hidden="true" className="h-4 w-4 transition-transform group-hover:translate-x-0.5" />
+              </Link>
+            )}
+          </dd>
+        </div>
+      )}
+    </dl>
+  );
+}
+
 function MaterialThumb({ name, icon }: { name: string; icon: { src: string | null; rarity: number } | null }) {
   if (icon?.src) return <RarityIcon src={icon.src} rarity={icon.rarity} size={32} />;
   return (
@@ -103,7 +174,11 @@ export default function Genshin({
         weaponName(a.key).localeCompare(weaponName(b.key))
     )
     .slice(0, 5);
+  // Mora gets its own line, and the list skips it and the items named after it (the Mora pouches),
+  // so it shows materials (`.mockups/overview-length.html`, critique of 2026-12-17).
+  const mora = data.materials.Mora;
   const topMaterials = Object.entries(data.materials)
+    .filter(([material]) => !/\bMora\b/.test(materialName(material)))
     .sort(([, a], [, b]) => b - a)
     .slice(0, 5);
   // The Materials tab's item list, for each material's icon and rarity (loaded
@@ -211,6 +286,7 @@ export default function Genshin({
             <CardDescription>What you have the most of</CardDescription>
           </CardHeader>
           <CardContent>
+            <Currency mora={mora} primogems={!preview} />
             {topMaterials.length > 0 ? (
               <>
                 <ul className="divide-y divide-line/45">

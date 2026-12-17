@@ -156,7 +156,7 @@ The shadcn components in `src/components/ui/` keep their API and are restyled th
 
 ### The top bar
 
-64 px tall, dark in both themes (`bg-rail`): on the left the GS monogram in a gold diamond, then "Gacha Savior" in Cinzel outside a game, or the game menu ("Genshin Impact ▾") inside one; the site links or the current game's sections in the middle with 5 px diamonds between them and a 7 px gold diamond under the current one, quick search (Ctrl+K) and the account menu on the right. Under 1,280 px (`xl`) the links move to a second 44 px row; on phones (under 640 px, `sm`) a ☰ button opens them as a menu instead (the user's change in step 3). Inside a game, the game's name is a menu for switching games. Built in `src/components/header.tsx`; `/dev/design` shows a static sample.
+64 px tall, dark in both themes (`bg-rail`): on the left the GS monogram in a gold diamond, then "Gacha Savior" in Cinzel outside a game, or the game menu ("Genshin Impact ▾") inside one; the site links or the current game's sections in the middle with 5 px diamonds between them and a 7 px gold diamond under the current one, quick search (Ctrl+K) and the account menu on the right. Under 1,280 px (`xl`) the links move to a second 44 px row, and a game with more than seven sections (Genshin) keeps that row at every width, so none hides in a menu; on phones (under 640 px, `sm`) a ☰ button opens them as a menu instead (the user's change in step 3). Inside a game, the game's name is a menu for switching games. Built in `src/components/header.tsx`; `/dev/design` shows a static sample.
 
 ## Game themes
 

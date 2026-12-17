@@ -41,14 +41,12 @@ function siteLinks(signedIn: boolean): NavLink[] {
 }
 
 /**
- * In the one-row bar (1,280 px and up, capped at 1,180 px wide) a game's links
- * after the fourth go into a "More" menu when there are more than seven: eight
- * need 680 px, and the bar's middle has 510 to 560 depending on the username's
- * width (cut at 112 px). Option C from `.mockups/header-eight-links.html`; after the
- * test build the user moved Materials in too, since five didn't fit beside
- * "Randell157". The tablet row and the phone menu keep them all.
+ * More links than this don't fit the one-row bar (1,280 px and up, capped at 1,180 px wide):
+ * Genshin's eight need about 680 px, and the bar's middle has 510 to 560. Those
+ * keep the second row under the bar at every width, as on tablets, so none hides
+ * in a menu (option A from `.mockups/header-more-menu.html`, critique of
+ * 2026-12-17; it replaced the "More" menu of `.mockups/header-eight-links.html`).
  */
-const BAR_LINKS = 4;
 const MAX_BAR_LINKS = 7;
 
 /** The small diamond between the bar's links. */
@@ -71,7 +69,8 @@ export default function Header() {
   const links = game?.sections ?? siteLinks(signedIn);
   const overviewHref = game?.sections?.[0]?.href;
   const navLabel = game ? game.name : "Site";
-  const folds = links.length > MAX_BAR_LINKS;
+  // Too many links for one row: keep the second row at every width.
+  const twoRows = links.length > MAX_BAR_LINKS;
 
   // The game theme preview is for signed-in testing: however the session ends (log out, deleting the
   // account, an expired session), the site goes back to Codex.
@@ -91,7 +90,12 @@ export default function Header() {
 
   return (
     <header className="border-b border-rail-line bg-rail text-rail-foreground">
-      <div className="mx-auto grid h-14 max-w-page grid-cols-[1fr_auto] items-center gap-x-3 px-4 sm:h-auto sm:gap-y-1 sm:px-5 sm:pt-2.5 lg:px-[30px] xl:h-16 xl:grid-cols-[minmax(max-content,1fr)_auto_1fr] xl:gap-x-4 xl:pt-0">
+      <div
+        className={cn(
+          "mx-auto grid h-14 max-w-page grid-cols-[1fr_auto] items-center gap-x-3 px-4 sm:h-auto sm:gap-y-1 sm:px-5 sm:pt-2.5 lg:px-[30px]",
+          twoRows ? "xl:gap-x-4" : "xl:h-16 xl:grid-cols-[minmax(max-content,1fr)_auto_1fr] xl:gap-x-4 xl:pt-0"
+        )}
+      >
         <div className="flex min-w-0 items-center gap-2.5">
           {game ? (
             <>
@@ -115,38 +119,33 @@ export default function Header() {
           )}
         </div>
 
-        {/* Under 1,280 px: a second row under the bar (the Genshin links and the right side don't fit one row at
-            1,024). Wider: the middle of the bar, moved right of center when the game's name needs the room (the left
-            column is never narrower than its content), with the links past the fourth in "More" (BAR_LINKS). Phones:
-            the ☰ menu instead. Tab order follows the wide layout. */}
+        {/* Under 1,280 px, and at every width for a game with more than MAX_BAR_LINKS sections: a second row
+            under the bar (the Genshin links and the right side don't fit one row). Otherwise, from 1,280: the middle of
+            the bar, moved right of center when the name needs the room (the left column is never narrower than its
+            content). Phones: the ☰ menu instead. Tab order follows the wide layout. */}
         <nav
           aria-label={navLabel}
-          className="order-3 col-span-full -mx-2 hidden h-11 items-center overflow-x-auto sm:flex xl:order-none xl:col-span-1 xl:mx-0 xl:h-full"
+          className={cn(
+            "order-3 col-span-full -mx-2 hidden h-11 items-center overflow-x-auto sm:flex",
+            !twoRows && "xl:order-none xl:col-span-1 xl:mx-0 xl:h-full"
+          )}
         >
           {links.map((link, i) => {
             const current = isCurrentLink(link.href, pathname, overviewHref);
-            const folded = folds && i >= BAR_LINKS;
             return (
               <Fragment key={link.href}>
-                {i > 0 && (
-                  <span className={cn("contents", folded && "xl:hidden")}>
-                    <Separator />
-                  </span>
-                )}
+                {i > 0 && <Separator />}
                 <Link
                   href={link.href}
                   aria-current={current ? "page" : undefined}
-                  className={cn(barLink(current), folded && "xl:hidden")}
+                  className={barLink(current, twoRows)}
                 >
                   {link.label}
-                  {current && <CurrentMark />}
+                  {current && <CurrentMark inRow={twoRows} />}
                 </Link>
               </Fragment>
             );
           })}
-          {folds && (
-            <MoreMenu links={links.slice(BAR_LINKS)} pathname={pathname} overviewHref={overviewHref} />
-          )}
         </nav>
 
         <div className="flex items-center justify-end gap-2 sm:gap-3">
@@ -211,55 +210,22 @@ export default function Header() {
   );
 }
 
-/** A link in the bar's middle (or the tablet row): bold with a gold diamond under it when it's the current page. */
-function barLink(current: boolean) {
+/** A link in the bar's middle (or the second row): bold with a gold diamond under it when it's the current page. */
+function barLink(current: boolean, inRow = false) {
   return cn(
-    "relative flex h-full items-center whitespace-nowrap px-3.5 text-sm transition-colors xl:px-3 2xl:px-3.5",
+    "relative flex h-full items-center whitespace-nowrap px-3.5 text-sm transition-colors",
+    !inRow && "xl:px-3 2xl:px-3.5",
     current ? "font-bold text-rail-foreground" : "text-rail-muted hover:text-rail-foreground",
     RAIL_FOCUS
   );
 }
 
-function CurrentMark() {
+function CurrentMark({ inRow = false }: { inRow?: boolean }) {
   return (
     <span
       aria-hidden
-      className="ornament absolute bottom-1.5 left-[calc(50%-3.5px)] h-[7px] w-[7px] rotate-45 bg-rail-gold xl:bottom-2.5"
+      className={cn("ornament absolute bottom-1.5 left-[calc(50%-3.5px)] h-[7px] w-[7px] rotate-45 bg-rail-gold", !inRow && "xl:bottom-2.5")}
     />
-  );
-}
-
-/** "More ▾" at the end of the one-row bar, holding the links past the fourth; marked like a link when one of them is open. */
-function MoreMenu({ links, pathname, overviewHref }: { links: NavLink[]; pathname: string; overviewHref?: string }) {
-  const currentLink = links.find((link) => isCurrentLink(link.href, pathname, overviewHref));
-  return (
-    <span className="hidden h-full items-center xl:flex">
-      <Separator />
-      <DropdownMenu modal={false}>
-        <DropdownMenuTrigger className={cn(barLink(!!currentLink), "gap-1")}>
-          {/* The mark sits under the word, not the word and the arrow together. */}
-          <span className="relative flex h-full items-center">
-            More
-            {currentLink && <CurrentMark />}
-          </span>
-          {currentLink && <span className="sr-only">, current page: {currentLink.label}</span>}
-          <ChevronDown className="h-3.5 w-3.5 opacity-80" aria-hidden />
-        </DropdownMenuTrigger>
-        <DropdownMenuContent align="end" className="w-44">
-          {links.map((link) => {
-            const current = link === currentLink;
-            return (
-              <DropdownMenuItem key={link.href} asChild className={cn("cursor-pointer gap-3 py-2", current && "bg-accent font-bold")}>
-                <Link href={link.href} aria-current={current ? "page" : undefined}>
-                  {link.label}
-                  {current && <span aria-hidden className="diamond ml-auto" />}
-                </Link>
-              </DropdownMenuItem>
-            );
-          })}
-        </DropdownMenuContent>
-      </DropdownMenu>
-    </span>
   );
 }
 

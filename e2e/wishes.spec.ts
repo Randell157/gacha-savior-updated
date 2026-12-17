@@ -118,6 +118,13 @@ test("Pull savings counts wishes by a day from the saved pity and keeps the numb
 
   await savings.getByLabel("Wish by").fill("2020-01-01");
   await expect(savings.getByText("That day has passed. Pick today or a later day.")).toBeVisible();
+
+  // The overview's Materials card shows the saved Primogems beside Mora, linking back to Pull savings.
+  await uploadSample(page);
+  const primogems = page.getByRole("link", { name: /^12,480, from Pull savings/ });
+  await expect(primogems).toBeVisible();
+  await primogems.click();
+  await expect(page.getByRole("group", { name: "View" }).getByRole("button", { name: "Pull savings" })).toHaveAttribute("aria-pressed", "true");
 });
 
 test("Pull savings fills from an Inventory Kamera counts file and counts Starglitter and Stardust", async ({ page }) => {

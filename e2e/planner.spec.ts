@@ -13,6 +13,9 @@ test("a character's plan, saved to the Planner tab and added up there", async ({
   for (let i = 0; i < 8; i++) await plan.getByRole("button", { name: "Raise Burst target" }).click();
   // Crafting from lower tiers covers the Philosophies of Order and Mechanical Spur Gears.
   await expect(plan.getByText("2 materials still short. You can craft 2 more from lower tiers.")).toBeVisible();
+  // Bars come first; the Table view has the rows checked here.
+  await expect(plan.getByRole("button", { name: "Bars", pressed: true })).toBeVisible();
+  await plan.getByRole("button", { name: "Table" }).click();
   // The note is shown under the name and read once, in the Missing cell, by screen readers.
   const order = plan.getByRole("row", { name: /Philosophies of Order/ });
   await expect(order.locator("th")).toContainText("Craft 19 from 57 Guide to Order (craft 8 of those from 24 Teachings of Order)");
@@ -31,9 +34,8 @@ test("a character's plan, saved to the Planner tab and added up there", async ({
   await expect(plan.getByText("Added to the Planner tab.")).toBeVisible();
   await expect(plan.getByRole("link", { name: "In your planner" })).toBeVisible();
 
-  // At Playwright's 1,280 px the bar holds Planner in "More".
-  await page.getByRole("navigation", { name: "Genshin Impact" }).getByRole("button", { name: "More" }).click();
-  await page.getByRole("menuitem", { name: "Planner" }).click();
+  // All eight Genshin links show at Playwright's 1,280 px, in the row under the bar.
+  await page.getByRole("navigation", { name: "Genshin Impact" }).getByRole("link", { name: "Planner" }).click();
   await expect(page).toHaveURL(/\/genshin\/planner$/);
   await expect(page.getByText("Lv 80 → 90 · Talents 1 / 8 / 1 → 1 / 9 / 9")).toBeVisible();
   await expect(page.getByRole("button", { name: "Bars", pressed: true })).toBeVisible();

@@ -11,7 +11,7 @@ import { ownedCharacterKey } from "@/lib/genshin/equipment";
 import RequireAuth from "@/components/RequireAuth";
 import Segmented from "@/components/Segmented";
 import SearchInput from "@/components/SearchInput";
-import { ClearFilters, FilterChip, NoMatches, RARITY_CHIP } from "@/components/FilterChip";
+import { ClearFilters, FilterChip, FilterRow, NoMatches } from "@/components/FilterChip";
 import CharacterAvatar from "@/components/CharacterAvatar";
 import ArtifactIcon from "@/components/ArtifactIcon";
 import ArtifactCard from "@/components/ArtifactCard";
@@ -166,6 +166,11 @@ function Artifacts({ signedOut = false }: { signedOut?: boolean }) {
     }
     return visible;
   }, [groups, characterSearch, completeness, equippedSort]);
+  // With no Equipped chip pressed, characters with nothing on leave the list and share one line
+  // at its end (design "A" from `.mockups/artifacts-empty-rows.html`, critique of 2026-12-17).
+  const foldEmpty = completeness === null;
+  const listedGroups = foldEmpty ? visibleGroups.filter((group) => group.pieces.length > 0) : visibleGroups;
+  const emptyGroups = foldEmpty ? visibleGroups.filter((group) => group.pieces.length === 0) : [];
 
   // The numbers in the summary tiles, always across the whole upload.
   const summary = useMemo(() => {
@@ -457,8 +462,9 @@ function Artifacts({ signedOut = false }: { signedOut?: boolean }) {
             />
           </div>
         )}
+        {/* Labeled rows, as on Characters and Weapons (design "A" from `.mockups/filter-bar.html`). */}
         {show === "equipped" && (
-          <div className="flex flex-wrap items-center gap-3">
+          <FilterRow label="Equipped">
             <div role="group" aria-label="Filter by how many pieces are equipped" className="flex flex-wrap gap-2">
               {COMPLETENESS.map(({ value, label }) => (
                 <FilterChip
@@ -471,10 +477,11 @@ function Artifacts({ signedOut = false }: { signedOut?: boolean }) {
               ))}
             </div>
             <ClearFilters count={completeness ? 1 : 0} onClick={() => setCompleteness(null)} />
-          </div>
+          </FilterRow>
         )}
         {flatView && (
-          <div className={cn(!filtersOpen && "hidden", "space-y-3 sm:block")}>
+          <div className={cn(!filtersOpen && "hidden", "space-y-2.5 sm:block")}>
+          <FilterRow label="Slot">
           <div role="group" aria-label="Filter by slot" className="flex flex-wrap gap-2">
             {SLOT_ORDER.map((slot) => (
               <FilterChip
@@ -486,9 +493,8 @@ function Artifacts({ signedOut = false }: { signedOut?: boolean }) {
               </FilterChip>
             ))}
           </div>
-          <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
-            <div className="flex flex-wrap items-center gap-2">
-              <span className="text-sm font-medium" aria-hidden>Score:</span>
+          </FilterRow>
+          <FilterRow label="Score">
               <div role="group" aria-label="Filter by score" className="flex flex-wrap gap-2">
                 {tiers.map(({ value, label }) => (
                   <FilterChip
@@ -500,8 +506,8 @@ function Artifacts({ signedOut = false }: { signedOut?: boolean }) {
                   </FilterChip>
                 ))}
               </div>
-            </div>
-            <span className="hidden h-[5px] w-[5px] rotate-45 bg-line sm:block" aria-hidden />
+          </FilterRow>
+          <FilterRow label="Lock">
             <div role="group" aria-label="Filter by lock" className="flex flex-wrap gap-2">
               <FilterChip
                 pressed={lockFilter === "locked"}
@@ -516,25 +522,24 @@ function Artifacts({ signedOut = false }: { signedOut?: boolean }) {
                 Unlocked
               </FilterChip>
             </div>
+          </FilterRow>
             {rarities.length > 1 && (
-              <>
-                <span className="hidden h-[5px] w-[5px] rotate-45 bg-line sm:block" aria-hidden />
+              <FilterRow label="Rarity">
                 <div role="group" aria-label="Filter by rarity" className="flex flex-wrap gap-2">
                   {rarities.map((rarity) => (
                     <FilterChip
                       key={rarity}
                       pressed={rarityFilter === rarity}
                       onClick={() => changeFilter(rarityFilter, rarity, setRarityFilter)}
-                      colors={RARITY_CHIP[String(rarity)]}
+                      rarity={rarity}
                     >
-                      {rarity}★
+                      {rarity}
                     </FilterChip>
                   ))}
                 </div>
-              </>
+              </FilterRow>
             )}
-          </div>
-          <div className="flex flex-wrap items-center gap-3">
+          <FilterRow label="More">
           <div className="flex items-center gap-2">
             <label htmlFor="artifact-set" className="text-sm font-medium">
               Set:
@@ -591,7 +596,7 @@ function Artifacts({ signedOut = false }: { signedOut?: boolean }) {
             </div>
           )}
           <ClearFilters count={filterCount} onClick={clearFilters} />
-          </div>
+          </FilterRow>
           </div>
         )}
       </div>
@@ -627,7 +632,7 @@ function Artifacts({ signedOut = false }: { signedOut?: boolean }) {
                 )}
               </p>
             )}
-            {visibleGroups.map((group) => (
+            {listedGroups.map((group) => (
               <EquippedRow
                 key={group.key}
                 characterKey={group.key}
@@ -638,6 +643,34 @@ function Artifacts({ signedOut = false }: { signedOut?: boolean }) {
                 onToggle={() => setOpenRow((open) => (open === group.key ? null : group.key))}
               />
             ))}
+            {emptyGroups.length > 0 && (
+              <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5 border border-dashed border-line bg-card px-4 py-3 text-sm">
+                <span className="flex -space-x-1.5" aria-hidden="true">
+                  {emptyGroups.slice(0, 5).map((group) => (
+                    <CharacterAvatar key={group.key} characterKey={group.key} size={26} className="ring-1 ring-card" />
+                  ))}
+                </span>
+                <span className="font-bold text-foreground">
+                  {emptyGroups.length === 1
+                    ? "1 character has nothing equipped."
+                    : `${emptyGroups.length} characters have nothing equipped.`}
+                </span>
+                <button
+                  type="button"
+                  onClick={() => setCompleteness("none")}
+                  className="rounded-sm font-bold text-gold underline underline-offset-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                >
+                  Show them
+                </button>
+                <p className="w-full text-xs text-muted-foreground">
+                  {emptyGroups
+                    .slice(0, 6)
+                    .map((group) => group.name)
+                    .join(", ")}
+                  {emptyGroups.length > 6 && ` and ${emptyGroups.length - 6} more`}
+                </p>
+              </div>
+            )}
           </div>
         )
       ) : (
