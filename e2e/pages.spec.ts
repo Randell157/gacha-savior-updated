@@ -763,7 +763,10 @@ test.describe("signed in with the sample upload", () => {
     await expect(other).toHaveAttribute("aria-expanded", "true");
     await expect(row).toHaveAttribute("aria-expanded", "false");
     await expect(other).toBeInViewport();
-    // A character with nothing equipped has nothing to open; the row goes to their page.
+    // Characters with nothing equipped share one line at the end; Show them lists their
+    // rows, which have nothing to open, so each goes to the character's page.
+    await expect(page.getByText("10 characters have nothing equipped.")).toBeVisible();
+    await page.getByRole("button", { name: "Show them" }).click();
     await page.getByRole("link", { name: /^Aloy/ }).locator("visible=true").first().click();
     await expect(page).toHaveURL(/\/genshin\/characters\/Aloy$/);
     await page.setViewportSize({ width: 1280, height: 720 });

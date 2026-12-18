@@ -46,9 +46,15 @@ export function FilterChip({
           : cn("border-input text-foreground hover:bg-accent", colors, "hover:text-foreground")
       )}
     >
-      {children}
-      {rarity !== undefined && (
-        <span className={cn("-ml-1.5", !pressed && RARITY_STAR[String(rarity)])}>★</span>
+      {rarity === undefined ? (
+        children
+      ) : (
+        // One inline span, so the chip's name stays "5★": parts of a flex button are
+        // read as separate words ("5 ★").
+        <span>
+          {children}
+          <span className={cn(!pressed && RARITY_STAR[String(rarity)])}>★</span>
+        </span>
       )}
     </button>
   );

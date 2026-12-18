@@ -94,11 +94,13 @@ function Currency({ mora, primogems }: { mora: number | undefined; primogems: bo
               <Link
                 href="/genshin/wishes"
                 onClick={openSavings}
+                aria-label={`${count.toLocaleString()}, from Pull savings`}
                 title="From Pull savings on the Wishes tab"
                 className="group inline-flex items-center gap-1 rounded-sm font-display text-lg font-semibold tabular-nums text-gold focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
               >
+                {/* An aria-label, not sr-only text: a positioned span would be read as a
+                    separate word ("12,480 , from Pull savings"). */}
                 {count.toLocaleString()}
-                <span className="sr-only">, from Pull savings</span>
                 <ArrowRight aria-hidden="true" className="h-4 w-4 transition-transform group-hover:translate-x-0.5" />
               </Link>
             )}

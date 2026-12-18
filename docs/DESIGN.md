@@ -56,6 +56,7 @@ Each phase builds on the one before it. Phase 2 comes first so later phases buil
 | 1.4.3 | A key on the Materials tab for the gold diamond (farmable today) | 1.4.2 | **Done** (2026-12-05, released as v1.4.3) |
 | 10 | Version 1.5: per-character artifact score, banner history, pull savings, a hidden Profile email, finishing a cut-off sign-up | 1.4.1 | **Done** (2026-12-15, released as v1.5.0) |
 | 11 | Version 1.6: crafting hints, endgame modes (Spiral Abyss and Imaginarium Theater), public profiles, installable app | 10 | Planned 2026-12-15 |
+| 12 | Version 1.7: code cleanup with `/simplify` (and a Ponytail trial), a text pass with the `humanizer` skill | 11 | Planned 2026-12-17 |
 
 ---
 
@@ -1210,6 +1211,46 @@ A step is finished only when every box is checked. Each check is verified (run, 
    - [ ] The usual release steps from `docs/RELEASE.md`: security audit (public profiles add the first data anyone can read, so the audit covers the new rules and route), README version line, About timeline step "Version 1.6, Month YYYY", `npm version 1.6.0`, tests after the bump, the user's test build, then commit, merge to `main`, tag, deploy, live checks and the GitHub release, each when the user says.
 
 **Done when:** every step above is ticked and the user has approved 1.6 on the test build.
+
+---
+
+## Phase 12: Version 1.7: code cleanup and a text pass
+
+> **Planned 2026-12-17, to start after 1.6 ships,** on a `phase-12` branch from `main`. It comes after Phase 11 so the cleanup and the rewrite don't redo code and text that Phase 11's features are about to change. Neither part adds features or changes the look.
+
+### What the user decided (2026-12-17)
+
+- **Code cleanup, the whole codebase.** The problem: the code has grown over eleven phases, and repeated or roundabout code makes each later change cost more (more to read, more tokens, more places for a bug). In scope: everything in `src` (pages, components, hooks, `src/lib`, the API routes) and `firestore.rules`. The tool is the built-in `/simplify` skill, run one area at a time. **No change in behavior:** what players see and what's saved stay the same, and the tests prove it. Out of scope: new features, visual changes, generated data in `src/data/genshin/`, and the scripts in `scripts/`.
+- **Ponytail, tried on the side.** It doesn't clean up code that's already there. It makes Claude write less code from then on, and it adds hooks that run in every session (see [SKILL_CANDIDATES.md](SKILL_CANDIDATES.md)). It's tried first, on one small area, and kept only if it helps.
+- **A text pass over everything players read on the site,** with the `humanizer` skill, so it sounds like a person wrote it. Every page, dialog, empty state, error, toast, tooltip, `aria-label` and page title. The README, `docs/` and code comments are out of scope. The site's copy rules still hold: sentence case, "Log in" as two words, American spelling, "owned" not "obtained", and game names and terms as the game writes them. **The user approves each change:** for each page, a list of the current and proposed wording, each line approved or turned down, before anything changes.
+
+### Steps, and what finished means for each
+
+1. **Trying Ponytail**
+   - [ ] Its repo (`DietrichGebert/ponytail`) read again at the version to be installed: what each hook runs and when, and that it makes no network calls. Recorded in `SKILL_CANDIDATES.md`, then installed for this folder only.
+   - [ ] Tried on one small piece of step 2's work, compared with the same kind of work without it: tokens used, and whether the review rubric's evidence and the finished checklists still came out whole. Recorded here.
+   - [ ] Kept or removed, with the reason recorded in `SKILL_CANDIDATES.md`; if removed, its hooks are gone (checked in a new session).
+2. **Code cleanup: `src/lib`, the API routes and the rules**
+   - [ ] Before starting, a baseline recorded here: line counts per folder (`src/lib`, `src/app/api`, `firestore.rules`) and the `npm test` count.
+   - [ ] `/simplify` run on each folder in turn; each finding applied or turned down, with the turned-down ones and why listed here.
+   - [ ] `npm test` (no test removed or loosened, only imports moved), `npm run lint`, `npx tsc --noEmit` and `npm run build` pass after each folder.
+   - [ ] If `firestore.rules` changed: the same requests as the last rules check on the emulators (owner read and write, a stranger refused, the username claim) give the same answers, recorded here, and the user publishes the rules.
+   - [ ] Line counts after, recorded here beside the baseline; `docs/ARCHITECTURE.md` updated where modules were merged, moved or renamed.
+3. **Code cleanup: hooks, components and pages**
+   - [ ] The same baseline, `/simplify` passes and checks as step 2, for `src/hooks`, `src/components` and `src/app` (pages and layouts).
+   - [ ] No visible change: on the emulators, the dashboard, Characters, a character page, Weapons, Artifacts, Planner, Materials and Wishes look and act the same in both themes at 375 and 1,280 px, with no console errors.
+   - [ ] A full `npm run test:e2e` run passes, when the user says to run it.
+   - [ ] Line counts after, recorded here; ARCHITECTURE updated; reviewed by a fresh subagent against `docs/REVIEW_RUBRIC.md`.
+4. **The text pass**
+   - [ ] A list of every page and shared component holding text players read, in the order they'll be done, recorded here.
+   - [ ] For each page, a before/after list (in `.mockups/copy-pass/`) made with the `humanizer` skill, keeping the copy rules above. The user approves or turns down each line, and the date each page is approved is recorded here.
+   - [ ] Only approved lines applied; the e2e specs' expected text updated to match; `npm test`, lint and the type check pass.
+   - [ ] Both themes at 375 and 1,280 px on the changed pages, with no sideways scroll or text that no longer fits; reviewed by a fresh subagent against `docs/REVIEW_RUBRIC.md`.
+5. **Docs and release**
+   - [ ] `PRODUCT.md` updated if its voice or wording notes changed; `CLAUDE.md`'s copy rules updated with any new rule the text pass settled on.
+   - [ ] The usual release steps from `docs/RELEASE.md`: security audit (the cleanup touched every route and the rules), README version line, About timeline step "Version 1.7, Month YYYY", `npm version 1.7.0`, tests after the bump, the user's test build, then commit, merge to `main`, tag, deploy, live checks and the GitHub release, each when the user says.
+
+**Done when:** every step above is ticked and the user has approved 1.7 on the test build.
 
 ---
 

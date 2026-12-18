@@ -59,6 +59,7 @@ Plugins the creator says cut token use or improve code. No install commands were
 - **What it is:** makes Claude Code's output shorter. The video claims about 50% fewer tokens without losing accuracy.
 - **Fit here:** maybe. Saving tokens is a goal of this project (`docs/TOKEN_SAVING_TIPS.md`), but most tokens are spent reading, not writing, and terse output can drop the evidence the review rubric and phase reports need. Try it on a small task before keeping it.
 - **Would help with:** long sessions that hit usage limits.
+- **2026-12-17:** the user wants it tried in Phase 12 (version 1.7), beside `/simplify`, which does the actual cleanup of existing code. Before installing: read the repo again at that version (hooks and network calls), install for this folder only, try it on one small area, and keep it only if the review evidence still comes out whole. See `docs/DESIGN.md`, Phase 12 step 1.
 
 ### 2. OmniRoute
 
@@ -133,6 +134,6 @@ The user asked to use FigCraft for the mobile version of the site. It's ArtCraft
 ## Short version
 
 1. **Installed 2026-12-04:** Vercel's Web Design Guidelines (this project only, as a UI review check) and Emil Kowalski's `emil-design-eng` (global, now through the skills CLI).
-2. **Maybe:** Emil Kowalski's other motion skills, such as `review-animations` on its own. Ponytail and Graphify were checked on 2026-12-04 and are set aside for now: both add hooks to every session.
+2. **Maybe:** Emil Kowalski's other motion skills, such as `review-animations` on its own. Graphify was checked on 2026-12-04 and set aside (it adds hooks to every session). Ponytail was set aside then for the same reason; on 2026-12-17 the user chose to try it in Phase 12 before deciding.
 3. **Read for ideas only:** Agent Skills.
 4. **Skip:** Extract Design System, UI UX Pro Max, Image to UI, OmniRoute, DoNotSabotage, and from video 3 (checked 2026-12-17) Hallmark, Huashu Design, the logo design skill and Dembrandt. Emil's other motion skills stay on hold; `review-animations` alone is the one to add if a phase brings new motion.
