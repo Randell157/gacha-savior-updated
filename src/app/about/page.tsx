@@ -51,7 +51,7 @@ const CREDITS: { title: string; items: Credit[] }[] = [
       },
       {
         who: [["Genshin Impact Wiki", "https://genshin-impact.fandom.com/"], " on Fandom"],
-        what: ["Character portraits, and the banner pages that settled disagreements in the banner list."],
+        what: ["Character portraits, the Spiral Abyss and Imaginarium Theater facts behind Endgame modes, and the banner pages that settled disagreements in the banner list."],
       },
       {
         who: [["HoYoWiki", "https://wiki.hoyolab.com/"], " and ", ["HoYoLAB", "https://www.hoyolab.com/"]],

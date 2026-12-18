@@ -1,0 +1,21 @@
+{
+  "season": 30,
+  "start": "2026-12-01 04:00:00",
+  "end": "2027-01-01 04:00:00",
+  "elements": ["Pyro", "Hydro", "Geo"],
+  "openingCharacters": ["arlecchino", "bennett", "furina", "xingqiu", "navia", "illuga"],
+  "specialGuests": ["chasca", "varesa", "kinich", "iansan"],
+  "enemies": [
+    { "name": "Experimental Field Generator", "level": 90 },
+    { "name": "Veteran Arithmetic Enhancer Mek", "level": 92 },
+    { "name": "Radiant Moongecko", "level": 95 },
+    { "name": "Gluttonous Yumkasaur Mountain King", "level": 100 }
+  ],
+  "modes": [
+    { "name": "Easy", "characters": 8, "minLevel": 60 },
+    { "name": "Normal", "characters": 12, "minLevel": 60 },
+    { "name": "Hard", "characters": 16, "minLevel": 70 },
+    { "name": "Visionary", "characters": 22, "minLevel": 70 },
+    { "name": "Lunar", "characters": 28, "minLevel": 70 }
+  ]
+}

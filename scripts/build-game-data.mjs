@@ -9,7 +9,7 @@
 // are downloaded separately with `npm run icons:weapons`.
 
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
-import { db, raw, source } from "./lib/game-db.mjs";
+import { db, raw, source, version } from "./lib/game-db.mjs";
 
 /** Same idea as normalizeCharacterKey: GOOD's "WanderersTroupe" matches "Wanderer's Troupe". */
 const normalize = (s) => s.toLowerCase().replace(/[^a-z0-9]/g, "");
@@ -396,6 +396,16 @@ console.log(
   `Wrote costs for ${Object.keys(characterCosts).length} characters, ${Object.keys(travelerTalents).length} Traveler elements and ${Object.keys(weaponCosts).length} weapons.` +
     (noTalentCosts.length ? ` No talent costs for: ${noTalentCosts.join(", ")}` : "")
 );
+
+// Enemy names, only for checking the hand-written Abyss and Theater files
+// (src/data/genshin/endgame.test.ts); the site itself doesn't read them.
+const enemyNames = [...new Set(db.enemies("names", { matchCategories: true }))].sort();
+writeFileSync(
+  "src/data/genshin/enemyNames.json",
+  // Add-ons carry no enemies, so the names are genshin-db's alone.
+  JSON.stringify({ source: `genshin-db ${version}`, names: enemyNames }, null, 1) + "\n"
+);
+console.log(`Wrote ${enemyNames.length} enemy names.`);
 
 // Report sets and weapons in the sample exports that the data doesn't cover.
 const SAMPLE_EXPORTS = [

@@ -1,0 +1,80 @@
+{
+  "start": "2026-12-16 04:00:00",
+  "end": "2027-01-16 04:00:00",
+  "blessing": {
+    "name": "Glistening Moon",
+    "summary": "Stellar-Conduct and Stellar Swirl DMG build stacks; at 6 stacks a True DMG shockwave hits the opponent (once every 6 s)."
+  },
+  "floors": [
+    {
+      "floor": 11,
+      "halves": {
+        "first": {
+          "disorder": ["Party Electro DMG +60%", "Party Geo DMG +60%", "Enemy HP raised to 300%"],
+          "elements": ["Electro", "Geo"],
+          "why": "The disorder gives Electro and Geo DMG bonuses to the whole floor."
+        },
+        "second": {
+          "disorder": ["Party Electro DMG +60%", "Party Geo DMG +60%", "Enemy HP raised to 300%"],
+          "elements": ["Electro", "Geo"],
+          "why": "The disorder gives Electro and Geo DMG bonuses to the whole floor."
+        }
+      },
+      "chambers": [
+        {
+          "chamber": 1,
+          "level": 88,
+          "first": [[{ "name": "Voywolf Hunter", "count": 1 }], [{ "name": "Fanged Zealot", "count": 1 }], [{ "name": "Ruin Drake: Earthguard", "count": 1 }]],
+          "second": [[{ "name": "Fisher of Hidden Depths", "count": 12 }]]
+        },
+        {
+          "chamber": 2,
+          "level": 90,
+          "first": [[{ "name": "Juvenile Tree Segment", "count": 2 }, { "name": "Rugged Elder Leshy", "count": 1 }], [{ "name": "Chimeric Crocohoof", "count": 2 }, { "name": "Chimeric Skorp", "count": 1 }]],
+          "second": [[{ "name": "Radiant Glacial Wolf", "count": 1 }]]
+        },
+        {
+          "chamber": 3,
+          "level": 92,
+          "first": [[{ "name": "Icebound Reflection", "count": 12 }]],
+          "second": [[{ "name": "Wilderness Hunter", "count": 1 }]]
+        }
+      ]
+    },
+    {
+      "floor": 12,
+      "halves": {
+        "first": {
+          "disorder": ["Lunar-Crystallize DMG +75%", "Enemy HP raised to 475%"],
+          "elements": ["Geo", "Hydro"],
+          "why": "The disorder boosts Lunar-Crystallize, which takes Geo and Hydro."
+        },
+        "second": {
+          "disorder": ["Party Elemental Mastery +200", "Enemy HP raised to 475%"],
+          "elements": ["Cryo", "Electro", "Anemo"],
+          "why": "Elemental Mastery favors reactions, and the blessing rewards Stellar-Conduct (Cryo and Electro) and Stellar Swirl (Anemo and Cryo)."
+        }
+      },
+      "chambers": [
+        {
+          "chamber": 1,
+          "level": 95,
+          "first": [[{ "name": "Battle-Hardened Prism Slime", "count": 1 }]],
+          "second": [[{ "name": "Wavebinder", "count": 1 }]]
+        },
+        {
+          "chamber": 2,
+          "level": 98,
+          "first": [[{ "name": "Frostnight Herra", "count": 1 }]],
+          "second": [[{ "name": "Guardian Blade of Drifting Snow", "count": 1 }]]
+        },
+        {
+          "chamber": 3,
+          "level": 100,
+          "first": [[{ "name": "Radiant Moongecko", "count": 1 }]],
+          "second": [[{ "name": "Perpetual Mechanical Array", "count": 1 }]]
+        }
+      ]
+    }
+  ]
+}
