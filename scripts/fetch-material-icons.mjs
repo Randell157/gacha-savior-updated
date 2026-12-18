@@ -14,10 +14,8 @@
 // most of the game's icons; Project Amber (gi.yatta.moe) covers the ones it lacks.
 
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
-import { createRequire } from "node:module";
 import sharp from "sharp";
 
-const require = createRequire(import.meta.url);
 
 // Only the two hosts below, without following redirects, and at most this size
 // (an icon is a few KB; as in fetch-splash-art.mjs).
@@ -38,7 +36,7 @@ async function download(url) {
   }
   return Buffer.concat(chunks);
 }
-const db = require("genshin-db");
+const { db } = await import("./lib/game-db.mjs");
 
 const OUT = "public/material-icons";
 const SIZE = 64;

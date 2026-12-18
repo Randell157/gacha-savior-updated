@@ -11,11 +11,9 @@
 // which hosts the same game files, covers the few HoYoLAB links that are gone.
 
 import { existsSync, mkdirSync, readFileSync } from "node:fs";
-import { createRequire } from "node:module";
 import sharp from "sharp";
 
-const require = createRequire(import.meta.url);
-const db = require("genshin-db");
+const { db } = await import("./lib/game-db.mjs");
 
 const OUT = "public/weapon-icons";
 const SIZE = 160;

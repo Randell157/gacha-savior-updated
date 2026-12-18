@@ -69,3 +69,6 @@ skills-lock.json
 !.impeccable/critique/ignore.md
 # Impeccable's per-file design notes
 .impeccable/surfaces/
+
+# AnimeGameData2 files downloaded once for a game-data add-on (scripts/build-agd-patch.mjs); GitLab rate-limits it
+/.agd-cache/

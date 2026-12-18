@@ -1,6 +1,6 @@
 {
   "_note": "Artifact substat weights for the per-character score on the character page. Hand-written from each character's KeqingMains quick guide (the build the guide puts first) and checked by the site owner; the site's own picks, not game data. Keyed by roster key; the Traveler has one entry per element in travelerWeights. Each weight is 1 (wanted) or 0.5 (useful); a substat not listed counts 0. Only the percentage stats are listed (critRate_, critDMG_, atk_, hp_, def_, eleMas, enerRech_); flat ATK, HP and DEF count at about a third of their percentage stat, worked out by the score itself. A new character needs an entry added by hand. Characters in noGuideYet have no KQM quick guide yet and stay unweighted (their page says so) until one appears; for the Traveler they are listed as \"Traveler (Element)\".",
-  "noGuideYet": ["Mitya", "Valeriy", "Vesna", "WonderlandManekin", "Traveler (Cryo)"],
+  "noGuideYet": ["Anastasya", "Danica", "Mitya", "Valeriy", "Vesna", "WonderlandManekin", "Traveler (Cryo)"],
   "characters": {
     "Aino": {
       "build": "Off-field Hydro support",

@@ -14,10 +14,7 @@ export type ComingSoonCharacter = {
   version: string;
 };
 
-export const COMING_SOON: ComingSoonCharacter[] = [
-  { name: "Anastasya", iconFile: "Anastasya_Icon.png", version: "7.3" },
-  { name: "Danica", iconFile: "Danica_Icon.png", version: "7.3" },
-];
+export const COMING_SOON: ComingSoonCharacter[] = [];
 
 const normalize = (key: string) => key.toLowerCase().replace(/[\s_'-]/g, "");
 

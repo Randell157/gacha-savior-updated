@@ -1,5 +1,5 @@
 {
-  "source": "genshin-db 5.2.15",
+  "source": "genshin-db 5.2.15 + AnimeGameData2 7.3",
   "weapons": {
     "absolution": {
       "name": "Absolution",
@@ -1524,6 +1524,24 @@
       "rarity": 4,
       "type": "Sword",
       "version": "3.1"
+    },
+    "blazinglionfang": {
+      "name": "Blazing Lionfang",
+      "rarity": 4,
+      "type": "Claymore",
+      "version": "7.3"
+    },
+    "torrentsofspring": {
+      "name": "Torrents of Spring",
+      "rarity": 5,
+      "type": "Claymore",
+      "version": "7.3"
+    },
+    "silverdawn": {
+      "name": "Silverdawn",
+      "rarity": 5,
+      "type": "Bow",
+      "version": "7.3"
     }
   }
 }

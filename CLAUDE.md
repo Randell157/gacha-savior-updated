@@ -40,6 +40,7 @@ npx tsc --noEmit     # type check
 npm test             # unit tests (src/**/*.test.ts, Node's built-in runner, about a second)
 npm run test:e2e     # end-to-end tests on fresh emulators (stop the dev server and emulators first)
 npm run data:genshin # regenerate src/data/genshin/*.json from genshin-db (after a game patch)
+node scripts/build-agd-patch.mjs [--check] # a patch's new items from AnimeGameData2 while genshin-db lags (files in .agd-cache/, fetched at most once a day)
 npm run icons:weapons # download icons for weapons that don't have one yet (after data:genshin)
 npm run icons:artifacts # same for artifact pieces (each set's icon per slot)
 npm run icons:materials # same for the planner's materials and the Materials tab's items (after data:genshin)

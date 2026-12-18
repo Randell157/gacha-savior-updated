@@ -12,11 +12,9 @@
 // covers any HoYoLAB link that is gone.
 
 import { existsSync, mkdirSync, readFileSync } from "node:fs";
-import { createRequire } from "node:module";
 import sharp from "sharp";
 
-const require = createRequire(import.meta.url);
-const db = require("genshin-db");
+const { db } = await import("./lib/game-db.mjs");
 
 const OUT = "public/artifact-icons";
 const SIZE = 160;

@@ -1,6 +1,7 @@
 // Extracts the Genshin game data the site needs from `genshin-db` into small
 // JSON files under src/data/genshin/, so the app never imports genshin-db
-// itself (it's ~190 MB). The output is committed; rerun after a game patch:
+// itself (it's ~190 MB), with any add-on from scripts/data-patches/ merged in
+// (see scripts/lib/game-db.mjs). The output is committed; rerun after a game patch:
 //
 //   npm run data:genshin
 //
@@ -8,12 +9,7 @@
 // are downloaded separately with `npm run icons:weapons`.
 
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
-import { createRequire } from "node:module";
-import path from "node:path";
-
-const require = createRequire(import.meta.url);
-const db = require("genshin-db");
-const { version } = require("genshin-db/package.json");
+import { db, raw, source } from "./lib/game-db.mjs";
 
 /** Same idea as normalizeCharacterKey: GOOD's "WanderersTroupe" matches "Wanderer's Troupe". */
 const normalize = (s) => s.toLowerCase().replace(/[^a-z0-9]/g, "");
@@ -34,9 +30,9 @@ for (const name of db.artifacts("names", { matchCategories: true })) {
 mkdirSync("src/data/genshin", { recursive: true });
 writeFileSync(
   "src/data/genshin/artifactSets.json",
-  JSON.stringify({ source: `genshin-db ${version}`, sets: artifactSets }, null, 2) + "\n"
+  JSON.stringify({ source, sets: artifactSets }, null, 2) + "\n"
 );
-console.log(`Wrote ${Object.keys(artifactSets).length} artifact sets (genshin-db ${version}).`);
+console.log(`Wrote ${Object.keys(artifactSets).length} artifact sets (${source}).`);
 
 const weapons = {};
 for (const name of db.weapons("names", { matchCategories: true })) {
@@ -52,7 +48,7 @@ for (const name of db.weapons("names", { matchCategories: true })) {
 }
 writeFileSync(
   "src/data/genshin/weapons.json",
-  JSON.stringify({ source: `genshin-db ${version}`, weapons }, null, 2) + "\n"
+  JSON.stringify({ source, weapons }, null, 2) + "\n"
 );
 console.log(`Wrote ${Object.keys(weapons).length} weapons.`);
 
@@ -61,7 +57,6 @@ console.log(`Wrote ${Object.keys(weapons).length} weapons.`);
 // and what's needed to work out its stats at any level, the way genshin-db's
 // own stats() does: base value x growth curve at the level + ascension bonus.
 // genshin-db doesn't export the raw stats, so they're read from its data file.
-const raw = require(path.join(path.dirname(require.resolve("genshin-db")), "min/data.min.json"));
 const weaponDetails = {};
 const curveNames = new Set();
 for (const name of db.weapons("names", { matchCategories: true })) {
@@ -102,7 +97,7 @@ for (const curve of curveNames) {
 }
 writeFileSync(
   "src/data/genshin/weaponDetails.json",
-  JSON.stringify({ source: `genshin-db ${version}`, curves, weapons: weaponDetails }) + "\n"
+  JSON.stringify({ source, curves, weapons: weaponDetails }) + "\n"
 );
 const noStats = Object.entries(weaponDetails).filter(([, w]) => !w.stats).map(([id]) => id);
 console.log(`Wrote details for ${Object.keys(weaponDetails).length} weapons.${noStats.length ? ` No stats for: ${noStats.join(", ")}` : ""}`);
@@ -144,7 +139,7 @@ for (const name of db.characters("names", { matchCategories: true })) {
 }
 writeFileSync(
   "src/data/genshin/characters.json",
-  JSON.stringify({ source: `genshin-db ${version}`, characters }, null, 2) + "\n"
+  JSON.stringify({ source, characters }, null, 2) + "\n"
 );
 console.log(`Wrote ${Object.keys(characters).length} characters.`);
 
@@ -206,7 +201,7 @@ for (const curve of characterCurveNames) {
 }
 writeFileSync(
   "src/data/genshin/characterExtras.json",
-  JSON.stringify({ source: `genshin-db ${version}`, curves: characterCurves, characters: characterExtras, travelerElements }) + "\n"
+  JSON.stringify({ source, curves: characterCurves, characters: characterExtras, travelerElements }) + "\n"
 );
 console.log(`Wrote extras for ${Object.keys(characterExtras).length} characters.${noExtras.length ? ` No stats for: ${noExtras.join(", ")}` : ""}`);
 
@@ -228,7 +223,7 @@ for (const lookup of [db.materials, db.foods]) {
 Object.assign(materialNames, MATERIAL_NAME_OVERRIDES);
 writeFileSync(
   "src/data/genshin/materialNames.json",
-  JSON.stringify({ source: `genshin-db ${version}`, names: materialNames }, null, 2) + "\n"
+  JSON.stringify({ source, names: materialNames }, null, 2) + "\n"
 );
 console.log(`Wrote ${Object.keys(materialNames).length} material names.`);
 
@@ -262,7 +257,7 @@ for (const item of db.foods("names", { matchCategories: true, verboseCategories:
 }
 writeFileSync(
   "src/data/genshin/materialBag.json",
-  JSON.stringify({ source: `genshin-db ${version}`, items: materialBag }) + "\n"
+  JSON.stringify({ source, items: materialBag }) + "\n"
 );
 console.log(`Wrote bag groups for ${Object.keys(materialBag).length} materials and dishes.`);
 
@@ -280,7 +275,7 @@ for (const [kind, list] of [
 }
 writeFileSync(
   "src/data/genshin/wishItems.json",
-  JSON.stringify({ source: `genshin-db ${version}`, items: wishItems }) + "\n"
+  JSON.stringify({ source, items: wishItems }) + "\n"
 );
 console.log(`Wrote ${Object.keys(wishItems).length} wish items.`);
 
@@ -382,7 +377,7 @@ console.log(`Wrote ${crafts.length} crafting recipes.`);
 writeFileSync(
   "src/data/genshin/materialCosts.json",
   JSON.stringify({
-    source: `genshin-db ${version}`,
+    source,
     materials: costMaterials,
     characters: characterCosts,
     travelerTalents,

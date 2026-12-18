@@ -70,6 +70,9 @@
       { "reaction": "Burgeon", "note": "Her Pyro bursts Dendro Core with Dendro and Hydro teammates." },
       { "reaction": "Vaporize", "note": "Baron Bunny and charged shots can also Vaporize with Hydro." }
     ],
+    "anastasya": [
+      { "reaction": "Stellar-Conduct", "note": "Her Crown and Blessed Spear deal Stellar-Conduct DMG with an Electro teammate (Danica, Mitya)." }
+    ],
     "aratakiitto": [
       { "reaction": "Crystallize", "note": "His Geo makes shields in most of his teams." },
       { "reaction": "Vaporize", "note": "Also works with Mavuika and Furina." }
@@ -163,6 +166,9 @@
     "dahlia": [
       { "reaction": "Generalist", "note": "His shield and Attack SPD buff help any team that attacks a lot, whatever its element." },
       { "reaction": "Freeze", "note": "His Burst's blessed characters gain him stacks when they trigger Freeze." }
+    ],
+    "danica": [
+      { "reaction": "Stellar-Conduct", "note": "Her Burst's Radiance deals Stellar-Conduct DMG, and her Storm Anchor follows up on Electro and Cryo teammates' hits (Anastasya, Mitya)." }
     ],
     "dehya": [
       { "reaction": "Vaporize", "note": "Her off-field Pyro reacts with Hydro." },

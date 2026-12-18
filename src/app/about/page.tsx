@@ -71,6 +71,10 @@ const CREDITS: { title: string; items: Credit[] }[] = [
         what: ["The game data: stats, talents, weapons, artifact sets and material costs."],
       },
       {
+        who: [["AnimeGameData2", "https://gitlab.com/Dimbreath/AnimeGameData2"], " by Dimbreath"],
+        what: ["Version 7.3's characters, weapons, artifact sets and materials, until genshin-db has them."],
+      },
+      {
         who: [["KQM (KeqingMains)", "https://keqingmains.com/"]],
         what: ["The character quick guides the site's own reactions and artifact substat weights were written with."],
       },

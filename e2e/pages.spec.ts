@@ -37,13 +37,11 @@ test.describe("signed out", () => {
     await expect(page.locator('[title$="(not owned)"]').first()).toBeVisible();
     await expect(page.locator('main a[href^="/genshin/characters/"]:not([href="/genshin/characters/collection"])')).toHaveCount(0);
 
-    // Announced characters sit in their own strip: portrait, name and version, nothing to click.
-    const comingSoon = page.getByRole("region", { name: /^Coming in version/ });
-    await expect(comingSoon.getByText("Anastasya")).toBeVisible();
-    await expect(comingSoon.locator("a, button")).toHaveCount(0);
-    // They step aside while a search narrows the roster.
-    await page.getByPlaceholder("Search characters").fill("fur");
-    await expect(comingSoon).toHaveCount(0);
+    // Announced characters sit in their own strip (comingSoon.test.ts covers it). With
+    // nobody announced since 7.3 came out, there's no strip, and 7.3's characters are
+    // on the roster.
+    await expect(page.getByRole("region", { name: /^Coming in version/ })).toHaveCount(0);
+    await expect(page.locator('main [title="Anastasya (not owned)"]')).toBeVisible();
   });
 
   test("the roster filters by element, weapon, rarity, playstyle and region", async ({ page }) => {
