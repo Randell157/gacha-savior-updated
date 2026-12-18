@@ -67,5 +67,55 @@ service cloud.firestore {
                     && getAfter(/databases/$(database)/documents/users/$(request.auth.uid)).data.username.lower() == username;
       allow update, delete: if false;
     }
+
+    // publicProfiles/{lowercased username}: the showcases, their builds, the
+    // name and the picture of a player who switched their public profile on
+    // (src/lib/publicProfileStore.ts). Anyone can read it, so it holds no uid
+    // or email, and ownership is checked through the usernames claim, which
+    // can't be read signed out.
+    function holdsName(username) {
+      return request.auth != null
+             && get(/databases/$(database)/documents/usernames/$(username)).data.uid == request.auth.uid;
+    }
+
+    // Only while users/{uid}.publicProfile is on (set in the same batch when
+    // it's switched on), so a tab that hasn't heard it was switched off can't
+    // publish again, and only with the account's own username and current
+    // picture, so a late save can't bring back a picture that was removed.
+    function isPublishing(username) {
+      let profile = getAfter(/databases/$(database)/documents/users/$(request.auth.uid)).data;
+      return profile.get('publicProfile', false) == true
+             && profile.username == request.resource.data.username
+             && profile.username.lower() == username
+             && profile.get('avatar', null) == request.resource.data.avatar
+             && profile.get('avatarImage', null) == request.resource.data.avatarImage;
+    }
+
+    // Rules can't look inside the lists, so a reader must check what's in them.
+    function validPublicProfile(data) {
+      let fields = ['username', 'avatar', 'avatarImage', 'showcases', 'showcaseOptions',
+                    'travelerElement', 'characters', 'updatedAt'];
+      return data.keys().hasOnly(fields) && data.keys().hasAll(fields)
+             && (data.avatar == null || (data.avatar is string && data.avatar.size() <= 100))
+             && validPicture(data)
+             && data.showcases is list && data.showcases.size() <= 5
+             && data.characters is list && data.characters.size() <= 25
+             && data.showcaseOptions is map
+             && data.showcaseOptions.keys().hasOnly(['elementColors', 'pieceCv'])
+             && (data.travelerElement == null
+                 || (data.travelerElement is string && data.travelerElement.size() <= 20))
+             // A new picture leaves the date alone: it says how current the builds are.
+             && (data.updatedAt == request.time
+                 || (resource != null && data.updatedAt == resource.data.updatedAt));
+    }
+
+    match /publicProfiles/{username} {
+      // By link only: no listing, so profiles can't be collected or searched.
+      allow get: if true;
+      allow list: if false;
+      allow create, update: if holdsName(username) && isPublishing(username)
+                            && validPublicProfile(request.resource.data);
+      allow delete: if holdsName(username);
+    }
   }
 }

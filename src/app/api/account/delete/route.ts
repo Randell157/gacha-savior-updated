@@ -48,12 +48,21 @@ export async function POST(request: Request) {
     // at this account, not just the one the profile names (older accounts
     // could hold more than one).
     const claims = await adminDb.collection("usernames").where("uid", "==", uid).get();
+    const profile = adminDb.collection("users").doc(uid);
     const batch = adminDb.batch();
-    for (const claim of claims.docs) batch.delete(claim.ref);
+    // Off as well, so if a later step fails, uploads don't try to update a copy
+    // the rules no longer let this account write.
+    if ((await profile.get()).exists) batch.update(profile, { publicProfile: false });
+    for (const claim of claims.docs) {
+      batch.delete(claim.ref);
+      // The public profile under that name, if there is one. It can only be
+      // written with the claim, so nothing can bring it back after this.
+      batch.delete(adminDb.collection("publicProfiles").doc(claim.id));
+    }
     // The reset-email counter from /api/auth/reset-password, if there is one.
     batch.delete(adminDb.collection("resetRequests").doc(uid));
     await batch.commit();
-    await adminDb.recursiveDelete(adminDb.collection("users").doc(uid));
+    await adminDb.recursiveDelete(profile);
     // The login goes last, so if a step fails the person can log in and try again.
     await adminAuth.deleteUser(uid);
     loginDeleted = true;

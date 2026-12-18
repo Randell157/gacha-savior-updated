@@ -20,6 +20,8 @@ interface AuthContextType {
   avatar: string | null;
   /** The uploaded profile picture, a JPEG data URL (users/{uid}.avatarImage) */
   avatarImage: string | null;
+  /** Whether the public profile is switched on (users/{uid}.publicProfile) */
+  publicProfile: boolean;
   /**
    * Signed in, but users/{uid} doesn't exist: sign-up was cut off between
    * making the login and saving the username. RequireAuth then shows
@@ -42,6 +44,7 @@ const AuthContext = createContext<AuthContextType>({
   createdAt: null,
   avatar: null,
   avatarImage: null,
+  publicProfile: false,
   profileMissing: false,
   startAccountDelete: () => {},
   loading: true,
@@ -58,6 +61,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({
   const [createdAt, setCreatedAt] = useState<string | null>(null);
   const [avatar, setAvatar] = useState<string | null>(null);
   const [avatarImage, setAvatarImage] = useState<string | null>(null);
+  const [publicProfile, setPublicProfile] = useState(false);
   const [profileMissing, setProfileMissing] = useState(false);
   const [deletingAccount, setDeletingAccount] = useState(false);
   const [loading, setLoading] = useState(true);
@@ -79,6 +83,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({
           setCreatedAt(null);
           setAvatar(null);
           setAvatarImage(null);
+          setPublicProfile(false);
           setProfileMissing(false);
           setDeletingAccount(false);
           setLoading(false);
@@ -104,6 +109,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({
                 ? profile.avatarImage
                 : null
             );
+            setPublicProfile(profile?.publicProfile === true);
             setLoading(false);
           },
           (err) => {
@@ -135,6 +141,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({
         createdAt,
         avatar,
         avatarImage,
+        publicProfile,
         profileMissing: profileMissing && !deletingAccount,
         startAccountDelete: () => setDeletingAccount(true),
         loading,

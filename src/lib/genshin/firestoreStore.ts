@@ -2,11 +2,17 @@ import {
   arrayUnion,
   doc,
   getDoc,
+  runTransaction,
   serverTimestamp,
   setDoc,
   Timestamp,
   updateDoc,
   writeBatch,
+  type DocumentData,
+  type DocumentReference,
+  type DocumentSnapshot,
+  type Transaction,
+  type WriteBatch,
 } from "firebase/firestore";
 import { db } from "@/lib/firebase";
 import { parseGood } from "./parseGood";
@@ -78,6 +84,9 @@ export interface StoredGenshin {
   artifactChunkCount: number;
 }
 
+/** Another write that must succeed or fail with this one: the public copy's. */
+type AlsoWrite = (batch: WriteBatch) => void;
+
 const gameRef = (uid: string) => doc(db, "users", uid, "games", "genshin");
 const chunkRef = (uid: string, index: number) =>
   doc(db, "users", uid, "games", "genshin", "artifactChunks", String(index));
@@ -116,16 +125,22 @@ function normalizeSnapshot(value: unknown): BuildSnapshot | null {
   return value && typeof value === "object" && !Array.isArray(value) ? (value as BuildSnapshot) : null;
 }
 
-/** Loads the saved upload, or null if this user hasn't uploaded yet. */
-export async function loadGenshin(uid: string): Promise<StoredGenshin | null> {
-  const snapshot = await getDoc(gameRef(uid));
+/**
+ * Loads the saved upload, or null if this user hasn't uploaded yet. Pass a
+ * transaction's `get` to read it as part of that transaction.
+ */
+export async function loadGenshin(
+  uid: string,
+  get: (ref: DocumentReference) => Promise<DocumentSnapshot> = getDoc
+): Promise<StoredGenshin | null> {
+  const snapshot = await get(gameRef(uid));
   if (!snapshot.exists()) return null;
-  const stored = snapshot.data();
+  const stored = snapshot.data() ?? {};
 
   const chunkCount = typeof stored.artifactChunkCount === "number" ? stored.artifactChunkCount : 0;
   const [timeline, ...chunks] = await Promise.all([
-    getDoc(timelineRef(uid)),
-    ...Array.from({ length: chunkCount }, (_, i) => getDoc(chunkRef(uid, i))),
+    get(timelineRef(uid)),
+    ...Array.from({ length: chunkCount }, (_, i) => get(chunkRef(uid, i))),
   ]);
   const artifacts = chunks.flatMap((chunk) => {
     const items = chunk.data()?.items;
@@ -169,6 +184,7 @@ export async function loadGenshin(uid: string): Promise<StoredGenshin | null> {
  * upload be deleted. `newPoints` (this upload's summary, after a seeded one
  * when the timeline had none) are added to the timeline in the same batch;
  * when that takes it past `capTimeline`'s limits, the thinned list replaces it.
+ * `alsoWrite` adds the public profile's copy to the batch.
  */
 export async function saveGenshin(
   uid: string,
@@ -186,7 +202,8 @@ export async function saveGenshin(
   ownedDates: OwnedDates = {},
   timeline: TimelinePoint[] = [],
   newPoints: TimelinePoint[] = [],
-  firstUpload = false
+  firstUpload = false,
+  alsoWrite?: AlsoWrite
 ): Promise<StoredGenshin> {
   const chunks: GenshinData["artifacts"][] = [];
   for (let i = 0; i < data.artifacts.length; i += ARTIFACTS_PER_CHUNK) {
@@ -232,6 +249,7 @@ export async function saveGenshin(
   for (let i = chunks.length; i < previousChunkCount; i++) {
     batch.delete(chunkRef(uid, i));
   }
+  alsoWrite?.(batch);
   await batch.commit();
 
   return {
@@ -253,26 +271,45 @@ export async function saveGenshin(
 }
 
 /** Deletes the saved upload, with its showcase, its settings, the Traveler element, the plans, the farming ticks, the Keep marks, the character notes, the favorites, the owned dates and the timeline. */
-export async function deleteGenshin(uid: string, chunkCount: number) {
+export async function deleteGenshin(uid: string, chunkCount: number, alsoWrite?: AlsoWrite) {
   const batch = writeBatch(db);
   batch.delete(gameRef(uid));
   batch.delete(timelineRef(uid));
   for (let i = 0; i < chunkCount; i++) {
     batch.delete(chunkRef(uid, i));
   }
+  alsoWrite?.(batch);
   await batch.commit();
 }
 
-export async function saveShowcases(uid: string, showcases: NamedShowcase[]) {
-  await updateDoc(gameRef(uid), { showcases });
-}
+/** The parts of the saved upload a public profile shows, which the player can change without an upload */
+export type ShownChange = Partial<Pick<StoredGenshin, "showcases" | "showcaseOptions" | "travelerElement">>;
 
-export async function saveShowcaseOptions(uid: string, showcaseOptions: ShowcaseOptions) {
-  await updateDoc(gameRef(uid), { showcaseOptions });
-}
-
-export async function saveTravelerElement(uid: string, travelerElement: string) {
-  await updateDoc(gameRef(uid), { travelerElement });
+/**
+ * Saves a change to the showcases, their options or the Traveler's element.
+ * While the public profile is on, `publish` rewrites its copy in the same
+ * transaction, from the upload as saved now: this tab may have loaded its own
+ * before another tab or device changed it. It also gets users/{uid} as it is now,
+ * for the name, the picture and whether the profile is still on.
+ */
+export async function saveShown(
+  uid: string,
+  change: ShownChange,
+  publish?: (transaction: Transaction, saved: StoredGenshin, profile: DocumentData) => void
+) {
+  if (!publish) {
+    await updateDoc(gameRef(uid), change);
+    return;
+  }
+  await runTransaction(db, async (transaction) => {
+    const [saved, profile] = await Promise.all([
+      loadGenshin(uid, (ref) => transaction.get(ref)),
+      transaction.get(doc(db, "users", uid)),
+    ]);
+    if (!saved) throw new Error("The upload was deleted.");
+    transaction.update(gameRef(uid), change);
+    publish(transaction, { ...saved, ...change }, profile.data() ?? {});
+  });
 }
 
 export async function savePlans(uid: string, plans: SavedPlan[]) {

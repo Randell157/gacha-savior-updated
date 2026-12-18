@@ -1,6 +1,6 @@
 "use client";
 
-import React, { createContext, useCallback, useEffect, useRef, useState } from "react";
+import React, { createContext, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { FirebaseError } from "firebase/app";
 import { useAuth } from "@/contexts/AuthContext";
 import {
@@ -9,15 +9,14 @@ import {
   emptyShowcase,
   loadGenshin,
   saveGenshin,
-  saveShowcases,
-  saveShowcaseOptions,
+  saveShown,
   savePlans,
   saveFarmingTicks,
   saveKeepMarks,
   saveCharacterNotes,
   saveFavorites,
   saveOwnedDates,
-  saveTravelerElement,
+  type ShownChange,
   type Showcase,
   type NamedShowcase,
   DEFAULT_SHOWCASE_TITLE,
@@ -36,6 +35,13 @@ import { alignTravelerFavorite, alignTravelerNote, type CharacterNotes } from "@
 import { datesFromCharacters, mergeOwnedDates, type OwnedDates } from "@/lib/genshin/ownedDates";
 import { summarize, type TimelinePoint } from "@/lib/genshin/timeline";
 import { getCharacterRarity } from "@/lib/genshinCharacters";
+import {
+  removePublicCopy,
+  saveShownPublicly,
+  turnOffPublicProfile,
+  turnOnPublicProfile,
+  writePublicCopy,
+} from "@/lib/publicProfileStore";
 
 // Loads the signed-in user's Genshin upload from Firestore once per login and
 // shares it with every page. Read it through useGenshinData().
@@ -96,6 +102,12 @@ export interface GenshinDataContextValue {
   addOwnedDates: (dates: OwnedDates) => Promise<void>;
   /** The Timeline tab's points, one per upload, oldest first */
   timeline: TimelinePoint[];
+  /**
+   * Switches the public profile on (publishing the showcases and their builds
+   * under the username) or off (deleting that copy). Resolves false if it
+   * couldn't. `publicProfile` in useAuth() says which it is now.
+   */
+  setPublicProfile: (on: boolean) => Promise<boolean>;
 }
 
 const NO_PLANS: SavedPlan[] = [];
@@ -160,7 +172,7 @@ function describeError(error: unknown) {
 }
 
 export function GenshinDataProvider({ children }: { children: React.ReactNode }) {
-  const { user, loading: authLoading } = useAuth();
+  const { user, loading: authLoading, username, avatar, avatarImage, publicProfile } = useAuth();
   const uid = user?.uid;
   const [state, setState] = useState<LoadedState | null>(null);
 
@@ -212,11 +224,33 @@ export function GenshinDataProvider({ children }: { children: React.ReactNode })
   // Ignore state left over from a previous login.
   const current = uid && state?.uid === uid ? state : null;
 
+  // Whose public copy to keep up to date; null while the public profile is off.
+  const publicOwner = useMemo(
+    () => (publicProfile && username ? { username, avatar, avatarImage } : null),
+    [publicProfile, username, avatar, avatarImage]
+  );
+
+  // While the profile is on, each save reads the upload first, so quick changes
+  // wait their turn: otherwise an earlier one could finish last and win.
+  const shownSaves = useRef<Promise<unknown>>(Promise.resolve());
+  const saveShownChange = useCallback(
+    (uid: string, change: ShownChange) => {
+      if (!publicOwner) return saveShown(uid, change);
+      const saving = shownSaves.current.then(() => saveShownPublicly(uid, change));
+      shownSaves.current = saving.catch(() => {});
+      return saving;
+    },
+    [publicOwner]
+  );
+
   const loadFailed = !!current?.error;
   const save = useCallback(
     async (data: GenshinData) => {
       if (!uid) throw new Error("Not signed in");
       const previous = current?.stored;
+      const showcases = previous?.showcases ?? defaultShowcases();
+      const travelerElement = previous?.travelerElement ?? null;
+      const showcaseOptions = previous?.showcaseOptions ?? DEFAULT_SHOWCASE_OPTIONS;
       // Marks follow their pieces into the new upload; ones that can't be found are dropped.
       const keep = matchKeepMarks(previous?.keepMarks ?? [], data.artifacts);
       // This upload's timeline point, after the previous upload's seeded one if the timeline has none yet.
@@ -235,10 +269,10 @@ export function GenshinDataProvider({ children }: { children: React.ReactNode })
         const stored = await saveGenshin(
           uid,
           data,
-          previous?.showcases ?? defaultShowcases(),
+          showcases,
           previous?.artifactChunkCount ?? 0,
-          previous?.travelerElement ?? null,
-          previous?.showcaseOptions ?? DEFAULT_SHOWCASE_OPTIONS,
+          travelerElement,
+          showcaseOptions,
           // Kept so the showcase can say what changed since this upload.
           previous ? snapshotBuilds(previous.data) : null,
           previous?.plans ?? [],
@@ -254,7 +288,10 @@ export function GenshinDataProvider({ children }: { children: React.ReactNode })
           timeline,
           newPoints,
           // Only when loading found no upload: after a failed load, a timeline may still be there.
-          !previous && !loadFailed
+          !previous && !loadFailed,
+          publicOwner
+            ? (batch) => writePublicCopy(batch, publicOwner, { data, showcases, travelerElement, showcaseOptions })
+            : undefined
         );
         setState({ uid, stored, error: null, migratedFromLocal: false, droppedKeepMarks: keep.dropped });
       } catch (error) {
@@ -262,20 +299,40 @@ export function GenshinDataProvider({ children }: { children: React.ReactNode })
         throw new Error(describeError(error));
       }
     },
-    [uid, current?.stored, loadFailed]
+    [uid, current?.stored, loadFailed, publicOwner]
   );
 
   const deleteUpload = useCallback(async () => {
     const stored = current?.stored;
     if (!uid) throw new Error("Not signed in");
     try {
-      await deleteGenshin(uid, stored?.artifactChunkCount ?? 0);
+      // With nothing left to show, the public profile goes too, and stays off after the next upload.
+      await deleteGenshin(
+        uid,
+        stored?.artifactChunkCount ?? 0,
+        publicOwner ? (batch) => removePublicCopy(batch, uid, publicOwner.username) : undefined
+      );
       setState({ uid, stored: null, error: null, migratedFromLocal: false });
     } catch (error) {
       console.error("Deleting Genshin data failed:", error);
       throw new Error(describeError(error));
     }
-  }, [uid, current?.stored]);
+  }, [uid, current?.stored, publicOwner]);
+
+  const setPublicProfile = useCallback(
+    async (on: boolean) => {
+      if (!uid || !username) return false;
+      try {
+        if (on) await turnOnPublicProfile(uid);
+        else await turnOffPublicProfile(uid, username);
+        return true;
+      } catch (error) {
+        console.error("Switching the public profile failed:", error);
+        return false;
+      }
+    },
+    [uid, username]
+  );
 
   const setShowcases = useCallback(
     async (showcases: NamedShowcase[]) => {
@@ -284,7 +341,7 @@ export function GenshinDataProvider({ children }: { children: React.ReactNode })
       // Update the screen right away, and undo it if the write fails.
       setState((s) => (s && s.stored ? { ...s, stored: { ...s.stored, showcases } } : s));
       try {
-        await saveShowcases(uid, showcases);
+        await saveShownChange(uid, { showcases });
       } catch (error) {
         console.error("Saving showcases failed:", error);
         setState((s) =>
@@ -292,7 +349,7 @@ export function GenshinDataProvider({ children }: { children: React.ReactNode })
         );
       }
     },
-    [uid, current?.stored]
+    [uid, current?.stored, saveShownChange]
   );
 
   const setTravelerElement = useCallback(
@@ -302,7 +359,7 @@ export function GenshinDataProvider({ children }: { children: React.ReactNode })
       // Update the screen right away, and undo it if the write fails.
       setState((s) => (s && s.stored ? { ...s, stored: { ...s.stored, travelerElement } } : s));
       try {
-        await saveTravelerElement(uid, travelerElement);
+        await saveShownChange(uid, { travelerElement });
       } catch (error) {
         console.error("Saving Traveler element failed:", error);
         setState((s) =>
@@ -310,7 +367,7 @@ export function GenshinDataProvider({ children }: { children: React.ReactNode })
         );
       }
     },
-    [uid, current?.stored]
+    [uid, current?.stored, saveShownChange]
   );
 
   const setShowcaseOptions = useCallback(
@@ -320,7 +377,7 @@ export function GenshinDataProvider({ children }: { children: React.ReactNode })
       // Update the screen right away, and undo it if the write fails.
       setState((s) => (s && s.stored ? { ...s, stored: { ...s.stored, showcaseOptions } } : s));
       try {
-        await saveShowcaseOptions(uid, showcaseOptions);
+        await saveShownChange(uid, { showcaseOptions });
       } catch (error) {
         console.error("Saving showcase settings failed:", error);
         setState((s) =>
@@ -328,7 +385,7 @@ export function GenshinDataProvider({ children }: { children: React.ReactNode })
         );
       }
     },
-    [uid, current?.stored]
+    [uid, current?.stored, saveShownChange]
   );
 
   const setPlans = useCallback(
@@ -515,6 +572,7 @@ export function GenshinDataProvider({ children }: { children: React.ReactNode })
     setCharacterNotes,
     setFavorites,
     addOwnedDates,
+    setPublicProfile,
   };
 
   return <GenshinDataContext.Provider value={value}>{children}</GenshinDataContext.Provider>;

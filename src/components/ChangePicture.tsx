@@ -2,13 +2,12 @@
 
 import { useRef, useState } from "react";
 import Link from "next/link";
-import { doc, updateDoc } from "firebase/firestore";
-import { db } from "@/lib/firebase";
 import { useAuth } from "@/contexts/AuthContext";
 import { useGenshinData } from "@/hooks/useGenshinData";
 import CharacterPicker from "@/components/CharacterPicker";
 import PictureCropper, { MIN_CROP_SIZE, type PictureSource } from "@/components/PictureCropper";
 import ProfilePicture from "@/components/ProfilePicture";
+import { savePicture, type PublicPicture } from "@/lib/publicProfileStore";
 
 const LINK =
   "-my-3 inline-flex min-h-11 items-center rounded-sm font-bold text-gold underline-offset-2 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring";
@@ -49,22 +48,22 @@ function readImage(file: File): Promise<PictureSource> {
  * AuthContext's listener shows the result.
  */
 export default function ChangePicture() {
-  const { user, avatar, avatarImage } = useAuth();
+  const { user, username, avatar, avatarImage, publicProfile } = useAuth();
   const { data } = useGenshinData();
   const [source, setSource] = useState<PictureSource | null>(null);
   const [error, setError] = useState("");
   const fileInput = useRef<HTMLInputElement>(null);
   const uploadButton = useRef<HTMLButtonElement>(null);
 
-  const save = async (fields: { avatar: string | null; avatarImage: string | null }) => {
+  const save = async (picture: PublicPicture) => {
     if (!user) throw new Error("Not signed in");
-    await updateDoc(doc(db, "users", user.uid), fields);
+    await savePicture(user.uid, picture, publicProfile ? username : null);
   };
 
-  const saveQuietly = async (fields: { avatar: string | null; avatarImage: string | null }) => {
+  const saveQuietly = async (picture: PublicPicture) => {
     setError("");
     try {
-      await save(fields);
+      await save(picture);
     } catch (error) {
       console.error("Saving picture failed:", error);
       setError("Couldn't save your picture. Check your connection and try again.");

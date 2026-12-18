@@ -72,7 +72,7 @@ The details are in [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md). **Before changi
 
 - **Data flow:** uploads, parsing (with the Character Archive's owned dates and the dates-only file), Firestore storage (with the timeline's points), `useGenshinData`, remembered filters.
 - **Protected pages:** `RequireAuth`, signed-out views, skeletons, the quick view.
-- **Auth and Firestore:** collections, security rules, login, passwords, account routes, the Admin SDK, profile pictures.
+- **Auth and Firestore:** collections, security rules, login, passwords, account routes, the Admin SDK, profile pictures, public profiles (the one collection anyone can read, and what may go in it).
 - **Games:** the hub, each game's section and tabs (Materials, Planner, Wishes and Timeline among them), the material planner's pages, today's farming list and switching plans off, the endgame data (Abyss cycles and Theater seasons, `endgame.ts` and `endgameData.ts`) and how to add a cycle or season, the Endgame tab and its enemy icons, adding a game.
 - **Character names and portraits:** the roster and its coming-soon characters, collection progress, game data and how to update it after a patch, stat and name helpers, and the Genshin pages (features and sample, the showcase and build card, what changed since the last upload, weapons and each weapon's page with spare copies, artifacts and Crit Value with Cleanup and Keep marks, character page with splash art, notes, tags and the favorites star), the planner's cost and EXP data, shared components, icons.
 - **UI conventions:** read before any UI change: the design system's tokens and `/dev/design`, page shells, titles, accessibility, motion, header and its quick search (Ctrl+K), copy, dark mode.

@@ -5,7 +5,7 @@ export interface CharacterEquipment {
   artifacts: GoodArtifact[];
 }
 
-const isTravelerKey = (key: string) => /^traveler/i.test(key);
+export const isTravelerKey = (key: string) => /^traveler/i.test(key);
 
 /**
  * The owned character a key means. Exports can name the Traveler two ways in one

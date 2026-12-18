@@ -15,6 +15,20 @@ export function usernameProblem(username: string): string | null {
   return null;
 }
 
+export const USERNAME_CAPITALS = "Usernames can't have capital letters outside A to Z. Use the lowercase letter.";
+
+/**
+ * Whether a name has capitals the security rules can't lowercase: their
+ * `lower()` changes only A to Z, so "É" never matches a claim stored as "é".
+ * Sign-up's rule refuses such names; renaming must too, or the rules would
+ * refuse the account's public profile and every save that updates it. Kept out
+ * of `usernameProblem` so an account that already has one can still log in.
+ */
+export function hasUnmatchableCapitals(username: string): boolean {
+  const others = username.replace(/[A-Z]/g, "");
+  return others !== others.toLowerCase();
+}
+
 /** The username from a request body, or "" if it can't be a username. */
 export function usernameFrom(body: unknown) {
   const raw = (body as { username?: unknown } | null)?.username;
