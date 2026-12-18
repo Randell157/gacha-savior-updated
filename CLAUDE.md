@@ -16,7 +16,7 @@ Planned work is in [docs/DESIGN.md](docs/DESIGN.md), organized into phases with 
 
 **Before reporting a phase step as finished**, have a fresh subagent review it against [docs/REVIEW_RUBRIC.md](docs/REVIEW_RUBRIC.md), and fix what it finds, up to 3 rounds. That file explains how the review runs. Small fixes and copy changes skip it.
 
-The code is on GitHub (public) at https://github.com/Randell157/gacha-savior-updated, branch `main`, since version 1.0 (tag `v1.0.0`, 2026-11-11). Push only when the user asks. Commits use the GitHub no-reply email (`git config user.email` is set for this repo); keep personal emails out of commits and files.
+The code is on GitHub (public) at https://github.com/Randell157/gacha-savior-updated, branch `main`, since version 1.0 (tag `v1.0.0`, 2026-11-11). Push only as part of a release, when the user says (2026-12-17): between releases commits stay local on the phase branch, so GitHub only ever shows released work. Commits use the GitHub no-reply email (`git config user.email` is set for this repo); keep personal emails out of commits and files.
 
 ## Keeping these docs current
 
