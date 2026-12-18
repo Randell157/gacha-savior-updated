@@ -139,6 +139,8 @@ export interface AbyssFloorReadiness {
   halves: Record<AbyssHalfName, ReadySplit>;
   /** Different ready characters across both halves */
   readyCount: number;
+  /** How many of the 8 places ready characters can fill, nobody on both teams (at most 4 per half) */
+  placeable: number;
   /** Four ready for each half without using anyone twice */
   eightReady: boolean;
 }
@@ -160,7 +162,31 @@ function floorReadiness(floor: AbyssFloor, all: EndgameCharacter[]): AbyssFloorR
   const readyCount = new Set([...halves.first.ready, ...halves.second.ready].map((c) => keyOf(c.key))).size;
   // With two teams to fill, four each is possible exactly when each half has four and there are eight in all.
   const eightReady = first >= ABYSS_TEAM_SIZE && second >= ABYSS_TEAM_SIZE && readyCount >= 2 * ABYSS_TEAM_SIZE;
-  return { floor: floor.floor, halves, readyCount, eightReady };
+  // Each half takes at most four, and nobody plays both, so no more than the different characters ready.
+  const placeable = Math.min(Math.min(first, ABYSS_TEAM_SIZE) + Math.min(second, ABYSS_TEAM_SIZE), readyCount);
+  return { floor: floor.floor, halves, readyCount, placeable, eightReady };
+}
+
+/** Fewer ready than this of a suggested element and the summary names it. */
+export const THIN_BELOW = 2;
+
+export interface ThinSpot {
+  half: AbyssHalfName;
+  element: string;
+  ready: number;
+}
+
+/**
+ * A floor's suggested elements the player has fewer than `THIN_BELOW` ready
+ * characters of, per half in order, so the summary can say what's short rather
+ * than only "8 ready".
+ */
+export function thinSpots(floor: AbyssFloor, readiness: AbyssFloorReadiness): ThinSpot[] {
+  return ABYSS_HALVES.flatMap((half) =>
+    floor.halves[half].elements
+      .map((element) => ({ half, element, ready: readiness.halves[half].ready.filter((c) => c.element === element).length }))
+      .filter((s) => s.ready < THIN_BELOW),
+  );
 }
 
 export interface TheaterModeCount extends TheaterMode {

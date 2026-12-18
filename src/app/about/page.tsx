@@ -51,7 +51,7 @@ const CREDITS: { title: string; items: Credit[] }[] = [
       },
       {
         who: [["Genshin Impact Wiki", "https://genshin-impact.fandom.com/"], " on Fandom"],
-        what: ["Character portraits, the Spiral Abyss and Imaginarium Theater facts behind Endgame modes, and the banner pages that settled disagreements in the banner list."],
+        what: ["Character portraits, an enemy icon, the Spiral Abyss and Imaginarium Theater facts behind Endgame modes, and the banner pages that settled disagreements in the banner list."],
       },
       {
         who: [["HoYoWiki", "https://wiki.hoyolab.com/"], " and ", ["HoYoLAB", "https://www.hoyolab.com/"]],
@@ -59,7 +59,7 @@ const CREDITS: { title: string; items: Credit[] }[] = [
       },
       {
         who: [["Enka.Network", "https://enka.network/"], " and ", ["Project Amber", "https://gi.yatta.moe/"]],
-        what: ["Material and dish icons (Project Amber fills Enka.Network's gaps), and a few portraits, and icons HoYoLAB doesn't serve."],
+        what: ["Material, dish and enemy icons, a few portraits, and the icons HoYoLAB doesn't serve."],
       },
     ],
   },

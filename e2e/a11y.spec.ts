@@ -39,7 +39,7 @@ for (const colorScheme of ["light", "dark"] as const) {
     test.use({ colorScheme });
 
     test("signed-out pages", async ({ page }) => {
-      for (const route of ["/", "/login", "/create-account", "/forgot-password", "/about", "/contact", "/features", "/genshin/characters", "/genshin/characters/collection", "/genshin/weapons", "/genshin/artifacts", "/genshin/materials", "/genshin/wishes", "/genshin/planner", "/genshin/timeline"]) {
+      for (const route of ["/", "/login", "/create-account", "/forgot-password", "/about", "/contact", "/features", "/genshin/characters", "/genshin/characters/collection", "/genshin/weapons", "/genshin/artifacts", "/genshin/materials", "/genshin/wishes", "/genshin/planner", "/genshin/timeline", "/genshin/endgame"]) {
         await page.goto(route);
         await settle(page);
         await expectNoViolations(page, route);
@@ -75,7 +75,7 @@ for (const colorScheme of ["light", "dark"] as const) {
     });
 
     test("signed-in pages and the upload error", async ({ page }) => {
-      // Fourteen pages with an axe scan each: past the 90 s limit when the full
+      // Fifteen pages with an axe scan each: past the 90 s limit when the full
       // suite keeps the dev server busy (it took about 50 s on its own, 2026-12-15).
       test.slow();
       await logIn(page, await createUser());
@@ -94,6 +94,7 @@ for (const colorScheme of ["light", "dark"] as const) {
         "/genshin/wishes",
         "/genshin/planner",
         "/genshin/timeline",
+        "/genshin/endgame",
         "/profile",
       ]) {
         await page.goto(route);

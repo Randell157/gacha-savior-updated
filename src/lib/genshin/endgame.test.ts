@@ -5,6 +5,7 @@ import {
   coveringNow,
   serverClock,
   theaterReadiness,
+  thinSpots,
   type AbyssCycle,
   type EndgameCharacter,
   type TheaterSeason,
@@ -98,10 +99,18 @@ test("abyss: eight ready needs four for each half without anyone on both teams",
   assert.equal(r.halves.first.ready.length, 7);
   assert.equal(r.readyCount, 7);
   assert.equal(r.eightReady, false);
+  assert.equal(r.placeable, 7);
   // Five in one half and three in the other is still short, even with eight in all.
   const lopsided = floor12(cycle("a", "b"), [...pyro, c("i", 90, "Pyro"), ...hydro.slice(1)]);
   assert.equal(lopsided.readyCount, 8);
   assert.equal(lopsided.eightReady, false);
+  assert.equal(lopsided.placeable, 7);
+  // Ten in one half and two in the other fill only 4 + 2 places, never "12 of 8".
+  const deep = ["p1", "p2", "p3", "p4", "p5", "p6", "p7", "p8", "p9", "p10"].map((k) => c(k, 90, "Pyro"));
+  const tenAndTwo = floor12(cycle("a", "b"), [...deep, ...hydro.slice(2)]);
+  assert.equal(tenAndTwo.readyCount, 12);
+  assert.equal(tenAndTwo.placeable, 6);
+  assert.equal(floor12(cycle("a", "b"), [...pyro, ...hydro]).placeable, 8);
 });
 
 test("abyss: a Traveler with no element picked is left out, and a repeated key counts once", () => {
@@ -122,6 +131,19 @@ test("abyss: every floor in order, each with its own elements", () => {
   // Each floor's eight is counted on its own: the same character can be used on floor 11 and floor 12.
   assert.equal(floors[0].readyCount, 1);
   assert.equal(floors[1].readyCount, 1);
+});
+
+test("abyss: thin spots are suggested elements with fewer than 2 ready, per half in order", () => {
+  const cy = cycle("a", "b", ["Pyro", "Geo"], ["Hydro", "Cryo"]);
+  const chars = [c("bennett", 90, "Pyro"), c("xiangling", 80, "Pyro"), c("navia", 90, "Geo"), c("chiori", 70, "Geo"), c("furina", 90, "Hydro")];
+  const r = floor12(cy, chars);
+  assert.deepEqual(thinSpots(cy.floors[1], r), [
+    { half: "first", element: "Geo", ready: 1 },
+    { half: "second", element: "Hydro", ready: 1 },
+    { half: "second", element: "Cryo", ready: 0 },
+  ]);
+  const full = floor12(cy, [...chars, c("zhongli", 90, "Geo"), c("yelan", 90, "Hydro"), c("ayaka", 90, "Cryo"), c("ganyu", 80, "Cryo")]);
+  assert.deepEqual(thinSpots(cy.floors[1], full), []);
 });
 
 test("abyss: no characters", () => {
