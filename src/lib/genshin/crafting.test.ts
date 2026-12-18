@@ -239,4 +239,4 @@ const NOT_CRAFTABLE = [
 ];
 
 // Planner materials too new for genshin-db's material list, with no recipe.
-const NO_BAG_GROUP = ["kristallfold"];
+const NO_BAG_GROUP: string[] = [];

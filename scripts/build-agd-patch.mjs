@@ -28,6 +28,9 @@ const PATCH = {
   characters: [10000147, 10000149], // Danica, Anastasya
   weapons: [12438, 12517, 15517], // Blazing Lionfang, Torrents of Spring, Silverdawn
   sets: [15049, 15050], // Epochal Advent, Empyrean Sojourn
+  // Materials no cost above names that scans already carry: the weekly boss's
+  // other drops, a new ingredient, and a 7.2 specialty genshin-db never listed.
+  materials: [113094, 113096, 101285, 101274], // Effulgent Illusion's Armor and Essence, Lanternberry, Kristallfold
 };
 
 const CACHE = ".agd-cache";
@@ -369,7 +372,7 @@ for (const id of PATCH.weapons) {
 }
 for (const id of PATCH.sets) out.artifacts.push(buildSet(id));
 // A craftable material's lower tiers come along, so its family is complete.
-const queue = [...costIds].filter((id) => !known.has(id));
+const queue = [...new Set([...costIds, ...(PATCH.materials ?? [])])].filter((id) => !known.has(id));
 for (let i = 0; i < queue.length; i++) {
   const craft = buildCraft(queue[i]);
   if (craft) for (const r of craft.recipe) if (!known.has(r.id) && !queue.includes(r.id)) queue.push(r.id);

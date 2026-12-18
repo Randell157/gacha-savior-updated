@@ -1443,6 +1443,24 @@
       }
     },
     {
+      "id": 101274,
+      "name": "Kristallfold",
+      "sortRank": 318,
+      "typeText": "Local Specialty (Snezhnaya)",
+      "images": {
+        "filename_icon": "UI_ItemIcon_101274"
+      }
+    },
+    {
+      "id": 101285,
+      "name": "Lanternberry",
+      "sortRank": 321,
+      "typeText": "Cooking Ingredient",
+      "images": {
+        "filename_icon": "UI_ItemIcon_101285"
+      }
+    },
+    {
       "id": 112158,
       "name": "Snowborn Heartshard",
       "rarity": 2,
@@ -1483,6 +1501,16 @@
       }
     },
     {
+      "id": 113094,
+      "name": "Effulgent Illusion's Armor",
+      "rarity": 5,
+      "sortRank": 11101,
+      "typeText": "Character Level-Up Material",
+      "images": {
+        "filename_icon": "UI_ItemIcon_113094"
+      }
+    },
+    {
       "id": 113095,
       "name": "Effulgent Illusion's Crown",
       "rarity": 5,
@@ -1490,6 +1518,16 @@
       "typeText": "Character Level-Up Material",
       "images": {
         "filename_icon": "UI_ItemIcon_113095"
+      }
+    },
+    {
+      "id": 113096,
+      "name": "Effulgent Illusion's Essence",
+      "rarity": 5,
+      "sortRank": 11101,
+      "typeText": "Character Level-Up Material",
+      "images": {
+        "filename_icon": "UI_ItemIcon_113096"
       }
     },
     {
