@@ -2,11 +2,10 @@
 
 import { useEffect, useRef, useState } from "react";
 import dynamic from "next/dynamic";
-import Image from "next/image";
 import { Check, ChevronDown, Pencil, Plus, UserPlus } from "lucide-react";
-import { ELEMENT_CLASS } from "@/components/CharacterGameInfo";
 import ShowcasePicker from "@/components/ShowcasePicker";
 import ShowcaseSlot from "@/components/ShowcaseSlot";
+import { SHOWCASE_TILE_GRID, ShowcaseTabs, ShowcaseTile } from "@/components/ShowcaseStrip";
 import ToggleSwitch from "@/components/ToggleSwitch";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
@@ -27,9 +26,7 @@ import {
   type ShowcaseOptions,
 } from "@/lib/genshin/firestoreStore";
 import { fillOrder, fillSlots, moveSlot, swapSlots, totalCritValue, type BuildSnapshot } from "@/lib/genshin/showcaseBuild";
-import { getCharacterDetails } from "@/lib/genshin/characterDetails";
-import type { GenshinData, GoodArtifact, GoodCharacter } from "@/lib/genshin/types";
-import { getCharacterPortrait, getCharacterRarity, rarityEdge } from "@/lib/genshinCharacters";
+import type { GenshinData } from "@/lib/genshin/types";
 import { cn, formatCharacterDisplayName } from "@/lib/utils";
 
 // The card reads the large weapon data, so it loads only once there's something to feature.
@@ -56,9 +53,9 @@ const FILL_LABELS = { cv: "highest Total CV", level: "highest level, then talent
  * The Genshin overview's showcases (`.mockups/showcase-ideas.html`): tabs for
  * up to five, each with its own title and five slots; two display switches;
  * Fill empty slots; and slots that move with their arrows, or trade places when one is dragged onto another.
- * On the overview (design "A" from `.mockups/overview-length.html`, critique of 2026-12-17) the
- * showcase is a strip of small tiles that picks whose build card shows above it, and the slot
- * columns with all of that editing open from "Edit showcase". The home page sample keeps the columns.
+ * On the signed-in overview (`.mockups/public-profile.html`, Phase 11 step 7) the
+ * showcase picker sits on top and the selected build card sits under it, hidden
+ * while "Edit showcase" is open. The home page and /features sample stays card first with the columns.
  */
 export default function Showcase({
   data,
@@ -77,7 +74,8 @@ export default function Showcase({
   const [dragFrom, setDragFrom] = useState<number | null>(null);
   const [dragOver, setDragOver] = useState<number | null>(null);
   const [status, setStatus] = useState("");
-  // The slot whose card shows above (the first one picked until another is pressed), and the edit view.
+  const [announcement, setAnnouncement] = useState("");
+  // The slot whose card shows below (the first one picked until another is pressed), and the edit view.
   const [shown, setShown] = useState<number | null>(null);
   const [arranging, setArranging] = useState(false);
   // On phones, the sample's slots stack, so most wait for a press.
@@ -153,12 +151,23 @@ export default function Showcase({
     );
   };
 
+  const announcePick = (key: string, showcaseTitle: string) => {
+    const cv = totalCritValue(equipment.get(key)?.artifacts ?? []);
+    setAnnouncement(`Showing ${formatCharacterDisplayName(key)}'s build from ${showcaseTitle}, Total CV ${cv}.`);
+  };
+
   const selectTab = (i: number) => {
     setActive(i);
     setShown(null);
     setEditing(false);
     setConfirmDelete(false);
     setStatus("");
+    if (!preview && !arranging) {
+      const next = showcases[i];
+      const firstKey = next?.picks.find((key) => key && data.characters.some((c) => c.key === key));
+      if (next && firstKey) announcePick(firstKey, next.title);
+      else setAnnouncement("");
+    }
   };
   const addShowcase = () => {
     const title = `Showcase ${showcases.length + 1}`;
@@ -244,85 +253,73 @@ export default function Showcase({
     focusNext.current = "[data-start-arranging]";
   };
 
+  const buildCardSection = featured ? (
+    preview ? (
+      <section className="mb-6" aria-labelledby="featured-heading">
+        <h3 id="featured-heading" className="section-title">
+          Featured
+        </h3>
+        <p className="mb-3 text-sm text-muted-foreground">
+          Slot 1 of &ldquo;{current.title}&rdquo;. Move someone to slot 1 to feature them.
+        </p>
+        <BuildCard
+          key={featured.key}
+          character={{ ...featured, ...equipment.get(featured.key) }}
+          label={`Featured · slot ${featuredSlot! + 1} of ${current.title}`}
+          travelerElement={travelerElement}
+          preview
+          headingLevel={4}
+        />
+      </section>
+    ) : !arranging ? (
+      <section id="build" aria-label={`${formatCharacterDisplayName(featured.key)}'s build`} className="mt-6 scroll-mt-4">
+        <BuildCard
+          key={featured.key}
+          character={{ ...featured, ...equipment.get(featured.key) }}
+          labelLead={formatCharacterDisplayName(featured.key)}
+          label={`slot ${featuredSlot! + 1} of ${current.title}`}
+          travelerElement={travelerElement}
+          headingLevel={3}
+          framed
+        />
+      </section>
+    ) : null
+  ) : null;
+
   return (
     <div ref={section}>
-      {featured && (
-        <section className="mb-6" aria-labelledby="featured-heading">
-          <h3 id="featured-heading" className="section-title">
-            Featured
-          </h3>
-          <p className="mb-3 text-sm text-muted-foreground">
-            {preview ? (
-              <>Slot 1 of &ldquo;{current.title}&rdquo;. Move someone to slot 1 to feature them.</>
-            ) : (
-              <>
-                Slot {featuredSlot! + 1} of &ldquo;{current.title}&rdquo;. Press someone in the showcase below to show their
-                card; it opens on the first slot.
-              </>
-            )}
-          </p>
-          <BuildCard
-            key={featured.key}
-            character={{ ...featured, ...equipment.get(featured.key) }}
-            label={`Featured · slot ${featuredSlot! + 1} of ${current.title}`}
-            travelerElement={travelerElement}
-            preview={preview}
-            headingLevel={4}
-          />
-        </section>
-      )}
+      <p className="sr-only" aria-live="polite" aria-atomic="true">
+        {announcement}
+      </p>
+      {preview && buildCardSection}
       <Card>
-        <div className="flex flex-wrap gap-1 border-b border-line bg-muted px-4 pt-2 sm:px-6">
-          {/* Only the tabs go in the tablist; New showcase is a plain button beside it. */}
-          <div
-            className="flex flex-wrap gap-1"
-            role="tablist"
-            aria-label="Showcases"
-            onKeyDown={(e) => {
-              if (e.key !== "ArrowLeft" && e.key !== "ArrowRight") return;
-              const next = (index + (e.key === "ArrowRight" ? 1 : -1) + showcases.length) % showcases.length;
-              selectTab(next);
-              focusNext.current = `#showcase-tab-${next}`;
-            }}
-          >
-            {showcases.map((s, i) => (
+        <ShowcaseTabs
+          titles={showcases.map((s) => s.title)}
+          active={index}
+          onSelect={selectTab}
+          extra={
+            showcases.length < MAX_SHOWCASES ? (
               <button
-                key={i}
-                id={`showcase-tab-${i}`}
                 type="button"
-                role="tab"
-                aria-selected={i === index}
-                aria-controls="showcase-panel"
-                tabIndex={i === index ? 0 : -1}
-                onClick={() => selectTab(i)}
-                className={cn(
-                  "-mb-px max-w-[12rem] truncate border-b-2 px-3 py-2 text-sm font-semibold focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
-                  i === index
-                    ? "border-gold bg-card text-foreground"
-                    : "border-transparent text-ink-2 hover:text-foreground"
-                )}
+                onClick={addShowcase}
+                className="-mb-px inline-flex min-h-11 items-center gap-1 border-b-2 border-transparent px-3 py-2 text-sm font-semibold text-gold hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
               >
-                {s.title}
+                <Plus className="h-4 w-4" aria-hidden="true" />
+                New showcase
               </button>
-            ))}
-          </div>
-          {showcases.length < MAX_SHOWCASES && (
-            <button
-              type="button"
-              onClick={addShowcase}
-              className="-mb-px inline-flex items-center gap-1 border-b-2 border-transparent px-3 py-2 text-sm font-semibold text-gold hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-            >
-              <Plus className="h-4 w-4" aria-hidden="true" />
-              New showcase
-            </button>
-          )}
-        </div>
+            ) : undefined
+          }
+        />
         <div id="showcase-panel" role="tabpanel" aria-labelledby={`showcase-tab-${index}`}>
           {strip ? (
             <CardHeader className="flex-row flex-wrap items-start justify-between gap-x-6 gap-y-2 space-y-0">
               <div className="min-w-0">
                 <CardTitle className="truncate font-display text-lg font-semibold tracking-[0.03em]">{current.title}</CardTitle>
-                <CardDescription className="mt-1.5">Press a character to show their card above.</CardDescription>
+                <CardDescription className="mt-1.5">
+                  {featured
+                    ? "Press a character to show their card below."
+                    : "No characters in this showcase yet. Press Edit showcase to add some."}
+                </CardDescription>
               </div>
               <Button type="button" variant="outline" size="sm" data-start-arranging="" onClick={startArranging}>
                 <Pencil className="mr-1.5 h-4 w-4" aria-hidden="true" />
@@ -418,7 +415,7 @@ export default function Showcase({
               </p>
             )}
             {strip ? (
-              <div className="grid grid-cols-5 gap-1.5 sm:gap-3" role="group" aria-label={`${current.title}: whose card to show`}>
+              <div className={SHOWCASE_TILE_GRID} role="group" aria-label={`${current.title}: whose card to show`}>
                 {filled.map((i) => {
                   const char = data.characters.find((c) => c.key === picks[i]);
                   if (!char) return null;
@@ -428,7 +425,10 @@ export default function Showcase({
                       character={{ ...char, ...equipment.get(char.key) }}
                       slot={i}
                       pressed={i === featuredSlot}
-                      onPress={() => setShown(i)}
+                      onPress={() => {
+                        setShown(i);
+                        announcePick(char.key, current.title);
+                      }}
                       elementColors={options.elementColors}
                       travelerElement={travelerElement}
                     />
@@ -438,10 +438,12 @@ export default function Showcase({
                   <button
                     type="button"
                     onClick={startArranging}
-                    className="flex min-h-[4.5rem] flex-col items-center justify-center gap-1 border border-dashed border-input p-1.5 text-center text-xs font-semibold text-muted-foreground hover:bg-accent hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring sm:flex-row sm:gap-2 sm:text-sm"
+                    className="press flex min-h-11 flex-row items-center justify-center gap-2 border border-dashed border-input p-2 text-xs font-semibold text-muted-foreground hover:bg-accent hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring sm:flex-col sm:p-2.5 lg:flex-row lg:text-sm"
                   >
-                    <UserPlus className="h-5 w-5 shrink-0" aria-hidden="true" />
-                    Add<span className="max-sm:sr-only"> a character</span>
+                    <UserPlus className="h-4 w-4 shrink-0" aria-hidden="true" />
+                    <span>
+                      Add<span className="hidden lg:inline"> a character</span>
+                    </span>
                   </button>
                 )}
               </div>
@@ -543,65 +545,8 @@ export default function Showcase({
           </CardContent>
         </div>
       </Card>
+      {!preview && buildCardSection}
     </div>
-  );
-}
-
-/**
- * A small tile in the overview's showcase strip: portrait, name, level and constellation, and Total CV.
- * Pressing it shows that character's build card above; the pressed one has a gold edge.
- */
-function ShowcaseTile({
-  character: char,
-  slot,
-  pressed,
-  onPress,
-  elementColors,
-  travelerElement,
-}: {
-  character: GoodCharacter & { artifacts?: GoodArtifact[] };
-  slot: number;
-  pressed: boolean;
-  onPress: () => void;
-  elementColors: boolean;
-  travelerElement: string | null;
-}) {
-  const name = formatCharacterDisplayName(char.key);
-  const element = getCharacterDetails(char.key)?.element ?? travelerElement ?? null;
-  const tinted = elementColors && element ? ELEMENT_CLASS[element] : undefined;
-  const cv = totalCritValue(char.artifacts ?? []);
-  return (
-    <button
-      type="button"
-      aria-pressed={pressed}
-      aria-label={`${name}, slot ${slot + 1}, Lv. ${char.level}, C${char.constellation}, Total CV ${cv}`}
-      onClick={onPress}
-      className={cn(
-        "flex min-w-0 flex-col items-center gap-1 border bg-background p-1.5 text-center hover:bg-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring sm:flex-row sm:items-center sm:gap-3 sm:p-2.5 sm:text-left",
-        pressed ? "border-gold bg-card shadow-[inset_0_0_0_1px_hsl(var(--gold))]" : "border-line",
-        tinted
-      )}
-    >
-      <span
-        className={cn(
-          "relative h-12 w-12 shrink-0 overflow-hidden rounded-br-[10px] border sm:h-14 sm:w-14",
-          rarityEdge(getCharacterRarity(char.key)),
-          tinted ? "el-glow" : "bg-art"
-        )}
-      >
-        <Image src={getCharacterPortrait(char.key)} alt="" fill sizes="56px" className="object-cover" />
-      </span>
-      <span className="block min-w-0 max-w-full" aria-hidden="true">
-        <span className="block truncate text-[11px] font-bold text-foreground sm:text-sm">{name}</span>
-        <span className="hidden text-xs text-muted-foreground sm:block">
-          Lv. {char.level} · C{char.constellation}
-        </span>
-        <span className="block font-display text-xs font-semibold tabular-nums text-gold sm:text-lg">
-          {cv}
-          <span className="ml-1 font-sans text-[10px] font-semibold text-muted-foreground sm:text-xs">CV</span>
-        </span>
-      </span>
-    </button>
   );
 }
 

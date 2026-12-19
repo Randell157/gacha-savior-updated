@@ -3,9 +3,18 @@
 import { useState } from "react";
 import { Check, Copy } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { cn } from "@/lib/utils";
 
 /** An outline button that copies `text` and says "Copied" for a moment. */
-export default function CopyButton({ text, label }: { text: string; label: string }) {
+export default function CopyButton({
+  text,
+  label,
+  className,
+}: {
+  text: string;
+  label: string;
+  className?: string;
+}) {
   const [copied, setCopied] = useState(false);
 
   async function copy() {
@@ -19,7 +28,7 @@ export default function CopyButton({ text, label }: { text: string; label: strin
   }
 
   return (
-    <Button type="button" variant="outline" className="gap-2" onClick={copy}>
+    <Button type="button" variant="outline" className={cn("gap-2", className)} onClick={copy}>
       {copied ? <Check className="h-4 w-4" aria-hidden /> : <Copy className="h-4 w-4" aria-hidden />}
       <span aria-live="polite">{copied ? "Copied" : label}</span>
     </Button>

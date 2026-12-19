@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { ownEntry, safeDecode } from "./utils.ts";
+import { formatCharacterDisplayName, formatCharacterIconFilename, ownEntry, safeDecode } from "./utils.ts";
 
 test("ownEntry: a table's own keys only, never inherited ones like constructor", () => {
   const table: Record<string, number> = { furina: 5, bennett: 4 };
@@ -16,4 +16,15 @@ test("safeDecode: decodes valid escapes and keeps a broken one as it came", () =
   assert.equal(safeDecode("Furina"), "Furina");
   assert.equal(safeDecode("%E0%A4"), "%E0%A4");
   assert.equal(safeDecode("100%"), "100%");
+});
+
+test("formatCharacterDisplayName and formatCharacterIconFilename ignore inherited keys", () => {
+  assert.equal(formatCharacterDisplayName("HuTao"), "Hu Tao");
+  assert.equal(formatCharacterDisplayName("constructor"), "constructor");
+  assert.equal(formatCharacterDisplayName("__proto__"), "proto");
+  assert.equal(formatCharacterDisplayName("toString"), "to String");
+  assert.equal(formatCharacterIconFilename("HuTao"), "Hu_Tao_Icon.png");
+  assert.equal(formatCharacterIconFilename("constructor"), "constructor_Icon.png");
+  assert.equal(formatCharacterIconFilename("__proto__"), "__proto___Icon.png");
+  assert.equal(formatCharacterIconFilename("toString"), "toString_Icon.png");
 });

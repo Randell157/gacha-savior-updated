@@ -827,9 +827,8 @@ test.describe("signed in with the sample upload", () => {
     await expect(page.getByRole("button", { name: "Change character for slot 1" })).toBeFocused();
     await expect(page.getByRole("link", { name: /Amber/ })).toBeVisible();
     await expect(page.getByText("Total CV").first()).toBeVisible();
-    // Slot 1 is featured as a build card above the showcase.
-    await expect(page.getByRole("heading", { name: "Featured" })).toBeVisible();
-    await expect(page.getByRole("heading", { name: "Amber", level: 4 })).toBeVisible();
+    // While editing the showcase, the build card is hidden.
+    await expect(page.locator("#build")).toHaveCount(0);
 
     // The display settings start off and are saved with the account.
     const pieceCv = page.getByRole("switch", { name: "CV on each piece" });
@@ -837,11 +836,18 @@ test.describe("signed in with the sample upload", () => {
     await expect(page.getByRole("switch", { name: "Element colors" })).toHaveAttribute("aria-checked", "false");
     await pieceCv.click();
     await expect(pieceCv).toHaveAttribute("aria-checked", "true");
+    // Done returns to the picker-first view: showcase strip on top, Amber's build card under it.
+    await page.getByRole("button", { name: "Done" }).click();
+    await expect(page.getByRole("button", { name: "Edit showcase" })).toBeFocused();
+    await expect(page.locator("#build").getByRole("heading", { name: "Amber", level: 3 })).toBeVisible();
+    await expect(page.locator("#build")).toContainText("Amber · slot 1 of Showcase");
+
     await page.reload();
-    // After a reload the showcase is a strip of tiles that picks the card above; Edit showcase opens the columns.
-    await expect(page.getByRole("button", { name: /^Amber, slot 1/ })).toHaveAttribute("aria-pressed", "true");
+    await expect(page.getByRole("button", { name: /Amber slot 1/ })).toHaveAttribute("aria-pressed", "true");
+    await expect(page.locator("#build")).toBeVisible();
     await page.getByRole("button", { name: "Edit showcase" }).click();
     await expect(page.getByRole("button", { name: "Done" })).toBeFocused();
+    await expect(page.locator("#build")).toHaveCount(0);
     await expect(page.getByRole("switch", { name: "CV on each piece" })).toHaveAttribute("aria-checked", "true");
     await page.getByRole("switch", { name: "CV on each piece" }).click();
     await expect(page.getByRole("switch", { name: "CV on each piece" })).toHaveAttribute("aria-checked", "false");

@@ -11,6 +11,7 @@ import ChangePicture from "@/components/ChangePicture";
 import ChangeUsername from "@/components/ChangeUsername";
 import DeleteData from "@/components/DeleteData";
 import ProfileEmail from "@/components/ProfileEmail";
+import PublicProfileRow from "@/components/PublicProfileRow";
 import { DetailRow, DetailRows } from "@/components/DetailRows";
 import { formatUploadTime } from "@/lib/utils";
 
@@ -38,6 +39,9 @@ function Profile() {
         </DetailRow>
         <DetailRow label="Username">
           <ChangeUsername />
+        </DetailRow>
+        <DetailRow label="Public profile" className="sm:!items-start">
+          <PublicProfileRow />
         </DetailRow>
         <DetailRow label="Email">
           <ProfileEmail email={user?.email} />

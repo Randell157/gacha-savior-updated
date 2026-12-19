@@ -4,9 +4,18 @@ import Image from "next/image";
 import CharacterAvatar from "@/components/CharacterAvatar";
 import { useAuth } from "@/contexts/AuthContext";
 
-/** The account's uploaded image or chosen character, or the first letter of its name. */
-export default function ProfilePicture({ size }: { size: number }) {
-  const { user, username, avatar, avatarImage } = useAuth();
+/** Renders an uploaded image, character portrait, or initial for any account or public profile. */
+export function AvatarPicture({
+  size,
+  username,
+  avatar,
+  avatarImage,
+}: {
+  size: number;
+  username?: string | null;
+  avatar?: string | null;
+  avatarImage?: string | null;
+}) {
   if (avatarImage) {
     return (
       <Image
@@ -20,7 +29,7 @@ export default function ProfilePicture({ size }: { size: number }) {
     );
   }
   if (avatar) return <CharacterAvatar characterKey={avatar} size={size} />;
-  const letter = (username || user?.email || "?").charAt(0).toUpperCase();
+  const letter = (username || "?").charAt(0).toUpperCase();
   return (
     <span
       aria-hidden="true"
@@ -30,4 +39,10 @@ export default function ProfilePicture({ size }: { size: number }) {
       {letter}
     </span>
   );
+}
+
+/** The account's uploaded image or chosen character, or the first letter of its name. */
+export default function ProfilePicture({ size }: { size: number }) {
+  const { user, username, avatar, avatarImage } = useAuth();
+  return <AvatarPicture size={size} username={username || user?.email} avatar={avatar} avatarImage={avatarImage} />;
 }

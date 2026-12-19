@@ -56,9 +56,10 @@ function Row({
  * may exist nowhere else.
  */
 export default function DeleteData() {
+  const { publicProfile } = useAuth();
   const { data } = useGenshinData();
   const { wishes } = useWishData();
-  const [deleted, setDeleted] = useState<"upload" | "wishes" | null>(null);
+  const [deleted, setDeleted] = useState<"upload" | "upload-public" | "wishes" | null>(null);
   const message = useRef<HTMLParagraphElement>(null);
 
   return (
@@ -80,17 +81,26 @@ export default function DeleteData() {
           role="status"
           className="fade-up mx-4 mt-3 border border-line bg-accent p-3 text-sm text-foreground outline-none sm:mx-6"
         >
-          {deleted === "upload" ? "Your upload was deleted." : "Your wish history was deleted."}
+          {deleted === "upload-public"
+            ? "Your upload was deleted, and your public profile is off."
+            : deleted === "upload"
+              ? "Your upload was deleted."
+              : "Your wish history was deleted."}
         </p>
       )}
       <div>
         {data && (
           <Row
             title="Delete my upload"
-            text="Removes your Genshin data and timeline but keeps your account and your wish history."
+            text={
+              publicProfile
+                ? "Removes your Genshin data, timeline and public profile, but keeps your account and your wish history."
+                : "Removes your Genshin data and timeline but keeps your account and your wish history."
+            }
             action={
               <DeleteUpload
-                onDeleted={() => setDeleted("upload")}
+                publicProfile={publicProfile}
+                onDeleted={(wasPublic) => setDeleted(wasPublic ? "upload-public" : "upload")}
                 focusMessage={() => message.current?.focus()}
               />
             }
@@ -111,7 +121,11 @@ export default function DeleteData() {
         )}
         <Row
           title="Delete my account"
-          text="Removes your account and everything in it, for good."
+          text={
+            publicProfile
+              ? "Removes your account, public profile and everything in it, for good."
+              : "Removes your account and everything in it, for good."
+          }
           action={<DeleteAccount />}
         />
       </div>
@@ -119,7 +133,15 @@ export default function DeleteData() {
   );
 }
 
-function DeleteUpload({ onDeleted, focusMessage }: { onDeleted: () => void; focusMessage: () => void }) {
+function DeleteUpload({
+  publicProfile,
+  onDeleted,
+  focusMessage,
+}: {
+  publicProfile: boolean;
+  onDeleted: (wasPublic: boolean) => void;
+  focusMessage: () => void;
+}) {
   const { deleteUpload, timeline } = useGenshinData();
   const { wishes } = useWishData();
   const [isOpen, setIsOpen] = useState(false);
@@ -130,11 +152,12 @@ function DeleteUpload({ onDeleted, focusMessage }: { onDeleted: () => void; focu
   const confirm = async () => {
     setIsDeleting(true);
     setError("");
+    const wasPublic = publicProfile;
     try {
       await deleteUpload();
       deleted.current = true;
       setIsOpen(false);
-      onDeleted();
+      onDeleted(wasPublic);
     } catch (error) {
       setError(error instanceof Error ? error.message : "Check your connection and try again.");
       setIsDeleting(false);
@@ -164,21 +187,29 @@ function DeleteUpload({ onDeleted, focusMessage }: { onDeleted: () => void; focu
           }
         }}
       >
-        <DialogHeader>
+        <DialogHeader className="space-y-2.5 pr-6 text-left">
           <DialogTitle>Delete your upload?</DialogTitle>
-          <DialogDescription>
-            This removes your Genshin characters, weapons, artifacts, materials, showcase and Traveler
+          <DialogDescription className="text-foreground">
+            This permanently removes your Genshin characters, weapons, artifacts, materials, showcases and Traveler
             element
             {timeline.length > 0
               ? `, and your timeline (${timeline.length} upload${timeline.length === 1 ? "" : "s"} since ${new Date(
                   timeline[0].at
                 ).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" })})`
               : ""}
-            . Your account stays, and you can upload again any time.
+            .
           </DialogDescription>
-          {wishes && wishes.pulls.length > 0 && (
-            <p className="text-[13px] text-muted-foreground">Your wish history stays; it has its own Delete button.</p>
+          {publicProfile && (
+            <p className="text-sm text-foreground">
+              <strong>Your public profile goes too.</strong> Its link stops working, and it stays off after your next
+              upload until you switch it on again.
+            </p>
           )}
+          <p className="text-sm text-muted-foreground">
+            {wishes && wishes.pulls.length > 0
+              ? "Your account and wish history stay (wish history has its own Delete button), and you can upload again any time."
+              : "Your account stays, and you can upload again any time."}
+          </p>
         </DialogHeader>
         {error && (
           <p role="alert" className="text-sm text-danger-text">

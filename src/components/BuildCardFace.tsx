@@ -27,11 +27,17 @@ export interface BuildCardProps {
   character: GoodCharacter & { weapon?: GoodWeapon; artifacts?: GoodArtifact[] };
   /** The small label above the card, such as "Featured · slot 1 of Main team" */
   label: string;
+  /** Bold character name shown before `label`, separated by " · " */
+  labelLead?: string;
   travelerElement?: string | null;
   /** The home page sample: no links, since its characters have no pages */
   preview?: boolean;
-  /** The name's heading level, so headings don't skip: 3 under the overview's h2, 3 in a dialog too */
-  headingLevel?: 3 | 4;
+  /** Turn off character and weapon links without preview's other effects (public profiles) */
+  noLinks?: boolean;
+  /** Draw the Codex double frame explicitly; defaults to `headingLevel === 4 && !preview` */
+  framed?: boolean;
+  /** The name's heading level, so headings don't skip: 2 on /u/[username], 3 on overview/dialog, 4 under Featured */
+  headingLevel?: 2 | 3 | 4;
 }
 
 /**
@@ -48,8 +54,11 @@ export const SAVE_WIDTH = 1200;
 export default function BuildCardFace({
   character: char,
   label,
+  labelLead,
   travelerElement,
   preview = false,
+  noLinks = false,
+  framed,
   headingLevel = 3,
   wide = false,
   cardRef,
@@ -59,8 +68,10 @@ export default function BuildCardFace({
   cardRef?: React.Ref<HTMLDivElement>;
   saveButton?: React.ReactNode;
 }) {
-  const NameHeading = `h${headingLevel}` as "h3" | "h4";
-  const SectionHeading = `h${headingLevel + 1}` as "h4" | "h5";
+  const NameHeading = `h${headingLevel}` as "h2" | "h3" | "h4";
+  const SectionHeading = `h${headingLevel + 1}` as "h3" | "h4" | "h5";
+  const plainNames = preview || noLinks;
+  const useFrame = framed ?? (headingLevel === 4 && !preview);
   const name = formatCharacterDisplayName(char.key);
   const details = getCharacterDetails(char.key);
   const element = details?.element ?? travelerElement ?? null;
@@ -83,7 +94,7 @@ export default function BuildCardFace({
         // In the dialog and inside the home page's framed sample it's a plain panel, since a frame
         // belongs on the parchment (its corner diamonds are cut from the ground color).
         className={cn(
-          headingLevel === 4 && !preview ? "frame !p-0" : "border border-line bg-card",
+          useFrame ? "frame !p-0" : "border border-line bg-card",
           element && ELEMENT_CLASS[element]
         )}
       >
@@ -93,9 +104,17 @@ export default function BuildCardFace({
             wide ? "px-3" : "px-1 sm:px-3"
           )}
         >
-          <p className="flex items-center gap-2 text-[13px] font-bold text-muted-foreground">
+          <p className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-0.5 text-[13px] font-bold text-muted-foreground">
             {element && <ElementPip element={element} />}
-            {label}
+            <span className="min-w-0 break-words">
+              {labelLead && (
+                <>
+                  <strong className="text-foreground">{labelLead}</strong>
+                  {" · "}
+                </>
+              )}
+              {label}
+            </span>
           </p>
           <div className="flex flex-wrap items-center justify-end gap-x-5 gap-y-3">
             {saveButton}
@@ -133,7 +152,7 @@ export default function BuildCardFace({
                   wide ? "mt-3" : "xl:mt-3"
                 )}
               >
-                {preview ? (
+                {plainNames ? (
                   name
                 ) : (
                   <Link href={`/genshin/characters/${encodeURIComponent(char.key)}`} className="hover:underline">
@@ -205,7 +224,7 @@ export default function BuildCardFace({
                     <WeaponIcon weaponKey={weapon.key} size="md" />
                     <div className="min-w-0">
                       <p className="text-[15px] font-bold text-foreground">
-                        {preview ? (
+                        {plainNames ? (
                           weaponName(weapon.key)
                         ) : (
                           <Link href={weaponHref(weapon.key)} className="text-gold hover:underline">

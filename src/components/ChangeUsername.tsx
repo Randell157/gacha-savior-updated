@@ -19,7 +19,7 @@ const PASSWORD_ERRORS: Record<string, string> = {
 
 /** Profile's Username row: the name and a Change link that opens the form. */
 export default function ChangeUsername() {
-  const { username } = useAuth();
+  const { username, publicProfile } = useAuth();
   const [isOpen, setIsOpen] = useState(false);
   const [next, setNext] = useState("");
   const [password, setPassword] = useState("");
@@ -83,7 +83,7 @@ export default function ChangeUsername() {
   return (
     <>
       <span className="flex flex-wrap items-baseline gap-x-4">
-        <span className="min-w-0 break-words">{username ?? "—"}</span>
+        <span className="min-w-0 break-all">{username ?? "—"}</span>
         {/* The negative margin keeps a 44 px tap area without making the row taller. */}
         <button
           ref={toggle}
@@ -112,6 +112,11 @@ export default function ChangeUsername() {
           <p className="text-ink-2">
             Your old name becomes free for anyone else right away.
           </p>
+          {publicProfile && (
+            <p className="text-ink-2">
+              Your public profile moves to the new name, and the old link stops working.
+            </p>
+          )}
           <div>
             <label htmlFor="new-username" className="sr-only">
               New username

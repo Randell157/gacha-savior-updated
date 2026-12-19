@@ -147,6 +147,7 @@ test("mainStatValue knows 5★ +20 main stats only", () => {
   assert.equal(mainStatValue(piece({ mainStatKey: "eleMas" })), 186.5);
   assert.equal(mainStatValue(piece({ mainStatKey: "atk_", level: 16 })), null);
   assert.equal(mainStatValue(piece({ mainStatKey: "atk_", rarity: 4 })), null);
+  assert.equal(mainStatValue(piece({ mainStatKey: "constructor" })), null);
 });
 
 test("artifactTotals adds main stats and substats in a fixed order", () => {

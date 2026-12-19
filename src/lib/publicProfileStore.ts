@@ -1,5 +1,6 @@
 import {
   doc,
+  getDoc,
   runTransaction,
   serverTimestamp,
   writeBatch,
@@ -9,7 +10,12 @@ import {
 } from "firebase/firestore";
 import { db } from "@/lib/firebase";
 import { loadGenshin, saveShown, type ShownChange, type StoredGenshin } from "@/lib/genshin/firestoreStore";
-import { publicShowcase } from "@/lib/genshin/publicProfile";
+import {
+  canBePublicProfileId,
+  parsePublicProfile,
+  publicShowcase,
+  type PublicProfileData,
+} from "@/lib/genshin/publicProfile";
 
 // publicProfiles/{lowercased username}: the copy of a player's showcases that
 // anyone with the link can read. It exists only while users/{uid}.publicProfile
@@ -104,4 +110,28 @@ export async function savePicture(uid: string, picture: PublicPicture, publicUse
   batch.update(doc(db, "users", uid), { ...picture });
   if (publicUsername) batch.update(publicRef(publicUsername), { ...picture });
   await batch.commit();
+}
+
+export type PublicProfileLoad =
+  | { status: "ok"; profile: PublicProfileData }
+  | { status: "missing" }
+  | { status: "error" };
+
+/**
+ * Reads a public profile by username (any capitals). Returns "missing" for
+ * unknown, unpublished, invalid or malformed profiles so the page gives the
+ * same answer either way.
+ */
+export async function loadPublicProfile(rawUsername: string): Promise<PublicProfileLoad> {
+  const trimmed = rawUsername.trim();
+  if (!canBePublicProfileId(trimmed)) return { status: "missing" };
+  try {
+    const snapshot = await getDoc(publicRef(trimmed));
+    if (!snapshot.exists()) return { status: "missing" };
+    const profile = parsePublicProfile(snapshot.data());
+    return profile ? { status: "ok", profile } : { status: "missing" };
+  } catch (error) {
+    console.error("Loading public profile failed:", error);
+    return { status: "error" };
+  }
 }

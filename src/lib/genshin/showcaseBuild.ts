@@ -62,7 +62,7 @@ const MAIN_STAT_MAX: Record<string, number> = {
 /** A piece's main stat value when it's known: 5★ at +20. */
 export function mainStatValue(piece: Pick<GoodArtifact, "mainStatKey" | "rarity" | "level">): number | null {
   if (!piece.mainStatKey || piece.rarity !== 5 || piece.level !== 20) return null;
-  return MAIN_STAT_MAX[piece.mainStatKey] ?? null;
+  return Object.hasOwn(MAIN_STAT_MAX, piece.mainStatKey) ? MAIN_STAT_MAX[piece.mainStatKey] : null;
 }
 
 export interface CritTotals {

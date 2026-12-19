@@ -1,6 +1,6 @@
 import data from "@/data/genshin/artifactSets.json";
 import type { GoodArtifact } from "@/lib/genshin/types";
-import { compareVersions, formatArtifactSetDisplayName } from "@/lib/utils";
+import { compareVersions, formatArtifactSetDisplayName, ownEntry } from "@/lib/utils";
 
 /** An artifact set's bonuses, from genshin-db via `npm run data:genshin`. */
 export interface ArtifactSetInfo {
@@ -23,7 +23,7 @@ export function artifactSetId(setKeyOrName: string): string {
 }
 
 export function getArtifactSet(setKey: string): ArtifactSetInfo | undefined {
-  return SETS[artifactSetId(setKey)];
+  return ownEntry(SETS, artifactSetId(setKey));
 }
 
 /**

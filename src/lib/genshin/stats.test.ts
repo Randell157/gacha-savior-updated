@@ -17,6 +17,7 @@ test("formatStatName keeps the plain name for stats that are always percentages"
 
 test("formatStatName falls back to the key for unknown stats", () => {
   assert.equal(formatStatName("mystery_"), "mystery_");
+  assert.equal(formatStatName("constructor"), "constructor");
 });
 
 test("formatStat shows percentages to one decimal and flat stats as whole numbers", () => {
@@ -39,4 +40,5 @@ test("isPercentStat and isCritStat", () => {
 test("formatSlotName", () => {
   assert.equal(formatSlotName("sands"), "Sands of Eon");
   assert.equal(formatSlotName("unknown"), "unknown");
+  assert.equal(formatSlotName("constructor"), "constructor");
 });

@@ -46,7 +46,8 @@ const CHARACTER_DISPLAY_NAMES: Record<string, string> = {
 export function formatCharacterDisplayName(key: string): string {
   if (!key || typeof key !== "string") return key
   const normalized = key.toLowerCase().replace(/\s+/g, "").replace(/_/g, "")
-  if (CHARACTER_DISPLAY_NAMES[normalized]) return CHARACTER_DISPLAY_NAMES[normalized]
+  const special = ownEntry(CHARACTER_DISPLAY_NAMES, normalized)
+  if (special) return special
   return formatKeyWithSpaces(key)
 }
 
@@ -96,8 +97,9 @@ const CHARACTER_ICON_SPECIAL_NAMES: Record<string, string> = {
 export function formatCharacterIconFilename(characterKey: string): string {
   const lowerCaseKey = characterKey.toLowerCase().replace(/\s+/g, "")
   if (lowerCaseKey.startsWith("traveler")) return "Aether_Icon.png"
-  if (lowerCaseKey in CHARACTER_ICON_SPECIAL_NAMES) {
-    return `${CHARACTER_ICON_SPECIAL_NAMES[lowerCaseKey]}_Icon.png`
+  const special = ownEntry(CHARACTER_ICON_SPECIAL_NAMES, lowerCaseKey)
+  if (special) {
+    return `${special}_Icon.png`
   }
   return `${characterKey.replace(/\s+/g, "_")}_Icon.png`
 }

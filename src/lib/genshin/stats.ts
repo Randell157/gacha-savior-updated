@@ -50,7 +50,7 @@ export function isCritStat(key: string): boolean {
  * always percentages and keep their plain name.
  */
 export function formatStatName(key: string): string {
-  const label = STAT_LABELS[key];
+  const label = Object.hasOwn(STAT_LABELS, key) ? STAT_LABELS[key] : undefined;
   if (!label) return key;
   return key === "hp_" || key === "atk_" || key === "def_" ? `${label}%` : label;
 }
@@ -64,5 +64,5 @@ export function formatStat(key: string, value: number): string {
 }
 
 export function formatSlotName(slotKey: string): string {
-  return SLOT_LABELS[slotKey] ?? slotKey;
+  return Object.hasOwn(SLOT_LABELS, slotKey) ? SLOT_LABELS[slotKey] : slotKey;
 }
