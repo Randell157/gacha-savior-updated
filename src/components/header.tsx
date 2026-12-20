@@ -1,11 +1,12 @@
 "use client";
 
-import { Fragment, useEffect } from "react";
+import { Fragment, useEffect, useRef, useState } from "react";
 import Image from "next/image";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { signOut } from "firebase/auth";
 import { auth } from "@/lib/firebase";
+import { setSignedInCookie } from "@/lib/signedInCookie";
 import { useAuth } from "@/contexts/AuthContext";
 import { clearRememberedTabState } from "@/hooks/useRememberedState";
 import ProfilePicture from "@/components/ProfilePicture";
@@ -22,9 +23,10 @@ import {
 import { cn } from "@/lib/utils";
 import Logo from "@/components/Logo";
 import { GAME_THEME_PREVIEW, GameThemeMenuItems, ThemeCycleButton, ThemeMenuItems, setGameTheme } from "@/components/ThemeControls";
-import { ChevronDown, LogOut, Menu, User } from "lucide-react";
+import { ChevronDown, Download, LogOut, Menu, User } from "lucide-react";
 import QuickSearch from "@/components/QuickSearch";
 import { SideArtMenuItem } from "@/components/SideArtSwitch";
+import { InstallAppDialog, triggerInstallPrompt, useInstallMode } from "@/components/InstallApp";
 import { RAIL_BUTTON, RAIL_FOCUS } from "@/components/railStyles";
 
 const INFO_LINKS: NavLink[] = [
@@ -61,6 +63,10 @@ function Separator() {
  */
 export default function Header() {
   const { user, username, loading } = useAuth();
+  const installMode = useInstallMode();
+  const [installDialogOpen, setInstallDialogOpen] = useState(false);
+  const accountTriggerRef = useRef<HTMLButtonElement>(null);
+  const openingInstallDialog = useRef(false);
   const pathname = usePathname();
   const router = useRouter();
   const game = gameForPath(pathname);
@@ -81,6 +87,7 @@ export default function Header() {
   const handleLogout = async () => {
     try {
       await signOut(auth);
+      setSignedInCookie(false);
       clearRememberedTabState();
       router.push("/login");
     } catch (error) {
@@ -101,6 +108,7 @@ export default function Header() {
             <>
               <Link
                 href={home}
+                prefetch={home === "/" ? false : undefined}
                 aria-label={signedIn ? "Gacha Savior, your games" : "Gacha Savior home"}
                 className={cn("-m-1.5 shrink-0 rounded-sm p-1.5", RAIL_FOCUS)}
               >
@@ -110,7 +118,7 @@ export default function Header() {
               <GameMenu game={game} home={home} signedIn={signedIn} />
             </>
           ) : (
-            <Link href={home} className={cn("-m-1 flex min-w-0 items-center gap-2.5 rounded-sm p-1", RAIL_FOCUS)}>
+            <Link href={home} prefetch={home === "/" ? false : undefined} className={cn("-m-1 flex min-w-0 items-center gap-2.5 rounded-sm p-1", RAIL_FOCUS)}>
               <Logo />
               <span className="truncate font-display text-[15px] font-semibold tracking-[0.06em] max-sm:sr-only">
                 Gacha Savior
@@ -137,6 +145,7 @@ export default function Header() {
                 {i > 0 && <Separator />}
                 <Link
                   href={link.href}
+                  prefetch={link.href === "/" || link.href.startsWith("/#") ? false : undefined}
                   aria-current={current ? "page" : undefined}
                   className={barLink(current, twoRows)}
                 >
@@ -155,14 +164,23 @@ export default function Header() {
           ) : user ? (
             <DropdownMenu modal={false}>
               <DropdownMenuTrigger asChild>
-                <Button variant="ghost" className={cn("h-9 gap-2 px-1.5 text-sm font-semibold", RAIL_BUTTON, "text-rail-foreground")}>
+                <Button ref={accountTriggerRef} variant="ghost" className={cn("h-9 gap-2 px-1.5 text-sm font-semibold", RAIL_BUTTON, "text-rail-foreground")}>
                   <ProfilePicture size={28} />
                   <span className="max-w-28 truncate max-sm:sr-only">{/* Never the email: a cut-off sign-up has no username, and the email shouldn't show on a shared screen. */}
                   {username || "Account"}</span>
                   <ChevronDown className="h-4 w-4 max-sm:hidden" aria-hidden />
                 </Button>
               </DropdownMenuTrigger>
-              <DropdownMenuContent align="end" className="w-60">
+              <DropdownMenuContent
+                align="end"
+                className="w-60"
+                onCloseAutoFocus={(event) => {
+                  if (openingInstallDialog.current) {
+                    openingInstallDialog.current = false;
+                    event.preventDefault();
+                  }
+                }}
+              >
                 <DropdownMenuItem asChild className="cursor-pointer">
                   <Link href="/profile">
                     <User className="mr-2 h-4 w-4" />
@@ -180,6 +198,26 @@ export default function Header() {
                     <DropdownMenuSeparator />
                     <DropdownMenuLabel className="pb-1 text-xs text-muted-foreground">Game theme (preview)</DropdownMenuLabel>
                     <GameThemeMenuItems />
+                  </>
+                )}
+                {installMode !== "hidden" && (
+                  <>
+                    <DropdownMenuSeparator />
+                    <DropdownMenuItem
+                      onSelect={() => {
+                        if (installMode === "ios") {
+                          openingInstallDialog.current = true;
+                          setInstallDialogOpen(true);
+                        } else {
+                          void triggerInstallPrompt();
+                        }
+                      }}
+                      aria-haspopup={installMode === "ios" ? "dialog" : undefined}
+                      className="cursor-pointer"
+                    >
+                      <Download className="mr-2 h-4 w-4" aria-hidden />
+                      Install app
+                    </DropdownMenuItem>
                   </>
                 )}
                 <DropdownMenuSeparator />
@@ -206,6 +244,11 @@ export default function Header() {
           <PhoneMenu links={links} label={navLabel} pathname={pathname} overviewHref={overviewHref} isGame={Boolean(game)} />
         </div>
       </div>
+      <InstallAppDialog
+        open={installDialogOpen}
+        onOpenChange={setInstallDialogOpen}
+        onCloseFocus={() => accountTriggerRef.current?.focus()}
+      />
     </header>
   );
 }
@@ -251,7 +294,7 @@ function GameMenu({ game, home, signedIn }: { game: Game; home: string; signedIn
       </DropdownMenuTrigger>
       <DropdownMenuContent align="start" className="w-72">
         <DropdownMenuItem asChild className="cursor-pointer gap-3 py-2">
-          <Link href={home}>
+          <Link href={home} prefetch={home === "/" ? false : undefined}>
             <Logo className="h-7 w-7 text-gold" />
             {signedIn ? "Your games" : "Home"}
           </Link>
@@ -295,7 +338,7 @@ function GameMenu({ game, home, signedIn }: { game: Game; home: string; signedIn
           .filter((link) => link.href !== "/dashboard")
           .map((link) => (
             <DropdownMenuItem key={link.href} asChild className="cursor-pointer">
-              <Link href={link.href}>{link.label}</Link>
+              <Link href={link.href} prefetch={link.href === "/" || link.href.startsWith("/#") ? false : undefined}>{link.label}</Link>
             </DropdownMenuItem>
           ))}
       </DropdownMenuContent>
@@ -335,7 +378,7 @@ function PhoneMenu({
           const current = isCurrentLink(link.href, pathname, overviewHref);
           return (
             <DropdownMenuItem key={link.href} asChild className={cn("cursor-pointer py-2.5", current && "bg-accent font-bold")}>
-              <Link href={link.href} aria-current={current ? "page" : undefined}>
+              <Link href={link.href} prefetch={link.href === "/" || link.href.startsWith("/#") ? false : undefined} aria-current={current ? "page" : undefined}>
                 {link.label}
                 {current && <span aria-hidden className="diamond ml-auto" />}
               </Link>

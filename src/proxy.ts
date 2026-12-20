@@ -10,5 +10,14 @@ export function proxy(request: NextRequest) {
 }
 
 export const config = {
-  matcher: [{ source: "/", has: [{ type: "cookie", key: "gs_signed_in", value: "1" }] }],
+  matcher: [
+    {
+      source: "/",
+      has: [{ type: "cookie", key: "gs_signed_in", value: "1" }],
+      missing: [
+        { type: "header", key: "next-router-prefetch" },
+        { type: "header", key: "purpose", value: "prefetch" },
+      ],
+    },
+  ],
 };

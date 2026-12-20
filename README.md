@@ -68,7 +68,7 @@ Gacha Savior is an unofficial fan project. It is not affiliated with or endorsed
 - [Marcellus](https://fonts.google.com/specimen/Marcellus) typeface by Brian J. Bonislawsky (Astigmatic), for the Star Rail theme's headings, served the same way: SIL Open Font License 1.1
 - [Oswald](https://fonts.google.com/specimen/Oswald) typeface by Vernon Adams, Kalapi Gajjar and Cyreal, for the ZZZ theme's headings, served the same way: SIL Open Font License 1.1
 - [Nunito Sans](https://fonts.google.com/specimen/Nunito+Sans) typeface by Vernon Adams, Jacques Le Bailly, Manvel Shmavonyan and Alexei Vanyashin, for text, served the same way: SIL Open Font License 1.1
-- [sharp](https://sharp.pixelplumbing.com/) by Lovell Fuller (Apache-2.0), used to crop the game icons and resize the weapon, artifact and enemy icons
+- [sharp](https://sharp.pixelplumbing.com/) by Lovell Fuller (Apache-2.0), used to crop the game icons, resize the weapon, artifact and enemy icons, and render the app icons (`scripts/build-app-icons.mjs`)
 - [Playwright](https://playwright.dev/) by Microsoft, for the end-to-end tests: Apache-2.0
 - [axe-core](https://github.com/dequelabs/axe-core) and [@axe-core/playwright](https://github.com/dequelabs/axe-core-npm) by Deque Systems, for the accessibility tests: MPL-2.0
 - Hosted on [Vercel](https://vercel.com/)

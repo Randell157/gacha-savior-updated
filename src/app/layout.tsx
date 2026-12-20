@@ -1,8 +1,9 @@
-import { Metadata } from "next";
+import type { Metadata, Viewport } from "next";
 import { AuthProvider } from "@/contexts/AuthContext";
 import { GenshinDataProvider } from "@/contexts/GenshinDataContext";
 import { WishDataProvider } from "@/contexts/WishDataContext";
 import { ThemeProvider } from "@/components/ThemeControls";
+import { InstallAppListener } from "@/components/InstallApp";
 import { Cinzel, Marcellus, Nunito_Sans, Oswald } from "next/font/google";
 import "./globals.css";
 
@@ -20,7 +21,25 @@ export const metadata: Metadata = {
   // layout.tsx next to its page.tsx.
   title: { default: "Gacha Savior", template: "%s · Gacha Savior" },
   description: "Gacha Savior Website",
+  appleWebApp: {
+    capable: true,
+    title: "Gacha Savior",
+    statusBarStyle: "black",
+  },
 };
+
+// Matches the dark top bar (--rail) in both themes so installed window chrome blends into the header.
+export const viewport: Viewport = {
+  themeColor: [
+    { media: "(prefers-color-scheme: light)", color: "#2a2218" },
+    { media: "(prefers-color-scheme: dark)", color: "#0c0a10" },
+  ],
+};
+
+// Captures beforeinstallprompt/appinstalled before React hydrates, since fast or cached loads
+// can fire beforeinstallprompt before InstallAppListener mounts.
+const INSTALL_CAPTURE_SCRIPT =
+  '(function(){window.__gsInstallHooked=true;window.addEventListener("beforeinstallprompt",function(e){e.preventDefault();window.__gsInstallPrompt=e;window.__gsInstalled=false;if(window.__gsInstallNotify)window.__gsInstallNotify();});window.addEventListener("appinstalled",function(){window.__gsInstallPrompt=null;window.__gsInstalled=true;if(window.__gsInstallNotify)window.__gsInstallNotify();});})();';
 
 export default function RootLayout({
   children,
@@ -30,8 +49,12 @@ export default function RootLayout({
   return (
     // next-themes sets the theme class on <html> before React hydrates.
     <html lang="en" suppressHydrationWarning>
+      <head>
+        <script dangerouslySetInnerHTML={{ __html: INSTALL_CAPTURE_SCRIPT }} />
+      </head>
       <body className={`${display.variable} ${sans.variable} ${hsr.variable} ${zzz.variable} font-sans antialiased`}>
         <ThemeProvider>
+          <InstallAppListener />
           <AuthProvider>
             <GenshinDataProvider><WishDataProvider>{children}</WishDataProvider></GenshinDataProvider>
           </AuthProvider>

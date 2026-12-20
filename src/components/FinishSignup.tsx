@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { signOut, type User } from "firebase/auth";
 import { doc, getDocFromServer } from "firebase/firestore";
 import { auth, db } from "@/lib/firebase";
+import { setSignedInCookie } from "@/lib/signedInCookie";
 import { claimProfile, UsernameTakenError } from "@/lib/accountProfile";
 import { usernameProblem } from "@/lib/usernames";
 import { clearRememberedTabState } from "@/hooks/useRememberedState";
@@ -93,6 +94,7 @@ export default function FinishSignup({ user, skeleton }: { user: User; skeleton?
   const logOut = async () => {
     try {
       await signOut(auth);
+      setSignedInCookie(false);
       clearRememberedTabState();
       router.push("/login");
     } catch (logOutError) {

@@ -4,6 +4,7 @@ import { useRef, useState } from "react";
 import { EmailAuthProvider, reauthenticateWithCredential, signOut } from "firebase/auth";
 import { FirebaseError } from "firebase/app";
 import { auth } from "@/lib/firebase";
+import { setSignedInCookie } from "@/lib/signedInCookie";
 import { useAuth } from "@/contexts/AuthContext";
 import { clearRememberedTabState } from "@/hooks/useRememberedState";
 import { useGenshinData } from "@/hooks/useGenshinData";
@@ -339,6 +340,7 @@ function DeleteAccount() {
         return;
       }
       await signOut(auth).catch(() => {});
+      setSignedInCookie(false);
       clearRememberedTabState();
       // A full load, so RequireAuth's move to /login can't win over this.
       // eslint-disable-next-line @next/next/no-location-assign-relative-destination -- see above
