@@ -24,6 +24,14 @@ test.describe("signed out", () => {
     await expect(page).toHaveURL(/#sample$/);
     const sample = page.locator("#sample");
     await expect(sample.getByRole("heading", { name: "Showcase" })).toBeVisible();
+    // The overview's layout: a press shows that character's card, and editing hides it.
+    await expect(sample.locator("#build")).toContainText("Ganyu · slot 1 of Showcase");
+    await sample.getByRole("button", { name: /Diluc slot 2/ }).click();
+    await expect(sample.locator("#build")).toContainText("Diluc · slot 2 of Showcase");
+    await expect(sample.locator("#build a")).toHaveCount(0);
+    await sample.getByRole("button", { name: "Edit showcase" }).click();
+    await expect(sample.locator("#build")).toHaveCount(0);
+    await sample.getByRole("button", { name: "Done" }).click();
     // The count tiles open the real (signed-out) pages.
     await sample.getByRole("link", { name: /^Weapons/ }).click();
     await expect(page).toHaveURL(/\/genshin\/weapons$/);

@@ -140,9 +140,8 @@ interface GenshinProps {
   travelerElement?: string | null;
   /**
    * For the sample on the home page and /features: showcase portraits aren't
-   * links, since the sample characters have no pages behind them, all five slots
-   * show so visitors see the idea, and on phones only the first two show until
-   * "Show all" is pressed.
+   * links, since the sample characters have no pages behind them, and the parts
+   * that read the signed-in account are left out.
    */
   preview?: boolean;
   /** Show the "Genshin Impact" heading; off on /genshin, where it's already the page title */

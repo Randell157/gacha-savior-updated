@@ -36,7 +36,7 @@ export interface BuildCardProps {
   noLinks?: boolean;
   /** Draw the Codex double frame explicitly; defaults to `headingLevel === 4 && !preview` */
   framed?: boolean;
-  /** The name's heading level, so headings don't skip: 2 on /u/[username], 3 on overview/dialog, 4 under Featured */
+  /** The name's heading level, so headings don't skip: 2 on /u/[username], 3 on overview/dialog */
   headingLevel?: 2 | 3 | 4;
 }
 

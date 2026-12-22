@@ -2,7 +2,7 @@ import { signOut } from "firebase/auth";
 import { clearRememberedTabState } from "@/hooks/useRememberedState";
 import { isOffline } from "@/lib/connection";
 import { auth, forgetSavedData, startedMidWipe } from "@/lib/firebase";
-import { isWipeUnfinished, setWipeUnfinished } from "@/lib/savedData";
+import { isSigningOut, isWipeUnfinished, setSigningOut, setWipeUnfinished } from "@/lib/savedData";
 import { clearSavedPages } from "@/lib/savedPages";
 import { setSignedInCookie } from "@/lib/signedInCookie";
 
@@ -51,6 +51,7 @@ export async function endSession(path: string): Promise<boolean> {
   if (ending) return true;
   ending = true;
   const canLoad = canLoadPages();
+  setSigningOut(true);
   if (canLoad) tellOtherTabs("ending");
   try {
     await clearSavedPages();
@@ -60,6 +61,7 @@ export async function endSession(path: string): Promise<boolean> {
     // Again: a page may have been saved while Firestore finished.
     await clearSavedPages();
     await signOut(auth);
+    setSigningOut(false);
   } catch (error) {
     ending = false;
     // Still logged in, but Firestore is stopped: start the page over.
@@ -75,6 +77,17 @@ export async function endSession(path: string): Promise<boolean> {
   tellOtherTabs("ended");
   leaveFor(path);
   return true;
+}
+
+/**
+ * For AuthContext, before it reads who's signed in: finishes a log out that was
+ * cut off (the window closed during the wipe). Null when there's nothing to finish.
+ */
+export function finishSigningOut(): Promise<void> | null {
+  if (!isSigningOut()) return null;
+  return signOut(auth)
+    .then(() => setSigningOut(false))
+    .catch((error) => console.error("Finishing the log out failed:", error));
 }
 
 /** For AuthContext, when the session ended some other way: in another tab, or a login that stopped working. */

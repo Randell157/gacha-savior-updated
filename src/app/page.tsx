@@ -136,7 +136,7 @@ export default function Home() {
             Try it with a sample account
           </h2>
           <p className="mb-4 mt-1 text-ink-2">
-            This is the real Genshin overview with a made-up account. Try changing the showcase slots.
+            This is the real Genshin overview with a made-up account. Press a character to see their card, or Edit showcase to change the slots.
           </p>
           <div className="frame p-4 sm:p-6">
             <SampleDashboard />

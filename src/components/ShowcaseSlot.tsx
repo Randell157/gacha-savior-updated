@@ -200,7 +200,6 @@ interface ShowcaseSlotProps {
   previousBuilds: BuildSnapshot | null;
   /** The home page sample: no links, since its characters have no pages */
   preview: boolean;
-  hidden?: boolean;
   onClear: () => void;
   move: SlotMoveProps;
   lock: OfflineLock;
@@ -222,7 +221,6 @@ export default function ShowcaseSlot({
   travelerElement,
   previousBuilds,
   preview,
-  hidden,
   onClear,
   move,
   lock,
@@ -303,7 +301,6 @@ export default function ShowcaseSlot({
     <div
       className={cn(
         "relative flex flex-col border p-3",
-        hidden && "hidden sm:flex",
         SLOT_CARD,
         tinted && cn(tinted, ELEMENT_EDGE),
         move.dragging && "opacity-50",

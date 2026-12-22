@@ -30,7 +30,7 @@ import {
 } from "@/lib/genshin/firestoreStore";
 import { fillOrder, fillSlots, moveSlot, swapSlots, totalCritValue, type BuildSnapshot } from "@/lib/genshin/showcaseBuild";
 import type { GenshinData } from "@/lib/genshin/types";
-import { cn, formatCharacterDisplayName } from "@/lib/utils";
+import { formatCharacterDisplayName } from "@/lib/utils";
 
 // The card reads the large weapon data, so it loads only once there's something to feature.
 const BuildCard = dynamic(() => import("@/components/BuildCard"), {
@@ -46,7 +46,7 @@ interface ShowcaseProps {
   onOptionsChange: (options: ShowcaseOptions) => void;
   travelerElement: string | null;
   previousBuilds: BuildSnapshot | null;
-  /** The home page sample: no links, all five slots, and two at first on phones */
+  /** The home page and /features sample: no links, and nothing is saved */
   preview: boolean;
   /** The last change couldn't be saved and was put back */
   saveFailed?: boolean;
@@ -58,9 +58,9 @@ const FILL_LABELS = { cv: "highest Total CV", level: "highest level, then talent
  * The Genshin overview's showcases (`.mockups/showcase-ideas.html`): tabs for
  * up to five, each with its own title and five slots; two display switches;
  * Fill empty slots; and slots that move with their arrows, or trade places when one is dragged onto another.
- * On the signed-in overview (`.mockups/public-profile.html`, Phase 11 step 7) the
- * showcase picker sits on top and the selected build card sits under it, hidden
- * while "Edit showcase" is open. The home page and /features sample stays card first with the columns.
+ * The showcase picker sits on top and the selected build card under it, hidden
+ * while "Edit showcase" is open (`.mockups/public-profile.html`, Phase 11 step 7;
+ * the home page and /features sample too since the 1.6 release).
  */
 export default function Showcase({
   data,
@@ -84,8 +84,6 @@ export default function Showcase({
   // The slot whose card shows below (the first one picked until another is pressed), and the edit view.
   const [shown, setShown] = useState<number | null>(null);
   const [arranging, setArranging] = useState(false);
-  // On phones, the sample's slots stack, so most wait for a press.
-  const [showAllSlots, setShowAllSlots] = useState(false);
   const section = useRef<HTMLDivElement>(null);
   // The sample saves nothing, so it works offline.
   const lock = useOfflineLock(!preview);
@@ -174,7 +172,7 @@ export default function Showcase({
     setEditing(false);
     setConfirmDelete(false);
     setStatus("");
-    if (!preview && !arranging) {
+    if (!arranging) {
       const next = showcases[i];
       const firstKey = next?.picks.find((key) => key && data.characters.some((c) => c.key === key));
       if (next && firstKey) announcePick(firstKey, next.title);
@@ -259,11 +257,11 @@ export default function Showcase({
     );
   }
 
-  // The sample features slot 1 as before; the overview features the tile that was pressed.
-  const featuredSlot = preview ? (picks[0] ? 0 : null) : shown !== null && picks[shown] ? shown : (filled[0] ?? null);
+  // The tile that was pressed, or the first one.
+  const featuredSlot = shown !== null && picks[shown] ? shown : (filled[0] ?? null);
   const featuredKey = featuredSlot !== null ? picks[featuredSlot] : null;
   const featured = featuredKey ? data.characters.find((c) => c.key === featuredKey) : undefined;
-  const strip = !preview && !arranging;
+  const strip = !arranging;
   const startArranging = () => {
     setArranging(true);
     setStatus("");
@@ -277,25 +275,8 @@ export default function Showcase({
     focusNext.current = "[data-start-arranging]";
   };
 
-  const buildCardSection = featured ? (
-    preview ? (
-      <section className="mb-6" aria-labelledby="featured-heading">
-        <h3 id="featured-heading" className="section-title">
-          Featured
-        </h3>
-        <p className="mb-3 text-sm text-muted-foreground">
-          Slot 1 of &ldquo;{current.title}&rdquo;. Move someone to slot 1 to feature them.
-        </p>
-        <BuildCard
-          key={featured.key}
-          character={{ ...featured, ...equipment.get(featured.key) }}
-          label={`Featured · slot ${featuredSlot! + 1} of ${current.title}`}
-          travelerElement={travelerElement}
-          preview
-          headingLevel={4}
-        />
-      </section>
-    ) : !arranging ? (
+  const buildCardSection =
+    featured && !arranging ? (
       <section id="build" aria-label={`${formatCharacterDisplayName(featured.key)}'s build`} className="mt-6 scroll-mt-4">
         <BuildCard
           key={featured.key}
@@ -303,19 +284,19 @@ export default function Showcase({
           labelLead={formatCharacterDisplayName(featured.key)}
           label={`slot ${featuredSlot! + 1} of ${current.title}`}
           travelerElement={travelerElement}
+          preview={preview}
           headingLevel={3}
-          framed
+          // The sample sits inside a frame of its own already.
+          framed={!preview}
         />
       </section>
-    ) : null
-  ) : null;
+    ) : null;
 
   return (
     <div ref={section}>
       <p className="sr-only" aria-live="polite" aria-atomic="true">
         {announcement}
       </p>
-      {preview && buildCardSection}
       <Card>
         <ShowcaseTabs
           titles={showcases.map((s) => s.title)}
@@ -426,12 +407,10 @@ export default function Showcase({
             <div className="flex flex-wrap items-center gap-x-5 gap-y-2">
               {switches}
               {emptyCount > 0 && <FillMenu onFill={fill} lock={lock} />}
-              {!preview && (
-                <Button type="button" size="sm" data-done-arranging="" onClick={stopArranging}>
-                  <Check className="mr-1.5 h-4 w-4" aria-hidden="true" />
-                  Done
-                </Button>
-              )}
+              <Button type="button" size="sm" data-done-arranging="" onClick={stopArranging}>
+                <Check className="mr-1.5 h-4 w-4" aria-hidden="true" />
+                Done
+              </Button>
             </div>
           </CardHeader>
           )}
@@ -488,9 +467,8 @@ export default function Showcase({
             <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-5">
               {Array.from({ length: SHOWCASE_SIZE }, (_, i) => {
                 const key = picks[i];
-                // The real showcase shows your picks and one place to add another.
-                if (!preview && !key && i !== firstEmpty) return null;
-                const hidden = preview && !showAllSlots && i >= 2;
+                // Your picks, and one place to add another.
+                if (!key && i !== firstEmpty) return null;
                 const picker = (
                   <ShowcasePicker
                     slot={i}
@@ -512,7 +490,6 @@ export default function Showcase({
                       travelerElement={travelerElement}
                       previousBuilds={previousBuilds}
                       preview={preview}
-                      hidden={hidden}
                       onClear={() => setSlot(i, null)}
                       lock={lock}
                       move={{
@@ -553,10 +530,7 @@ export default function Showcase({
                 return (
                   <div
                     key={`empty-${i}`}
-                    className={cn(
-                      "relative flex min-h-[280px] flex-col border border-dashed border-input bg-background p-3",
-                      hidden && "hidden sm:flex"
-                    )}
+                    className="relative flex min-h-[280px] flex-col border border-dashed border-input bg-background p-3"
                   >
                     <div className="mb-3 flex min-h-6 items-center">
                       <span className="text-xs font-semibold text-gold">
@@ -576,15 +550,10 @@ export default function Showcase({
               })}
             </div>
             )}
-            {preview && !showAllSlots && (
-              <Button type="button" variant="outline" className="mt-3 w-full sm:hidden" onClick={() => setShowAllSlots(true)}>
-                Show all {SHOWCASE_SIZE} slots
-              </Button>
-            )}
           </CardContent>
         </div>
       </Card>
-      {!preview && buildCardSection}
+      {buildCardSection}
     </div>
   );
 }

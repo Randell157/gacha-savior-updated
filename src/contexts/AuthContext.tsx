@@ -9,7 +9,7 @@ import React, {
 import { onAuthStateChanged, User } from "firebase/auth";
 import { doc, onSnapshot } from "firebase/firestore";
 import { auth, db } from "@/lib/firebase";
-import { followOtherTabs, savedDataDeleted, sessionEndedElsewhere } from "@/lib/endSession";
+import { finishSigningOut, followOtherTabs, savedDataDeleted, sessionEndedElsewhere } from "@/lib/endSession";
 import { hasSignedInCookie, setSignedInCookie } from "@/lib/signedInCookie";
 
 interface AuthContextType {
@@ -76,76 +76,85 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({
     let hadSession = hasSignedInCookie();
     const stopFollowing = followOtherTabs();
 
-    const unsubscribe = onAuthStateChanged(
-      auth,
-      (user) => {
-        unsubscribeProfile?.();
-        unsubscribeProfile = undefined;
-        setUser(user);
-        // However the session ended, what it saved in this browser goes with it: the
-        // pages for offline use, this tab's choices and Firestore's data. Log out and
-        // Delete account do it themselves; this is for another tab or an ended login.
-        if (!user && hadSession) void sessionEndedElsewhere();
-        if (!user) hadSession = false;
-        setSignedInCookie(!!user);
-        if (!user) {
-          setUsername(null);
-          setCreatedAt(null);
-          setAvatar(null);
-          setAvatarImage(null);
-          setPublicProfile(false);
-          setProfileMissing(false);
-          setDeletingAccount(false);
-          setLoading(false);
-          return;
-        }
-        setLoading(true);
-        // Listen instead of reading once: right after sign-up, the profile is
-        // written a moment after the account exists.
-        unsubscribeProfile = onSnapshot(
-          doc(db, "users", user.uid),
-          // Metadata changes too, so a "no profile" read from the cache (offline)
-          // is followed by the server's answer even when the data is the same.
-          { includeMetadataChanges: true },
-          (snapshot) => {
-            const profile = snapshot.exists() ? snapshot.data() : undefined;
-            if (profile) hadSession = true;
-            // Only the server can say there's no profile: offline, the cache doesn't know.
-            setProfileMissing(!snapshot.exists() && !snapshot.metadata.fromCache);
-            setUsername(profile?.username ?? null);
-            setCreatedAt(typeof profile?.createdAt === "string" ? profile.createdAt : null);
-            setAvatar(typeof profile?.avatar === "string" ? profile.avatar : null);
-            setAvatarImage(
-              typeof profile?.avatarImage === "string" && profile.avatarImage.startsWith("data:image/jpeg;base64,")
-                ? profile.avatarImage
-                : null
-            );
-            setPublicProfile(profile?.publicProfile === true);
+    let unsubscribe: (() => void) | undefined;
+    let stopped = false;
+    const listen = () => {
+      if (stopped) return;
+      unsubscribe = onAuthStateChanged(
+        auth,
+        (user) => {
+          unsubscribeProfile?.();
+          unsubscribeProfile = undefined;
+          setUser(user);
+          // However the session ended, what it saved in this browser goes with it: the
+          // pages for offline use, this tab's choices and Firestore's data. Log out and
+          // Delete account do it themselves; this is for another tab or an ended login.
+          if (!user && hadSession) void sessionEndedElsewhere();
+          if (!user) hadSession = false;
+          setSignedInCookie(!!user);
+          if (!user) {
+            setUsername(null);
+            setCreatedAt(null);
+            setAvatar(null);
+            setAvatarImage(null);
+            setPublicProfile(false);
+            setProfileMissing(false);
+            setDeletingAccount(false);
             setLoading(false);
-          },
-          (err) => {
-            // Signing out can cancel the listener with a permission error.
-            if (auth.currentUser?.uid !== user.uid) return;
-            // Firestore was stopped because its saved data was deleted, here or in another tab that logged out.
-            if (err.code === "aborted") {
-              savedDataDeleted();
-              return;
-            }
-            console.error("Error fetching user data:", err);
-            setError("Refresh the page to try again.");
-            setLoading(false);
+            return;
           }
-        );
-      },
-      (err) => {
-        console.error("Auth state change error:", err);
-        setError("Refresh the page to try again.");
-        setLoading(false);
-      }
-    );
+          setLoading(true);
+          // Listen instead of reading once: right after sign-up, the profile is
+          // written a moment after the account exists.
+          unsubscribeProfile = onSnapshot(
+            doc(db, "users", user.uid),
+            // Metadata changes too, so a "no profile" read from the cache (offline)
+            // is followed by the server's answer even when the data is the same.
+            { includeMetadataChanges: true },
+            (snapshot) => {
+              const profile = snapshot.exists() ? snapshot.data() : undefined;
+              if (profile) hadSession = true;
+              // Only the server can say there's no profile: offline, the cache doesn't know.
+              setProfileMissing(!snapshot.exists() && !snapshot.metadata.fromCache);
+              setUsername(profile?.username ?? null);
+              setCreatedAt(typeof profile?.createdAt === "string" ? profile.createdAt : null);
+              setAvatar(typeof profile?.avatar === "string" ? profile.avatar : null);
+              setAvatarImage(
+                typeof profile?.avatarImage === "string" && profile.avatarImage.startsWith("data:image/jpeg;base64,")
+                  ? profile.avatarImage
+                  : null
+              );
+              setPublicProfile(profile?.publicProfile === true);
+              setLoading(false);
+            },
+            (err) => {
+              // Signing out can cancel the listener with a permission error.
+              if (auth.currentUser?.uid !== user.uid) return;
+              // Firestore was stopped because its saved data was deleted, here or in another tab that logged out.
+              if (err.code === "aborted") {
+                savedDataDeleted();
+                return;
+              }
+              console.error("Error fetching user data:", err);
+              setError("Refresh the page to try again.");
+              setLoading(false);
+            }
+          );
+        },
+        (err) => {
+          console.error("Auth state change error:", err);
+          setError("Refresh the page to try again.");
+          setLoading(false);
+        }
+      );
+    };
+    const finishing = finishSigningOut();
+    if (finishing) void finishing.then(listen);
+    else listen();
 
     return () => {
-      unsubscribe();
+      stopped = true;
+      unsubscribe?.();
       unsubscribeProfile?.();
       stopFollowing();
     };

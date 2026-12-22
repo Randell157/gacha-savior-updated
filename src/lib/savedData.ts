@@ -2,25 +2,32 @@
 // src/lib/firebase.ts). No Firebase and no @/ imports, so the unit tests can load them.
 import { isOffline } from "./connection.ts";
 
+/** In localStorage from pressing Log out until the login is gone, so closing the window meanwhile doesn't keep it. */
+const SIGNING_OUT = "gachasavior:signing-out";
 /** In localStorage while a wipe isn't known to have finished, so the next page load finishes it. */
 const UNFINISHED = "gachasavior:wipe-unfinished";
 
-export function setWipeUnfinished(unfinished: boolean) {
+function setMark(key: string, on: boolean) {
   try {
-    if (unfinished) window.localStorage.setItem(UNFINISHED, "1");
-    else window.localStorage.removeItem(UNFINISHED);
+    if (on) window.localStorage.setItem(key, "1");
+    else window.localStorage.removeItem(key);
   } catch {
     // Blocked storage: there's no second try, but the first one still runs.
   }
 }
 
-export function isWipeUnfinished(): boolean {
+function hasMark(key: string): boolean {
   try {
-    return typeof window !== "undefined" && window.localStorage.getItem(UNFINISHED) !== null;
+    return typeof window !== "undefined" && window.localStorage.getItem(key) !== null;
   } catch {
     return false;
   }
 }
+
+export const setWipeUnfinished = (unfinished: boolean) => setMark(UNFINISHED, unfinished);
+export const isWipeUnfinished = () => hasMark(UNFINISHED);
+export const setSigningOut = (signingOut: boolean) => setMark(SIGNING_OUT, signingOut);
+export const isSigningOut = () => hasMark(SIGNING_OUT);
 
 const saving = new Set<Promise<unknown>>();
 
