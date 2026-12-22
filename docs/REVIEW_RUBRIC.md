@@ -4,7 +4,7 @@ Before a phase step is reported as finished, a fresh subagent reviews it. That s
 
 ## How the review runs
 
-1. **Start the reviewer** with the Agent tool. Give it only:
+1. **Start the reviewer** as a fresh sub-agent, with whatever your tool uses for that. Give it only:
    - the step's text from `docs/DESIGN.md`, including its boxes;
    - the changed files (`git diff` plus any new untracked files);
    - this file.
@@ -13,7 +13,7 @@ Before a phase step is reported as finished, a fresh subagent reviews it. That s
 2. **It answers in two parts:**
    - every rubric line below with pass, fail or n/a, each with its evidence (a command's output, or a file and line);
    - a short list of bugs, missed cases and rule breaks. It looks for what's wrong, not for reasons the change is fine.
-3. **Fix and re-review, up to 3 rounds.** For each fail, either fix it and re-run the checks, or explain in the report why it was intended. The reviewer can't see why a choice was made, so don't "fix" a deliberate choice just to pass. If something still fails after the third round, stop and tell the user what's failing and why.
+3. **Fix what holds up.** One round is normal; do a second only for a big or risky step, and never more than two. Check each finding against the code first, since the reviewer can be wrong. For each real fail, either fix it and re-run the checks that failed, or explain in the report why it was intended. The reviewer can't see why a choice was made, so don't "fix" a deliberate choice just to pass. If something still fails after the last round, stop and tell the user what's failing and why.
 4. **Report to the user** the step's boxes with their evidence, as usual, plus the reviewer's verdict and how many rounds it took.
 
 The reviewer never runs `npm run test:e2e`, since e2e runs are user-approved only. The coding agent still does the visual checks (light, dark, phone width) on the emulators, because a reviewer would have to run the app to see them.
