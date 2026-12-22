@@ -100,6 +100,6 @@ export function isTraveler(key: string): boolean {
  * The Traveler's depend on the element the player picked.
  */
 export function getCharacterReactions(key: string, travelerElement?: string | null): CharacterReaction[] {
-  if (isTraveler(key)) return (travelerElement && TRAVELER_REACTIONS[travelerElement]) || [];
+  if (isTraveler(key)) return (travelerElement && ownEntry(TRAVELER_REACTIONS, travelerElement)) || [];
   return ownEntry(REACTIONS, rosterKey(key)) ?? [];
 }

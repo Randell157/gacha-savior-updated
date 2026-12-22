@@ -83,6 +83,50 @@ test.describe("offline", () => {
     await expect(page.getByLabel("Your Traveler's element")).toContainText("Geo");
   });
 
+  test("logging out leaves none of the account's data in the browser, in any open tab", async ({ page, context }) => {
+    const user = await createUser("wipe");
+    await logIn(page, user);
+    await uploadSample(page);
+    // How many of the account's documents Firestore keeps in this browser.
+    const saved = (of: typeof page) =>
+      of.evaluate(async (uid) => {
+        let found = 0;
+        for (const { name } of await indexedDB.databases()) {
+          if (!name?.startsWith("firestore/")) continue;
+          const db = await new Promise<IDBDatabase>((resolve, reject) => {
+            const request = indexedDB.open(name);
+            request.onsuccess = () => resolve(request.result);
+            request.onerror = () => reject(request.error);
+          });
+          for (const store of [...db.objectStoreNames].filter((s) => s.startsWith("remoteDocuments"))) {
+            const rows = await new Promise<unknown[]>((resolve) => {
+              const request = db.transaction(store).objectStore(store).getAll();
+              request.onsuccess = () => resolve(request.result);
+            });
+            found += rows.filter((row) => JSON.stringify(row).includes(uid)).length;
+          }
+          db.close();
+        }
+        return found;
+      }, user.uid);
+    expect(await saved(page)).toBeGreaterThan(0);
+
+    const other = await context.newPage();
+    await other.goto("/dashboard");
+    await expect(other.getByText(`Hello, ${user.username}!`)).toBeVisible();
+
+    await page.locator("header").getByRole("button", { name: new RegExp(user.username) }).click();
+    await page.getByRole("menuitem", { name: "Log out" }).click();
+    await expect(page).toHaveURL(/\/login$/);
+    await expect(other).toHaveURL(/\/login$/);
+    expect(await saved(page)).toBe(0);
+
+    // Firestore works again after the wipe.
+    await logIn(page, user);
+    await page.goto("/genshin");
+    await expect(page.getByText("Last uploaded")).toBeVisible();
+  });
+
   test("asks before logging out offline", async ({ page, context }) => {
     const user = await createUser("offlineout");
     await logIn(page, user);
@@ -91,7 +135,9 @@ test.describe("offline", () => {
     await account.click();
     await page.getByRole("menuitem", { name: "Log out" }).click();
     const dialog = page.getByRole("dialog", { name: "Log out while offline?" });
-    await expect(dialog).toContainText("You won't be able to log back in or see your saved data until you reconnect.");
+    await expect(dialog).toContainText(
+      "You won't be able to log back in or see your saved data until you reconnect. Changes that haven't been saved yet will be lost."
+    );
     await dialog.getByRole("button", { name: "Stay logged in" }).click();
     await expect(dialog).toHaveCount(0);
     await expect(account).toBeFocused();

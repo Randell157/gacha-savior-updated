@@ -57,6 +57,8 @@ test.describe("installable app", () => {
     const user = await createUser("install");
     await logIn(page, user);
     await page.goto("/dashboard");
+    // The menu is drawn anew when the page takes over from its loading shape.
+    await expect(page.getByText(`Hello, ${user.username}!`)).toBeVisible();
 
     const accountButton = page.locator("header").getByRole("button", { name: new RegExp(user.username) });
     await accountButton.click();
@@ -84,6 +86,7 @@ test.describe("installable app", () => {
 
     await accountButton.click();
     const menuItems = page.getByRole("menuitem");
+    await expect(page.getByRole("menuitem", { name: "Install app" })).toBeVisible();
     const labels = await menuItems.allInnerTexts();
     const installIdx = labels.findIndex((t) => t.trim() === "Install app");
     const logoutIdx = labels.findIndex((t) => t.trim() === "Log out");
@@ -136,6 +139,8 @@ test.describe("installable app", () => {
       const user = await createUser("installios");
       await logIn(page, user);
       await page.goto("/dashboard");
+      // The menu is drawn anew when the page takes over from its loading shape.
+      await expect(page.getByText(`Hello, ${user.username}!`)).toBeVisible();
 
       const accountButton = page.locator("header").getByRole("button", { name: new RegExp(user.username) });
       await accountButton.click();
@@ -206,6 +211,8 @@ test.describe("installable app", () => {
     const user = await createUser("installlogout");
     await logIn(page, user);
     await page.goto("/dashboard");
+    // The menu is drawn anew when the page takes over from its loading shape.
+    await expect(page.getByText(`Hello, ${user.username}!`)).toBeVisible();
 
     await page.locator("header").getByRole("button", { name: new RegExp(user.username) }).click();
     await page.getByRole("menuitem", { name: "Log out" }).click();

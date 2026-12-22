@@ -65,21 +65,21 @@ test.describe("public profiles", () => {
       await visitor.reload();
       await expect(visitor.getByRole("tab", { name: "Showcase 2" })).toBeVisible();
     }).toPass({ timeout: 15_000 });
-    await expect(visitor.getByRole("tab", { name: "Showcase" })).toHaveAttribute("aria-selected", "true");
+    await expect(visitor.getByRole("tab", { name: "Showcase", exact: true })).toHaveAttribute("aria-selected", "true");
     await expect(visitor.getByRole("button", { name: "Save as image" })).toHaveCount(0);
     await expect(visitor.locator('#build a[href^="/genshin/characters/"], #build a[href^="/genshin/weapons/"]')).toHaveCount(0);
     await expect(visitor.getByRole("link", { name: "See what it does" })).toBeVisible();
     await expect(visitor.locator("#build")).toContainText("Amber · Showcase");
-    await visitor.getByRole("tab", { name: "Showcase" }).focus();
+    await visitor.getByRole("tab", { name: "Showcase", exact: true }).focus();
     await visitor.keyboard.press("ArrowRight");
     await expect(visitor.getByRole("tab", { name: "Showcase 2" })).toBeFocused();
     await expect(visitor.getByRole("tab", { name: "Showcase 2" })).toHaveAttribute("aria-selected", "true");
     await visitor.keyboard.press("ArrowLeft");
-    await expect(visitor.getByRole("tab", { name: "Showcase" })).toBeFocused();
+    await expect(visitor.getByRole("tab", { name: "Showcase", exact: true })).toBeFocused();
     await visitor.keyboard.press("End");
     await expect(visitor.getByRole("tab", { name: "Showcase 2" })).toBeFocused();
     await visitor.keyboard.press("Home");
-    await expect(visitor.getByRole("tab", { name: "Showcase" })).toBeFocused();
+    await expect(visitor.getByRole("tab", { name: "Showcase", exact: true })).toBeFocused();
     await expect(visitor.locator("#build")).toContainText("Amber · Showcase");
 
     // Owner viewing their own link sees the owner banner.

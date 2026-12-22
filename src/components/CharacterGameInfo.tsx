@@ -14,7 +14,7 @@ import {
   type CharacterReaction,
 } from "@/lib/genshin/characterDetails";
 import { getCharacterRarity } from "@/lib/genshinCharacters";
-import { cn } from "@/lib/utils";
+import { cn, ownEntry } from "@/lib/utils";
 
 /** The Codex element class for each element: set it on a wrapper, then use `.text-el` or `.el-pip` inside. */
 export const ELEMENT_CLASS: Record<string, string> = {
@@ -42,8 +42,9 @@ function Pill({ children, className }: { children: React.ReactNode; className: s
 
 /** A small element diamond, for chips that name an element. */
 export function ElementPip({ element }: { element: string }) {
-  if (!ELEMENT_CLASS[element]) return null;
-  return <span aria-hidden="true" className={cn("ornament el-pip !h-[7px] !w-[7px] !shadow-none", ELEMENT_CLASS[element])} />;
+  const elementClass = ownEntry(ELEMENT_CLASS, element);
+  if (!elementClass) return null;
+  return <span aria-hidden="true" className={cn("ornament el-pip !h-[7px] !w-[7px] !shadow-none", elementClass)} />;
 }
 
 /** Stars for a rarity, read out as "5-star". */
@@ -95,7 +96,7 @@ export default function CharacterGameInfo({
               {...lock?.control}
               className={cn(
                 "h-auto w-auto gap-1 rounded-sm border-input px-2 py-px text-xs font-bold",
-                (travelerElement && ELEMENT_CHIP[travelerElement]) || "text-gold data-[placeholder]:text-gold"
+                (travelerElement && ownEntry(ELEMENT_CHIP, travelerElement)) || "text-gold data-[placeholder]:text-gold"
               )}
             >
               <SelectValue placeholder="Choose your element" />

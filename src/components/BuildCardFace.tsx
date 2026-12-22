@@ -1,6 +1,6 @@
 "use client";
 
-import { Fragment } from "react";
+import { Fragment, useState } from "react";
 import Image from "next/image";
 import Link from "next/link";
 import ArtifactSetBonuses from "@/components/ArtifactSetBonuses";
@@ -86,6 +86,7 @@ export default function BuildCardFace({
   // `.mockups/build-card-b.html`): the splash art fills the third column and the five pieces move to a
   // row across the bottom. A character without splash art keeps the three-column card.
   const splash = getSplashArt(char.key);
+  const [failedKey, setFailedKey] = useState<string | null>(null);
 
   return (
       <div
@@ -143,7 +144,14 @@ export default function BuildCardFace({
                   element && ELEMENT_CLASS[element] ? "el-glow" : "bg-art"
                 )}
               >
-                <Image src={getCharacterPortrait(char.key)} alt="" fill sizes="160px" className="object-cover" />
+                <Image
+                  src={failedKey === char.key ? "/placeholder.svg" : getCharacterPortrait(char.key)}
+                  alt=""
+                  fill
+                  sizes="160px"
+                  className="object-cover"
+                  onError={() => setFailedKey(char.key)}
+                />
               </div>
             <div className="min-w-0 flex-1">
               <NameHeading

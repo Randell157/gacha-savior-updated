@@ -9,7 +9,7 @@ import React, {
 import { onAuthStateChanged, User } from "firebase/auth";
 import { doc, onSnapshot } from "firebase/firestore";
 import { auth, db } from "@/lib/firebase";
-import { clearSavedPages } from "@/lib/savedPages";
+import { followOtherTabs, savedDataDeleted, sessionEndedElsewhere } from "@/lib/endSession";
 import { hasSignedInCookie, setSignedInCookie } from "@/lib/signedInCookie";
 
 interface AuthContextType {
@@ -71,7 +71,10 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({
 
   useEffect(() => {
     let unsubscribeProfile: (() => void) | undefined;
-    let wasSignedIn = hasSignedInCookie();
+    // An account was in use here: last time (the cookie), or since its profile loaded. A login that
+    // sign-up removes again, because the username was taken, isn't one: the page must stay to say so.
+    let hadSession = hasSignedInCookie();
+    const stopFollowing = followOtherTabs();
 
     const unsubscribe = onAuthStateChanged(
       auth,
@@ -79,10 +82,11 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({
         unsubscribeProfile?.();
         unsubscribeProfile = undefined;
         setUser(user);
-        // However the session ended (Log out, another tab, a deleted account), the
-        // pages saved for offline use go with it.
-        if (!user && wasSignedIn) void clearSavedPages();
-        wasSignedIn = !!user;
+        // However the session ended, what it saved in this browser goes with it: the
+        // pages for offline use, this tab's choices and Firestore's data. Log out and
+        // Delete account do it themselves; this is for another tab or an ended login.
+        if (!user && hadSession) void sessionEndedElsewhere();
+        if (!user) hadSession = false;
         setSignedInCookie(!!user);
         if (!user) {
           setUsername(null);
@@ -105,6 +109,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({
           { includeMetadataChanges: true },
           (snapshot) => {
             const profile = snapshot.exists() ? snapshot.data() : undefined;
+            if (profile) hadSession = true;
             // Only the server can say there's no profile: offline, the cache doesn't know.
             setProfileMissing(!snapshot.exists() && !snapshot.metadata.fromCache);
             setUsername(profile?.username ?? null);
@@ -121,6 +126,11 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({
           (err) => {
             // Signing out can cancel the listener with a permission error.
             if (auth.currentUser?.uid !== user.uid) return;
+            // Firestore was stopped because its saved data was deleted, here or in another tab that logged out.
+            if (err.code === "aborted") {
+              savedDataDeleted();
+              return;
+            }
             console.error("Error fetching user data:", err);
             setError("Refresh the page to try again.");
             setLoading(false);
@@ -137,6 +147,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({
     return () => {
       unsubscribe();
       unsubscribeProfile?.();
+      stopFollowing();
     };
   }, []);
 

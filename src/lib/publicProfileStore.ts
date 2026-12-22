@@ -5,10 +5,10 @@ import {
   writeBatch,
   type DocumentData,
   type DocumentReference,
-  type WriteBatch,
 } from "firebase/firestore";
 import { db } from "@/lib/firebase";
 import { readDoc } from "@/lib/readDoc";
+import { saveWhenOnline, untilSaved } from "@/lib/savedData";
 import { loadGenshin, saveShown, type ShownChange, type StoredGenshin } from "@/lib/genshin/firestoreStore";
 import {
   canBePublicProfileId,
@@ -63,24 +63,33 @@ export function writePublicCopy(
   });
 }
 
-/** Adds switching the profile off, and deleting the copy, to a batch. */
-export function removePublicCopy(batch: WriteBatch, uid: string, username: string) {
-  batch.update(doc(db, "users", uid), { publicProfile: false });
-  batch.delete(publicRef(username));
+/** Adds switching the profile off, and deleting the copy, to a batch or transaction. */
+export function removePublicCopy(
+  writer: {
+    update: (ref: DocumentReference, data: { publicProfile: boolean }) => unknown;
+    delete: (ref: DocumentReference) => unknown;
+  },
+  uid: string,
+  username: string
+) {
+  writer.update(doc(db, "users", uid), { publicProfile: false });
+  writer.delete(publicRef(username));
 }
 
 /** Publishes the upload as saved now, which may be newer than what this tab loaded. */
 export async function turnOnPublicProfile(uid: string) {
-  await runTransaction(db, async (transaction) => {
-    const profileRef = doc(db, "users", uid);
-    const [saved, profile] = await Promise.all([
-      loadGenshin(uid, (ref) => transaction.get(ref)),
-      transaction.get(profileRef),
-    ]);
-    if (!saved || !profile.exists()) throw new Error("There's no upload to show.");
-    transaction.update(profileRef, { publicProfile: true });
-    writePublicCopy(transaction, ownerOf(profile.data()), saved);
-  });
+  await untilSaved(
+    runTransaction(db, async (transaction) => {
+      const profileRef = doc(db, "users", uid);
+      const [saved, profile] = await Promise.all([
+        loadGenshin(uid, (ref) => transaction.get(ref)),
+        transaction.get(profileRef),
+      ]);
+      if (!saved || !profile.exists()) throw new Error("There's no upload to show.");
+      transaction.update(profileRef, { publicProfile: true });
+      writePublicCopy(transaction, ownerOf(profile.data()), saved);
+    })
+  );
 }
 
 /**
@@ -102,14 +111,20 @@ export async function turnOffPublicProfile(uid: string, username: string) {
 }
 
 /**
- * Saves the profile picture, in the public copy too when `publicUsername` is
- * given. The copy's date stays: it says how current the builds are.
+ * Saves the profile picture, in the public copy too while the public profile is
+ * on. That's read with the save, since another tab may have just switched it.
+ * The copy's date stays: it says how current the builds are.
  */
-export async function savePicture(uid: string, picture: PublicPicture, publicUsername: string | null) {
-  const batch = writeBatch(db);
-  batch.update(doc(db, "users", uid), { ...picture });
-  if (publicUsername) batch.update(publicRef(publicUsername), { ...picture });
-  await batch.commit();
+export async function savePicture(uid: string, picture: PublicPicture) {
+  await saveWhenOnline(() =>
+    runTransaction(db, async (transaction) => {
+      const profileRef = doc(db, "users", uid);
+      const profile = (await transaction.get(profileRef)).data();
+      if (!profile) throw new Error("The account has no profile.");
+      transaction.update(profileRef, { ...picture });
+      if (profile.publicProfile === true) transaction.update(publicRef(profile.username), { ...picture });
+    })
+  );
 }
 
 export type PublicProfileLoad =

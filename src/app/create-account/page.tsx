@@ -6,6 +6,7 @@ import { useRouter } from "next/navigation";
 import { createUserWithEmailAndPassword, deleteUser } from "firebase/auth";
 import { FirebaseError } from "firebase/app";
 import { auth } from "@/lib/firebase";
+import { startSession } from "@/lib/endSession";
 import { claimProfile, UsernameTakenError } from "@/lib/accountProfile";
 import { usernameProblem } from "@/lib/usernames";
 import { CenteredPage } from "@/components/PageShell";
@@ -77,7 +78,7 @@ export default function CreateAccountPage() {
       }
 
       //Redirect to dashboard
-      router.push("/dashboard");
+      if (!(await startSession("/dashboard"))) router.push("/dashboard");
     } catch (error) {
       setError(
         error instanceof UsernameTakenError

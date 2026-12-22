@@ -7,7 +7,7 @@ import { ELEMENT_CHIP, ELEMENT_CLASS, ElementPip } from "@/components/CharacterG
 import { getCharacterDetails } from "@/lib/genshin/characterDetails";
 import { keyOf, type Enemy, type EndgameCharacter } from "@/lib/genshin/endgame";
 import { getCharacterPortrait, getCharacterRarity, rarityEdge } from "@/lib/genshinCharacters";
-import { cn, formatCharacterDisplayName } from "@/lib/utils";
+import { cn, formatCharacterDisplayName, ownEntry } from "@/lib/utils";
 
 // The parts both Endgame views share (Phase 11 step 5, `.mockups/endgame.html`
 // after the critique): element chips, character tiles grouped by element, enemy
@@ -24,7 +24,7 @@ export function fileDay(time: string, end = false): string {
 
 export function ElementChip({ element }: { element: string }) {
   return (
-    <span className={cn("inline-flex items-center gap-1.5 rounded-sm border border-line px-2 py-px text-[13px] font-bold", ELEMENT_CHIP[element])}>
+    <span className={cn("inline-flex items-center gap-1.5 rounded-sm border border-line px-2 py-px text-[13px] font-bold", ownEntry(ELEMENT_CHIP, element))}>
       <ElementPip element={element} />
       {element}
     </span>
@@ -110,7 +110,7 @@ export function CharacterTile({
   const details = getCharacterDetails(characterKey);
   const name = details?.name ?? formatCharacterDisplayName(characterKey);
   const el = element === undefined ? (details?.element ?? null) : element;
-  const elementClass = (el && ELEMENT_CLASS[el]) || "";
+  const elementClass = (el && ownEntry(ELEMENT_CLASS, el)) || "";
   return (
     <li className={cn("min-w-0 text-center", className)}>
       <div
@@ -176,7 +176,7 @@ export function ElementGroup({
     <div>
       <Heading className="mb-1.5 flex flex-wrap items-center gap-x-2 text-[13px] font-bold">
         {element ? <ElementPip element={element} /> : <span aria-hidden="true" className="ornament diamond !h-[7px] !w-[7px]" />}
-        <span className={element ? ELEMENT_CHIP[element] : "text-foreground"}>{label}</span>
+        <span className={element ? ownEntry(ELEMENT_CHIP, element) : "text-foreground"}>{label}</span>
         <span className="font-semibold text-muted-foreground">
           · {ready.length} ready{notReady.length > 0 && `, ${notReady.length} under ${level}`}
         </span>

@@ -30,7 +30,7 @@ const MAIN_STAT_SHORT: Record<string, string> = {
 };
 
 export function mainStatShort(key: string): string {
-  return MAIN_STAT_SHORT[key] ?? key;
+  return Object.hasOwn(MAIN_STAT_SHORT, key) ? MAIN_STAT_SHORT[key] : key;
 }
 
 /**

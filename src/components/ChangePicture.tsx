@@ -49,7 +49,7 @@ function readImage(file: File): Promise<PictureSource> {
  * AuthContext's listener shows the result.
  */
 export default function ChangePicture({ lock }: { lock: OfflineLock }) {
-  const { user, username, avatar, avatarImage, publicProfile } = useAuth();
+  const { user, avatar, avatarImage } = useAuth();
   const { data } = useGenshinData();
   const [source, setSource] = useState<PictureSource | null>(null);
   const [error, setError] = useState("");
@@ -58,7 +58,7 @@ export default function ChangePicture({ lock }: { lock: OfflineLock }) {
 
   const save = async (picture: PublicPicture) => {
     if (!user) throw new Error("Not signed in");
-    await savePicture(user.uid, picture, publicProfile ? username : null);
+    await savePicture(user.uid, picture);
   };
 
   const saveQuietly = async (picture: PublicPicture) => {

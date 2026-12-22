@@ -1,12 +1,12 @@
 "use client";
 
 import { useRef, useState } from "react";
-import { EmailAuthProvider, reauthenticateWithCredential, signOut } from "firebase/auth";
+import { useRouter } from "next/navigation";
+import { EmailAuthProvider, reauthenticateWithCredential } from "firebase/auth";
 import { FirebaseError } from "firebase/app";
 import { auth } from "@/lib/firebase";
-import { setSignedInCookie } from "@/lib/signedInCookie";
+import { endSession } from "@/lib/endSession";
 import { useAuth } from "@/contexts/AuthContext";
-import { clearRememberedTabState } from "@/hooks/useRememberedState";
 import { useGenshinData } from "@/hooks/useGenshinData";
 import { useWishData } from "@/hooks/useWishData";
 import { useOfflineLock, type OfflineLock } from "@/hooks/useOfflineLock";
@@ -329,6 +329,7 @@ function DeleteWishes({
 
 function DeleteAccount({ sectionLock }: { sectionLock: OfflineLock }) {
   const { startAccountDelete } = useAuth();
+  const router = useRouter();
   const [isOpen, setIsOpen] = useState(false);
   const [password, setPassword] = useState("");
   const [isDeleting, setIsDeleting] = useState(false);
@@ -363,12 +364,10 @@ function DeleteAccount({ sectionLock }: { sectionLock: OfflineLock }) {
         setIsDeleting(false);
         return;
       }
-      await signOut(auth).catch(() => {});
-      setSignedInCookie(false);
-      clearRememberedTabState();
-      // A full load, so RequireAuth's move to /login can't win over this.
-      // eslint-disable-next-line @next/next/no-location-assign-relative-destination -- see above
-      window.location.assign("/");
+      // Ends with a full load of the home page, so RequireAuth's move to /login can't win over it.
+      // The account is gone by now, so a failure here isn't a failed delete.
+      const moved = await endSession("/").catch(() => true);
+      if (!moved) router.replace("/");
     } catch (error) {
       setError(
         (error instanceof FirebaseError && ACCOUNT_ERRORS[error.code]) ||

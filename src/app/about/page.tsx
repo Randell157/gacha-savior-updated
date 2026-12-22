@@ -23,6 +23,7 @@ const STORY = [
   { title: "Version 1.3, November 2026", text: "The Codex redesign: a new look across every page, with gold pity bars and a themed year in review." },
   { title: "Version 1.4, December 2026", text: "The Materials tab, collection progress, an account timeline with owned dates, build card shapes and a spreadsheet download." },
   { title: "Version 1.5, December 2026", text: "An artifact score for each character, a banner history with your own pulls, and pull savings that can fill in from an Inventory Kamera scan." },
+  { title: "Version 1.6, December 2026", text: "Crafting hints in the planner, an Endgame modes tab for Spiral Abyss and Imaginarium Theater, public profiles you can share, and a site you can install and read offline." },
 ];
 
 const PLANNED_GAMES = GAMES.filter((game) => !game.href);

@@ -1,0 +1,108 @@
+// Helpers for wiping what Firestore keeps in this browser (`forgetSavedData` in
+// src/lib/firebase.ts). No Firebase and no @/ imports, so the unit tests can load them.
+import { isOffline } from "./connection.ts";
+
+/** In localStorage while a wipe isn't known to have finished, so the next page load finishes it. */
+const UNFINISHED = "gachasavior:wipe-unfinished";
+
+export function setWipeUnfinished(unfinished: boolean) {
+  try {
+    if (unfinished) window.localStorage.setItem(UNFINISHED, "1");
+    else window.localStorage.removeItem(UNFINISHED);
+  } catch {
+    // Blocked storage: there's no second try, but the first one still runs.
+  }
+}
+
+export function isWipeUnfinished(): boolean {
+  try {
+    return typeof window !== "undefined" && window.localStorage.getItem(UNFINISHED) !== null;
+  } catch {
+    return false;
+  }
+}
+
+const saving = new Set<Promise<unknown>>();
+
+/**
+ * Notes a save as under way until it settles, for `savesUnderWay`. Needed for
+ * transactions: Firestore's own `waitForPendingWrites` leaves them out.
+ */
+export function untilSaved<T>(save: Promise<T>): Promise<T> {
+  const settled: Promise<unknown> = save.then(
+    () => saving.delete(settled),
+    () => saving.delete(settled)
+  );
+  saving.add(settled);
+  return save;
+}
+
+/**
+ * Runs a transaction, and again once the connection is back if it dropped
+ * meanwhile. Firestore queues plain writes for that but gives up on transactions,
+ * and the page says a save already sent finishes when you're back online. The
+ * transaction must be safe to run twice.
+ */
+export function saveWhenOnline<T>(run: () => Promise<T>): Promise<T> {
+  const attempt = async (): Promise<T> => {
+    for (;;) {
+      try {
+        return await run();
+      } catch (error) {
+        if (!isOffline()) throw error;
+        await new Promise((resolve) => window.addEventListener("online", resolve, { once: true }));
+      }
+    }
+  };
+  return untilSaved(attempt());
+}
+
+/** Resolves once the saves under way now have settled, saved or not. */
+export const savesUnderWay = () => Promise.all(saving);
+
+/**
+ * Firestore names a localStorage key after the account for each change it hasn't
+ * sent, and wiping its database leaves them.
+ */
+export function forgetUnsentChanges() {
+  try {
+    for (const key of Object.keys(window.localStorage)) {
+      if (key.startsWith("firestore_mutations_")) window.localStorage.removeItem(key);
+    }
+  } catch {
+    // Blocked storage holds nothing.
+  }
+}
+
+/** Whether `work` finished within `ms`. Never rejects: a failure is logged and counts as not finished. */
+export async function finishesWithin(ms: number, work: () => Promise<unknown>): Promise<boolean> {
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  const late = new Promise<boolean>((resolve) => {
+    timer = setTimeout(() => resolve(false), ms);
+  });
+  // Started inside a promise, since Firestore throws rather than rejects once it has stopped.
+  const done = Promise.resolve().then(work).then(
+    () => true,
+    (error) => {
+      console.error("Clearing the saved data failed:", error);
+      return false;
+    }
+  );
+  const result = await Promise.race([done, late]);
+  clearTimeout(timer);
+  return result;
+}
+
+/** Deletes a leftover database, and forgets the unfinished wipe once it's really gone. */
+export function finishWipe(database: string) {
+  try {
+    const request = window.indexedDB.deleteDatabase(database);
+    request.onsuccess = () => {
+      forgetUnsentChanges();
+      setWipeUnfinished(false);
+    };
+    request.onerror = () => console.error("Clearing the saved data failed:", request.error);
+  } catch (error) {
+    console.error("Clearing the saved data failed:", error);
+  }
+}

@@ -17,16 +17,23 @@ const MAX_ASSETS = 1500;
 
 const sameOrigin = (url) => url.origin === self.location.origin;
 
-/** Files that are safe to keep: never /api/, page data (_rsc) or another site's. */
+/** Files that are safe to keep: never /api/ or another site's, nor a public profile, whose name may end in ".png". */
 function isAsset(url) {
   return (
     sameOrigin(url) &&
     (url.pathname.startsWith("/_next/static/") ||
       url.pathname === "/_next/image" ||
       url.pathname.startsWith("/sample-data/test-account/") ||
-      /\.(png|webp|jpe?g|svg|woff2?|webmanifest)$/.test(url.pathname))
+      (!url.pathname.startsWith("/u/") && /\.(png|webp|jpe?g|svg|woff2?|webmanifest)$/.test(url.pathname)))
   );
 }
+
+/** What the router asks for when moving inside the site: page data, never a file to keep. */
+const isPageData = (request, url) => url.searchParams.has("_rsc") || request.headers.has("rsc");
+
+/** Only an answer that says it's a file: a page or page data under a file's address isn't kept. */
+const isFile = (response) =>
+  /^((image|font|application)\/|text\/(css|javascript))/.test(response.headers.get("content-type") || "");
 
 /** Hashed names: the content behind one never changes, so there's nothing to check for. */
 const isHashed = (url) => url.pathname.startsWith("/_next/static/");
@@ -63,7 +70,7 @@ async function saveAssets(addresses, all = false) {
         const url = new URL(address, self.location.origin);
         if (!isAsset(url) || (await cache.match(url.href, { ignoreVary: true }))) return;
         const response = await fetch(url.href);
-        if (!response.ok) throw new Error(`${url.pathname}: ${response.status}`);
+        if (!response.ok || !isFile(response)) throw new Error(`${url.pathname}: ${response.status}`);
         await cache.put(url.href, response);
       } catch (error) {
         // Offline, or the file is gone.
@@ -135,7 +142,7 @@ async function openAsset(event, url) {
   // never be kept. Next.js picks an image's format from Accept, so that goes along.
   const accept = event.request.headers.get("accept") || "*/*";
   const fresh = fetch(url.href, { headers: { accept } }).then(async (response) => {
-    if (response.status === 200 && response.type === "basic") {
+    if (response.status === 200 && response.type === "basic" && isFile(response)) {
       await cache.put(url.href, response.clone());
       if (saved) checked.add(url.href);
     }
@@ -185,7 +192,7 @@ self.addEventListener("fetch", (event) => {
   const url = new URL(request.url);
   if (!sameOrigin(url) || url.pathname.startsWith("/api/")) return;
   if (request.mode === "navigate") event.respondWith(openPage(event, url));
-  else if (isAsset(url)) event.respondWith(openAsset(event, url));
+  else if (!isPageData(request, url) && isAsset(url)) event.respondWith(openAsset(event, url));
 });
 
 // The page says which one it is after each move inside the site, since those

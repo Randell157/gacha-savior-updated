@@ -7,6 +7,7 @@
 // imports and runs under the unit tests.
 
 import { cachedCraftChains, craftNeeds, type CraftChains } from "./crafting.ts";
+import { ownEntry } from "./weightsLookup.ts";
 
 /** A step's materials: [index into `materials`, count]. */
 type CostStep = [number, number][];
@@ -364,14 +365,14 @@ export function planCharacter(
   materials: Record<string, number>,
   travelerElement?: string | null
 ): Plan | null {
-  const entry = costs.characters[costKey(now.key)];
+  const entry = ownEntry(costs.characters, costKey(now.key));
   if (!entry) return null;
   const needs = new Needs();
   const toLevel = Math.min(Math.max(target.level, now.level), 90);
   const ascended = currentAscension(now.level, now.ascension);
   needs.addSteps(costs, entry.ascend.slice(ascended, Math.max(ascended, ascensionFor(toLevel))));
 
-  const talentSteps = costKey(now.key) === "traveler" ? (travelerElement ? costs.travelerTalents[travelerElement] : null) : entry.talent;
+  const talentSteps = costKey(now.key) === "traveler" ? (travelerElement ? ownEntry(costs.travelerTalents, travelerElement) : null) : entry.talent;
   if (talentSteps) {
     for (const part of ["auto", "skill", "burst"] as const) {
       const from = now.talent?.[part] ?? 1;
@@ -400,7 +401,7 @@ export function planWeapon(
   targetLevel: number,
   materials: Record<string, number>
 ): Plan | null {
-  const steps = costs.weapons[normalizeMaterialKey(now.key)];
+  const steps = ownEntry(costs.weapons, normalizeMaterialKey(now.key));
   if (!steps) return null;
   const needs = new Needs();
   const toLevel = Math.min(Math.max(targetLevel, now.level), maxLevel("weapon", rarity));

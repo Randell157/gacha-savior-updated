@@ -4,6 +4,7 @@ import React, { createContext, useCallback, useEffect, useMemo, useRef, useState
 import { FirebaseError } from "firebase/app";
 import { useAuth } from "@/contexts/AuthContext";
 import { useReconnects } from "@/hooks/useConnection";
+import { untilSaved } from "@/lib/savedData";
 import { isOffline } from "@/lib/connection";
 import { loadFromServer } from "@/lib/readDoc";
 import {
@@ -274,7 +275,7 @@ export function GenshinDataProvider({ children }: { children: React.ReactNode })
   const saveShownChange = useCallback(
     (uid: string, change: ShownChange) => {
       if (!publicOwner) return saveShown(uid, change);
-      const saving = shownSaves.current.then(() => saveShownPublicly(uid, change));
+      const saving = untilSaved(shownSaves.current.then(() => saveShownPublicly(uid, change)));
       shownSaves.current = saving.catch(() => {});
       return saving;
     },
@@ -350,17 +351,16 @@ export function GenshinDataProvider({ children }: { children: React.ReactNode })
     edits.current++;
     try {
       // With nothing left to show, the public profile goes too, and stays off after the next upload.
-      await deleteGenshin(
-        uid,
-        stored?.artifactChunkCount ?? 0,
-        publicOwner ? (batch) => removePublicCopy(batch, uid, publicOwner.username) : undefined
-      );
+      // Whether it's on comes from the account: another tab may have just switched it.
+      await deleteGenshin(uid, stored?.artifactChunkCount ?? 0, (transaction, profile) => {
+        if (profile.publicProfile === true) removePublicCopy(transaction, uid, profile.username);
+      });
       setState({ uid, stored: null, error: null, migratedFromLocal: false });
     } catch (error) {
       console.error("Deleting Genshin data failed:", error);
       throw new Error(describeError(error));
     }
-  }, [uid, current?.stored, publicOwner]);
+  }, [uid, current?.stored]);
 
   const setPublicProfile = useCallback(
     async (on: boolean) => {

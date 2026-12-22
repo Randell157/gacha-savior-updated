@@ -7,6 +7,7 @@
 // in, so this file stays free of `@/` imports and runs under the unit tests.
 
 import { costKey, normalizeMaterialKey, type MaterialCosts } from "./materialPlanner.ts";
+import { ownEntry } from "./weightsLookup.ts";
 
 /** The groups in the bag's order. Keep the keys in step with `bagGroup` in scripts/build-game-data.mjs. */
 export const MATERIAL_GROUPS = [
@@ -145,9 +146,9 @@ export function materialUsers(
 
   for (const character of characters) {
     const ck = costKey(character.key);
-    const entry = costs.characters[ck];
+    const entry = ownEntry(costs.characters, ck);
     if (!entry) continue;
-    const talent = ck === "traveler" ? (travelerElement ? costs.travelerTalents[travelerElement] : null) : entry.talent;
+    const talent = ck === "traveler" ? (travelerElement ? ownEntry(costs.travelerTalents, travelerElement) : null) : entry.talent;
     for (const step of [...entry.ascend, ...(talent ?? [])]) for (const [index] of step) add(index, "characters", character.key);
   }
   const seen = new Set<string>();
@@ -155,7 +156,7 @@ export function materialUsers(
     const id = normalizeMaterialKey(weapon.key);
     if (seen.has(id)) continue;
     seen.add(id);
-    for (const step of costs.weapons[id] ?? []) for (const [index] of step) add(index, "weapons", weapon.key);
+    for (const step of ownEntry(costs.weapons, id) ?? []) for (const [index] of step) add(index, "weapons", weapon.key);
   }
   return users;
 }

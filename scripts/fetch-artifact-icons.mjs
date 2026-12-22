@@ -14,6 +14,25 @@
 import { existsSync, mkdirSync, readFileSync } from "node:fs";
 import sharp from "sharp";
 
+// Only the two hosts below, without following redirects, and at most this size
+// (an icon is a few KB; as in fetch-material-icons.mjs).
+const MAX_BYTES = 2 * 1024 * 1024;
+
+/** The image at `url`, or null when it isn't one; throws past the size cap. */
+async function download(url) {
+  const res = await fetch(url, { redirect: "error" });
+  if (!res.ok || !(res.headers.get("content-type") ?? "").startsWith("image/")) return null;
+  if (Number(res.headers.get("content-length")) > MAX_BYTES) throw new Error("icon over 2 MB");
+  const chunks = [];
+  let size = 0;
+  for await (const chunk of res.body) {
+    size += chunk.length;
+    if (size > MAX_BYTES) throw new Error("icon over 2 MB");
+    chunks.push(chunk);
+  }
+  return Buffer.concat(chunks);
+}
+
 const { db } = await import("./lib/game-db.mjs");
 
 const OUT = "public/artifact-icons";
@@ -49,11 +68,8 @@ for (const [id, set] of Object.entries(sets)) {
       `https://upload-os-bbs.mihoyo.com/game_record/genshin/equip/${file}.png`,
       `https://enka.network/ui/${file}.png`,
     ]) {
-      const res = await fetch(url);
-      if (res.ok) {
-        image = Buffer.from(await res.arrayBuffer());
-        break;
-      }
+      image = await download(url).catch(() => null);
+      if (image) break;
     }
     if (!image) {
       failed.push(`${set.name} ${slot} (${file})`);

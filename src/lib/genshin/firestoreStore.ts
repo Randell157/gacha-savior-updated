@@ -15,6 +15,7 @@ import {
 } from "firebase/firestore";
 import { db } from "@/lib/firebase";
 import { readDoc } from "@/lib/readDoc";
+import { saveWhenOnline } from "@/lib/savedData";
 import { parseGood } from "./parseGood";
 import type { GenshinData } from "./types";
 import type { BuildSnapshot } from "./showcaseBuild";
@@ -272,15 +273,23 @@ export async function saveGenshin(
 }
 
 /** Deletes the saved upload, with its showcase, its settings, the Traveler element, the plans, the farming ticks, the Keep marks, the character notes, the favorites, the owned dates and the timeline. */
-export async function deleteGenshin(uid: string, chunkCount: number, alsoWrite?: AlsoWrite) {
-  const batch = writeBatch(db);
-  batch.delete(gameRef(uid));
-  batch.delete(timelineRef(uid));
-  for (let i = 0; i < chunkCount; i++) {
-    batch.delete(chunkRef(uid, i));
-  }
-  alsoWrite?.(batch);
-  await batch.commit();
+/** `unpublish` runs in the same transaction, with users/{uid} as it is now. */
+export async function deleteGenshin(
+  uid: string,
+  chunkCount: number,
+  unpublish: (transaction: Transaction, profile: DocumentData) => void
+) {
+  await saveWhenOnline(() =>
+    runTransaction(db, async (transaction) => {
+      const profile = await transaction.get(doc(db, "users", uid));
+      transaction.delete(gameRef(uid));
+      transaction.delete(timelineRef(uid));
+      for (let i = 0; i < chunkCount; i++) {
+        transaction.delete(chunkRef(uid, i));
+      }
+      unpublish(transaction, profile.data() ?? {});
+    })
+  );
 }
 
 /** The parts of the saved upload a public profile shows, which the player can change without an upload */

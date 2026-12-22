@@ -6,6 +6,7 @@ import { useRouter } from "next/navigation";
 import { signInWithCustomToken, signInWithEmailAndPassword } from "firebase/auth";
 import { FirebaseError } from "firebase/app";
 import { auth } from "@/lib/firebase";
+import { startSession } from "@/lib/endSession";
 import { useAuth } from "@/contexts/AuthContext";
 import { CenteredPage } from "@/components/PageShell";
 import { Button } from "@/components/ui/button";
@@ -39,7 +40,9 @@ export default function LoginPage() {
 
   const handleRedirect = useCallback(() => {
     if (!loading && user) {
-      router.push("/dashboard");
+      void startSession("/dashboard").then((loads) => {
+        if (!loads) router.push("/dashboard");
+      });
     }
   }, [user, loading, router]);
 
@@ -74,7 +77,7 @@ export default function LoginPage() {
         }
         await signInWithCustomToken(auth, result.token);
       }
-      router.push("/dashboard");
+      if (!(await startSession("/dashboard"))) router.push("/dashboard");
     } catch (error) {
       setError(
         error instanceof LoginError

@@ -159,3 +159,12 @@ export async function uploadText(page: Page, text: string, name = "export.json")
 export function formError(page: Page) {
   return page.locator("main p[role=alert]");
 }
+
+/** Logs out from the account menu and waits for the full page load it ends with, so what a test types next stays. */
+export async function logOut(page: Page, username: string) {
+  await page.getByRole("button", { name: username }).click();
+  const loaded = page.waitForEvent("load");
+  await page.getByRole("menuitem", { name: "Log out" }).click();
+  await loaded;
+  await expect(page).toHaveURL(/\/login$/);
+}

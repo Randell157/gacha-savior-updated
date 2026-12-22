@@ -2,12 +2,7 @@
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
-import { signOut } from "firebase/auth";
-import { auth } from "@/lib/firebase";
-import { loadSavedPage } from "@/lib/offlineNavigation";
-import { clearSavedPages } from "@/lib/savedPages";
-import { setSignedInCookie } from "@/lib/signedInCookie";
-import { clearRememberedTabState } from "@/hooks/useRememberedState";
+import { endSession } from "@/lib/endSession";
 import { useOffline } from "@/hooks/useConnection";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
@@ -15,8 +10,8 @@ import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, D
 /**
  * Logging out. Online it happens at once; offline it asks first, since logging
  * back in needs a connection. Render `dialog` beside the control that calls
- * `logOut`. The pages saved for offline use go too (AuthContext does it for
- * sessions that end any other way).
+ * `logOut`. What was saved in this browser goes too (`endSession`; AuthContext
+ * does it for sessions that end any other way).
  */
 export function useLogOut(onCloseFocus?: () => void) {
   const offline = useOffline();
@@ -26,13 +21,10 @@ export function useLogOut(onCloseFocus?: () => void) {
   if (asking && !offline) setAsking(false);
 
   const now = async () => {
+    // It can take a moment, and "Stay logged in" no longer means anything.
+    setAsking(false);
     try {
-      // First, since the page moves on as soon as the account is gone.
-      await clearSavedPages();
-      await signOut(auth);
-      setSignedInCookie(false);
-      clearRememberedTabState();
-      if (!loadSavedPage("/login")) router.push("/login");
+      if (!(await endSession("/login"))) router.push("/login");
     } catch (error) {
       console.error("Failed to log out", error);
     }
@@ -53,7 +45,8 @@ export function useLogOut(onCloseFocus?: () => void) {
         <DialogHeader className="pr-6 text-left">
           <DialogTitle>Log out while offline?</DialogTitle>
           <DialogDescription>
-            You won&apos;t be able to log back in or see your saved data until you reconnect.
+            You won&apos;t be able to log back in or see your saved data until you reconnect. Changes that
+            haven&apos;t been saved yet will be lost.
           </DialogDescription>
         </DialogHeader>
         <DialogFooter className="gap-2 sm:gap-0">

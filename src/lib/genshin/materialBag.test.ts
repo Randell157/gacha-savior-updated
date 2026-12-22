@@ -128,3 +128,8 @@ test("only the bag data's own entries count, not the object's prototype", () => 
   assert.deepEqual(groups.map((g) => g.key), ["other"]);
   assert.equal(groups[0].items[0].icon, null);
 });
+
+test("a character or weapon named like an object's built-ins uses nothing instead of crashing", () => {
+  assert.equal(materialUsers(costs, [{ key: "constructor" }, { key: "Traveler" }], [{ key: "constructor" }], "constructor").has("constructor"), false);
+  assert.equal(materialUsers(costs, [{ key: "constructor" }], [{ key: "constructor" }]).size, 0);
+});

@@ -6,6 +6,7 @@ import {
   formError,
   idTokenFor,
   logIn,
+  logOut,
   ownerWrite,
   resetEmailsSentTo,
   uniqueName,
@@ -53,8 +54,7 @@ test.describe("sign-up", () => {
     await expect(page).toHaveURL(/\/dashboard$/);
     await expect(page.getByText(`Hello, ${username}!`)).toBeVisible();
 
-    await page.getByRole("button", { name: username }).click();
-    await page.getByRole("menuitem", { name: "Log out" }).click();
+    await logOut(page, username);
     await expect(page.getByRole("banner").getByRole("link", { name: "Log in" })).toBeVisible();
   });
 
@@ -256,8 +256,7 @@ test.describe("passwords", () => {
     await page.getByRole("button", { name: "Save password" }).click();
     await expect(page.getByText("Your password was changed.")).toBeVisible();
 
-    await page.getByRole("button", { name: user.username }).click();
-    await page.getByRole("menuitem", { name: "Log out" }).click();
+    await logOut(page, user.username);
     await logIn(page, { ...user, password: "new-pw-123456" });
     await expect(page).toHaveURL(/\/dashboard$/);
   });
@@ -376,14 +375,11 @@ test.describe("changing a username", () => {
     await expect(page.getByText("Your username was changed.")).toBeVisible();
     await expect(page.getByRole("button", { name: renamed })).toBeVisible();
 
-    await page.getByRole("button", { name: renamed }).click();
-    await page.getByRole("menuitem", { name: "Log out" }).click();
+    await logOut(page, renamed);
     await logIn(page, { ...user, username: renamed }, "username");
 
     // The old name is free again.
-    await page.getByRole("button", { name: renamed }).click();
-    await page.getByRole("menuitem", { name: "Log out" }).click();
-    await page.goto("/login");
+    await logOut(page, renamed);
     await page.locator("#identifier").fill(user.username);
     await page.locator("#password").fill(user.password);
     await page.getByRole("button", { name: "Log in" }).click();

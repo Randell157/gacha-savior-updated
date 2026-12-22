@@ -49,13 +49,12 @@ const MAX_SUBSTATS = 4;
 const MAX_SUBSTAT_VALUE = 2000;
 const JPEG_DATA_URL = /^data:image\/jpeg;base64,[A-Za-z0-9+/=]+$/;
 const SAFE_KEY = /^[A-Za-z0-9_-]+$/;
-const RESERVED_DOC_ID = /^__.*__$/;
 const VALID_SLOTS = new Set<string>(SLOT_ORDER);
 const VALID_ELEMENTS = new Set(["Anemo", "Geo", "Electro", "Dendro", "Hydro", "Pyro", "Cryo"]);
 
 /** True when a trimmed username can be read as a `publicProfiles/{lowercased}` document ID. */
 export function canBePublicProfileId(trimmed: string): boolean {
-  return !usernameProblem(trimmed) && !RESERVED_DOC_ID.test(trimmed);
+  return !usernameProblem(trimmed);
 }
 
 type Raw = Record<string, unknown>;

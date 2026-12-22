@@ -325,3 +325,12 @@ test("lines in one family share a tier's spare, so their steps add up to what's 
   assert.equal(chunks.craft + gem.craftFrom!.first[0].count, 24);
   assert.equal(firstMade.get("Agnidus Agate Fragment"), 72 - 11);
 });
+
+test("a key every object has, such as constructor, has no costs instead of crashing", () => {
+  for (const key of ["constructor", "Constructor"]) {
+    assert.equal(planCharacter(costs, { key, level: 1, talent: one }, { level: 90, talent: one }, {}), null);
+    assert.equal(planWeapon(costs, 5, { key, level: 1 }, 90, {}), null);
+  }
+  const target = { level: 1, talent: { auto: 2, skill: 1, burst: 1 } };
+  assert.deepEqual(planCharacter(costs, { key: "Traveler", level: 1, talent: one }, target, {}, "constructor")!.materials, []);
+});

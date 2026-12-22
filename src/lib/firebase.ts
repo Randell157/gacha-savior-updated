@@ -1,5 +1,6 @@
 import { initializeApp , getApp, getApps} from "firebase/app";
 import {
+  clearIndexedDbPersistence,
   connectFirestoreEmulator,
   disableNetwork,
   enableNetwork,
@@ -7,6 +8,8 @@ import {
   initializeFirestore,
   persistentLocalCache,
   persistentMultipleTabManager,
+  terminate,
+  waitForPendingWrites,
   type Firestore,
 } from "firebase/firestore";
 import {
@@ -19,6 +22,14 @@ import {
 } from "firebase/auth";
 
 import { isOffline } from "@/lib/connection";
+import {
+  finishWipe,
+  finishesWithin,
+  forgetUnsentChanges,
+  isWipeUnfinished,
+  savesUnderWay,
+  setWipeUnfinished,
+} from "@/lib/savedData";
 
 // Each variable is read by its full name so Next.js can inline it into the
 // browser bundle. Values come from .env.local locally and from the Vercel
@@ -51,12 +62,15 @@ const app = isFirstInit ? initializeApp(firebaseConfig) : getApp();
 // In the browser, what's read is also kept in IndexedDB, shared by every open
 // tab, so saved pages show the last-loaded data offline and a save that was sent
 // just before the connection dropped isn't lost. The server has no IndexedDB. A
-// browser that blocks it gets a cache in memory, from the SDK itself.
+// browser that blocks it gets a cache in memory, from the SDK itself. So does the
+// one page load that finishes a wipe left over from logging out (below): opening
+// the database now would wait for its deletion, which another tab may be holding up.
+export const startedMidWipe = isWipeUnfinished();
 let db: Firestore;
 try {
   db = initializeFirestore(app, {
     ignoreUndefinedProperties: true,
-    ...(typeof window !== "undefined" && {
+    ...(typeof window !== "undefined" && !startedMidWipe && {
       localCache: persistentLocalCache({ tabManager: persistentMultipleTabManager() }),
     }),
   });
@@ -93,6 +107,27 @@ if (typeof window !== "undefined" && isFirstInit) {
   if (isOffline()) disableNetwork(db).catch(failed);
   window.addEventListener("offline", () => disableNetwork(db).catch(failed));
   window.addEventListener("online", () => enableNetwork(db).catch(failed));
+}
+
+if (startedMidWipe && isFirstInit) {
+  // The name Firestore gives its database.
+  finishWipe(`firestore/${app.name}/${firebaseConfig.projectId}/main`);
+}
+
+/**
+ * Stops Firestore and deletes everything it saved in this browser, for the end
+ * of a session. `db` can't be used afterwards, so a full page load has to follow.
+ * Other open tabs' Firestore lets go of the data by itself when it's deleted
+ * (the SDK does that); if one doesn't in time, the next page load finishes the job.
+ */
+export async function forgetSavedData() {
+  setWipeUnfinished(true);
+  // A change made a moment ago may still be on its way, and would be deleted with the rest.
+  if (!isOffline()) await finishesWithin(3000, () => Promise.all([savesUnderWay(), waitForPendingWrites(db)]));
+  if (await finishesWithin(4000, () => terminate(db).then(() => clearIndexedDbPersistence(db)))) {
+    forgetUnsentChanges();
+    setWipeUnfinished(false);
+  }
 }
 
 export { app, db, auth };

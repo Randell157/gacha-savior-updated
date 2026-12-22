@@ -7,7 +7,7 @@ test("collection progress counts the roster and opens it filtered", async ({ pag
   await page.goto("/genshin/characters");
   await page.getByRole("navigation", { name: "Characters views" }).getByRole("link", { name: "Collection" }).click();
   await expect(page).toHaveURL(/\/genshin\/characters\/collection$/);
-  await expect(page.getByText("91 of 124 owned")).toBeVisible();
+  await expect(page.getByText("91 of 126 owned")).toBeVisible();
 
   // Each bar names who's missing; the switch hides the faces.
   const pyro = page.getByRole("link", { name: /^Pyro\s*13 of 18 · 72%/ });
@@ -27,12 +27,12 @@ test("collection progress counts the roster and opens it filtered", async ({ pag
   // A bar opens the roster with only that filter, owned and not.
   await pyro.click();
   await expect(page).toHaveURL(/\/genshin\/characters$/);
-  await expect(page.getByText("Showing 18 of 124 characters.")).toBeVisible();
+  await expect(page.getByText("Showing 18 of 126 characters.")).toBeVisible();
   await expect(page.getByRole("group", { name: "Filter by element" }).getByRole("button", { name: "Pyro" })).toHaveAttribute("aria-pressed", "true");
 });
 
 test("signed out, collection progress shows the sample account", async ({ page }) => {
   await page.goto("/genshin/characters/collection");
   await expect(page.getByText("You're not logged in.")).toBeVisible();
-  await expect(page.getByText("8 of 124 owned")).toBeVisible();
+  await expect(page.getByText("8 of 126 owned")).toBeVisible();
 });

@@ -165,3 +165,7 @@ test("artifactTotals adds main stats and substats in a fixed order", () => {
   ]);
   assert.equal(totals.partial, true);
 });
+
+test("an unknown main stat is shown as it is, even one named like an object's built-ins", () => {
+  assert.equal(mainStatShort("constructor"), "constructor");
+});

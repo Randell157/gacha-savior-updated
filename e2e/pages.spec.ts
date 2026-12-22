@@ -325,7 +325,7 @@ test.describe("signed in with the sample upload", () => {
     await page.getByRole("button", { name: /^Tags/ }).click();
     await page.getByRole("menuitemcheckbox", { name: /Abyss team A/ }).click();
     await page.keyboard.press("Escape");
-    await expect(page.getByText("Showing 2 of 124 characters.", { exact: false })).toBeVisible();
+    await expect(page.getByText("Showing 2 of 126 characters.", { exact: false })).toBeVisible();
     await expect(page.locator("#roster > *")).toHaveCount(2);
 
     // Clearing both takes the tag away, and with it the Tags filter.
@@ -338,7 +338,7 @@ test.describe("signed in with the sample upload", () => {
       await expect(notesPanel().getByRole("button", { name: "Add a note or tags" })).toBeVisible();
     }
     await page.goto("/genshin/characters");
-    await expect(page.getByText(/^Showing \d+ of 124/)).toHaveCount(0);
+    await expect(page.getByText(/^Showing \d+ of 126/)).toHaveCount(0);
     await expect(page.getByRole("button", { name: /^Tags/ })).toHaveCount(0);
   });
 
@@ -358,7 +358,7 @@ test.describe("signed in with the sample upload", () => {
     await expect(page.locator("#roster > *").first()).toHaveAttribute("title", /^Aino/);
     await page.getByRole("switch", { name: "Favorites first" }).click();
     await page.getByRole("group", { name: "Show" }).getByRole("button", { name: "Favorites" }).click();
-    await expect(page.getByText("Showing 1 of 124 characters.", { exact: false })).toBeVisible();
+    await expect(page.getByText("Showing 1 of 126 characters.", { exact: false })).toBeVisible();
 
     // Unstarring leaves no favorites: the switch goes, and the filter says how to add one.
     await page.goto("/genshin/characters/Mona");
@@ -724,7 +724,7 @@ test.describe("signed in with the sample upload", () => {
     // Several pieces can share a label ("Keep Noblesse Oblige plume"), so follow this one by its id.
     const keepThis = page.locator(`#${await keep.getAttribute("id")}`);
     await keep.click();
-    await expect(page.getByRole("status")).toContainText("It won't be listed again.");
+    await expect(page.getByRole("status").filter({ hasText: /\S/ })).toContainText("It won't be listed again.");
     await expect(page.getByRole("button", { name: "Undo" })).toBeFocused();
     await expect(show.getByRole("button", { name: "Cleanup (604)" })).toBeVisible();
     await page.getByRole("button", { name: "Undo" }).click();
@@ -739,7 +739,7 @@ test.describe("signed in with the sample upload", () => {
     await page.getByRole("button", { name: "Kept (1)" }).click();
     await expect(page.getByText("1 kept. Press Kept to let a piece be listed again.")).toBeVisible();
     await page.getByRole("button", { name: label!.replace(/^Keep /, "Stop keeping ") }).click();
-    await expect(page.getByRole("status")).toContainText("It can be listed again.");
+    await expect(page.getByRole("status").filter({ hasText: /\S/ })).toContainText("It can be listed again.");
     await expect(page.getByRole("button", { name: "Kept (0)" })).toBeVisible();
     await expect(show.getByRole("button", { name: "Cleanup (605)" })).toBeVisible();
     await show.getByRole("button", { name: /^Equipped/ }).click();
@@ -865,11 +865,11 @@ test.describe("signed in with the sample upload", () => {
     await expect(page.getByRole("tab", { name: "Showcase 2" })).toHaveAttribute("aria-selected", "true");
     await page.getByRole("button", { name: "Fill empty slots" }).click();
     await page.getByRole("menuitem", { name: "By highest level, then talents" }).click();
-    await expect(page.getByRole("status")).toContainText(/^Filled \d+ empty slots? by highest level/);
+    await expect(page.getByRole("status").filter({ hasText: /\S/ })).toContainText(/^Filled \d+ empty slots? by highest level/);
     const moveRight = page.getByRole("button", { name: /^Move .+ right$/ }).first();
     const moved = (await moveRight.getAttribute("aria-label"))!.slice("Move ".length, -" right".length);
     await moveRight.click();
-    await expect(page.getByRole("status")).toHaveText(`${moved} moved to slot 2.`);
+    await expect(page.getByRole("status").filter({ hasText: /\S/ })).toHaveText(`${moved} moved to slot 2.`);
     await expect(page.getByRole("button", { name: `Move ${moved} right` })).toBeFocused();
     await page.getByRole("button", { name: "Delete", exact: true }).click();
     await page.getByRole("button", { name: "Delete", exact: true }).click();

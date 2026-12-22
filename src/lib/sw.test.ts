@@ -238,6 +238,37 @@ describe("the service worker", () => {
     assert.equal(await w.get("/manifest.webmanifest", { method: "HEAD" }), undefined);
   });
 
+  it("treats a public profile whose name looks like a file as a page", async () => {
+    const w = b.start("a");
+    await w.install();
+    const assets = b.saved("gs-assets-a");
+    b.site.set("/u/alice.png", { html: "profile" });
+    assert.equal(await w.get("/u/alice.png"), undefined);
+    assert.equal(await w.get("/u/alice.png?_rsc=abc"), undefined);
+    await w.send("message", { data: { type: "save-page", path: "/genshin", assets: [`${ORIGIN}/u/alice.png`] } });
+    assert.deepEqual(b.saved("gs-assets-a"), assets);
+    assert.equal((await w.open("/u/alice.png"))?.body, "profile");
+    assert.deepEqual(b.saved("gs-pages-a"), ["/genshin", "/u/alice.png"]);
+  });
+
+  it("leaves page data alone under any address, by its query or its header", async () => {
+    const w = b.start("a");
+    assert.equal(await w.get("/icons/x.webp?_rsc=abc"), undefined);
+    assert.equal(await w.get("/icons/x.webp", { headers: new Headers({ RSC: "1" }) }), undefined);
+  });
+
+  it("passes on, but never keeps, a page or page data answered under a file's address", async () => {
+    const w = b.start("a");
+    await w.install();
+    const assets = b.saved("gs-assets-a");
+    b.site.set("/icons/x.webp", { html: "a page" });
+    b.site.set("/icons/y.webp", { html: "data", kind: "text/x-component" });
+    assert.equal((await w.get("/icons/x.webp"))?.body, "a page");
+    await w.get("/icons/y.webp");
+    await w.send("message", { data: { type: "save-page", path: "/genshin", assets: [`${ORIGIN}/icons/x.webp`] } });
+    assert.deepEqual(b.saved("gs-assets-a"), assets);
+  });
+
   it("keeps a page and its files when the page asks, and nothing from elsewhere", async () => {
     const w = b.start("a");
     await w.install();

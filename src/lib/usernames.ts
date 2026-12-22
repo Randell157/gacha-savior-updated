@@ -8,9 +8,14 @@ export const MAX_USERNAME_LENGTH = 64;
 export const USERNAME_INVALID = 'Usernames can\'t be empty or contain "/" or "@".';
 export const USERNAME_TOO_LONG = `Usernames can be at most ${MAX_USERNAME_LENGTH} characters.`;
 
+export const USERNAME_RESERVED = "Usernames can't both start and end with two underscores.";
+/** Document IDs Firestore keeps for itself. */
+const RESERVED_DOC_ID = /^__.*__$/;
+
 /** What's wrong with a (trimmed) username, or null if it's fine. */
 export function usernameProblem(username: string): string | null {
   if (!username || /[/@]/.test(username) || username === "." || username === "..") return USERNAME_INVALID;
+  if (RESERVED_DOC_ID.test(username)) return USERNAME_RESERVED;
   if (username.length > MAX_USERNAME_LENGTH) return USERNAME_TOO_LONG;
   return null;
 }
