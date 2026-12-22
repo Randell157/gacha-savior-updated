@@ -3,6 +3,9 @@
 import React, { createContext, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { FirebaseError } from "firebase/app";
 import { useAuth } from "@/contexts/AuthContext";
+import { useReconnects } from "@/hooks/useConnection";
+import { isOffline } from "@/lib/connection";
+import { loadFromServer } from "@/lib/readDoc";
 import {
   addTimelinePoints,
   deleteGenshin,
@@ -43,8 +46,11 @@ import {
   writePublicCopy,
 } from "@/lib/publicProfileStore";
 
-// Loads the signed-in user's Genshin upload from Firestore once per login and
-// shares it with every page. Read it through useGenshinData().
+// Loads the signed-in user's Genshin upload from Firestore once per login, and
+// again each time the connection comes back, and shares it with every page. Read
+// it through useGenshinData(). Offline it's the copy this browser saved, and
+// nothing here writes: the pages switch their controls off (useOfflineLock), and
+// each setter refuses too, so a change can't show and then vanish.
 
 export interface GenshinDataContextValue {
   data: GenshinData | null;
@@ -77,6 +83,8 @@ export interface GenshinDataContextValue {
   deleteUpload: () => Promise<void>;
   setShowcases: (showcases: NamedShowcase[]) => Promise<void>;
   setTravelerElement: (element: string) => Promise<void>;
+  /** The last change to the showcases, their options or the Traveler's element couldn't be saved and was put back */
+  shownSaveFailed: boolean;
   setShowcaseOptions: (options: ShowcaseOptions) => Promise<void>;
   /** Saves the plans; resolves false (and puts the old ones back) if the write fails */
   setPlans: (plans: SavedPlan[]) => Promise<boolean>;
@@ -175,15 +183,34 @@ export function GenshinDataProvider({ children }: { children: React.ReactNode })
   const { user, loading: authLoading, username, avatar, avatarImage, publicProfile } = useAuth();
   const uid = user?.uid;
   const [state, setState] = useState<LoadedState | null>(null);
+  /** The account whose last showcase change was put back */
+  const [shownSaveFailed, setShownSaveFailed] = useState<string | null>(null);
+  const reconnects = useReconnects();
+  /** Counts the changes made here, so a reload can tell one was made while it was reading. */
+  const edits = useRef(0);
+
+  // While the public profile is on, each save reads the upload first, so quick changes
+  // wait their turn: otherwise an earlier one could finish last and win.
+  const shownSaves = useRef<Promise<unknown>>(Promise.resolve());
 
   useEffect(() => {
     if (!uid) return;
     let cancelled = false;
     (async () => {
+      const reloading = reconnects > 0 && !isOffline();
       try {
-        let stored = await loadGenshin(uid);
+        let stored: StoredGenshin | null;
+        let before: number;
+        do {
+          if (reloading) await shownSaves.current;
+          before = edits.current;
+          stored = reloading ? await loadFromServer((get) => loadGenshin(uid, get)) : await loadGenshin(uid);
+          // Read again if something changed meanwhile, or the change would leave the screen.
+        } while (reloading && !cancelled && before !== edits.current);
+        if (cancelled) return;
         let migratedFromLocal = false;
-        if (!stored) {
+        // Offline, "no upload" only means none was saved here.
+        if (!stored && !isOffline()) {
           const legacy = readLegacyUpload(uid);
           if (legacy) {
             stored = await saveGenshin(uid, legacy.data, [{ title: DEFAULT_SHOWCASE_TITLE, picks: legacy.showcase }], 0);
@@ -191,10 +218,19 @@ export function GenshinDataProvider({ children }: { children: React.ReactNode })
             migratedFromLocal = true;
           }
         }
-        if (!cancelled) setState({ uid, stored, error: null, migratedFromLocal });
+        if (!cancelled) {
+          setState((s) => ({
+            uid,
+            stored,
+            error: null,
+            // Messages already on screen stay through a reload.
+            migratedFromLocal: migratedFromLocal || (s?.uid === uid && s.migratedFromLocal),
+            droppedKeepMarks: s?.uid === uid ? s.droppedKeepMarks : undefined,
+          }));
+        }
         // An upload from before 1.4 has no timeline: give it one point from the saved data.
         // If this write fails, the next upload adds the seeded point with its own.
-        if (stored && stored.timeline.length === 0 && !cancelled) {
+        if (stored && stored.timeline.length === 0 && !cancelled && !isOffline()) {
           const seed = seedPoint(stored);
           try {
             await addTimelinePoints(uid, [seed]);
@@ -212,14 +248,19 @@ export function GenshinDataProvider({ children }: { children: React.ReactNode })
       } catch (error) {
         console.error("Loading Genshin data failed:", error);
         if (!cancelled) {
-          setState({ uid, stored: null, error: describeError(error), migratedFromLocal: false });
+          setState((s) =>
+            // A reload that fails leaves what's on screen.
+            reloading && s?.uid === uid && !s.error
+              ? s
+              : { uid, stored: null, error: describeError(error), migratedFromLocal: false }
+          );
         }
       }
     })();
     return () => {
       cancelled = true;
     };
-  }, [uid]);
+  }, [uid, reconnects]);
 
   // Ignore state left over from a previous login.
   const current = uid && state?.uid === uid ? state : null;
@@ -230,9 +271,6 @@ export function GenshinDataProvider({ children }: { children: React.ReactNode })
     [publicProfile, username, avatar, avatarImage]
   );
 
-  // While the profile is on, each save reads the upload first, so quick changes
-  // wait their turn: otherwise an earlier one could finish last and win.
-  const shownSaves = useRef<Promise<unknown>>(Promise.resolve());
   const saveShownChange = useCallback(
     (uid: string, change: ShownChange) => {
       if (!publicOwner) return saveShown(uid, change);
@@ -247,6 +285,8 @@ export function GenshinDataProvider({ children }: { children: React.ReactNode })
   const save = useCallback(
     async (data: GenshinData) => {
       if (!uid) throw new Error("Not signed in");
+      if (isOffline()) throw new Error(describeError(null));
+      edits.current++;
       const previous = current?.stored;
       const showcases = previous?.showcases ?? defaultShowcases();
       const travelerElement = previous?.travelerElement ?? null;
@@ -294,6 +334,7 @@ export function GenshinDataProvider({ children }: { children: React.ReactNode })
             : undefined
         );
         setState({ uid, stored, error: null, migratedFromLocal: false, droppedKeepMarks: keep.dropped });
+        setShownSaveFailed(null);
       } catch (error) {
         console.error("Saving Genshin data failed:", error);
         throw new Error(describeError(error));
@@ -305,6 +346,8 @@ export function GenshinDataProvider({ children }: { children: React.ReactNode })
   const deleteUpload = useCallback(async () => {
     const stored = current?.stored;
     if (!uid) throw new Error("Not signed in");
+    if (isOffline()) throw new Error(describeError(null));
+    edits.current++;
     try {
       // With nothing left to show, the public profile goes too, and stays off after the next upload.
       await deleteGenshin(
@@ -321,7 +364,7 @@ export function GenshinDataProvider({ children }: { children: React.ReactNode })
 
   const setPublicProfile = useCallback(
     async (on: boolean) => {
-      if (!uid || !username) return false;
+      if (!uid || !username || isOffline()) return false;
       try {
         if (on) await turnOnPublicProfile(uid);
         else await turnOffPublicProfile(uid, username);
@@ -337,15 +380,21 @@ export function GenshinDataProvider({ children }: { children: React.ReactNode })
   const setShowcases = useCallback(
     async (showcases: NamedShowcase[]) => {
       const stored = current?.stored;
-      if (!uid || !stored) return;
+      if (!uid || !stored || isOffline()) return;
+      edits.current++;
+      setShownSaveFailed(null);
       // Update the screen right away, and undo it if the write fails.
       setState((s) => (s && s.stored ? { ...s, stored: { ...s.stored, showcases } } : s));
       try {
         await saveShownChange(uid, { showcases });
       } catch (error) {
         console.error("Saving showcases failed:", error);
+        setShownSaveFailed(uid);
+        // Only while the screen still shows this change: a reload may have replaced it.
         setState((s) =>
-          s && s.stored ? { ...s, stored: { ...s.stored, showcases: stored.showcases } } : s
+          s && s.stored && s.stored.showcases === showcases
+            ? { ...s, stored: { ...s.stored, showcases: stored.showcases } }
+            : s
         );
       }
     },
@@ -355,15 +404,21 @@ export function GenshinDataProvider({ children }: { children: React.ReactNode })
   const setTravelerElement = useCallback(
     async (travelerElement: string) => {
       const stored = current?.stored;
-      if (!uid || !stored) return;
+      if (!uid || !stored || isOffline()) return;
+      edits.current++;
+      setShownSaveFailed(null);
       // Update the screen right away, and undo it if the write fails.
       setState((s) => (s && s.stored ? { ...s, stored: { ...s.stored, travelerElement } } : s));
       try {
         await saveShownChange(uid, { travelerElement });
       } catch (error) {
         console.error("Saving Traveler element failed:", error);
+        setShownSaveFailed(uid);
+        // Only while the screen still shows this change: a reload may have replaced it.
         setState((s) =>
-          s && s.stored ? { ...s, stored: { ...s.stored, travelerElement: stored.travelerElement } } : s
+          s && s.stored && s.stored.travelerElement === travelerElement
+            ? { ...s, stored: { ...s.stored, travelerElement: stored.travelerElement } }
+            : s
         );
       }
     },
@@ -373,15 +428,21 @@ export function GenshinDataProvider({ children }: { children: React.ReactNode })
   const setShowcaseOptions = useCallback(
     async (showcaseOptions: ShowcaseOptions) => {
       const stored = current?.stored;
-      if (!uid || !stored) return;
+      if (!uid || !stored || isOffline()) return;
+      edits.current++;
+      setShownSaveFailed(null);
       // Update the screen right away, and undo it if the write fails.
       setState((s) => (s && s.stored ? { ...s, stored: { ...s.stored, showcaseOptions } } : s));
       try {
         await saveShownChange(uid, { showcaseOptions });
       } catch (error) {
         console.error("Saving showcase settings failed:", error);
+        setShownSaveFailed(uid);
+        // Only while the screen still shows this change: a reload may have replaced it.
         setState((s) =>
-          s && s.stored ? { ...s, stored: { ...s.stored, showcaseOptions: stored.showcaseOptions } } : s
+          s && s.stored && s.stored.showcaseOptions === showcaseOptions
+            ? { ...s, stored: { ...s.stored, showcaseOptions: stored.showcaseOptions } }
+            : s
         );
       }
     },
@@ -391,7 +452,8 @@ export function GenshinDataProvider({ children }: { children: React.ReactNode })
   const setPlans = useCallback(
     async (plans: SavedPlan[]) => {
       const stored = current?.stored;
-      if (!uid || !stored) return false;
+      if (!uid || !stored || isOffline()) return false;
+      edits.current++;
       // Update the screen right away, and undo it if the write fails.
       setState((s) => (s && s.stored ? { ...s, stored: { ...s.stored, plans } } : s));
       try {
@@ -399,7 +461,9 @@ export function GenshinDataProvider({ children }: { children: React.ReactNode })
         return true;
       } catch (error) {
         console.error("Saving plans failed:", error);
-        setState((s) => (s && s.stored ? { ...s, stored: { ...s.stored, plans: stored.plans } } : s));
+        setState((s) =>
+          s && s.stored && s.stored.plans === plans ? { ...s, stored: { ...s.stored, plans: stored.plans } } : s
+        );
         return false;
       }
     },
@@ -409,14 +473,19 @@ export function GenshinDataProvider({ children }: { children: React.ReactNode })
   const setFarmingTicks = useCallback(
     async (farmingTicks: FarmingTicks) => {
       const stored = current?.stored;
-      if (!uid || !stored) return;
+      if (!uid || !stored || isOffline()) return;
+      edits.current++;
       // Update the screen right away, and undo it if the write fails.
       setState((s) => (s && s.stored ? { ...s, stored: { ...s.stored, farmingTicks } } : s));
       try {
         await saveFarmingTicks(uid, farmingTicks);
       } catch (error) {
         console.error("Saving farming ticks failed:", error);
-        setState((s) => (s && s.stored ? { ...s, stored: { ...s.stored, farmingTicks: stored.farmingTicks } } : s));
+        setState((s) =>
+          s && s.stored && s.stored.farmingTicks === farmingTicks
+            ? { ...s, stored: { ...s.stored, farmingTicks: stored.farmingTicks } }
+            : s
+        );
       }
     },
     [uid, current?.stored]
@@ -427,7 +496,8 @@ export function GenshinDataProvider({ children }: { children: React.ReactNode })
   const setKeepMarks = useCallback(
     async (keepMarks: KeepMark[]) => {
       const stored = current?.stored;
-      if (!uid || !stored) return false;
+      if (!uid || !stored || isOffline()) return false;
+      edits.current++;
       const w = keepWrites.current;
       // With nothing in flight, the marks on screen are the saved ones.
       if (w.inFlight === 0) w.saved = stored.keepMarks;
@@ -466,7 +536,8 @@ export function GenshinDataProvider({ children }: { children: React.ReactNode })
   const setCharacterNotes = useCallback(
     async (characterNotes: CharacterNotes) => {
       const stored = current?.stored;
-      if (!uid || !stored) return false;
+      if (!uid || !stored || isOffline()) return false;
+      edits.current++;
       const w = notesWrites.current;
       if (w.inFlight === 0) w.saved = stored.characterNotes;
       w.inFlight++;
@@ -498,7 +569,8 @@ export function GenshinDataProvider({ children }: { children: React.ReactNode })
   const setFavorites = useCallback(
     async (favorites: string[]) => {
       const stored = current?.stored;
-      if (!uid || !stored) return false;
+      if (!uid || !stored || isOffline()) return false;
+      edits.current++;
       const w = favoriteWrites.current;
       if (w.inFlight === 0) w.saved = stored.favorites;
       w.inFlight++;
@@ -530,6 +602,8 @@ export function GenshinDataProvider({ children }: { children: React.ReactNode })
       const stored = current?.stored;
       if (!uid) throw new Error("Not signed in");
       if (!stored) throw new Error("Upload a GOOD export first. The dates are added to the characters in it.");
+      if (isOffline()) throw new Error(describeError(null));
+      edits.current++;
       const ownedDates = mergeOwnedDates(stored.ownedDates, dates);
       try {
         await saveOwnedDates(uid, ownedDates);
@@ -565,6 +639,7 @@ export function GenshinDataProvider({ children }: { children: React.ReactNode })
     deleteUpload,
     setShowcases,
     setTravelerElement,
+    shownSaveFailed: !!uid && shownSaveFailed === uid,
     setShowcaseOptions,
     setPlans,
     setFarmingTicks,

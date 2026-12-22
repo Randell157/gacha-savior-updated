@@ -6,6 +6,7 @@ import { Download } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import Segmented from "@/components/Segmented";
 import { itemIcon, wishDate } from "@/components/WishStats";
+import { loadHtmlToImage } from "@/lib/laterParts";
 import { rarityBackground } from "@/lib/genshinCharacters";
 import { POOLS, type Pull, type WishPool } from "@/lib/genshin/wishes";
 import type { YearInReview } from "@/lib/genshin/yearInReview";
@@ -374,7 +375,7 @@ export default function YearInReviewCard(props: Omit<CardProps, "shape">) {
           return img.decode().catch(() => undefined);
         })
       );
-      const { toPng } = await import("html-to-image");
+      const { toPng } = await loadHtmlToImage();
       const url = await toPng(node, {
         pixelRatio: 2,
         // html-to-image paints this on the card itself, so it's the card's own fill.

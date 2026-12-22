@@ -1,0 +1,100 @@
+import { expect, test } from "@playwright/test";
+import { createUser, firestoreAs, logIn, uploadSample } from "./helpers";
+
+// Offline, read-only. These run on the dev server, where the service worker is
+// never registered (it's for production builds), so they cover what the pages do
+// when the connection goes; src/lib/sw.test.ts covers the worker itself.
+
+const banner = "[data-offline-banner]";
+
+test.describe("offline", () => {
+  test("serves the service worker unsaved, and allows it in the security policy", async ({ request }) => {
+    const res = await request.get("/sw.js?v=test");
+    expect(res.status()).toBe(200);
+    expect(res.headers()["cache-control"]).toBe("no-cache");
+    expect(res.headers()["content-security-policy"]).toContain("worker-src 'self'");
+  });
+
+  test("the offline page says so, and leaves by itself once there's a connection", async ({ page, context }) => {
+    // Already back when it opens: straight to the page it stands in for.
+    await page.goto("/offline?from=%2Fabout");
+    await expect(page).toHaveURL(/\/about$/);
+
+    await page.goto("/offline");
+    await expect(page.getByRole("heading", { name: "This page isn't saved yet" })).toBeVisible();
+    await expect(page.getByRole("link", { name: "Go to dashboard" })).toHaveCount(0);
+    await context.setOffline(true);
+    await expect(page.locator(banner)).toHaveText("You're offline — edits and uploads need a connection.");
+    await page.getByRole("button", { name: "Try again" }).click();
+    await expect(page.getByText("Still offline. Try again in a moment.")).toBeVisible();
+    await context.setOffline(false);
+    await expect(page).toHaveURL(/localhost:\d+\/$/);
+  });
+
+  test("Log in is read-only offline, with its links still working", async ({ page, context }) => {
+    await page.goto("/login");
+    await context.setOffline(true);
+    await expect(page.locator(banner)).toHaveText("You're offline — logging in needs a connection.");
+    const submit = page.locator("main button[type=submit]");
+    await expect(submit).toHaveAttribute("aria-disabled", "true");
+    await expect(submit).toHaveAccessibleDescription("Offline — needs a connection.");
+    await expect(page.locator("#identifier")).toHaveAttribute("readonly", "");
+    await expect(page.getByRole("link", { name: "Forgot password?" })).toBeVisible();
+    await context.setOffline(false);
+    await expect(page.locator(banner)).toHaveText("You're back online.");
+    await expect(page.locator("#identifier")).not.toHaveAttribute("readonly", "");
+    await expect(page.locator(banner)).toHaveCount(0);
+  });
+
+  test("switches saving off, keeps typed text, and loads the newest data when the connection is back", async ({ page, context }) => {
+    const user = await createUser("offline");
+    await logIn(page, user);
+    await uploadSample(page);
+    await context.setOffline(true);
+    await expect(page.locator(banner)).toHaveText(
+      /^You're offline — showing your [A-Z][a-z]{2} \d{1,2} upload\. Edits and uploads need a connection\.$/
+    );
+    await expect(page.getByRole("button", { name: "Upload new export" })).toHaveAttribute("aria-disabled", "true");
+    await expect(page.getByRole("button", { name: "Download spreadsheet" })).toBeEnabled();
+    await context.setOffline(false);
+
+    await page.goto("/genshin/characters/Furina");
+    await page.getByRole("button", { name: "Add a note or tags" }).click();
+    await page.getByLabel("Note", { exact: true }).fill("Needs a goblet");
+    await context.setOffline(true);
+    const save = page.getByRole("button", { name: "Save", exact: true });
+    await expect(save).toHaveAttribute("aria-disabled", "true");
+    await expect(save).toHaveAccessibleDescription(
+      "Offline — your text stays here until you reconnect, as long as you keep this page open."
+    );
+    const star = page.getByRole("button", { name: "Favorite Furina" });
+    await star.click({ force: true });
+    await expect(star).toHaveAttribute("aria-pressed", "false");
+
+    // Changed somewhere else meanwhile.
+    const path = `users/${user.uid}/games/genshin?updateMask.fieldPaths=travelerElement`;
+    expect((await firestoreAs("owner", path, "PATCH", { travelerElement: "Geo" })).ok).toBe(true);
+    await context.setOffline(false);
+    await expect(page.getByLabel("Note", { exact: true })).toHaveValue("Needs a goblet");
+    await save.click();
+    await expect(page.getByRole("button", { name: "Edit note and tags" })).toBeVisible();
+    await page.getByRole("link", { name: "Characters", exact: true }).first().click();
+    await page.locator('a[href="/genshin/characters/Traveler"]').first().click();
+    await expect(page.getByLabel("Your Traveler's element")).toContainText("Geo");
+  });
+
+  test("asks before logging out offline", async ({ page, context }) => {
+    const user = await createUser("offlineout");
+    await logIn(page, user);
+    await context.setOffline(true);
+    const account = page.locator("header").getByRole("button", { name: new RegExp(user.username) });
+    await account.click();
+    await page.getByRole("menuitem", { name: "Log out" }).click();
+    const dialog = page.getByRole("dialog", { name: "Log out while offline?" });
+    await expect(dialog).toContainText("You won't be able to log back in or see your saved data until you reconnect.");
+    await dialog.getByRole("button", { name: "Stay logged in" }).click();
+    await expect(dialog).toHaveCount(0);
+    await expect(account).toBeFocused();
+    await expect(page.getByText(`Hello, ${user.username}!`)).toBeVisible();
+  });
+});

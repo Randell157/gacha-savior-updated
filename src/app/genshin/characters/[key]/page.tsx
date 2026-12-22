@@ -6,6 +6,8 @@ import Link from "next/link";
 import { useParams } from "next/navigation";
 import { useCharacterExtras } from "@/hooks/useCharacterExtras";
 import { useGenshinData } from "@/hooks/useGenshinData";
+import { useOfflineLock } from "@/hooks/useOfflineLock";
+import OfflineNote from "@/components/OfflineNote";
 import { useRememberedState } from "@/hooks/useRememberedState";
 import { Button } from "@/components/ui/button";
 import GenshinShell from "@/components/GenshinShell";
@@ -181,7 +183,8 @@ function ProfileCard({ character, name }: { character: GoodCharacter; name: stri
   const [imageError, setImageError] = useState(false);
   const [showArt, setShowArt] = useState(false);
   const rarity = getCharacterRarity(character.key);
-  const { travelerElement, setTravelerElement } = useGenshinData();
+  const { travelerElement, setTravelerElement, shownSaveFailed } = useGenshinData();
+  const lock = useOfflineLock();
   const extras = useCharacterExtras(character.key, travelerElement, character.level, character.ascension ?? 0);
   const splash = getSplashArt(character.key);
   // The element behind the art: a glow at night, an edge on parchment. The Traveler's is the one chosen.
@@ -228,7 +231,14 @@ function ProfileCard({ character, name }: { character: GoodCharacter; name: stri
             onTravelerElement={setTravelerElement}
             ownedSince={<OwnedSince characterKey={character.key} />}
             lore={false}
+            lock={lock}
           />
+          {isTraveler(character.key) && <OfflineNote lock={lock} />}
+          {isTraveler(character.key) && shownSaveFailed && (
+            <p role="alert" className="text-sm text-danger-text">
+              Couldn&apos;t save that change, so it was put back. Check your connection and try again.
+            </p>
+          )}
         </div>
       </div>
       {splash && (

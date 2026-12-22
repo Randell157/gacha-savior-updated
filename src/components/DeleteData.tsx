@@ -9,6 +9,9 @@ import { useAuth } from "@/contexts/AuthContext";
 import { clearRememberedTabState } from "@/hooks/useRememberedState";
 import { useGenshinData } from "@/hooks/useGenshinData";
 import { useWishData } from "@/hooks/useWishData";
+import { useOfflineLock, type OfflineLock } from "@/hooks/useOfflineLock";
+import { NOT_CONFIRMED } from "@/lib/offline";
+import OfflineNote from "@/components/OfflineNote";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import {
@@ -62,6 +65,7 @@ export default function DeleteData() {
   const { wishes } = useWishData();
   const [deleted, setDeleted] = useState<"upload" | "upload-public" | "wishes" | null>(null);
   const message = useRef<HTMLParagraphElement>(null);
+  const lock = useOfflineLock();
 
   return (
     <section
@@ -100,6 +104,7 @@ export default function DeleteData() {
             }
             action={
               <DeleteUpload
+                sectionLock={lock}
                 publicProfile={publicProfile}
                 onDeleted={(wasPublic) => setDeleted(wasPublic ? "upload-public" : "upload")}
                 focusMessage={() => message.current?.focus()}
@@ -113,6 +118,7 @@ export default function DeleteData() {
             text="Removes your saved wishes. Your upload and account stay."
             action={
               <DeleteWishes
+                sectionLock={lock}
                 count={wishes.pulls.length}
                 onDeleted={() => setDeleted("wishes")}
                 focusMessage={() => message.current?.focus()}
@@ -127,18 +133,22 @@ export default function DeleteData() {
               ? "Removes your account, public profile and everything in it, for good."
               : "Removes your account and everything in it, for good."
           }
-          action={<DeleteAccount />}
+          action={<DeleteAccount sectionLock={lock} />}
         />
       </div>
+      <OfflineNote lock={lock} className="mb-4 mt-0 px-4 sm:px-6" />
     </section>
   );
 }
 
 function DeleteUpload({
+  sectionLock,
   publicProfile,
   onDeleted,
   focusMessage,
 }: {
+  /** Switches the button that opens this off; the open dialog has a line of its own */
+  sectionLock: OfflineLock;
   publicProfile: boolean;
   onDeleted: (wasPublic: boolean) => void;
   focusMessage: () => void;
@@ -147,6 +157,9 @@ function DeleteUpload({
   const { wishes } = useWishData();
   const [isOpen, setIsOpen] = useState(false);
   const [isDeleting, setIsDeleting] = useState(false);
+  const lock = useOfflineLock();
+  // A delete sent just before the connection went finishes later; the dialog can be closed meanwhile.
+  const waiting = isDeleting && !lock.offline;
   const [error, setError] = useState("");
   const deleted = useRef(false);
 
@@ -169,13 +182,13 @@ function DeleteUpload({
     <Dialog
       open={isOpen}
       onOpenChange={(open) => {
-        if (isDeleting) return;
+        if (waiting) return;
         setError("");
         setIsOpen(open);
       }}
     >
       <DialogTrigger asChild>
-        <Button variant="outline" className={DELETE_BUTTON}>
+        <Button variant="outline" className={DELETE_BUTTON} {...sectionLock.control}>
           Delete upload
         </Button>
       </DialogTrigger>
@@ -217,12 +230,13 @@ function DeleteUpload({
             Couldn&apos;t delete your upload. {error}
           </p>
         )}
+        <OfflineNote lock={lock}>{isDeleting ? NOT_CONFIRMED : undefined}</OfflineNote>
         <DialogFooter className="gap-2 sm:gap-0">
-          <Button variant="outline" disabled={isDeleting} onClick={() => setIsOpen(false)}>
+          <Button variant="outline" disabled={waiting} onClick={() => setIsOpen(false)}>
             Cancel
           </Button>
-          <Button variant="destructive" disabled={isDeleting} onClick={confirm}>
-            {isDeleting ? "Deleting..." : "Delete upload"}
+          <Button variant="destructive" disabled={waiting} onClick={confirm} {...lock.control}>
+            {waiting ? "Deleting..." : "Delete upload"}
           </Button>
         </DialogFooter>
       </DialogContent>
@@ -231,10 +245,12 @@ function DeleteUpload({
 }
 
 function DeleteWishes({
+  sectionLock,
   count,
   onDeleted,
   focusMessage,
 }: {
+  sectionLock: OfflineLock;
   count: number;
   onDeleted: () => void;
   focusMessage: () => void;
@@ -242,6 +258,9 @@ function DeleteWishes({
   const { deleteHistory } = useWishData();
   const [isOpen, setIsOpen] = useState(false);
   const [isDeleting, setIsDeleting] = useState(false);
+  const lock = useOfflineLock();
+  // A delete sent just before the connection went finishes later; the dialog can be closed meanwhile.
+  const waiting = isDeleting && !lock.offline;
   const [error, setError] = useState("");
   const deleted = useRef(false);
 
@@ -263,13 +282,13 @@ function DeleteWishes({
     <Dialog
       open={isOpen}
       onOpenChange={(open) => {
-        if (isDeleting) return;
+        if (waiting) return;
         setError("");
         setIsOpen(open);
       }}
     >
       <DialogTrigger asChild>
-        <Button variant="outline" className={DELETE_BUTTON}>
+        <Button variant="outline" className={DELETE_BUTTON} {...sectionLock.control}>
           Delete wish history
         </Button>
       </DialogTrigger>
@@ -294,12 +313,13 @@ function DeleteWishes({
             Couldn&apos;t delete your wish history. {error}
           </p>
         )}
+        <OfflineNote lock={lock}>{isDeleting ? NOT_CONFIRMED : undefined}</OfflineNote>
         <DialogFooter className="gap-2 sm:gap-0">
-          <Button variant="outline" disabled={isDeleting} onClick={() => setIsOpen(false)}>
+          <Button variant="outline" disabled={waiting} onClick={() => setIsOpen(false)}>
             Cancel
           </Button>
-          <Button variant="destructive" disabled={isDeleting} onClick={confirm}>
-            {isDeleting ? "Deleting..." : "Delete wish history"}
+          <Button variant="destructive" disabled={waiting} onClick={confirm} {...lock.control}>
+            {waiting ? "Deleting..." : "Delete wish history"}
           </Button>
         </DialogFooter>
       </DialogContent>
@@ -307,15 +327,19 @@ function DeleteWishes({
   );
 }
 
-function DeleteAccount() {
+function DeleteAccount({ sectionLock }: { sectionLock: OfflineLock }) {
   const { startAccountDelete } = useAuth();
   const [isOpen, setIsOpen] = useState(false);
   const [password, setPassword] = useState("");
   const [isDeleting, setIsDeleting] = useState(false);
+  const lock = useOfflineLock();
+  // A delete sent just before the connection went finishes later; the dialog can be closed meanwhile.
+  const waiting = isDeleting && !lock.offline;
   const [error, setError] = useState("");
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (lock.offline) return;
     const user = auth.currentUser;
     if (!user?.email) {
       setError("Log out, log back in, and try again.");
@@ -359,14 +383,14 @@ function DeleteAccount() {
     <Dialog
       open={isOpen}
       onOpenChange={(open) => {
-        if (isDeleting) return;
+        if (waiting) return;
         setPassword("");
         setError("");
         setIsOpen(open);
       }}
     >
       <DialogTrigger asChild>
-        <Button variant="outline" className={DELETE_BUTTON}>
+        <Button variant="outline" className={DELETE_BUTTON} {...sectionLock.control}>
           Delete account
         </Button>
       </DialogTrigger>
@@ -398,12 +422,13 @@ function DeleteAccount() {
               {error}
             </p>
           )}
+          <OfflineNote lock={lock} />
           <DialogFooter className="gap-2 sm:gap-0">
-            <Button type="button" variant="outline" disabled={isDeleting} onClick={() => setIsOpen(false)}>
+            <Button type="button" variant="outline" disabled={waiting} onClick={() => setIsOpen(false)}>
               Cancel
             </Button>
-            <Button type="submit" variant="destructive" disabled={isDeleting}>
-              {isDeleting ? "Deleting..." : "Delete account"}
+            <Button type="submit" variant="destructive" disabled={waiting} {...lock.control}>
+              {waiting ? "Deleting..." : "Delete account"}
             </Button>
           </DialogFooter>
         </form>

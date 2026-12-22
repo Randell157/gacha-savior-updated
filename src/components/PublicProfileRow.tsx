@@ -7,6 +7,8 @@ import CopyButton from "@/components/CopyButton";
 import ToggleSwitch from "@/components/ToggleSwitch";
 import { useAuth } from "@/contexts/AuthContext";
 import { useGenshinData } from "@/hooks/useGenshinData";
+import type { OfflineLock } from "@/hooks/useOfflineLock";
+import { NOT_CONFIRMED } from "@/lib/offline";
 
 const TLINK =
   "-my-3 inline-flex min-h-11 items-center gap-1.5 rounded-sm font-bold text-gold underline-offset-2 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring";
@@ -21,11 +23,12 @@ const getServerOrigin = () => "";
  * immediately, warns beforehand what becomes public, handles saving and failed
  * writes without losing focus, and shows the copyable link while on.
  */
-export default function PublicProfileRow() {
+export default function PublicProfileRow({ lock }: { lock: OfflineLock }) {
   const { username, publicProfile } = useAuth();
   const { data, showcases, loading, loadError, setPublicProfile } = useGenshinData();
   const origin = useSyncExternalStore(noopSubscribe, getOrigin, getServerOrigin);
-  const [saving, setSaving] = useState(false);
+  // Which way it was pressed: `publicProfile` already shows a switch-off before the server has it.
+  const [saving, setSaving] = useState<"on" | "off" | null>(null);
   const [error, setError] = useState<"on" | "off" | null>(null);
 
   const hasUpload = !!data;
@@ -37,9 +40,9 @@ export default function PublicProfileRow() {
 
   const toggle = async (next: boolean) => {
     setError(null);
-    setSaving(true);
+    setSaving(next ? "on" : "off");
     const ok = await setPublicProfile(next);
-    setSaving(false);
+    setSaving(null);
     if (!ok) setError(next ? "on" : "off");
   };
 
@@ -52,7 +55,8 @@ export default function PublicProfileRow() {
         <ToggleSwitch
           checked={publicProfile}
           disabled={!loading && !hasUpload && !publicProfile}
-          busy={saving || loading}
+          busy={saving !== null || loading}
+          lock={lock}
           describedBy="public-profile-desc"
           onChange={toggle}
         >
@@ -60,7 +64,8 @@ export default function PublicProfileRow() {
         </ToggleSwitch>
         {saving && (
           <span role="status" className="text-xs font-semibold text-muted-foreground">
-            Saving…
+            {/* Switching off waits for the connection. Switching on can't: it fails, and says so below. */}
+            {lock.offline && saving === "off" ? NOT_CONFIRMED : "Saving…"}
           </span>
         )}
       </div>

@@ -39,11 +39,22 @@ for (const colorScheme of ["light", "dark"] as const) {
     test.use({ colorScheme });
 
     test("signed-out pages", async ({ page }) => {
-      for (const route of ["/", "/login", "/create-account", "/forgot-password", "/about", "/contact", "/features", "/u/nobody-here-a11y", "/genshin/characters", "/genshin/characters/collection", "/genshin/weapons", "/genshin/artifacts", "/genshin/materials", "/genshin/wishes", "/genshin/planner", "/genshin/timeline", "/genshin/endgame"]) {
+      for (const route of ["/", "/login", "/create-account", "/forgot-password", "/about", "/contact", "/features", "/offline", "/u/nobody-here-a11y", "/genshin/characters", "/genshin/characters/collection", "/genshin/weapons", "/genshin/artifacts", "/genshin/materials", "/genshin/wishes", "/genshin/planner", "/genshin/timeline", "/genshin/endgame"]) {
         await page.goto(route);
         await settle(page);
         await expectNoViolations(page, route);
       }
+    });
+
+    test("offline: the banner, the reason lines and the switched-off controls", async ({ page, context }) => {
+      const user = await createUser("a11yoffline");
+      await logIn(page, user);
+      await uploadSample(page);
+      await page.goto("/profile");
+      await settle(page);
+      await context.setOffline(true);
+      await expect(page.locator("[data-offline-banner]")).toBeVisible();
+      await expectNoViolations(page, "/profile offline");
     });
 
     test("the signed-out quick view", async ({ page }) => {

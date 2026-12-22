@@ -10,6 +10,8 @@ Read the part you need when working on preview servers, Playwright, the ESLint c
 
 - `.claude/launch.json` has `dev`, `emulators`, `dev:emu` and `dev:emu:3200` configurations for previewing in the Claude desktop app (`dev:emu:3200` is the emulator build on port 3200 (3100 is the e2e tests' port), for checking while the user is signed in to their real account on the test build at localhost:3000, which `dev:emu` would sign out), plus `start` (`npm run start`, the production build from `npm run build`, for the test build the user checks before every commit and deploy), `start:emu:3200` (that production build served on port 3200 with the emulator variables, for checking production-only behavior such as the Content-Security-Policy while signed in to an emulator account; build it first with the same variables as `dev:emu`, e.g. `npx cross-env NEXT_PUBLIC_USE_FIREBASE_EMULATORS=true NEXT_PUBLIC_FIREBASE_PROJECT_ID=demo-gachasavior next build`, and rebuild with `npm run build` before the user's test build) and `mockups`, which serves the gitignored `.mockups/` folder (standalone HTML design mockups) on port 4100 with Python's `http.server`.
 
+- **The service worker** (`public/sw.js`) runs only in production builds, so check offline mode on `start:emu:3200` with the network off in the browser's tools. It stays on that address afterwards; the next `npm run dev` there removes it (the first load may still use it, so reload once).
+
 ## Firebase config and npm
 
 - Copy `.env.example` to `.env.local` for the Firebase config. `src/lib/firebase.ts` throws at startup if any value is missing.

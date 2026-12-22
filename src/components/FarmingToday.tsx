@@ -3,10 +3,12 @@
 import Link from "next/link";
 import { Clock } from "lucide-react";
 import { rowsFor } from "@/components/plannerRows";
+import OfflineNote from "@/components/OfflineNote";
 import RarityIcon from "@/components/RarityIcon";
 import { useGenshinData } from "@/hooks/useGenshinData";
 import { useNow } from "@/hooks/useNow";
 import { useMaterialCosts } from "@/hooks/useMaterialCosts";
+import { useOfflineLock, type OfflineLock } from "@/hooks/useOfflineLock";
 import { useWishData } from "@/hooks/useWishData";
 import {
   WEEKDAYS,
@@ -65,6 +67,7 @@ export default function FarmingToday({ compact = false }: { compact?: boolean })
   const { costs } = useMaterialCosts(plans.length > 0);
   const { wishes } = useWishData();
   const now = useNow();
+  const lock = useOfflineLock();
   if (!data || (plans.length > 0 && !costs)) return null;
 
   const gameUid = wishes?.gameUid || null;
@@ -125,7 +128,7 @@ export default function FarmingToday({ compact = false }: { compact?: boolean })
       <>
         <ul>
           {list.today.slice(0, COMPACT_ROWS).map((group) => (
-            <FarmingRow key={group.id} group={group} done={done.includes(group.id)} onToggle={() => toggle(group.id)} />
+            <FarmingRow key={group.id} group={group} done={done.includes(group.id)} onToggle={() => toggle(group.id)} lock={lock} />
           ))}
         </ul>
         {list.today.length > COMPACT_ROWS && (
@@ -148,6 +151,7 @@ export default function FarmingToday({ compact = false }: { compact?: boolean })
             pictures={pictures}
             done={done.includes(group.id)}
             onToggle={() => toggle(group.id)}
+            lock={lock}
           />
         ))}
       </ul>
@@ -182,6 +186,7 @@ export default function FarmingToday({ compact = false }: { compact?: boolean })
         </div>
       </div>
       {body}
+      {list.today.length > 0 && <OfflineNote lock={lock} />}
       {showLater && (
         <details className="mt-3 text-sm">
           <summary className="cursor-pointer text-gold">
@@ -235,13 +240,24 @@ function ResetCountdown({ text, soon }: { text: string; soon: boolean }) {
   );
 }
 
-function TickBox({ group, done, onToggle }: { group: FarmingGroup; done: boolean; onToggle: () => void }) {
+function TickBox({
+  group,
+  done,
+  onToggle,
+  lock,
+}: {
+  group: FarmingGroup;
+  done: boolean;
+  onToggle: () => void;
+  lock: OfflineLock;
+}) {
   return (
     <input
       type="checkbox"
       checked={done}
       onChange={onToggle}
       aria-label={`${group.domain} done today`}
+      {...lock.control}
       className="h-5 w-5 shrink-0 cursor-pointer accent-[hsl(var(--gold))]"
     />
   );
@@ -252,11 +268,13 @@ function FarmingCard({
   pictures,
   done,
   onToggle,
+  lock,
 }: {
   group: FarmingGroup;
   pictures: Map<string, { src: string | null; rarity: number | undefined }>;
   done: boolean;
   onToggle: () => void;
+  lock: OfflineLock;
 }) {
   return (
     <li
@@ -267,7 +285,7 @@ function FarmingCard({
     >
       <div className="flex items-start gap-3">
         <span className="pt-0.5">
-          <TickBox group={group} done={done} onToggle={onToggle} />
+          <TickBox group={group} done={done} onToggle={onToggle} lock={lock} />
         </span>
         <div className={cn("min-w-0 flex-1", done && "opacity-60")}>
           <h3 className={cn("font-bold text-foreground", done && "line-through decoration-gold")}>{group.domain}</h3>
@@ -304,10 +322,20 @@ function FarmingCard({
   );
 }
 
-function FarmingRow({ group, done, onToggle }: { group: FarmingGroup; done: boolean; onToggle: () => void }) {
+function FarmingRow({
+  group,
+  done,
+  onToggle,
+  lock,
+}: {
+  group: FarmingGroup;
+  done: boolean;
+  onToggle: () => void;
+  lock: OfflineLock;
+}) {
   return (
     <li className="flex items-center gap-3 border-b border-line/45 py-2 last:border-0">
-      <TickBox group={group} done={done} onToggle={onToggle} />
+      <TickBox group={group} done={done} onToggle={onToggle} lock={lock} />
       <div className={cn("flex shrink-0 gap-1", done && "opacity-50")}>
         {group.materials.map((m) => (
           <RarityIcon key={m.key} src={`/material-icons/${m.key}.webp`} rarity={m.rarity ?? 1} size={28} />

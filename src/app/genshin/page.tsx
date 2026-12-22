@@ -52,6 +52,7 @@ function GenshinOverview() {
     data: genshinData,
     showcases,
     setShowcases,
+    shownSaveFailed,
     previousBuilds,
     showcaseOptions,
     setShowcaseOptions,
@@ -225,6 +226,7 @@ function GenshinOverview() {
             data={genshinData}
             showcases={showcases}
             onShowcasesChange={setShowcases}
+            showcaseSaveFailed={shownSaveFailed}
             previousBuilds={previousBuilds}
             showcaseOptions={showcaseOptions}
             onShowcaseOptionsChange={setShowcaseOptions}

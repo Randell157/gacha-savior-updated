@@ -3,6 +3,7 @@
 import { type ReactNode, useId, useMemo, useRef, useState } from "react";
 import { FileUp } from "lucide-react";
 import Image from "next/image";
+import OfflineNote from "@/components/OfflineNote";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import Segmented from "@/components/Segmented";
@@ -22,6 +23,8 @@ import {
 } from "@/lib/genshin/pullSavings";
 import { CURRENCY_FILE_MAX_BYTES, readCurrencyFile } from "@/lib/genshin/currencyFile";
 import { byOrder, poolOf, poolStats, PRIMOGEMS_PER_WISH, type Pull } from "@/lib/genshin/wishes";
+import { useOfflineLock } from "@/hooks/useOfflineLock";
+import { OFFLINE_SAVINGS } from "@/lib/offline";
 import { cn } from "@/lib/utils";
 
 // The Pull savings view on the Wishes tab (Phase 10 step 7; layout A, answer 1
@@ -73,6 +76,9 @@ export default function PullSavings({
   saveError?: string | null;
 }) {
   const id = useId();
+  // Everything here works offline; it only isn't saved. The sample never is.
+  const lock = useOfflineLock(!!onChange);
+  const unsaved = lock.offline ? lock.id : undefined;
   const [today] = useState(() => localDay(new Date()));
   const [fields, setFields] = useState(() => {
     const saved = initial ? readSavings(initial) : null;
@@ -177,7 +183,7 @@ export default function PullSavings({
         value={fields[key]}
         onChange={(e) => typed({ [key]: digits(e.target.value, max) })}
         // The gold line says why the box wasn't filled, for screen readers that reach it later.
-        aria-describedby={scan?.unread.includes(key) ? `${id}-unread` : undefined}
+        aria-describedby={[scan?.unread.includes(key) && `${id}-unread`, unsaved].filter(Boolean).join(" ") || undefined}
         // Dashed while it holds a number the last scan couldn't read.
         className={cn("mt-auto tabular-nums", scan?.unread.includes(key) && "border-dashed")}
       />
@@ -252,6 +258,7 @@ export default function PullSavings({
                 maxLength={12}
                 value={fields.income}
                 onChange={(e) => change({ income: digits(e.target.value, SAVINGS_LIMITS.income) })}
+                aria-describedby={unsaved}
                 className="tabular-nums"
               />
               <Segmented
@@ -276,6 +283,7 @@ export default function PullSavings({
               min={today}
               value={fields.date}
               onChange={(e) => change({ date: e.target.value })}
+              aria-describedby={unsaved}
               className="[color-scheme:light] dark:[color-scheme:dark]"
             />
             <div className="mt-0.5 flex flex-wrap gap-1.5">
@@ -287,9 +295,15 @@ export default function PullSavings({
               </Button>
             </div>
           </div>
-          <p className="text-xs text-muted-foreground">
-            {onChange ? "Kept with your account, so it's the same on every device." : "Log in to keep your numbers."}
-          </p>
+          {lock.offline ? (
+            <OfflineNote lock={lock} className="mt-0">
+              {OFFLINE_SAVINGS}
+            </OfflineNote>
+          ) : (
+            <p className="text-xs text-muted-foreground">
+              {onChange ? "Kept with your account, so it's the same on every device." : "Log in to keep your numbers."}
+            </p>
+          )}
           {saveError && (
             <p role="alert" className="text-xs font-semibold text-danger-text">
               {saveError}

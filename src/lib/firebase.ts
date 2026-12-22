@@ -1,8 +1,12 @@
 import { initializeApp , getApp, getApps} from "firebase/app";
 import {
   connectFirestoreEmulator,
+  disableNetwork,
+  enableNetwork,
   getFirestore,
   initializeFirestore,
+  persistentLocalCache,
+  persistentMultipleTabManager,
   type Firestore,
 } from "firebase/firestore";
 import {
@@ -13,6 +17,8 @@ import {
   initializeAuth,
   type Auth,
 } from "firebase/auth";
+
+import { isOffline } from "@/lib/connection";
 
 // Each variable is read by its full name so Next.js can inline it into the
 // browser bundle. Values come from .env.local locally and from the Vercel
@@ -42,9 +48,18 @@ const app = isFirstInit ? initializeApp(firebaseConfig) : getApp();
 // Parsed game data uses `undefined` for missing optional fields, which
 // Firestore rejects unless told to skip them. initializeFirestore can only run
 // once per app, so hot reloads fall back to the existing instance.
+// In the browser, what's read is also kept in IndexedDB, shared by every open
+// tab, so saved pages show the last-loaded data offline and a save that was sent
+// just before the connection dropped isn't lost. The server has no IndexedDB. A
+// browser that blocks it gets a cache in memory, from the SDK itself.
 let db: Firestore;
 try {
-  db = initializeFirestore(app, { ignoreUndefinedProperties: true });
+  db = initializeFirestore(app, {
+    ignoreUndefinedProperties: true,
+    ...(typeof window !== "undefined" && {
+      localCache: persistentLocalCache({ tabManager: persistentMultipleTabManager() }),
+    }),
+  });
 } catch {
   db = getFirestore(app);
 }
@@ -67,6 +82,17 @@ try {
 if (process.env.NEXT_PUBLIC_USE_FIREBASE_EMULATORS === "true" && isFirstInit) {
   connectAuthEmulator(auth, "http://127.0.0.1:9099", { disableWarnings: true });
   connectFirestoreEmulator(db, "127.0.0.1", 8080);
+}
+
+// Firestore rests while the browser is offline: left alone it keeps trying, and
+// each try asks google.com for an image, which the Content-Security-Policy blocks.
+// Saves already sent stay queued and go out when it wakes. Set up here so it's
+// awake before the data contexts reload (they hear about it later).
+if (typeof window !== "undefined" && isFirstInit) {
+  const failed = (error: unknown) => console.error("Pausing or resuming Firestore failed:", error);
+  if (isOffline()) disableNetwork(db).catch(failed);
+  window.addEventListener("offline", () => disableNetwork(db).catch(failed));
+  window.addEventListener("online", () => enableNetwork(db).catch(failed));
 }
 
 export { app, db, auth };

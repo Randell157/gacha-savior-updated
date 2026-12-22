@@ -20,6 +20,7 @@ import { searchIndex } from "@/lib/genshin/searchIndex";
 import type { GenshinData } from "@/lib/genshin/types";
 import { weaponId } from "@/lib/genshin/weapons";
 import { rosterKey } from "@/lib/genshinCharacters";
+import { loadSavedPage } from "@/lib/offlineNavigation";
 import { formatCharacterDisplayName } from "@/lib/utils";
 
 const SEARCH_COSTS = costs as unknown as MaterialCosts;
@@ -82,6 +83,9 @@ export default function QuickSearchDialog({
   onCloseFocus: () => void;
 }) {
   const router = useRouter();
+  const goTo = (path: string) => {
+    if (!loadSavedPage(path)) router.push(path);
+  };
   const { data, plans, travelerElement } = useGenshinData();
   const [query, setQuery] = useState("");
   const input = useRef<HTMLInputElement>(null);
@@ -114,12 +118,12 @@ export default function QuickSearchDialog({
     if (item.kind === "character") {
       // A character you have opens by the export's own key, which the page matches exactly.
       const key = owned.character(item.id)?.key ?? item.id;
-      router.push(`/genshin/characters/${encodeURIComponent(key)}`);
+      goTo(`/genshin/characters/${encodeURIComponent(key)}`);
     } else if (item.kind === "weapon") {
-      router.push(`/genshin/weapons/${encodeURIComponent(item.id)}`);
+      goTo(`/genshin/weapons/${encodeURIComponent(item.id)}`);
     } else {
       showArtifactSet(item.id);
-      router.push("/genshin/artifacts");
+      goTo("/genshin/artifacts");
     }
   };
 

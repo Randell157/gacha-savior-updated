@@ -1,7 +1,10 @@
 "use client";
 
 import { useRef, useState } from "react";
+import OfflineNote from "@/components/OfflineNote";
 import { Button } from "@/components/ui/button";
+import { useOfflineLock } from "@/hooks/useOfflineLock";
+import { NOT_CONFIRMED } from "@/lib/offline";
 import {
   Dialog,
   DialogContent,
@@ -86,6 +89,14 @@ export default function PictureCropper({
   });
   const [isSaving, setIsSaving] = useState(false);
   const [error, setError] = useState("");
+  const lock = useOfflineLock();
+  // A save sent just before the connection went finishes later; the dialog can be closed meanwhile.
+  const waiting = isSaving && !lock.offline;
+  const closed = useRef(false);
+  const close = () => {
+    closed.current = true;
+    onClose();
+  };
   const lastPointer = useRef<{ id: number; x: number; y: number } | null>(null);
 
   const scale = (FRAME / shortSide) * view.zoom;
@@ -116,7 +127,7 @@ export default function PictureCropper({
     setError("");
     try {
       await onSave(encode(source.image, -view.x / scale, -view.y / scale, cropSize));
-      onClose();
+      if (!closed.current) close();
     } catch (error) {
       console.error("Saving picture failed:", error);
       setError("Couldn't save your picture. Check your connection and try again.");
@@ -131,7 +142,7 @@ export default function PictureCropper({
     <Dialog
       open
       onOpenChange={(open) => {
-        if (!open && !isSaving) onClose();
+        if (!open && !waiting) close();
       }}
     >
       <DialogContent className="max-w-sm">
@@ -210,12 +221,13 @@ export default function PictureCropper({
             {error}
           </p>
         )}
+        <OfflineNote lock={lock}>{isSaving ? NOT_CONFIRMED : undefined}</OfflineNote>
         <DialogFooter className="gap-2 sm:gap-0">
-          <Button variant="outline" disabled={isSaving} onClick={onClose}>
+          <Button variant="outline" disabled={waiting} onClick={close}>
             Cancel
           </Button>
-          <Button disabled={isSaving} onClick={save}>
-            {isSaving ? "Saving..." : "Save picture"}
+          <Button disabled={waiting} onClick={save} {...lock.control}>
+            {waiting ? "Saving..." : "Save picture"}
           </Button>
         </DialogFooter>
       </DialogContent>

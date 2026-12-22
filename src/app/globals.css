@@ -415,6 +415,35 @@
   }
 }
 
+/* Controls switched off while offline (src/hooks/useOfflineLock.ts, .mockups/offline.html): a dashed
+   edge and quiet text that still passes contrast, with nothing see-through. "text" is for ones that
+   are only words or an icon. !important, since they keep the classes they have online. */
+[data-offline-lock] {
+  cursor: not-allowed !important;
+  background-color: transparent !important;
+  color: hsl(var(--muted-foreground)) !important;
+}
+[data-offline-lock="box"] {
+  border: 1px dashed hsl(var(--input)) !important;
+}
+[data-offline-lock="text"] {
+  text-decoration-line: none !important;
+}
+[data-offline-lock]:active {
+  transform: none !important;
+}
+input[type="checkbox"][data-offline-lock] {
+  appearance: none;
+  display: inline-grid;
+  place-items: center;
+}
+input[type="checkbox"][data-offline-lock]:checked::before {
+  content: "✓";
+  font-size: 0.875rem;
+  font-weight: 700;
+  line-height: 1;
+}
+
 /* Motion. Keyframes only say where things start, so they end at the element's own style. */
 @layer components {
   /* Anything pressable answers a press. */

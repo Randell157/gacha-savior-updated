@@ -35,6 +35,7 @@ import {
   type PartNeeds,
   type Zone,
 } from "@/lib/genshin/buildCardLayout";
+import { loadHtmlToImage } from "@/lib/laterParts";
 import { cn, formatCharacterDisplayName } from "@/lib/utils";
 
 // Save as image for the build card (Phase 9 step 7, picks 1A and 2B from
@@ -332,7 +333,7 @@ function SaveDialogBody(props: BuildCardProps) {
           return img.decode().catch(() => undefined);
         })
       );
-      const { toPng } = await import("html-to-image");
+      const { toPng } = await loadHtmlToImage();
       const url = await toPng(node, {
         pixelRatio: 2,
         backgroundColor: getComputedStyle(node).backgroundColor,

@@ -5,8 +5,11 @@ import { EmailAuthProvider, reauthenticateWithCredential } from "firebase/auth";
 import { FirebaseError } from "firebase/app";
 import { auth } from "@/lib/firebase";
 import { useAuth } from "@/contexts/AuthContext";
+import OfflineNote from "@/components/OfflineNote";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { useOfflineLock, type OfflineLock } from "@/hooks/useOfflineLock";
+import { OFFLINE_TYPING } from "@/lib/offline";
 
 const FAILED = "Couldn't change your username. Please try again.";
 
@@ -18,7 +21,9 @@ const PASSWORD_ERRORS: Record<string, string> = {
 };
 
 /** Profile's Username row: the name and a Change link that opens the form. */
-export default function ChangeUsername() {
+export default function ChangeUsername({ lock }: { lock: OfflineLock }) {
+  // The open form has its own line: what's typed stays, and only saving waits.
+  const formLock = useOfflineLock();
   const { username, publicProfile } = useAuth();
   const [isOpen, setIsOpen] = useState(false);
   const [next, setNext] = useState("");
@@ -32,6 +37,7 @@ export default function ChangeUsername() {
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (formLock.offline) return;
     const user = auth.currentUser;
     if (!user?.email) {
       setError("Log out, log back in, and try again.");
@@ -97,6 +103,7 @@ export default function ChangeUsername() {
             setChanged(false);
             setIsOpen((open) => !open);
           }}
+          {...(isOpen ? {} : lock.link)}
           className="-my-3 inline-flex min-h-11 items-center rounded-sm font-bold text-gold underline-offset-2 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
         >
           {isOpen ? "Cancel" : "Change"}
@@ -155,9 +162,10 @@ export default function ChangeUsername() {
               {error}
             </p>
           )}
-          <Button type="submit" disabled={isSaving}>
-            {isSaving ? "Saving..." : "Save username"}
+          <Button type="submit" disabled={isSaving && !formLock.offline} {...formLock.control}>
+            {isSaving && !formLock.offline ? "Saving..." : "Save username"}
           </Button>
+          <OfflineNote lock={formLock}>{OFFLINE_TYPING}</OfflineNote>
         </form>
       )}
     </>

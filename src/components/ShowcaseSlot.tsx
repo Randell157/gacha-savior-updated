@@ -7,6 +7,7 @@ import { ChevronLeft, ChevronRight, GripVertical, X } from "lucide-react";
 import ArtifactIcon from "@/components/ArtifactIcon";
 import { CvMini } from "@/components/ArtifactScore";
 import WeaponIcon from "@/components/WeaponIcon";
+import type { OfflineLock } from "@/hooks/useOfflineLock";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { activeSets, artifactSetName, type ActiveSet } from "@/lib/genshin/artifactSets";
 import { getCharacterDetails } from "@/lib/genshin/characterDetails";
@@ -202,6 +203,7 @@ interface ShowcaseSlotProps {
   hidden?: boolean;
   onClear: () => void;
   move: SlotMoveProps;
+  lock: OfflineLock;
   /** The slot's character picker */
   children: React.ReactNode;
 }
@@ -223,6 +225,7 @@ export default function ShowcaseSlot({
   hidden,
   onClear,
   move,
+  lock,
   children,
 }: ShowcaseSlotProps) {
   const name = formatCharacterDisplayName(char.key);
@@ -306,7 +309,7 @@ export default function ShowcaseSlot({
         move.dragging && "opacity-50",
         move.dropTarget && "outline-dashed outline-2 outline-offset-2 outline-ring"
       )}
-      draggable
+      draggable={!lock.offline}
       {...move.dragHandlers}
     >
       <div className="mb-3 flex min-h-6 items-center justify-between gap-1">
@@ -319,6 +322,7 @@ export default function ShowcaseSlot({
             type="button"
             onClick={() => move.onMove(-1)}
             disabled={!move.canMoveLeft}
+            {...lock.link}
             className={iconButton}
             aria-label={`Move ${name} left`}
             title="Move left"
@@ -329,6 +333,7 @@ export default function ShowcaseSlot({
             type="button"
             onClick={() => move.onMove(1)}
             disabled={!move.canMoveRight}
+            {...lock.link}
             className={iconButton}
             aria-label={`Move ${name} right`}
             title="Move right"
@@ -338,6 +343,7 @@ export default function ShowcaseSlot({
           <button
             type="button"
             onClick={onClear}
+            {...lock.link}
             className={cn(iconButton, "hover:text-danger-text")}
             aria-label={`Clear slot ${index + 1}`}
             title="Clear slot"

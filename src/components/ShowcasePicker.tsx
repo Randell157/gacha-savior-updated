@@ -2,6 +2,7 @@
 
 import { Button } from "@/components/ui/button";
 import CharacterPicker from "@/components/CharacterPicker";
+import type { OfflineLock } from "@/hooks/useOfflineLock";
 
 /** A showcase slot's button and picker. Characters in other slots stay in the grid, greyed out. */
 export default function ShowcasePicker({
@@ -11,6 +12,7 @@ export default function ShowcasePicker({
   showcaseKeys,
   onChange,
   startLabel,
+  lock,
 }: {
   /** 0-based position of this slot */
   slot: number;
@@ -21,6 +23,7 @@ export default function ShowcasePicker({
   onChange: (characterKey: string | null) => void;
   /** The button's words when nothing is picked yet and the showcase is one line, such as "Choose characters" */
   startLabel?: string;
+  lock: OfflineLock;
 }) {
   const action = value ? "Change" : "Choose";
   return (
@@ -28,6 +31,7 @@ export default function ShowcasePicker({
       value={value}
       characterKeys={characterKeys}
       onChange={onChange}
+      locked={lock.offline}
       clearLabel="Clear slot"
       unavailable={(key) => {
         const heldBy = showcaseKeys.findIndex((k, i) => k === key && i !== slot);
@@ -39,6 +43,7 @@ export default function ShowcasePicker({
           variant="outline"
           aria-label={startLabel ? undefined : `${action} character for slot ${slot + 1}`}
           data-showcase-start={startLabel ? "" : undefined}
+          {...lock.control}
           className={startLabel ? "w-full sm:w-auto" : "mt-auto h-9 w-full text-xs"}
         >
           {startLabel ?? `${action} character`}

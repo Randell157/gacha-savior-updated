@@ -4,6 +4,7 @@ import { useRef, useState, type RefObject } from "react";
 import Link from "next/link";
 import { AlertCircle, CalendarDays, CheckCircle2, Download } from "lucide-react";
 import GenshinShell from "@/components/GenshinShell";
+import OfflineNote from "@/components/OfflineNote";
 import PageSkeleton from "@/components/PageSkeleton";
 import RequireAuth from "@/components/RequireAuth";
 import SignedOutBanner from "@/components/SignedOutBanner";
@@ -17,6 +18,7 @@ import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import wishItems from "@/data/genshin/wishItems.json";
+import { useOfflineLock } from "@/hooks/useOfflineLock";
 import { useSampleWishes } from "@/hooks/useSampleWishes";
 import { useRememberedState } from "@/hooks/useRememberedState";
 import { useWishData } from "@/hooks/useWishData";
@@ -78,7 +80,8 @@ async function readWishFile(file: File): Promise<ParseUigfResult> {
 }
 
 function Wishes() {
-  const { wishes: saved, loading, loadError, importPulls, savings, updateSavings, savingsError } = useWishData();
+  const { wishes: saved, loading, loadError, importPulls, savings, updateSavings, savingsError, savingsVersion } = useWishData();
+  const lock = useOfflineLock();
   const [error, setError] = useState<string | null>(null);
   const [warnings, setWarnings] = useState<string[]>([]);
   const [done, setDone] = useState<string | null>(null);
@@ -197,7 +200,7 @@ function Wishes() {
               }
             />
           </div>
-          <WishViews pulls={pulls} uid={saved?.gameUid ?? ""} savings={{ savings, updateSavings, savingsError }} />
+          <WishViews pulls={pulls} uid={saved?.gameUid ?? ""} savings={{ savings, updateSavings, savingsError, savingsVersion }} />
           <DownloadDialog
             open={downloading}
             onOpenChange={setDownloading}
@@ -256,6 +259,7 @@ function Wishes() {
           <p className="text-xs text-muted-foreground">
             Only one account&apos;s wishes are kept for now.
           </p>
+          <OfflineNote lock={lock} />
           <DialogFooter>
             <Button variant="outline" onClick={() => setChoices(null)}>
               Cancel
@@ -266,6 +270,7 @@ function Wishes() {
                 setChoices(null);
                 if (account) void importAccount(account, warnings);
               }}
+              {...lock.control}
             >
               Import
             </Button>
@@ -418,7 +423,7 @@ function WishViews({
 }: {
   pulls: Pull[];
   uid: string;
-  savings?: Pick<ReturnType<typeof useWishData>, "savings" | "updateSavings" | "savingsError">;
+  savings?: Pick<ReturnType<typeof useWishData>, "savings" | "updateSavings" | "savingsError" | "savingsVersion">;
 }) {
   const [view, setView] = useRememberedState<WishView>("wishes:view", "history");
   return (
@@ -440,6 +445,7 @@ function WishViews({
         <BannerHistory pulls={pulls} uid={uid} />
       ) : (
         <PullSavings
+          key={savings?.savingsVersion}
           pulls={pulls}
           initial={savings?.savings ?? null}
           onChange={savings?.updateSavings}

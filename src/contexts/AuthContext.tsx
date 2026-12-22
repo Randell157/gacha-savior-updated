@@ -9,7 +9,8 @@ import React, {
 import { onAuthStateChanged, User } from "firebase/auth";
 import { doc, onSnapshot } from "firebase/firestore";
 import { auth, db } from "@/lib/firebase";
-import { setSignedInCookie } from "@/lib/signedInCookie";
+import { clearSavedPages } from "@/lib/savedPages";
+import { hasSignedInCookie, setSignedInCookie } from "@/lib/signedInCookie";
 
 interface AuthContextType {
   user: User | null;
@@ -70,6 +71,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({
 
   useEffect(() => {
     let unsubscribeProfile: (() => void) | undefined;
+    let wasSignedIn = hasSignedInCookie();
 
     const unsubscribe = onAuthStateChanged(
       auth,
@@ -77,6 +79,10 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({
         unsubscribeProfile?.();
         unsubscribeProfile = undefined;
         setUser(user);
+        // However the session ended (Log out, another tab, a deleted account), the
+        // pages saved for offline use go with it.
+        if (!user && wasSignedIn) void clearSavedPages();
+        wasSignedIn = !!user;
         setSignedInCookie(!!user);
         if (!user) {
           setUsername(null);

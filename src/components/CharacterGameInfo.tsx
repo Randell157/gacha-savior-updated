@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, type ReactNode } from "react";
+import type { OfflineLock } from "@/hooks/useOfflineLock";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import {
   getCharacterDetails,
@@ -66,6 +67,7 @@ export default function CharacterGameInfo({
   onTravelerElement,
   ownedSince,
   lore = true,
+  lock,
 }: {
   characterKey: string;
   travelerElement: string | null;
@@ -74,6 +76,8 @@ export default function CharacterGameInfo({
   ownedSince?: ReactNode;
   /** The description and small facts at the end; the character page shows them under "From the game" instead */
   lore?: boolean;
+  /** Switches the Traveler's element off while offline, where choosing one saves it */
+  lock?: OfflineLock;
 }) {
   const details = getCharacterDetails(characterKey);
   const rarity = getCharacterRarity(characterKey);
@@ -88,6 +92,7 @@ export default function CharacterGameInfo({
           <Select value={travelerElement ?? undefined} onValueChange={onTravelerElement}>
             <SelectTrigger
               aria-label="Your Traveler's element"
+              {...lock?.control}
               className={cn(
                 "h-auto w-auto gap-1 rounded-sm border-input px-2 py-px text-xs font-bold",
                 (travelerElement && ELEMENT_CHIP[travelerElement]) || "text-gold data-[placeholder]:text-gold"

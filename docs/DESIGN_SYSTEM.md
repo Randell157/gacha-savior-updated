@@ -140,6 +140,8 @@ The shadcn components in `src/components/ui/` keep their API and are restyled th
 - **Tabs:** a muted list; the active tab is ivory with a 2 px gold line under it.
 - **Input, Select:** `bg-background` inside panels (they read as a slight inset), `border-input`, the gold focus ring.
 - **Dialog, Sheet, Popover, Dropdown, Select menu:** `bg-card`, `border-line`, `shadow-pop`.
+- **Switched off while offline** (`useOfflineLock`, `[data-offline-lock]` in `globals.css`): a dashed `border-input` edge, no fill and `text-muted-foreground`, never see-through, so the words still pass contrast; words-only controls lose their underline instead. One `OfflineNote` line per group (13 px, a gold Wi-Fi-off icon) says why. A switch that's off this way, or `disabled`, keeps its knob's place and says "On" or "Off".
+- **Offline banner:** a `bg-muted` strip under the top bar with a gold rule below, 14 px `text-ink-2`; it scrolls away.
 - **Alert:** `bg-card` with a gold line; the destructive one uses `text-danger-text`.
 - **Command (quick search):** the selected row uses the accent fill.
 

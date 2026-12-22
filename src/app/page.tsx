@@ -5,6 +5,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useAuth } from "@/contexts/AuthContext";
+import { loadSavedPage } from "@/lib/offlineNavigation";
 import { Button } from "@/components/ui/button";
 import { PageFrame } from "@/components/PageShell";
 import { FeatureGrid, SampleDashboard } from "@/components/GenshinFeatures";
@@ -44,7 +45,7 @@ export default function Home() {
 
   // Signed-in visitors go straight to their dashboard.
   useEffect(() => {
-    if (!loading && user) router.replace("/dashboard");
+    if (!loading && user && !loadSavedPage("/dashboard", { replace: true })) router.replace("/dashboard");
   }, [loading, user, router]);
 
   return (

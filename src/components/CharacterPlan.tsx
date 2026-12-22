@@ -4,10 +4,13 @@ import { useState } from "react";
 import Link from "next/link";
 import { Check } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import OfflineNote from "@/components/OfflineNote";
 import MaterialList, { MaterialViewToggle, useMaterialView, type ExpRow } from "@/components/MaterialList";
 import { CharacterTargets } from "@/components/PlanTargets";
 import { useGenshinData } from "@/hooks/useGenshinData";
 import { useMaterialCosts } from "@/hooks/useMaterialCosts";
+import { useOfflineLock } from "@/hooks/useOfflineLock";
+import { NOT_CONFIRMED } from "@/lib/offline";
 import { isTraveler } from "@/lib/genshin/characterDetails";
 import {
   CHARACTER_EXP_ITEMS,
@@ -99,6 +102,8 @@ export default function CharacterPlan({ character, name }: { character: GoodChar
   const saved = plans.find((p) => p.kind === "character" && p.key === character.key);
   const [target, setTarget] = useState(() => targetFrom(saved, now));
   const [status, setStatus] = useState("");
+  const [saving, setSaving] = useState(false);
+  const lock = useOfflineLock();
 
   const plan = costs ? planCharacter(costs, { ...character }, target, data?.materials ?? {}, travelerElement) : null;
   const savedTarget = saved?.kind === "character" ? targetFrom(saved, now) : null;
@@ -106,7 +111,9 @@ export default function CharacterPlan({ character, name }: { character: GoodChar
   const full = !saved && plans.length >= MAX_PLANS;
 
   const addToPlanner = async () => {
+    setSaving(true);
     const ok = await setPlans(upsertPlan(plans, { kind: "character", key: character.key, ...target }));
+    setSaving(false);
     setStatus(ok ? (saved ? "Plan updated in the Planner tab." : "Added to the Planner tab.") : "Couldn't save the plan. Try again.");
   };
 
@@ -130,7 +137,7 @@ export default function CharacterPlan({ character, name }: { character: GoodChar
               </Link>
             </Button>
           ) : (
-            <Button type="button" size="sm" onClick={addToPlanner} disabled={full} title={full ? `The planner holds up to ${MAX_PLANS} plans` : undefined}>
+            <Button type="button" size="sm" onClick={addToPlanner} disabled={full} title={full ? `The planner holds up to ${MAX_PLANS} plans` : undefined} {...lock.control}>
               {saved ? "Update plan" : "Add to planner"}
             </Button>
           )}
@@ -139,6 +146,7 @@ export default function CharacterPlan({ character, name }: { character: GoodChar
 
       <CharacterTargets idPrefix="plan" now={now} value={target} onChange={setTarget} />
 
+      {(saving || !inPlanner) && <OfflineNote lock={lock}>{saving ? NOT_CONFIRMED : undefined}</OfflineNote>}
       <p role="status" className="mt-2 min-h-[1.25rem] text-sm text-muted-foreground">
         {status}
       </p>

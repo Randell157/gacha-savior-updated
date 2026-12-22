@@ -129,6 +129,8 @@ interface GenshinProps {
   /** The player's showcases (titles and slots), saved with the account */
   showcases: NamedShowcase[];
   onShowcasesChange: (showcases: NamedShowcase[]) => void;
+  /** The last showcase change couldn't be saved and was put back */
+  showcaseSaveFailed?: boolean;
   /** The previous upload's builds, for "Since your last upload" */
   previousBuilds?: BuildSnapshot | null;
   /** The showcase's display settings: element colors and CV on each piece */
@@ -151,6 +153,7 @@ export default function Genshin({
   data,
   showcases,
   onShowcasesChange,
+  showcaseSaveFailed,
   previousBuilds = null,
   showcaseOptions = DEFAULT_SHOWCASE_OPTIONS,
   onShowcaseOptionsChange,
@@ -232,6 +235,7 @@ export default function Genshin({
         data={data}
         showcases={showcases}
         onShowcasesChange={onShowcasesChange}
+        saveFailed={showcaseSaveFailed}
         options={showcaseOptions}
         onOptionsChange={onShowcaseOptionsChange}
         travelerElement={travelerElement}

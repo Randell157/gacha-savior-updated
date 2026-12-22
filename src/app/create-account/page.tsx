@@ -11,6 +11,8 @@ import { usernameProblem } from "@/lib/usernames";
 import { CenteredPage } from "@/components/PageShell";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import OfflineNote from "@/components/OfflineNote";
+import { useOfflineLock } from "@/hooks/useOfflineLock";
 
 /** Messages for the sign-up failures people can fix themselves. */
 const SIGN_UP_ERRORS: Record<string, string> = {
@@ -28,10 +30,12 @@ export default function CreateAccountPage() {
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState("");
   const router = useRouter();
+  const lock = useOfflineLock();
 
   //Form submission when button is clicked
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (lock.offline) return;
     setIsLoading(true);
     setError("");
 
@@ -108,6 +112,7 @@ export default function CreateAccountPage() {
                 placeholder="Username"
                 value={username}
                 onChange={(e) => setUsername(e.target.value)}
+                {...lock.field}
               />
             </div>
             <div>
@@ -122,6 +127,7 @@ export default function CreateAccountPage() {
                 placeholder="Email address"
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
+                {...lock.field}
               />
             </div>
             <div>
@@ -136,6 +142,7 @@ export default function CreateAccountPage() {
                 placeholder="Password"
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
+                {...lock.field}
               />
             </div>
             <div>
@@ -150,15 +157,17 @@ export default function CreateAccountPage() {
                 placeholder="Confirm password"
                 value={confirmPassword}
                 onChange={(e) => setConfirmPassword(e.target.value)}
+                {...lock.field}
               />
             </div>
           </div>
           {error && (
             <p role="alert" className="text-danger-text text-sm text-center">{error}</p>
           )}
-          <Button type="submit" className="w-full" disabled={isLoading}>
-            {isLoading ? "Creating account..." : "Create account"}
+          <Button type="submit" className="w-full" disabled={isLoading && !lock.offline} {...lock.control}>
+            {isLoading && !lock.offline ? "Creating account..." : "Create account"}
           </Button>
+          <OfflineNote lock={lock} className="!mt-3" />
         </form>
         <p className="text-sm text-center text-ink-2 pt-6">
           Already have an account?{" "}

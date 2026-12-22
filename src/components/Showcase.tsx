@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import dynamic from "next/dynamic";
 import { Check, ChevronDown, Pencil, Plus, UserPlus } from "lucide-react";
+import OfflineNote from "@/components/OfflineNote";
 import ShowcasePicker from "@/components/ShowcasePicker";
 import ShowcaseSlot from "@/components/ShowcaseSlot";
 import { SHOWCASE_TILE_GRID, ShowcaseTabs, ShowcaseTile } from "@/components/ShowcaseStrip";
@@ -16,6 +17,8 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { Input } from "@/components/ui/input";
+import { useOfflineLock, type OfflineLock } from "@/hooks/useOfflineLock";
+import { OFFLINE_TYPING } from "@/lib/offline";
 import { buildEquipmentIndex } from "@/lib/genshin/equipment";
 import {
   MAX_SHOWCASES,
@@ -45,6 +48,8 @@ interface ShowcaseProps {
   previousBuilds: BuildSnapshot | null;
   /** The home page sample: no links, all five slots, and two at first on phones */
   preview: boolean;
+  /** The last change couldn't be saved and was put back */
+  saveFailed?: boolean;
 }
 
 const FILL_LABELS = { cv: "highest Total CV", level: "highest level, then talents" } as const;
@@ -66,6 +71,7 @@ export default function Showcase({
   travelerElement,
   previousBuilds,
   preview,
+  saveFailed = false,
 }: ShowcaseProps) {
   const [active, setActive] = useState(0);
   const [editing, setEditing] = useState(false);
@@ -81,6 +87,8 @@ export default function Showcase({
   // On phones, the sample's slots stack, so most wait for a press.
   const [showAllSlots, setShowAllSlots] = useState(false);
   const section = useRef<HTMLDivElement>(null);
+  // The sample saves nothing, so it works offline.
+  const lock = useOfflineLock(!preview);
   // Buttons come and go as the showcase changes shape, so focus moves after the render.
   const focusNext = useRef<string | null>(null);
   useEffect(() => {
@@ -100,10 +108,13 @@ export default function Showcase({
   const firstEmpty = picks.findIndex((key) => !key);
   const nothingPicked = !preview && showcases.length === 1 && filled.length === 0;
 
+  // Each of these checks `lock.offline` as well as its button: a menu, a picker or a drag may already be
+  // under way when the connection drops.
   const update = (next: Partial<NamedShowcase>, at = index) =>
     onShowcasesChange(showcases.map((s, i) => (i === at ? { ...s, ...next } : s)));
 
   const setSlot = (slot: number, key: string | null) => {
+    if (lock.offline) return;
     const next = [...picks];
     next[slot] = key;
     const isEmpty = next.every((k) => !k);
@@ -116,14 +127,14 @@ export default function Showcase({
   };
 
   const moveTo = (from: number, to: number) => {
-    if (from === to) return;
+    if (from === to || lock.offline) return;
     update({ picks: moveSlot(picks, from, to) });
     const name = formatCharacterDisplayName(picks[from]!);
     setStatus(`${name} moved to slot ${to + 1}.`);
   };
   // Dropping one card on another trades their places.
   const swap = (from: number, to: number) => {
-    if (from === to) return;
+    if (from === to || lock.offline) return;
     update({ picks: swapSlots(picks, from, to) });
     const a = formatCharacterDisplayName(picks[from]!);
     const b = formatCharacterDisplayName(picks[to]!);
@@ -141,6 +152,7 @@ export default function Showcase({
   };
 
   const fill = (by: "cv" | "level") => {
+    if (lock.offline) return;
     const next = fillSlots(picks, fillOrder(data, by));
     const added = next.filter((key, i) => key && !picks[i]).length;
     update({ picks: next });
@@ -182,6 +194,7 @@ export default function Showcase({
     focusNext.current = "#showcase-title";
   };
   const saveTitle = () => {
+    if (lock.offline) return;
     const title = draft.trim().slice(0, SHOWCASE_TITLE_MAX);
     if (title) update({ title });
     setEditing(false);
@@ -195,13 +208,19 @@ export default function Showcase({
 
   const switches = (
     <div className="flex flex-wrap gap-x-5" role="group" aria-label="Showcase display">
-      <ToggleSwitch checked={options.elementColors} onChange={(elementColors) => onOptionsChange({ ...options, elementColors })}>
+      <ToggleSwitch lock={lock} checked={options.elementColors} onChange={(elementColors) => onOptionsChange({ ...options, elementColors })}>
         Element colors
       </ToggleSwitch>
-      <ToggleSwitch checked={options.pieceCv} onChange={(pieceCv) => onOptionsChange({ ...options, pieceCv })}>
+      <ToggleSwitch lock={lock} checked={options.pieceCv} onChange={(pieceCv) => onOptionsChange({ ...options, pieceCv })}>
         CV on each piece
       </ToggleSwitch>
     </div>
+  );
+
+  const failedNote = saveFailed && (
+    <p role="alert" className="mt-2 text-sm text-danger-text">
+      Couldn&apos;t save that change, so it was put back. Check your connection and try again.
+    </p>
   );
 
   if (nothingPicked) {
@@ -221,8 +240,13 @@ export default function Showcase({
                 showcaseKeys={picks}
                 onChange={(key) => setSlot(0, key)}
                 startLabel="Choose characters"
+                lock={lock}
               />
-              <FillMenu onFill={fill} />
+              <FillMenu onFill={fill} lock={lock} />
+            </div>
+            <div className="basis-full empty:hidden">
+              <OfflineNote lock={lock} className="mt-0" />
+              {failedNote}
             </div>
           </CardHeader>
           {status && (
@@ -302,6 +326,7 @@ export default function Showcase({
               <button
                 type="button"
                 onClick={addShowcase}
+                {...lock.link}
                 className="-mb-px inline-flex min-h-11 items-center gap-1 border-b-2 border-transparent px-3 py-2 text-sm font-semibold text-gold hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
               >
                 <Plus className="h-4 w-4" aria-hidden="true" />
@@ -321,7 +346,7 @@ export default function Showcase({
                     : "No characters in this showcase yet. Press Edit showcase to add some."}
                 </CardDescription>
               </div>
-              <Button type="button" variant="outline" size="sm" data-start-arranging="" onClick={startArranging}>
+              <Button type="button" variant="outline" size="sm" data-start-arranging="" onClick={startArranging} {...lock.control}>
                 <Pencil className="mr-1.5 h-4 w-4" aria-hidden="true" />
                 Edit showcase
               </Button>
@@ -351,7 +376,7 @@ export default function Showcase({
                     aria-label="Showcase title"
                     className="h-9 w-56 text-base font-semibold"
                   />
-                  <Button type="submit" size="sm">
+                  <Button type="submit" size="sm" {...lock.control}>
                     Save
                   </Button>
                   <Button type="button" size="sm" variant="ghost" onClick={() => setEditing(false)}>
@@ -365,6 +390,7 @@ export default function Showcase({
                     type="button"
                     data-rename=""
                     onClick={startRename}
+                    {...lock.link}
                     className="rounded-md p-1.5 text-muted-foreground hover:bg-accent hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
                     aria-label="Rename this showcase"
                     title="Rename"
@@ -375,6 +401,7 @@ export default function Showcase({
                     <button
                       type="button"
                       onClick={() => setConfirmDelete(true)}
+                      {...lock.link}
                       className="rounded-md px-1.5 py-1 text-xs text-muted-foreground hover:bg-accent hover:text-danger-text"
                     >
                       Delete
@@ -385,7 +412,7 @@ export default function Showcase({
               {confirmDelete ? (
                 <p className="mt-1.5 flex flex-wrap items-center gap-2 text-sm text-ink-2">
                   Delete &ldquo;{current.title}&rdquo; and its picks?
-                  <Button type="button" size="sm" variant="destructive" onClick={deleteShowcase}>
+                  <Button type="button" size="sm" variant="destructive" onClick={deleteShowcase} {...lock.control}>
                     Delete
                   </Button>
                   <Button type="button" size="sm" variant="ghost" onClick={() => setConfirmDelete(false)}>
@@ -398,7 +425,7 @@ export default function Showcase({
             </div>
             <div className="flex flex-wrap items-center gap-x-5 gap-y-2">
               {switches}
-              {emptyCount > 0 && <FillMenu onFill={fill} />}
+              {emptyCount > 0 && <FillMenu onFill={fill} lock={lock} />}
               {!preview && (
                 <Button type="button" size="sm" data-done-arranging="" onClick={stopArranging}>
                   <Check className="mr-1.5 h-4 w-4" aria-hidden="true" />
@@ -409,6 +436,15 @@ export default function Showcase({
           </CardHeader>
           )}
           <CardContent>
+            {/* One line for the whole section, right under its controls. */}
+            {(lock.offline || failedNote) && (
+              <div className="-mt-2 mb-3">
+                <OfflineNote lock={lock} className="mt-0">
+                  {editing ? OFFLINE_TYPING : undefined}
+                </OfflineNote>
+                {failedNote}
+              </div>
+            )}
             {status && (
               <p className="-mt-2 mb-3 text-xs text-muted-foreground" role="status">
                 {status}
@@ -438,6 +474,7 @@ export default function Showcase({
                   <button
                     type="button"
                     onClick={startArranging}
+                    {...lock.control}
                     className="press flex min-h-11 flex-row items-center justify-center gap-2 border border-dashed border-input p-2 text-xs font-semibold text-muted-foreground hover:bg-accent hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring sm:flex-col sm:p-2.5 lg:flex-row lg:text-sm"
                   >
                     <UserPlus className="h-4 w-4 shrink-0" aria-hidden="true" />
@@ -461,6 +498,7 @@ export default function Showcase({
                     characterKeys={characterKeys}
                     showcaseKeys={picks}
                     onChange={(k) => setSlot(i, k)}
+                    lock={lock}
                   />
                 );
                 const char = key ? data.characters.find((c) => c.key === key) : undefined;
@@ -476,6 +514,7 @@ export default function Showcase({
                       preview={preview}
                       hidden={hidden}
                       onClear={() => setSlot(i, null)}
+                      lock={lock}
                       move={{
                         canMoveLeft: filled[0] < i,
                         canMoveRight: filled[filled.length - 1] > i,
@@ -551,11 +590,11 @@ export default function Showcase({
 }
 
 /** "Fill empty slots": by Total CV, or by level and then talents. It only acts when pressed. */
-function FillMenu({ onFill }: { onFill: (by: "cv" | "level") => void }) {
+function FillMenu({ onFill, lock }: { onFill: (by: "cv" | "level") => void; lock: OfflineLock }) {
   return (
     <DropdownMenu modal={false}>
       <DropdownMenuTrigger asChild>
-        <Button type="button" variant="outline" size="sm">
+        <Button type="button" variant="outline" size="sm" {...lock.control}>
           Fill empty slots
           <ChevronDown className="ml-1 h-4 w-4" aria-hidden="true" />
         </Button>

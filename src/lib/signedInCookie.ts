@@ -7,6 +7,11 @@ export const SIGNED_IN_COOKIE = "gs_signed_in";
 
 const ONE_YEAR = 60 * 60 * 24 * 365;
 
+/** Whether this browser was signed in last time. */
+export function hasSignedInCookie() {
+  return typeof document !== "undefined" && document.cookie.split("; ").includes(`${SIGNED_IN_COOKIE}=1`);
+}
+
 /** Called by AuthContext each time Firebase reports who is signed in. */
 export function setSignedInCookie(signedIn: boolean) {
   if (typeof document === "undefined") return;

@@ -9,6 +9,7 @@ import FarmingToday from "@/components/FarmingToday";
 import { planName, rowsFor, type PlanRow as Row } from "@/components/plannerRows";
 import GenshinShell from "@/components/GenshinShell";
 import MaterialList, { MaterialViewToggle, useMaterialView, type ExpRow } from "@/components/MaterialList";
+import OfflineNote from "@/components/OfflineNote";
 import { CharacterTargets, LevelTarget } from "@/components/PlanTargets";
 import RarityIcon from "@/components/RarityIcon";
 import RequireAuth from "@/components/RequireAuth";
@@ -20,6 +21,8 @@ import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogTitle } from "@/components/ui/dialog";
 import { useGenshinData } from "@/hooks/useGenshinData";
 import { useMaterialCosts } from "@/hooks/useMaterialCosts";
+import { useOfflineLock, type OfflineLock } from "@/hooks/useOfflineLock";
+import { NOT_CONFIRMED } from "@/lib/offline";
 import {
   CHARACTER_EXP_ITEMS,
   WEAPON_EXP_ITEMS,
@@ -65,6 +68,8 @@ function Planner() {
   const [view, setView] = useMaterialView();
   const [editing, setEditing] = useState<SavedPlan | null>(null);
   const [status, setStatus] = useState("");
+  const addLock = useOfflineLock();
+  const planLock = useOfflineLock();
   // Where focus goes back to when the dialog closes, or after a card is removed.
   const addCharacterButton = useRef<HTMLButtonElement>(null);
   const addWeaponButton = useRef<HTMLButtonElement>(null);
@@ -130,7 +135,7 @@ function Planner() {
         <div className="flex flex-wrap items-center gap-2">
           <CharacterPicker
             trigger={
-              <Button ref={addCharacterButton} type="button" disabled={full}>
+              <Button ref={addCharacterButton} type="button" disabled={full} {...addLock.control}>
                 <Plus className="mr-1.5 h-4 w-4" aria-hidden="true" />
                 Add a character
               </Button>
@@ -138,6 +143,7 @@ function Planner() {
             value={null}
             characterKeys={data.characters.map((c) => c.key)}
             onChange={addCharacter}
+            locked={addLock.offline}
             unavailable={(key) => (plans.some((p) => p.kind === "character" && p.key === key) ? "in your planner" : null)}
           />
           <WeaponPicker
@@ -146,10 +152,12 @@ function Planner() {
             disabled={full}
             planned={(w) => plans.some((p) => p.kind === "weapon" && p.key === w.key && p.location === (w.location ?? null))}
             onPick={addWeapon}
+            lock={addLock}
           />
           <p role="status" className="text-sm text-muted-foreground">
             {status || (full ? `The planner holds up to ${MAX_PLANS} plans.` : "")}
           </p>
+          <OfflineNote lock={addLock} className="mt-0 basis-full" />
         </div>
 
         <FarmingToday />
@@ -161,8 +169,10 @@ function Planner() {
           </EmptyList>
         ) : (
           <>
+            <div>
             <KindSwitches
               plans={plans}
+              lock={planLock}
               onChange={(kind, on) =>
                 save(
                   setKindOn(plans, kind, on),
@@ -170,11 +180,14 @@ function Planner() {
                 )
               }
             />
+            <OfflineNote lock={planLock} />
+            </div>
             <ul className="grid gap-3 lg:grid-cols-2">
               {rows.map((row) => (
                 <PlanCard
                   key={planId(row.saved)}
                   row={row}
+                  lock={planLock}
                   onToggle={(on) =>
                     save(
                       setPlanOn(plans, row.saved, on),
@@ -238,7 +251,8 @@ function Planner() {
               upsertPlan(plans, plan),
               isNew ? `Added ${planName(plan)} to your planner.` : `Updated ${planName(plan)}'s plan.`
             );
-            if (ok) setEditing(null);
+            // Not a dialog opened since: a save can finish long after this one was closed offline.
+            if (ok) setEditing((open) => (open === editing ? null : open));
           }}
         />
       )}
@@ -278,9 +292,11 @@ function planLabel(plan: SavedPlan) {
  */
 function KindSwitches({
   plans,
+  lock,
   onChange,
 }: {
   plans: SavedPlan[];
+  lock: OfflineLock;
   onChange: (kind: SavedPlan["kind"], on: boolean) => void;
 }) {
   const kinds = (["character", "weapon"] as const).filter((kind) => plans.some((p) => p.kind === kind));
@@ -291,7 +307,7 @@ function KindSwitches({
         const total = plans.filter((p) => p.kind === kind).length;
         const on = plans.filter((p) => p.kind === kind && isPlanOn(p)).length;
         return (
-          <ToggleSwitch key={kind} checked={on === total} onChange={(checked) => onChange(kind, checked)}>
+          <ToggleSwitch key={kind} lock={lock} checked={on === total} onChange={(checked) => onChange(kind, checked)}>
             {kind === "character" ? "Characters" : "Weapons"}
             <span className="text-xs text-muted-foreground">
               {on} of {total}
@@ -305,11 +321,13 @@ function KindSwitches({
 
 function PlanCard({
   row,
+  lock,
   onToggle,
   onEdit,
   onRemove,
 }: {
   row: Row;
+  lock: OfflineLock;
   onToggle: (on: boolean) => void;
   onEdit: (event: React.MouseEvent<HTMLButtonElement>) => void;
   onRemove: () => void;
@@ -371,16 +389,16 @@ function PlanCard({
           </span>
         )}
         {/* The switch's text is for screen readers; the card already shows the name. */}
-        <ToggleSwitch checked={on} onChange={onToggle}>
+        <ToggleSwitch lock={lock} checked={on} onChange={onToggle}>
           <span className="sr-only">Count {planLabel(row.saved)} in the totals</span>
         </ToggleSwitch>
         <div className="flex shrink-0 gap-1">
           {!missingFromUpload && (
-            <Button type="button" variant="outline" size="sm" onClick={onEdit} aria-label={`Edit ${name}'s plan`}>
+            <Button type="button" variant="outline" size="sm" onClick={onEdit} aria-label={`Edit ${name}'s plan`} {...lock.control}>
               Edit
             </Button>
           )}
-          <Button type="button" variant="ghost" size="sm" onClick={onRemove} aria-label={`Remove ${name} from your planner`}>
+          <Button type="button" variant="ghost" size="sm" onClick={onRemove} aria-label={`Remove ${name} from your planner`} {...lock.control}>
             Remove
           </Button>
         </div>
@@ -413,6 +431,7 @@ function EditPlanDialog({
   const max = maxLevel("weapon", getWeapon(saved.key)?.rarity ?? 5);
   const [level, setLevel] = useState(() => Math.max(saved.level, weapon?.level ?? 1));
   const [saving, setSaving] = useState(false);
+  const lock = useOfflineLock();
   const name = planName(saved);
 
   const submit = async () => {
@@ -447,12 +466,13 @@ function EditPlanDialog({
             <LevelTarget id="edit-level" current={weapon.level} value={level} max={max} onChange={setLevel} />
           </div>
         ) : null}
+        <OfflineNote lock={lock}>{saving ? NOT_CONFIRMED : undefined}</OfflineNote>
         <DialogFooter>
           <Button type="button" variant="outline" onClick={onClose}>
             Cancel
           </Button>
-          <Button type="button" onClick={submit} disabled={saving}>
-            {saving ? "Saving..." : isNew ? "Add to planner" : "Save"}
+          <Button type="button" onClick={submit} disabled={saving && !lock.offline} {...lock.control}>
+            {saving && !lock.offline ? "Saving..." : isNew ? "Add to planner" : "Save"}
           </Button>
         </DialogFooter>
       </DialogContent>

@@ -7,6 +7,7 @@ import { useGenshinData } from "@/hooks/useGenshinData";
 import CharacterPicker from "@/components/CharacterPicker";
 import PictureCropper, { MIN_CROP_SIZE, type PictureSource } from "@/components/PictureCropper";
 import ProfilePicture from "@/components/ProfilePicture";
+import type { OfflineLock } from "@/hooks/useOfflineLock";
 import { savePicture, type PublicPicture } from "@/lib/publicProfileStore";
 
 const LINK =
@@ -47,7 +48,7 @@ function readImage(file: File): Promise<PictureSource> {
  * cropped image (users/{uid}.avatarImage). Choosing one clears the other, and
  * AuthContext's listener shows the result.
  */
-export default function ChangePicture() {
+export default function ChangePicture({ lock }: { lock: OfflineLock }) {
   const { user, username, avatar, avatarImage, publicProfile } = useAuth();
   const { data } = useGenshinData();
   const [source, setSource] = useState<PictureSource | null>(null);
@@ -85,14 +86,15 @@ export default function ChangePicture() {
             value={avatar}
             characterKeys={data.characters.map((character) => character.key)}
             onChange={(key) => saveQuietly({ avatar: key, avatarImage: null })}
+            locked={lock.offline}
             trigger={
-              <button type="button" className={LINK}>
+              <button type="button" className={LINK} {...lock.link}>
                 Choose character
               </button>
             }
           />
         )}
-        <button ref={uploadButton} type="button" className={LINK} onClick={() => fileInput.current?.click()}>
+        <button ref={uploadButton} type="button" className={LINK} onClick={() => fileInput.current?.click()} {...lock.link}>
           Upload image
         </button>
         {(avatar || avatarImage) && (
@@ -100,6 +102,7 @@ export default function ChangePicture() {
             type="button"
             className={LINK}
             onClick={() => saveQuietly({ avatar: null, avatarImage: null })}
+            {...lock.link}
           >
             Remove picture
           </button>

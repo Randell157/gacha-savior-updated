@@ -10,6 +10,8 @@ import { useAuth } from "@/contexts/AuthContext";
 import { CenteredPage } from "@/components/PageShell";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import OfflineNote from "@/components/OfflineNote";
+import { useOfflineLock } from "@/hooks/useOfflineLock";
 
 /** A login failure whose message is safe to show as-is. */
 class LoginError extends Error {}
@@ -32,6 +34,7 @@ export default function LoginPage() {
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState("");
   const router = useRouter();
+  const lock = useOfflineLock();
   const { user, loading } = useAuth();
 
   const handleRedirect = useCallback(() => {
@@ -46,6 +49,7 @@ export default function LoginPage() {
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (lock.offline) return;
     setIsLoading(true);
     setError("");
 
@@ -112,6 +116,7 @@ export default function LoginPage() {
                 placeholder="Email or username"
                 value={identifier}
                 onChange={(e) => setIdentifier(e.target.value)}
+                {...lock.field}
               />
             </div>
             <div>
@@ -126,6 +131,7 @@ export default function LoginPage() {
                 placeholder="Password"
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
+                {...lock.field}
               />
               <div className="-mb-3 flex justify-end">
                 <Link
@@ -140,9 +146,10 @@ export default function LoginPage() {
           {error && (
             <p role="alert" className="text-danger-text text-sm text-center">{error}</p>
           )}
-          <Button type="submit" className="w-full" disabled={isLoading}>
-            {isLoading ? "Logging in..." : "Log in"}
+          <Button type="submit" className="w-full" disabled={isLoading && !lock.offline} {...lock.control}>
+            {isLoading && !lock.offline ? "Logging in..." : "Log in"}
           </Button>
+          <OfflineNote lock={lock} className="!mt-3" />
         </form>
         <p className="text-sm text-center text-ink-2 pt-6">
           Don&apos;t have an account?{" "}

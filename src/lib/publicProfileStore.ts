@@ -1,6 +1,5 @@
 import {
   doc,
-  getDoc,
   runTransaction,
   serverTimestamp,
   writeBatch,
@@ -9,6 +8,7 @@ import {
   type WriteBatch,
 } from "firebase/firestore";
 import { db } from "@/lib/firebase";
+import { readDoc } from "@/lib/readDoc";
 import { loadGenshin, saveShown, type ShownChange, type StoredGenshin } from "@/lib/genshin/firestoreStore";
 import {
   canBePublicProfileId,
@@ -126,7 +126,7 @@ export async function loadPublicProfile(rawUsername: string): Promise<PublicProf
   const trimmed = rawUsername.trim();
   if (!canBePublicProfileId(trimmed)) return { status: "missing" };
   try {
-    const snapshot = await getDoc(publicRef(trimmed));
+    const snapshot = await readDoc(publicRef(trimmed));
     if (!snapshot.exists()) return { status: "missing" };
     const profile = parsePublicProfile(snapshot.data());
     return profile ? { status: "ok", profile } : { status: "missing" };

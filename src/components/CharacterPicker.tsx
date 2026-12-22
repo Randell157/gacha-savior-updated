@@ -20,6 +20,7 @@ export default function CharacterPicker({
   onChange,
   clearLabel,
   unavailable,
+  locked = false,
 }: {
   /** The button that opens it */
   trigger: React.ReactNode;
@@ -31,9 +32,13 @@ export default function CharacterPicker({
   clearLabel?: string;
   /** Why a character can't be picked, such as "in slot 2", or null if it can */
   unavailable?: (characterKey: string) => string | null;
+  /** Closes it, when the connection drops while it's open; the trigger is switched off by whoever passes it */
+  locked?: boolean;
 }) {
   const [open, setOpen] = useState(false);
   const [query, setQuery] = useState("");
+  // Closed for good, or it would open again by itself on reconnecting.
+  if (open && locked) setOpen(false);
 
   const search = query.trim().toLowerCase();
   const matches = characterKeys

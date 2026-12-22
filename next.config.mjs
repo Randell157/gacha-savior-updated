@@ -26,6 +26,8 @@ const contentSecurityPolicy = [
   `connect-src 'self' data: blob: ${[...firebaseOrigins, ...emulatorOrigins].join(" ")}`,
   "frame-src 'none'",
   "object-src 'none'",
+  // The service worker, public/sw.js.
+  "worker-src 'self'",
   "base-uri 'self'",
   "form-action 'self'",
   "frame-ancestors 'none'",
@@ -33,6 +35,9 @@ const contentSecurityPolicy = [
 
 /** @type {import('next').NextConfig} */
 const nextConfig = {
+  // A new value for each build, written into the site's scripts: it's in the
+  // service worker's address, so each deploy replaces the pages the last one saved.
+  env: { SITE_BUILD: Date.now().toString(36) },
   // The Genshin pages moved under /genshin when the games hub was added.
   // Keep the old addresses working for bookmarks and links.
   async redirects() {
@@ -57,6 +62,8 @@ const nextConfig = {
           { key: "Permissions-Policy", value: "camera=(), microphone=(), geolocation=()" },
         ],
       },
+      // Browsers always ask whether the service worker changed.
+      { source: "/sw.js", headers: [{ key: "Cache-Control", value: "no-cache" }] },
     ];
   },
 };

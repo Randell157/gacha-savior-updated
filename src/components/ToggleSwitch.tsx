@@ -1,8 +1,11 @@
+import type { OfflineLock } from "@/hooks/useOfflineLock";
 import { cn } from "@/lib/utils";
 
 /**
  * An on/off switch with its label (option A from `.mockups/showcase-settings.html`),
- * a button with `role="switch"` so screen readers say "on" or "off".
+ * a button with `role="switch"` so screen readers say "on" or "off". Switched off
+ * itself (`disabled`, or `lock` while offline), it keeps its knob's place and says
+ * "On" or "Off", so it's still clear which it is.
  */
 export default function ToggleSwitch({
   checked,
@@ -10,6 +13,7 @@ export default function ToggleSwitch({
   disabled = false,
   busy = false,
   describedBy,
+  lock,
   children,
 }: {
   checked: boolean;
@@ -18,17 +22,21 @@ export default function ToggleSwitch({
   /** Marks a save in flight with aria-busy/aria-disabled while keeping keyboard focus on the switch. */
   busy?: boolean;
   describedBy?: string;
+  /** From `useOfflineLock()`, for a switch that saves something */
+  lock?: OfflineLock;
   children: React.ReactNode;
 }) {
-  const inactive = disabled || busy;
+  const offline = !!lock?.offline;
+  const off = disabled || offline;
+  const inactive = off || busy;
   return (
     <button
       type="button"
       role="switch"
       aria-checked={checked}
       aria-busy={busy || undefined}
-      aria-disabled={busy || undefined}
-      aria-describedby={describedBy}
+      aria-disabled={busy || offline || undefined}
+      aria-describedby={[describedBy, offline && lock.id].filter(Boolean).join(" ") || undefined}
       disabled={disabled}
       onClick={() => {
         if (inactive) return;
@@ -43,9 +51,9 @@ export default function ToggleSwitch({
         aria-hidden="true"
         className={cn(
           "relative h-5 w-9 flex-none rounded-full transition-colors motion-reduce:transition-none",
-          busy
+          busy && !offline
             ? "border border-line bg-muted"
-            : disabled
+            : off
               ? "border border-dashed border-input bg-transparent"
               : checked
                 ? "bg-gold"
@@ -55,10 +63,10 @@ export default function ToggleSwitch({
         <span
           className={cn(
             "absolute top-0.5 h-4 w-4 rounded-full shadow-sm transition-[left] motion-reduce:transition-none",
-            busy
+            busy && !offline
               ? "left-2.5 bg-muted-foreground"
-              : disabled
-                ? "-mt-px left-0.5 bg-input"
+              : off
+                ? cn("-mt-px bg-muted-foreground shadow-none", checked ? "left-4" : "left-0.5")
                 : checked
                   ? "left-[18px] bg-card"
                   : "left-0.5 bg-card"
@@ -66,6 +74,11 @@ export default function ToggleSwitch({
         />
       </span>
       {children}
+      {off && (
+        <b aria-hidden="true" className="whitespace-nowrap">
+          · {checked ? "On" : "Off"}
+        </b>
+      )}
     </button>
   );
 }

@@ -2,6 +2,7 @@ import { Fragment } from "react";
 import Link from "next/link";
 import Header from "@/components/header";
 import Footer from "@/components/footer";
+import OfflineBanner from "@/components/OfflineBanner";
 import { cn } from "@/lib/utils";
 
 export interface Crumb {
@@ -127,6 +128,7 @@ export function PageFrame({ backdrop, children }: { backdrop?: React.ReactNode; 
         Skip to content
       </a>
       <Header />
+      <OfflineBanner />
       {/* isolate: a backdrop at -z-10 stays behind the page but above the ground. */}
       <main id="main" tabIndex={-1} className={cn("flex-1 focus:outline-none", backdrop != null && "relative isolate")}>
         {backdrop}

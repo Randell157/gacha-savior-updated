@@ -1,5 +1,14 @@
-import { doc, getDoc, serverTimestamp, setDoc, Timestamp, writeBatch } from "firebase/firestore";
+import {
+  doc,
+  serverTimestamp,
+  setDoc,
+  Timestamp,
+  writeBatch,
+  type DocumentReference,
+  type DocumentSnapshot,
+} from "firebase/firestore";
 import { db } from "@/lib/firebase";
+import { readDoc } from "@/lib/readDoc";
 import { readSavings, type SavingsInput } from "./pullSavings";
 import { chunkIds, pullsFromChunks, wishDocuments, type Pull, type WishMeta } from "./wishes";
 
@@ -19,13 +28,16 @@ export interface StoredWishes {
 
 const wishRef = (uid: string, id: string) => doc(db, "users", uid, "games", "genshin", "wishes", id);
 
+type Get = (ref: DocumentReference) => Promise<DocumentSnapshot>;
+
 /** Loads the saved wish history, or null before the first import. */
-export async function loadWishes(uid: string): Promise<StoredWishes | null> {
-  const snapshot = await getDoc(wishRef(uid, "meta"));
+export async function loadWishes(uid: string, get: Get = readDoc): Promise<StoredWishes | null> {
+  const snapshot = await get(wishRef(uid, "meta"));
   if (!snapshot.exists()) return null;
-  const meta = snapshot.data();
+  // An import the server hasn't confirmed yet has no date of its own: use this device's.
+  const meta = snapshot.data({ serverTimestamps: "estimate" });
   const chunks: WishMeta["chunks"] = typeof meta.chunks === "object" && meta.chunks ? meta.chunks : {};
-  const docs = await Promise.all(chunkIds(chunks).map((id) => getDoc(wishRef(uid, id))));
+  const docs = await Promise.all(chunkIds(chunks).map((id) => get(wishRef(uid, id))));
   return {
     gameUid: typeof meta.gameUid === "string" ? meta.gameUid : "",
     pulls: pullsFromChunks(docs.map((d) => d.data()?.items)),
@@ -55,8 +67,8 @@ export async function saveWishes(
 }
 
 /** Loads the Pull savings inputs, or null before they're first saved. */
-export async function loadSavings(uid: string): Promise<SavingsInput | null> {
-  const snapshot = await getDoc(wishRef(uid, "savings"));
+export async function loadSavings(uid: string, get: Get = readDoc): Promise<SavingsInput | null> {
+  const snapshot = await get(wishRef(uid, "savings"));
   return snapshot.exists() ? readSavings(snapshot.data()) : null;
 }
 

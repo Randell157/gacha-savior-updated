@@ -2,8 +2,11 @@
 
 import { useEffect, useId, useMemo, useRef, useState } from "react";
 import { Pencil, Tag, X } from "lucide-react";
+import OfflineNote from "@/components/OfflineNote";
 import { Button } from "@/components/ui/button";
 import { useGenshinData } from "@/hooks/useGenshinData";
+import { useOfflineLock } from "@/hooks/useOfflineLock";
+import { NOT_CONFIRMED, OFFLINE_TYPING } from "@/lib/offline";
 import {
   allTags,
   NO_NOTE,
@@ -51,6 +54,10 @@ export default function CharacterNotes({ characterKey, name }: { characterKey: s
   const tagBox = useRef<HTMLInputElement>(null);
   // Where focus goes once the panel switches: into the note box, or back to the button that opened it.
   const focusNext = useRef<"note" | "button" | null>(null);
+  // Which edit is open. A save that was waiting for the connection may finish after
+  // it was closed and another was opened, and mustn't close that one.
+  const edit = useRef(0);
+  const lock = useOfflineLock();
   const id = useId();
 
   useEffect(() => {
@@ -65,11 +72,14 @@ export default function CharacterNotes({ characterKey, name }: { characterKey: s
     setTyped("");
     setError(null);
     setStatus("");
+    setSaving(false);
+    edit.current++;
     focusNext.current = "note";
     setEditing(true);
   };
 
   const stop = () => {
+    edit.current++;
     focusNext.current = "button";
     setEditing(false);
   };
@@ -111,6 +121,7 @@ export default function CharacterNotes({ characterKey, name }: { characterKey: s
   };
 
   const save = async () => {
+    if (lock.offline) return;
     // A tag still in the box is saved too.
     const result = updateCharacterNote(characterNotes, characterKey, { note, tags: withTyped(typed) }, owned);
     if (!result.ok) {
@@ -118,7 +129,9 @@ export default function CharacterNotes({ characterKey, name }: { characterKey: s
       return;
     }
     setSaving(true);
+    const mine = edit.current;
     const ok = await setCharacterNotes(result.notes);
+    if (mine !== edit.current) return;
     setSaving(false);
     if (!ok) {
       setError("Your note and tags couldn't be saved. Check your connection and try again.");
@@ -143,7 +156,7 @@ export default function CharacterNotes({ characterKey, name }: { characterKey: s
           Notes
         </h2>
         {!editing && !empty && (
-          <Button ref={openButton} type="button" variant="outline" size="sm" onClick={start}>
+          <Button ref={openButton} type="button" variant="outline" size="sm" onClick={start} {...lock.control}>
             <Pencil className="mr-1.5 h-4 w-4" aria-hidden />
             Edit<span className="sr-only"> note and tags</span>
           </Button>
@@ -156,7 +169,7 @@ export default function CharacterNotes({ characterKey, name }: { characterKey: s
             Your own words on {name}: a note to remember what they need, and tags to group them on the
             Characters page.
           </p>
-          <Button ref={openButton} type="button" variant="outline" className="mt-3" onClick={start}>
+          <Button ref={openButton} type="button" variant="outline" className="mt-3" onClick={start} {...lock.control}>
             Add a note or tags
           </Button>
         </div>
@@ -180,6 +193,8 @@ export default function CharacterNotes({ characterKey, name }: { characterKey: s
           )}
         </div>
       )}
+
+      {!editing && <OfflineNote lock={lock} />}
 
       {editing && (
         <div
@@ -308,13 +323,14 @@ export default function CharacterNotes({ characterKey, name }: { characterKey: s
           )}
 
           <div className="flex gap-2">
-            <Button type="button" onClick={save} disabled={saving}>
-              {saving ? "Saving…" : "Save"}
+            <Button type="button" onClick={save} disabled={saving && !lock.offline} {...lock.control}>
+              {saving && !lock.offline ? "Saving…" : "Save"}
             </Button>
-            <Button type="button" variant="outline" onClick={stop} disabled={saving}>
+            <Button type="button" variant="outline" onClick={stop} disabled={saving && !lock.offline}>
               Cancel
             </Button>
           </div>
+          <OfflineNote lock={lock}>{saving ? NOT_CONFIRMED : OFFLINE_TYPING}</OfflineNote>
         </div>
       )}
 

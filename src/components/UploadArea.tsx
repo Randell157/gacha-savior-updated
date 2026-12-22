@@ -2,11 +2,15 @@
 
 import { useRef, useState } from "react";
 import { Upload } from "lucide-react";
+import OfflineNote from "@/components/OfflineNote";
 import { Button } from "@/components/ui/button";
+import { useOfflineLock } from "@/hooks/useOfflineLock";
+import { NOT_CONFIRMED } from "@/lib/offline";
 import { cn, formatUploadTime } from "@/lib/utils";
 
 interface UploadProps {
   onFile: (file: File) => void;
+  /** An upload is being saved */
   disabled?: boolean;
   /** File types the picker offers; defaults to .json */
   accept?: string;
@@ -14,10 +18,12 @@ interface UploadProps {
   inputLabel?: string;
 }
 
-/** Hidden file input plus drag-and-drop handlers shared by both upload styles. */
-function useFilePicker({ onFile, disabled, accept = ".json,application/json", inputLabel = "Upload a GOOD export (.json)" }: UploadProps) {
+/** Hidden file input plus drag-and-drop handlers shared by both upload styles. Both are off while offline. */
+function useFilePicker({ onFile, disabled: saving, accept = ".json,application/json", inputLabel = "Upload a GOOD export (.json)" }: UploadProps) {
   const inputRef = useRef<HTMLInputElement>(null);
   const [dragging, setDragging] = useState(false);
+  const lock = useOfflineLock();
+  const disabled = saving || lock.offline;
 
   const input = (
     <input
@@ -50,7 +56,17 @@ function useFilePicker({ onFile, disabled, accept = ".json,application/json", in
     },
   };
 
-  return { input, dragging, dropHandlers, open: () => inputRef.current?.click() };
+  return {
+    input,
+    dragging: dragging && !disabled,
+    dropHandlers,
+    open: () => inputRef.current?.click(),
+    lock,
+    /** An upload sent just before the connection went isn't stuck: it finishes later. */
+    note: <OfflineNote lock={lock}>{saving ? NOT_CONFIRMED : undefined}</OfflineNote>,
+    /** Whether to say it's being saved */
+    saving: !!saving && !lock.offline,
+  };
 }
 
 /**
@@ -74,7 +90,7 @@ export function UploadDropZone({
   ),
   ...props
 }: UploadProps & { title?: string; format?: React.ReactNode; howToTitle?: string; howTo?: React.ReactNode }) {
-  const { input, dragging, dropHandlers, open } = useFilePicker(props);
+  const { input, dragging, dropHandlers, open, lock, note, saving } = useFilePicker(props);
 
   return (
     <div>
@@ -90,20 +106,22 @@ export function UploadDropZone({
           <Upload className="h-5 w-5" />
         </div>
         <p className="font-semibold text-foreground">
-          {props.disabled ? "Saving to your account..." : title}
+          {saving ? "Saving to your account..." : title}
         </p>
         <p className="mt-1 text-sm text-muted-foreground">
           or{" "}
           <button
             type="button"
             onClick={open}
-            disabled={props.disabled}
+            disabled={saving}
+            {...lock.link}
             className="font-medium text-gold underline underline-offset-2 hover:text-foreground disabled:opacity-50"
           >
             choose a file
           </button>{" "}
           · {format}
         </p>
+        <div className="flex justify-center">{note}</div>
       </div>
       <details className="mt-3 border border-line bg-card px-4 py-3 text-sm" open>
         <summary className="cursor-pointer font-medium text-foreground">{howToTitle}</summary>
@@ -131,7 +149,7 @@ export function UploadBar({
   /** On phones, put the buttons on a row of their own in equal parts (the overview's two). */
   splitOnPhone?: boolean;
 }) {
-  const { input, dragging, dropHandlers, open } = useFilePicker(props);
+  const { input, dragging, dropHandlers, open, lock, note, saving } = useFilePicker(props);
 
   return (
     <div
@@ -152,13 +170,15 @@ export function UploadBar({
           size="sm"
           variant="outline"
           onClick={open}
-          disabled={props.disabled}
+          disabled={saving}
+          {...lock.control}
           className={cn(splitOnPhone && "flex-1 sm:flex-none")}
         >
           <Upload className="mr-1.5 h-4 w-4" />
-          {props.disabled ? "Saving..." : buttonLabel}
+          {saving ? "Saving..." : buttonLabel}
         </Button>
       </div>
+      {lock.offline && <div className="-mt-2 basis-full">{note}</div>}
     </div>
   );
 }

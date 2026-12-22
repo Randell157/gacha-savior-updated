@@ -5,11 +5,14 @@ import Link from "next/link";
 import { Check } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import OfflineNote from "@/components/OfflineNote";
 import MaterialList, { MaterialViewToggle, useMaterialView, type ExpRow } from "@/components/MaterialList";
 import { CRAFTING_NOTE, PlanSummary } from "@/components/CharacterPlan";
 import { LevelTarget } from "@/components/PlanTargets";
 import { useGenshinData } from "@/hooks/useGenshinData";
 import { useMaterialCosts } from "@/hooks/useMaterialCosts";
+import { useOfflineLock } from "@/hooks/useOfflineLock";
+import { NOT_CONFIRMED } from "@/lib/offline";
 import {
   WEAPON_EXP_ITEMS,
   findPlannedWeapon,
@@ -60,13 +63,17 @@ export default function WeaponPlan({ copies, rarity }: { copies: GoodWeapon[]; r
   const [targets, setTargets] = useState<Record<string, number>>({});
   const target = Math.max(targets[location ?? ""] ?? saved?.level ?? max, weapon.level);
   const [status, setStatus] = useState("");
+  const [saving, setSaving] = useState(false);
+  const lock = useOfflineLock();
 
   const plan = costs ? planWeapon(costs, rarity, weapon, target, data?.materials ?? {}) : null;
   const inPlanner = !!saved && Math.max(saved.level, weapon.level) === target;
   const full = !saved && plans.length >= MAX_PLANS;
 
   const addToPlanner = async () => {
+    setSaving(true);
     const ok = await setPlans(upsertPlan(plans, { kind: "weapon", key, location, level: target }));
+    setSaving(false);
     setStatus(ok ? (saved ? "Plan updated in the Planner tab." : "Added to the Planner tab.") : "Couldn't save the plan. Try again.");
   };
 
@@ -89,7 +96,7 @@ export default function WeaponPlan({ copies, rarity }: { copies: GoodWeapon[]; r
             </Link>
           </Button>
         ) : (
-          <Button type="button" size="sm" onClick={addToPlanner} disabled={full} title={full ? `The planner holds up to ${MAX_PLANS} plans` : undefined}>
+          <Button type="button" size="sm" onClick={addToPlanner} disabled={full} title={full ? `The planner holds up to ${MAX_PLANS} plans` : undefined} {...lock.control}>
             {saved ? "Update plan" : "Add to planner"}
           </Button>
         )}
@@ -124,6 +131,7 @@ export default function WeaponPlan({ copies, rarity }: { copies: GoodWeapon[]; r
         />
       </div>
 
+      {(saving || !inPlanner) && <OfflineNote lock={lock}>{saving ? NOT_CONFIRMED : undefined}</OfflineNote>}
       <p role="status" className="mt-2 min-h-[1.25rem] text-sm text-muted-foreground">
         {status}
       </p>

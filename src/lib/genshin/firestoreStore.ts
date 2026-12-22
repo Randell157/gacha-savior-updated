@@ -1,7 +1,6 @@
 import {
   arrayUnion,
   doc,
-  getDoc,
   runTransaction,
   serverTimestamp,
   setDoc,
@@ -15,6 +14,7 @@ import {
   type WriteBatch,
 } from "firebase/firestore";
 import { db } from "@/lib/firebase";
+import { readDoc } from "@/lib/readDoc";
 import { parseGood } from "./parseGood";
 import type { GenshinData } from "./types";
 import type { BuildSnapshot } from "./showcaseBuild";
@@ -131,11 +131,12 @@ function normalizeSnapshot(value: unknown): BuildSnapshot | null {
  */
 export async function loadGenshin(
   uid: string,
-  get: (ref: DocumentReference) => Promise<DocumentSnapshot> = getDoc
+  get: (ref: DocumentReference) => Promise<DocumentSnapshot> = readDoc
 ): Promise<StoredGenshin | null> {
   const snapshot = await get(gameRef(uid));
   if (!snapshot.exists()) return null;
-  const stored = snapshot.data() ?? {};
+  // An upload the server hasn't confirmed yet has no date of its own: use this device's.
+  const stored = snapshot.data({ serverTimestamps: "estimate" }) ?? {};
 
   const chunkCount = typeof stored.artifactChunkCount === "number" ? stored.artifactChunkCount : 0;
   const [timeline, ...chunks] = await Promise.all([

@@ -3,12 +3,9 @@
 import { Fragment, useEffect, useRef, useState } from "react";
 import Image from "next/image";
 import Link from "next/link";
-import { usePathname, useRouter } from "next/navigation";
-import { signOut } from "firebase/auth";
-import { auth } from "@/lib/firebase";
-import { setSignedInCookie } from "@/lib/signedInCookie";
+import { usePathname } from "next/navigation";
 import { useAuth } from "@/contexts/AuthContext";
-import { clearRememberedTabState } from "@/hooks/useRememberedState";
+import { useLogOut } from "@/components/LogOut";
 import ProfilePicture from "@/components/ProfilePicture";
 import { GAMES, gameForPath, isCurrentLink, type Game, type NavLink } from "@/lib/games";
 import { Button } from "@/components/ui/button";
@@ -66,9 +63,10 @@ export default function Header() {
   const installMode = useInstallMode();
   const [installDialogOpen, setInstallDialogOpen] = useState(false);
   const accountTriggerRef = useRef<HTMLButtonElement>(null);
-  const openingInstallDialog = useRef(false);
+  /** The menu is closing because a dialog is opening, so focus goes there, not back to the menu's button. */
+  const openingDialog = useRef(false);
+  const { logOut, dialog: logOutDialog } = useLogOut(() => accountTriggerRef.current?.focus());
   const pathname = usePathname();
-  const router = useRouter();
   const game = gameForPath(pathname);
   const signedIn = Boolean(user);
   const home = signedIn ? "/dashboard" : "/";
@@ -83,17 +81,6 @@ export default function Header() {
   useEffect(() => {
     if (!loading && !user) setGameTheme("genshin");
   }, [loading, user]);
-
-  const handleLogout = async () => {
-    try {
-      await signOut(auth);
-      setSignedInCookie(false);
-      clearRememberedTabState();
-      router.push("/login");
-    } catch (error) {
-      console.error("Failed to log out", error);
-    }
-  };
 
   return (
     <header className="border-b border-rail-line bg-rail text-rail-foreground">
@@ -175,8 +162,8 @@ export default function Header() {
                 align="end"
                 className="w-60"
                 onCloseAutoFocus={(event) => {
-                  if (openingInstallDialog.current) {
-                    openingInstallDialog.current = false;
+                  if (openingDialog.current) {
+                    openingDialog.current = false;
                     event.preventDefault();
                   }
                 }}
@@ -206,7 +193,7 @@ export default function Header() {
                     <DropdownMenuItem
                       onSelect={() => {
                         if (installMode === "ios") {
-                          openingInstallDialog.current = true;
+                          openingDialog.current = true;
                           setInstallDialogOpen(true);
                         } else {
                           void triggerInstallPrompt();
@@ -221,7 +208,11 @@ export default function Header() {
                   </>
                 )}
                 <DropdownMenuSeparator />
-                <DropdownMenuItem onClick={handleLogout} className="cursor-pointer text-danger-text focus:text-danger-text">
+                <DropdownMenuItem
+                  onSelect={() => {
+                    openingDialog.current = logOut();
+                  }}
+                  className="cursor-pointer text-danger-text focus:text-danger-text">
                   <LogOut className="mr-2 h-4 w-4" />
                   Log out
                 </DropdownMenuItem>
@@ -244,6 +235,7 @@ export default function Header() {
           <PhoneMenu links={links} label={navLabel} pathname={pathname} overviewHref={overviewHref} isGame={Boolean(game)} />
         </div>
       </div>
+      {logOutDialog}
       <InstallAppDialog
         open={installDialogOpen}
         onOpenChange={setInstallDialogOpen}

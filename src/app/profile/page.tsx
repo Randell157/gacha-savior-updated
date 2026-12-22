@@ -3,7 +3,9 @@
 import Link from "next/link";
 import { useAuth } from "@/contexts/AuthContext";
 import { useGenshinData } from "@/hooks/useGenshinData";
+import { useOfflineLock } from "@/hooks/useOfflineLock";
 import { Button } from "@/components/ui/button";
+import OfflineNote from "@/components/OfflineNote";
 import PageShell from "@/components/PageShell";
 import RequireAuth from "@/components/RequireAuth";
 import ChangePassword from "@/components/ChangePassword";
@@ -26,6 +28,7 @@ export default function ProfilePage() {
 function Profile() {
   const { user, createdAt } = useAuth();
   const { lastUploadedAt } = useGenshinData();
+  const lock = useOfflineLock();
   const joined = createdAt ? new Date(createdAt) : null;
 
   return (
@@ -35,13 +38,13 @@ function Profile() {
       <div className="overflow-hidden border-y border-line bg-card sm:border">
       <DetailRows>
         <DetailRow label="Picture">
-          <ChangePicture />
+          <ChangePicture lock={lock} />
         </DetailRow>
         <DetailRow label="Username">
-          <ChangeUsername />
+          <ChangeUsername lock={lock} />
         </DetailRow>
         <DetailRow label="Public profile" className="sm:!items-start">
-          <PublicProfileRow />
+          <PublicProfileRow lock={lock} />
         </DetailRow>
         <DetailRow label="Email">
           <ProfileEmail email={user?.email} />
@@ -52,7 +55,7 @@ function Profile() {
             : "—"}
         </DetailRow>
         <DetailRow label="Password">
-          <ChangePassword />
+          <ChangePassword lock={lock} />
         </DetailRow>
         <DetailRow label="Last upload">
           <span className="flex flex-wrap items-baseline gap-x-4">
@@ -67,6 +70,11 @@ function Profile() {
           </span>
         </DetailRow>
       </DetailRows>
+      {lock.offline && (
+        <div className="border-t border-line/45 px-4 py-3 sm:px-6">
+          <OfflineNote lock={lock} className="mt-0" />
+        </div>
+      )}
       <div className="border-t border-line px-4 py-4 sm:px-6">
         <Button asChild variant="outline">
           <Link href="/dashboard">Back to your games</Link>

@@ -3,6 +3,7 @@
 import { useState, type KeyboardEvent } from "react";
 import { Plus } from "lucide-react";
 import RarityIcon from "@/components/RarityIcon";
+import type { OfflineLock } from "@/hooks/useOfflineLock";
 import SearchInput from "@/components/SearchInput";
 import { Button } from "@/components/ui/button";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
@@ -24,6 +25,7 @@ export default function WeaponPicker({
   disabled,
   planned,
   onPick,
+  lock,
 }: {
   /** The "Add a weapon" button, so focus can come back to it */
   triggerRef?: React.Ref<HTMLButtonElement>;
@@ -32,9 +34,12 @@ export default function WeaponPicker({
   /** True for a copy that already has a plan */
   planned: (weapon: GoodWeapon) => boolean;
   onPick: (weapon: GoodWeapon) => void;
+  lock: OfflineLock;
 }) {
   const [open, setOpen] = useState(false);
   const [query, setQuery] = useState("");
+  // Closed for good, or it would open again by itself on reconnecting.
+  if (open && lock.offline) setOpen(false);
 
   // One entry per weapon and holder; for unequipped copies, the highest level.
   const entries = new Map<string, GoodWeapon>();
@@ -76,7 +81,7 @@ export default function WeaponPicker({
       }}
     >
       <PopoverTrigger asChild>
-        <Button ref={triggerRef} type="button" variant="outline" disabled={disabled}>
+        <Button ref={triggerRef} type="button" variant="outline" disabled={disabled} {...lock.control}>
           <Plus className="mr-1.5 h-4 w-4" aria-hidden="true" />
           Add a weapon
         </Button>

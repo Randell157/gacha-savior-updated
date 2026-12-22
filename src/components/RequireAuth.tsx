@@ -6,6 +6,7 @@ import { useAuth } from "@/contexts/AuthContext";
 import { useGenshinData } from "@/hooks/useGenshinData";
 import PageSkeleton, { type SkeletonKind } from "@/components/PageSkeleton";
 import FinishSignup from "@/components/FinishSignup";
+import { loadSavedPage } from "@/lib/offlineNavigation";
 import { useFadeAfterLoading } from "@/hooks/useFadeAfterLoading";
 
 /**
@@ -35,7 +36,7 @@ export default function RequireAuth({
 
   useEffect(() => {
     if (redirect) {
-      router.replace("/login");
+      if (!loadSavedPage("/login", { replace: true })) router.replace("/login");
     }
   }, [redirect, router]);
 

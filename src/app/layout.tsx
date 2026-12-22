@@ -4,6 +4,9 @@ import { GenshinDataProvider } from "@/contexts/GenshinDataContext";
 import { WishDataProvider } from "@/contexts/WishDataContext";
 import { ThemeProvider } from "@/components/ThemeControls";
 import { InstallAppListener } from "@/components/InstallApp";
+import { OfflineAnnouncer } from "@/components/OfflineBanner";
+import OfflineErrorBoundary from "@/components/OfflineErrorBoundary";
+import ServiceWorker from "@/components/ServiceWorker";
 import { Cinzel, Marcellus, Nunito_Sans, Oswald } from "next/font/google";
 import "./globals.css";
 
@@ -55,8 +58,14 @@ export default function RootLayout({
       <body className={`${display.variable} ${sans.variable} ${hsr.variable} ${zzz.variable} font-sans antialiased`}>
         <ThemeProvider>
           <InstallAppListener />
+          <ServiceWorker />
           <AuthProvider>
-            <GenshinDataProvider><WishDataProvider>{children}</WishDataProvider></GenshinDataProvider>
+            <GenshinDataProvider>
+              <WishDataProvider>
+                <OfflineErrorBoundary>{children}</OfflineErrorBoundary>
+                <OfflineAnnouncer />
+              </WishDataProvider>
+            </GenshinDataProvider>
           </AuthProvider>
         </ThemeProvider>
       </body>

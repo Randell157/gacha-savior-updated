@@ -4,12 +4,13 @@ import { useEffect, useRef, useState } from "react";
 import dynamic from "next/dynamic";
 import { Search } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { loadQuickSearch } from "@/lib/laterParts";
 import { cn } from "@/lib/utils";
 import { RAIL_BUTTON } from "@/components/railStyles";
 
 // The dialog and its data (every name, plus the material cost file) load the
 // first time the search opens, so they stay out of every page's first load.
-const QuickSearchDialog = dynamic(() => import("@/components/QuickSearchDialog"), { ssr: false });
+const QuickSearchDialog = dynamic(loadQuickSearch, { ssr: false });
 
 /**
  * The header's search button (design "A" from `.mockups/quick-search.html`),

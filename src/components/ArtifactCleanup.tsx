@@ -4,6 +4,8 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { Bookmark, X } from "lucide-react";
 import { useGenshinData } from "@/hooks/useGenshinData";
 import { useRememberedState } from "@/hooks/useRememberedState";
+import { useOfflineLock } from "@/hooks/useOfflineLock";
+import OfflineNote from "@/components/OfflineNote";
 import { Button } from "@/components/ui/button";
 import { FilterChip, NoMatches } from "@/components/FilterChip";
 import ArtifactCard from "@/components/ArtifactCard";
@@ -95,6 +97,7 @@ export default function ArtifactCleanup({
   const [saveFailed, setSaveFailed] = useState(false);
   const [droppedSeen, setDroppedSeen] = useState(false);
   const undo = useRef<HTMLButtonElement>(null);
+  const lock = useOfflineLock();
   const full = keepMarks.length >= MAX_KEEP_MARKS;
 
   // The piece just pressed leaves the view it was in, so focus moves to Undo.
@@ -167,6 +170,7 @@ export default function ArtifactCleanup({
         aria-label={isKept ? `Stop keeping ${name}` : `Keep ${name}`}
         disabled={!isKept && full}
         onClick={() => toggleKeep(index)}
+        {...lock.control}
         className={cn(
           "mt-3",
           isKept && "border-primary bg-primary text-primary-foreground hover:bg-primary/90 hover:text-primary-foreground"
@@ -191,6 +195,7 @@ export default function ArtifactCleanup({
           ref={undo}
           type="button"
           onClick={undoLast}
+          {...lock.link}
           className="font-bold text-gold underline underline-offset-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
         >
           Undo
@@ -299,6 +304,7 @@ export default function ArtifactCleanup({
           instead, or stop keeping some.
         </p>
       )}
+      {(keptAnnouncement || (showKept ? keptList.length > 0 : entries.length > 0)) && <OfflineNote lock={lock} className="mb-4 mt-0" />}
       {keptAnnouncement}
 
       {showKept ? (
