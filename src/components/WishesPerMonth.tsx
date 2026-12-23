@@ -3,6 +3,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import Segmented from "@/components/Segmented";
 import { monthlyCounts, type Pull, type WishPool } from "@/lib/genshin/wishes";
+import { MONTHS } from "@/lib/months";
 import { cn } from "@/lib/utils";
 
 // "Wishes per month" on the Wishes page (option C from .mockups/wish-chart.html):
@@ -12,7 +13,6 @@ import { cn } from "@/lib/utils";
 // from .mockups/chart-click.html); WishStats does the finding.
 
 type Range = "12" | "24" | "all";
-const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
 const monthName = (month: string) => `${MONTHS[Number(month.slice(5)) - 1]} ${month.slice(0, 4)}`;
 const n = (value: number) => value.toLocaleString("en-US");
 /** A round top for the axis: the first of these at or above the busiest month. */
@@ -24,12 +24,12 @@ type Props = {
   pool: WishPool;
   label: string;
   /** The month ("2026-06") last pressed, tinted until something else is chosen. */
-  picked?: string | null;
+  picked: string | null;
   /** Called when a month with a 5★ is pressed, to find it in the 5★ history. */
-  onPickMonth?: (month: string) => void;
+  onPickMonth: (month: string) => void;
 };
 
-export default function WishesPerMonth({ pulls, pool, label, picked = null, onPickMonth }: Props) {
+export default function WishesPerMonth({ pulls, pool, label, picked, onPickMonth }: Props) {
   const [range, setRange] = useState<Range>("24");
   const [width, setWidth] = useState(0);
   const [hover, setHover] = useState<number | null>(null);
@@ -55,7 +55,7 @@ export default function WishesPerMonth({ pulls, pool, label, picked = null, onPi
   const left = 36, right = 4, top = 14, bottom = 24;
   const innerW = Math.max(0, width - left - right), innerH = height - top - bottom;
   const max = niceMax(Math.max(1, ...months.map((m) => m.wishes)));
-  const band = months.length ? innerW / months.length : 0;
+  const band = innerW / months.length;
   const barW = Math.max(2, Math.min(24, band * 0.7));
   const radius = Math.min(4, barW / 2);
   const y = (v: number) => top + innerH - (v / max) * innerH;
@@ -129,8 +129,8 @@ export default function WishesPerMonth({ pulls, pool, label, picked = null, onPi
               const mon = Number(m.month.slice(5));
               const h = y(0) - y(m.wishes);
               const r = Math.min(radius, h);
-              const pressable = !!onPickMonth && m.fiveStars.length > 0;
-              const pick = () => onPickMonth?.(m.month);
+              const pressable = m.fiveStars.length > 0;
+              const pick = () => onPickMonth(m.month);
               return (
                 <g key={m.month}>
                   {picked === m.month && (

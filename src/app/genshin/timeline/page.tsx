@@ -13,8 +13,8 @@ import { useGenshinData } from "@/hooks/useGenshinData";
 import { useNow } from "@/hooks/useNow";
 import { useRememberedState } from "@/hooks/useRememberedState";
 import { useWishData } from "@/hooks/useWishData";
-import { metricChange, pullDate, TIMELINE_METRICS, type TimelineMetric } from "@/lib/genshin/timeline";
-import { POOLS, poolOf, uigfTimezone, type Pull } from "@/lib/genshin/wishes";
+import { metricChange, TIMELINE_METRICS, type TimelineMetric } from "@/lib/genshin/timeline";
+import { POOLS, poolOf, pullDate, uigfTimezone, type Pull } from "@/lib/genshin/wishes";
 import { cn } from "@/lib/utils";
 
 // The Timeline tab (Phase 9 step 5, picks 1B, 2X, 3-1, 4, 5a and 6 from

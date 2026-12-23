@@ -6,6 +6,7 @@
  * v4 keeps Genshin accounts under `hk4e: [{ uid, timezone, list }]`; v3 has one
  * account, with `info.uid` and a top-level `list`.
  */
+import { MONTHS } from "../months.ts";
 
 export type WishPool = "character" | "weapon" | "standard" | "chronicled" | "beginner";
 
@@ -48,6 +49,9 @@ export const POOLS: { pool: WishPool; label: string; hardPity: number | null }[]
   { pool: "chronicled", label: "Chronicled Wish", hardPity: 90 },
   { pool: "beginner", label: "Beginners' Wish", hardPity: null },
 ];
+
+/** A pool's name as the game writes it. */
+export const poolLabel = (pool: WishPool) => POOLS.find((p) => p.pool === pool)!.label;
 
 export type PityBand = "early" | "soft" | "hard";
 
@@ -118,6 +122,31 @@ export function compareIds(a: string, b: string): number {
  */
 export const byOrder = (a: Pull, b: Pull) => (a.time < b.time ? -1 : a.time > b.time ? 1 : compareIds(a.id, b.id));
 
+/** One pool's pulls, oldest first. */
+export const poolPulls = (pulls: Pull[], pool: WishPool) => pulls.filter((p) => poolOf(p.gachaType) === pool).sort(byOrder);
+
+/** "2026-03-05 02:07:00" (server time, as the game wrote it), or just its date, to "Mar 5". */
+export const wishDay = (time: string) => `${MONTHS[Number(time.slice(5, 7)) - 1]} ${Number(time.slice(8, 10))}`;
+
+/** The same with its year: "Mar 5, 2026". */
+export const wishDate = (time: string) => `${wishDay(time)}, ${time.slice(0, 4)}`;
+
+/**
+ * A pull's time as the game wrote it ("YYYY-MM-DD HH:MM:SS", the server's
+ * local time) as a moment, using the server's UTC offset in hours when known
+ * (`uigfTimezone`), else this device's time zone. Null when unreadable.
+ */
+export function pullDate(time: string, serverOffset: number | null): Date | null {
+  const m = /^(\d{4})-(\d{2})-(\d{2})[ T](\d{2}):(\d{2}):(\d{2})/.exec(time);
+  if (!m) return null;
+  const [y, mo, d, h, mi, se] = m.slice(1).map(Number);
+  const date =
+    serverOffset === null
+      ? new Date(y, mo - 1, d, h, mi, se)
+      : new Date(Date.UTC(y, mo - 1, d, h, mi, se) - serverOffset * 3600 * 1000);
+  return Number.isNaN(date.getTime()) ? null : date;
+}
+
 type Raw = Record<string, unknown>;
 const isObject = (v: unknown): v is Raw => typeof v === "object" && v !== null && !Array.isArray(v);
 /** UIGF fields are strings, but some tools write numbers. */
@@ -125,6 +154,7 @@ const str = (v: unknown) => (typeof v === "string" ? v : typeof v === "number" &
 
 const TIME = /^\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2}$/;
 const ID = /^\d{1,19}$/;
+const isRarity = (n: unknown): n is Pull["rarity"] => n === 3 || n === 4 || n === 5;
 
 function parsePull(raw: unknown, lookup: ItemLookup): Pull | null {
   if (!isObject(raw)) return null;
@@ -136,7 +166,7 @@ function parsePull(raw: unknown, lookup: ItemLookup): Pull | null {
 
   const known = itemId ? lookup(itemId) : undefined;
   const rarity = known?.rarity ?? Number(str(raw.rank_type));
-  if (rarity !== 3 && rarity !== 4 && rarity !== 5) return null;
+  if (!isRarity(rarity)) return null;
   const name = known?.name ?? str(raw.name);
   if (!name) return null;
   // Character ids have 8 digits (10000089) and weapon ids 5 (11509); item_type
@@ -207,7 +237,8 @@ export function parseUigfText(text: string, lookup: ItemLookup): ParseUigfResult
 /** paimon.moe's made-up ids are 13 digits; the game's are 18 or 19. */
 export const isPaimonId = (id: string) => id.length === 13;
 
-const keyName = (name: string) => name.toLowerCase().replace(/[^a-z0-9]/g, "");
+/** An item's key from its English name, as banners.json writes it: lowercase letters and digits. */
+export const itemKey = (name: string) => name.toLowerCase().replace(/[^a-z0-9]/g, "");
 
 /**
  * A key that finds the same pull in two exports without ids: pool, time, name,
@@ -218,7 +249,7 @@ const keyName = (name: string) => name.toLowerCase().replace(/[^a-z0-9]/g, "");
 function pullKeys(pulls: Pull[]): string[] {
   const seen = new Map<string, number>();
   return pulls.map((p) => {
-    const base = `${poolOf(p.gachaType)}|${p.time}|${keyName(p.name)}`;
+    const base = `${poolOf(p.gachaType)}|${p.time}|${itemKey(p.name)}`;
     const n = seen.get(base) ?? 0;
     seen.set(base, n + 1);
     return `${base}|${n}`;
@@ -264,8 +295,8 @@ export type NameLookup = (name: string) => (WishItem & { itemId: string }) | und
 
 /** Builds a NameLookup from the same table as ItemLookup (`wishItems.json`'s `items`). */
 export function nameLookup(items: Record<string, WishItem>): NameLookup {
-  const byName = new Map(Object.entries(items).map(([itemId, item]) => [keyName(item.name), { ...item, itemId }]));
-  return (name) => byName.get(keyName(name));
+  const byName = new Map(Object.entries(items).map(([itemId, item]) => [itemKey(item.name), { ...item, itemId }]));
+  return (name) => byName.get(itemKey(name));
 }
 
 const PAIMON_SHEETS: Record<string, string> = {
@@ -316,7 +347,7 @@ export function parsePaimon(sheets: Record<string, string[][]>, lookup: NameLook
       const [type, rawName, time, stars, , , , , part] = row;
       const known = rawName ? lookup(rawName) : undefined;
       const rarity = Number(stars);
-      if (!TIME.test(time ?? "") || !rawName || (rarity !== 3 && rarity !== 4 && rarity !== 5)) {
+      if (!TIME.test(time ?? "") || !rawName || !isRarity(rarity)) {
         skipped++;
         continue;
       }
@@ -367,7 +398,7 @@ export interface PoolStats {
 
 /** Stats for one pool. `pulls` may hold every pool; the others are ignored. */
 export function poolStats(pulls: Pull[], pool: WishPool): PoolStats {
-  const list = pulls.filter((p) => poolOf(p.gachaType) === pool).sort(byOrder);
+  const list = poolPulls(pulls, pool);
   const fiveStars: FiveStarPull[] = [];
   let since5 = 0;
   let since4 = 0;
@@ -417,7 +448,7 @@ export interface MonthCount {
  * last, with empty months included as 0 so a chart's columns stay evenly spaced.
  */
 export function monthlyCounts(pulls: Pull[], pool: WishPool): MonthCount[] {
-  const list = pulls.filter((p) => poolOf(p.gachaType) === pool).sort(byOrder);
+  const list = poolPulls(pulls, pool);
   if (!list.length) return [];
   const byMonth = new Map<string, MonthCount>();
   for (const p of list) {
@@ -447,7 +478,7 @@ export function monthlyCounts(pulls: Pull[], pool: WishPool): MonthCount[] {
  * Firestore limits a document to 1 MiB. A stored pull is about 150 bytes, so
  * 2,000 per chunk is well under it.
  */
-export const PULLS_PER_CHUNK = 2000;
+const PULLS_PER_CHUNK = 2000;
 
 export function chunkPulls(pulls: Pull[], size = PULLS_PER_CHUNK): Pull[][] {
   const chunks: Pull[][] = [];
@@ -472,7 +503,7 @@ export function wishDocuments(gameUid: string, pulls: Pull[]): { meta: WishMeta;
   const meta: WishMeta = { gameUid, totals: {}, chunks: {} };
   const chunks: { id: string; items: Pull[] }[] = [];
   for (const { pool } of POOLS) {
-    const list = pulls.filter((p) => poolOf(p.gachaType) === pool).sort(byOrder);
+    const list = poolPulls(pulls, pool);
     if (!list.length) continue;
     const parts = chunkPulls(list);
     meta.totals[pool] = list.length;
@@ -493,7 +524,7 @@ const isPull = (p: unknown): p is Pull =>
   typeof p.gachaType === "string" && poolOf(p.gachaType) !== undefined &&
   typeof p.itemId === "string" &&
   typeof p.name === "string" && p.name !== "" &&
-  (p.rarity === 3 || p.rarity === 4 || p.rarity === 5) &&
+  isRarity(p.rarity) &&
   (p.type === "Character" || p.type === "Weapon") &&
   typeof p.time === "string" && TIME.test(p.time);
 
@@ -542,19 +573,25 @@ export interface FiftyFiftyRecord {
 }
 
 /**
- * The Character Event 50/50s: how many were won and lost. Capturing Radiance
- * (5.0 on) can turn a loss into a win, which the history can't show, so a win
- * here may have been one.
+ * How many of these 5★s won and lost their 50/50. Capturing Radiance (5.0 on)
+ * can turn a loss into a win, which the history can't show, so a win here may
+ * have been one.
  */
-export function fiftyFiftyRecord(pulls: Pull[]): FiftyFiftyRecord {
+export function tallyFiftyFifty(fiveStars: FiveStarPull[]): FiftyFiftyRecord {
   const record = { won: 0, lost: 0, guaranteed: 0 };
-  for (const { fiftyFifty } of poolStats(pulls, "character").fiveStars) if (fiftyFifty) record[fiftyFifty]++;
+  for (const { fiftyFifty } of fiveStars) if (fiftyFifty) record[fiftyFifty]++;
   const played = record.won + record.lost;
   return { ...record, winRate: played ? record.won / played : null };
 }
 
+/** The Character Event 50/50s of a whole history. */
+export const fiftyFiftyRecord = (pulls: Pull[]) => tallyFiftyFifty(poolStats(pulls, "character").fiveStars);
+
 /** UIGF's `uigf_gacha_type` folds the second Character Event banner (400) into 301. */
 const UIGF_GACHA_TYPE: Record<string, string> = { "400": "301" };
+
+/** True for a game account's UID; paimon.moe files have none, so a history's may be "". */
+export const isGameUid = (uid: string) => /^\d{9,10}$/.test(uid);
 
 /**
  * The server's offset from UTC in hours, which UIGF v4 asks for: a UID starting

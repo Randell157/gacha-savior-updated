@@ -7,7 +7,6 @@ import OfflineNote from "@/components/OfflineNote";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import Segmented from "@/components/Segmented";
-import { wishDate } from "@/components/WishStats";
 import {
   addDays,
   CHARACTER_HARD_PITY,
@@ -16,13 +15,16 @@ import {
   pullSavings,
   readSavings,
   SAVINGS_LIMITS,
+  STARDUST_FATES_PER_MONTH,
+  STARDUST_PER_FATE,
+  STARGLITTER_PER_FATE,
   type IncomePer,
   type SavedPity,
   type SavingsInput,
   type SavingsResult,
 } from "@/lib/genshin/pullSavings";
 import { CURRENCY_FILE_MAX_BYTES, readCurrencyFile } from "@/lib/genshin/currencyFile";
-import { byOrder, poolOf, poolStats, PRIMOGEMS_PER_WISH, type Pull } from "@/lib/genshin/wishes";
+import { poolPulls, poolStats, PRIMOGEMS_PER_WISH, wishDate, wishDay, type Pull } from "@/lib/genshin/wishes";
 import { useOfflineLock } from "@/hooks/useOfflineLock";
 import { OFFLINE_SAVINGS } from "@/lib/offline";
 import { cn } from "@/lib/utils";
@@ -37,22 +39,17 @@ import { cn } from "@/lib/utils";
 /** How long the answer waits after the last change before screen readers hear it. */
 const ANNOUNCE_DELAY = 1000;
 
-const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
 const count = (n: number) => n.toLocaleString("en-US");
 const plural = (n: number, one: string, many: string) => `${count(n)} ${n === 1 ? one : many}`;
 
 /** "Jan 3" this year, "Jan 3, 2027" in another. */
-function dayWords(date: string, today: string) {
-  const [y, m, d] = date.split("-").map(Number);
-  return `${MONTHS[m - 1]} ${d}${date.slice(0, 4) === today.slice(0, 4) ? "" : `, ${y}`}`;
-}
+const dayWords = (date: string, today: string) => (date.slice(0, 4) === today.slice(0, 4) ? wishDay(date) : wishDate(date));
 
 /** Character Event pity and guarantee from the history, and the newest such wish's day; null with none. */
 function savedPity(pulls: Pull[]): (SavedPity & { newest: string }) | null {
-  const character = pulls.filter((pull) => poolOf(pull.gachaType) === "character");
-  if (character.length === 0) return null;
+  const newest = poolPulls(pulls, "character").at(-1);
+  if (!newest) return null;
   const stats = poolStats(pulls, "character");
-  const newest = character.reduce((a, b) => (byOrder(a, b) >= 0 ? a : b));
   return { pity: stats.pity5, guaranteed: !!stats.guaranteed, newest: wishDate(newest.time) };
 }
 
@@ -168,11 +165,11 @@ export default function PullSavings({
     setScan({ id: readNumber, scannedOn: read.scannedOn, acquaint: read.counts.acquaintFate, edited: false, unread });
   };
 
-  const numberField = (key: CountKey, label: string, icon: string, max: number) => (
+  const numberField = (key: CountKey, icon: string) => (
     <div className="flex flex-col gap-1">
       <label htmlFor={`${id}-${key}`} className="flex items-start gap-1.5 text-sm font-bold leading-tight text-ink-2">
         <Image src={`/material-icons/${icon}.webp`} alt="" width={20} height={20} className="h-5 w-5 shrink-0" />
-        {label}
+        {COUNT_NAMES[key]}
       </label>
       <Input
         id={`${id}-${key}`}
@@ -181,7 +178,7 @@ export default function PullSavings({
         placeholder="0"
         maxLength={12}
         value={fields[key]}
-        onChange={(e) => typed({ [key]: digits(e.target.value, max) })}
+        onChange={(e) => typed({ [key]: digits(e.target.value, SAVINGS_LIMITS[key]) })}
         // The gold line says why the box wasn't filled, for screen readers that reach it later.
         aria-describedby={[scan?.unread.includes(key) && `${id}-unread`, unsaved].filter(Boolean).join(" ") || undefined}
         // Dashed while it holds a number the last scan couldn't read.
@@ -230,10 +227,10 @@ export default function PullSavings({
             </p>
           )}
           <div className="grid grid-cols-2 gap-x-3 gap-y-3.5">
-            {numberField("primogems", "Primogems", "primogem", SAVINGS_LIMITS.primogems)}
-            {numberField("fates", "Intertwined Fates", "intertwinedfate", SAVINGS_LIMITS.fates)}
-            {numberField("starglitter", "Masterless Starglitter", "masterlessstarglitter", SAVINGS_LIMITS.starglitter)}
-            {numberField("stardust", "Masterless Stardust", "masterlessstardust", SAVINGS_LIMITS.stardust)}
+            {numberField("primogems", "primogem")}
+            {numberField("fates", "intertwinedfate")}
+            {numberField("starglitter", "masterlessstarglitter")}
+            {numberField("stardust", "masterlessstardust")}
           </div>
           {scan && scan.acquaint !== 0 && (
             <p className="flex items-start gap-1.5 text-xs text-muted-foreground">
@@ -586,14 +583,14 @@ function Sum({ result, input }: { result: OkResult; input: SavingsInput }) {
     ],
     ["Intertwined Fates", `+ ${count(input.fates)}`],
     [
-      "Masterless Starglitter ÷ 5",
+      `Masterless Starglitter ÷ ${STARGLITTER_PER_FATE}`,
       <>
         + {count(result.fromStarglitter)}
         {result.starglitterLeftOver > 0 && <span className={aside}>{result.starglitterLeftOver} left over</span>}
       </>,
     ],
     [
-      "Masterless Stardust ÷ 75, at most 5 a month",
+      `Masterless Stardust ÷ ${STARDUST_PER_FATE}, at most ${STARDUST_FATES_PER_MONTH} a month`,
       <>
         + {count(result.fromStardust)}
         <span className={aside}>

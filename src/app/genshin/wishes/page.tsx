@@ -12,7 +12,7 @@ import BannerHistory from "@/components/BannerHistory";
 import PullSavings from "@/components/PullSavings";
 import Segmented from "@/components/Segmented";
 import { UploadBar, UploadDropZone } from "@/components/UploadArea";
-import WishStats, { wishDate } from "@/components/WishStats";
+import WishStats from "@/components/WishStats";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
@@ -22,7 +22,8 @@ import { useOfflineLock } from "@/hooks/useOfflineLock";
 import { useSampleWishes } from "@/hooks/useSampleWishes";
 import { useRememberedState } from "@/hooks/useRememberedState";
 import { useWishData } from "@/hooks/useWishData";
-import { nameLookup, parsePaimon, parseUigfText, toUigf, type ParseUigfResult, type Pull, type WishAccount, type WishItem } from "@/lib/genshin/wishes";
+import { localDay } from "@/lib/genshin/pullSavings";
+import { isGameUid, nameLookup, parsePaimon, parseUigfText, toUigf, wishDate, type ParseUigfResult, type Pull, type WishAccount, type WishItem } from "@/lib/genshin/wishes";
 import { formatUploadTime, cn } from "@/lib/utils";
 import { readXlsx } from "@/lib/xlsx";
 import { version } from "../../../../package.json";
@@ -47,6 +48,15 @@ export default function WishesPage() {
     </RequireAuth>
   );
 }
+
+const yearLink = (
+  <Button asChild size="sm">
+    <Link href="/genshin/wishes/year">
+      <CalendarDays className="mr-1.5 h-4 w-4" />
+      Year in review
+    </Link>
+  </Button>
+);
 
 const HOW_TO = (
   <>
@@ -183,12 +193,7 @@ function Wishes() {
                     <Download className="mr-1.5 h-4 w-4" />
                     Download
                   </Button>
-                  <Button asChild size="sm">
-                    <Link href="/genshin/wishes/year">
-                      <CalendarDays className="mr-1.5 h-4 w-4" />
-                      Year in review
-                    </Link>
-                  </Button>
+                  {yearLink}
                 </>
               }
               info={
@@ -281,14 +286,6 @@ function Wishes() {
   );
 }
 
-const UID = /^\d{9,10}$/;
-
-/** "2026-11-12", in the player's own time zone. */
-function today(): string {
-  const d = new Date();
-  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
-}
-
 /**
  * Saves the history as a UIGF v4 file. UIGF needs the UID, which paimon.moe
  * files don't have, so with none saved the dialog asks for it (and doesn't keep it).
@@ -310,8 +307,8 @@ function DownloadDialog({
   const [typed, setTyped] = useState("");
   const [tried, setTried] = useState(false);
   const uid = savedUid || typed.trim();
-  const valid = UID.test(uid);
-  const fileName = `gacha-savior-wishes-${valid ? uid : "UID"}-${today()}.json`;
+  const valid = isGameUid(uid);
+  const fileName = `gacha-savior-wishes-${valid ? uid : "UID"}-${localDay(new Date())}.json`;
 
   const close = (next: boolean) => {
     if (!next) setTried(false);
@@ -473,12 +470,7 @@ function SampleWishes() {
         pulls.length > 0 && (
           <>
             <div className="mb-4 flex justify-end">
-              <Button asChild size="sm">
-                <Link href="/genshin/wishes/year">
-                  <CalendarDays className="mr-1.5 h-4 w-4" />
-                  Year in review
-                </Link>
-              </Button>
+              {yearLink}
             </div>
             <WishViews pulls={pulls} uid={SAMPLE_UID} />
           </>

@@ -5,11 +5,12 @@ import { createPortal, flushSync } from "react-dom";
 import { Download } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import Segmented from "@/components/Segmented";
-import { itemIcon, wishDate } from "@/components/WishStats";
+import { itemIcon } from "@/components/WishStats";
 import { loadHtmlToImage } from "@/lib/laterParts";
 import { rarityBackground } from "@/lib/genshinCharacters";
-import { POOLS, type Pull, type WishPool } from "@/lib/genshin/wishes";
+import { poolLabel, wishDay, type Pull } from "@/lib/genshin/wishes";
 import type { YearInReview } from "@/lib/genshin/yearInReview";
+import { MONTHS } from "@/lib/months";
 import { cn } from "@/lib/utils";
 
 // The year in review's card (Phase 7 step 6; picks 1A, 2A and 4A from
@@ -19,10 +20,10 @@ import { cn } from "@/lib/utils";
 // width; Save renders a hidden copy at the chosen shape's fixed size and saves
 // it at 2×, as the build card does.
 
-export type CardShape = "vertical" | "square" | "tablet" | "horizontal";
+type CardShape = "vertical" | "square" | "tablet" | "horizontal";
 
 /** Each shape's name, ratio and size in CSS pixels when saved; the PNG is twice that. */
-export const SHAPES: { shape: CardShape; label: string; ratio: string; width: number; height: number }[] = [
+const SHAPES: { shape: CardShape; label: string; ratio: string; width: number; height: number }[] = [
   { shape: "vertical", label: "Vertical", ratio: "9:16", width: 540, height: 960 },
   { shape: "square", label: "Square", ratio: "1:1", width: 720, height: 720 },
   { shape: "tablet", label: "Tablet", ratio: "4:3", width: 800, height: 600 },
@@ -43,16 +44,12 @@ const subscribeResize = (onChange: () => void) => {
 /** Past this many 5★s, the strip shows one fewer and "+N more". */
 const STRIP_MAX = 18;
 
-const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
 const FULL_MONTHS = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
 const n = (value: number) => value.toLocaleString("en-US");
 const plural = (count: number, one: string, many: string) => `${n(count)} ${count === 1 ? one : many}`;
-const poolLabel = (pool: WishPool) => POOLS.find((p) => p.pool === pool)?.label ?? pool;
-/** "Mar 5", the year being the card's own. */
-const shortDate = (time: string) => wishDate(time).replace(/, \d{4}$/, "");
 
 /** "Your 13 5★s ... luckier than about 92% of players." Null without a 5★ on the 90-wish banners. */
-export function luckWords(review: YearInReview): string | null {
+function luckWords(review: YearInReview): string | null {
   const luck = review.luck;
   if (!luck) return null;
   const pct = Math.min(99, Math.max(1, Math.round(luck.luckierThan * 100)));
@@ -83,6 +80,40 @@ function Stat({ value, label, detail, big }: { value: string; label: string; det
       <p className="text-xs font-bold text-foreground">{label}</p>
       {detail && <p className="text-xs text-muted-foreground">{detail}</p>}
     </div>
+  );
+}
+
+/** A highlight's small gold title. */
+function Kicker({ children }: { children: string }) {
+  return (
+    <p className="flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-[0.08em] text-gold">
+      <span className="diamond !h-1.5 !w-1.5" aria-hidden="true" />
+      {children}
+    </p>
+  );
+}
+
+/** One boxed highlight: a picture, its title, a bold line and the details under it. */
+function Highlight({ title, pull, lead, children }: { title: string; pull: Pull | null; lead: string; children: React.ReactNode }) {
+  return (
+    <div className="flex items-center gap-3 border border-line/70 bg-background px-2.5 py-2">
+      <Picture pull={pull} size="h-11 w-11" className="rounded-br-[8px]" />
+      <div className="min-w-0">
+        <Kicker>{title}</Kicker>
+        <p className="truncate font-bold text-foreground">{lead}</p>
+        <p className="text-xs text-muted-foreground">{children}</p>
+      </div>
+    </div>
+  );
+}
+
+/** The last tile of a row of pictures that had more than fit. */
+function MoreTile({ count, size }: { count: number; size: string }) {
+  return (
+    <li className={cn("flex", size, "items-center justify-center border border-line bg-muted text-xs font-bold text-foreground")}>
+      +{count}
+      <span className="sr-only"> more</span>
+    </li>
   );
 }
 
@@ -142,46 +173,23 @@ function CardFace({ review: r, shape, soFar, fixed, cardRef }: CardProps & { fix
   const highlights = (L || D || T) && (
     <div className="grid gap-2">
       {L && (
-        <div className="flex items-center gap-3 border border-line/70 bg-background px-2.5 py-2">
-          <Picture pull={L.pull} size="h-11 w-11" className="rounded-br-[8px]" />
-          <div className="min-w-0">
-            <p className="flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-[0.08em] text-gold">
-              <span className="diamond !h-1.5 !w-1.5" aria-hidden="true" />
-              Luckiest pull
-            </p>
-            <p className="truncate font-bold text-foreground">{L.pull.name}</p>
-            <p className="text-xs text-muted-foreground">
-              {L.pity === 1 ? "First wish" : `${n(L.pity)} wishes`} · {poolLabel(L.pool)} · {shortDate(L.pull.time)}
-            </p>
-          </div>
-        </div>
+        <Highlight title="Luckiest pull" pull={L.pull} lead={L.pull.name}>
+          {L.pity === 1 ? "First wish" : `${n(L.pity)} wishes`} · {poolLabel(L.pool)} · {wishDay(L.pull.time)}
+        </Highlight>
       )}
       {D && (
-        <div className="flex items-center gap-3 border border-line/70 bg-background px-2.5 py-2">
-          <Picture pull={D.endedBy ?? null} size="h-11 w-11" className="rounded-br-[8px]" />
-          <div className="min-w-0">
-            <p className="flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-[0.08em] text-gold">
-              <span className="diamond !h-1.5 !w-1.5" aria-hidden="true" />
-              Longest dry streak
-            </p>
-            <p className="truncate font-bold text-foreground">{plural(D.wishes, "wish", "wishes")} without a 5★</p>
-            <p className="text-xs text-muted-foreground">
-              {poolLabel(D.pool)} ·{" "}
-              {D.endedBy ? `then ${D.endedBy.name}, ${shortDate(D.endedBy.time)}` : soFar ? "still going" : "still going at the end of the year"}
-            </p>
-          </div>
-        </div>
+        <Highlight title="Longest dry streak" pull={D.endedBy ?? null} lead={`${plural(D.wishes, "wish", "wishes")} without a 5★`}>
+          {poolLabel(D.pool)} ·{" "}
+          {D.endedBy ? `then ${D.endedBy.name}, ${wishDay(D.endedBy.time)}` : soFar ? "still going" : "still going at the end of the year"}
+        </Highlight>
       )}
       {T && (
         <div className="border border-line/70 bg-background px-2.5 py-2">
           <div className="flex flex-wrap items-baseline justify-between gap-x-3">
-            <p className="flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-[0.08em] text-gold">
-              <span className="diamond !h-1.5 !w-1.5" aria-hidden="true" />
-              Best ten-pull
-            </p>
+            <Kicker>Best ten-pull</Kicker>
             <p className="text-xs text-muted-foreground">
               {[T.fiveStars && `${T.fiveStars}× 5★`, T.fourStars && `${T.fourStars}× 4★`].filter(Boolean).join(" and ")} ·{" "}
-              {poolLabel(T.pool)} · {shortDate(T.time)}
+              {poolLabel(T.pool)} · {wishDay(T.time)}
             </p>
           </div>
           <ul className="mt-1.5 flex flex-wrap gap-1.5" aria-label={`Best ten-pull: ${T.pulls.map((p) => p.name).join(", ")}`}>
@@ -214,12 +222,7 @@ function CardFace({ review: r, shape, soFar, fixed, cardRef }: CardProps & { fix
             </span>
           </li>
         ))}
-        {more > 0 && (
-          <li className="flex h-10 w-10 items-center justify-center border border-line bg-muted text-xs font-bold text-foreground">
-            +{more}
-            <span className="sr-only"> more</span>
-          </li>
-        )}
+        {more > 0 && <MoreTile count={more} size="h-10 w-10" />}
       </ul>
     </div>
   );
@@ -271,12 +274,7 @@ function CardFace({ review: r, shape, soFar, fixed, cardRef }: CardProps & { fix
               <span className="sr-only">{pull.name}</span>
             </li>
           ))}
-          {newMore > 0 && (
-            <li className="flex h-8 w-8 items-center justify-center border border-line bg-muted text-xs font-bold text-foreground">
-              +{newMore}
-              <span className="sr-only"> more</span>
-            </li>
-          )}
+          {newMore > 0 && <MoreTile count={newMore} size="h-8 w-8" />}
         </ul>
       )}
     </div>
@@ -342,7 +340,7 @@ function CardFace({ review: r, shape, soFar, fixed, cardRef }: CardProps & { fix
           </div>
           <div className="flex flex-col gap-3">
             {fiveStars}
-          {newCharacters}
+            {newCharacters}
             {luckBox}
             {perMonth}
           </div>

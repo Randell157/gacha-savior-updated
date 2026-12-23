@@ -1,5 +1,5 @@
-import { pullDate, type TimelinePoint } from "./timeline.ts";
-import { byOrder, poolOf, type Pull, type WishPool } from "./wishes.ts";
+import type { TimelinePoint } from "./timeline.ts";
+import { byOrder, poolOf, pullDate, type Pull, type WishPool } from "./wishes.ts";
 
 // The Timeline tab's "Your account" view (Phase 9 step 6, .mockups/account-history.html):
 // when the player got each character (and each constellation) and each 4★ and

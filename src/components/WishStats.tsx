@@ -7,7 +7,7 @@ import WishesPerMonth from "@/components/WishesPerMonth";
 import RarityIcon from "@/components/RarityIcon";
 import { getCharacterPortrait } from "@/lib/genshinCharacters";
 import { weaponIcon } from "@/lib/genshin/weapons";
-import { POOLS, fiftyFiftyRecord, pityBand, poolOf, poolStats, softPityStart, wishSpending, type FiftyFifty, type PityBand, type Pull, type WishPool } from "@/lib/genshin/wishes";
+import { POOLS, fiftyFiftyRecord, pityBand, poolOf, poolStats, softPityStart, wishDate, wishSpending, type FiftyFifty, type PityBand, type Pull, type WishPool } from "@/lib/genshin/wishes";
 import { cn } from "@/lib/utils";
 
 // The Wishes page's stats (picks 1A, 2A and 3A from .mockups/wishes.html):
@@ -19,12 +19,6 @@ import { cn } from "@/lib/utils";
 // sits beside the Next 5★ chip (option 1A from .mockups/wish-additions.html).
 
 const PAGE_SIZE = 10;
-const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
-
-/** "2026-09-29 02:07:00" (server time, as the game wrote it) to "Sep 29, 2026". */
-export function wishDate(time: string): string {
-  return `${MONTHS[Number(time.slice(5, 7)) - 1]} ${Number(time.slice(8, 10))}, ${time.slice(0, 4)}`;
-}
 
 // One gold bar for every band (pick 2A from .mockups/pages3.html): the band is
 // in words, and a thin mark shows where the Soft pity band starts.
@@ -38,13 +32,18 @@ const TAG = {
   plain: "border-input bg-transparent text-ink-2",
 };
 
-export const FIFTY_FIFTY: Record<FiftyFifty, { label: string; chip: string }> = {
+const FIFTY_FIFTY: Record<FiftyFifty, { label: string; chip: string }> = {
   won: { label: "Won 50/50", chip: TAG.ink },
   lost: { label: "Lost 50/50", chip: TAG.plain },
   guaranteed: { label: "Guaranteed", chip: TAG.muted },
 };
 
-export const chipClass = "inline-block whitespace-nowrap rounded-[3px] border px-2 py-px text-xs font-bold";
+const chipClass = "inline-block whitespace-nowrap rounded-[3px] border px-2 py-px text-xs font-bold";
+
+/** How a Character Event 5★ went, as a tag. */
+export function FiftyFiftyChip({ result }: { result: FiftyFifty }) {
+  return <span className={cn(chipClass, FIFTY_FIFTY[result].chip)}>{FIFTY_FIFTY[result].label}</span>;
+}
 
 /** A 5★'s portrait or weapon icon, from its name with punctuation removed. */
 export function itemIcon(pull: Pull): string | null {
@@ -211,7 +210,7 @@ export default function WishStats({ pulls }: { pulls: Pull[] }) {
                     </span>
                   </div>
                   <div className="col-start-3 row-start-1 text-right sm:col-start-auto sm:row-start-auto">
-                    {fiftyFifty && <span className={cn(chipClass, FIFTY_FIFTY[fiftyFifty].chip)}>{FIFTY_FIFTY[fiftyFifty].label}</span>}
+                    {fiftyFifty && <FiftyFiftyChip result={fiftyFifty} />}
                   </div>
                 </li>
               );

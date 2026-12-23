@@ -278,22 +278,6 @@ export function axisTicks(lo: number, hi: number, ticks: number, decimals: numbe
 }
 
 /**
- * A pull's time as the game wrote it ("YYYY-MM-DD HH:MM:SS", the server's
- * local time) as a moment, using the server's UTC offset in hours when known
- * (`uigfTimezone`), else this device's time zone. Null when unreadable.
- */
-export function pullDate(time: string, serverOffset: number | null): Date | null {
-  const m = /^(\d{4})-(\d{2})-(\d{2})[ T](\d{2}):(\d{2}):(\d{2})/.exec(time);
-  if (!m) return null;
-  const [y, mo, d, h, mi, se] = m.slice(1).map(Number);
-  const date =
-    serverOffset === null
-      ? new Date(y, mo - 1, d, h, mi, se)
-      : new Date(Date.UTC(y, mo - 1, d, h, mi, se) - serverOffset * 3600 * 1000);
-  return Number.isNaN(date.getTime()) ? null : date;
-}
-
-/**
  * Rows for the 5★ lane: each mark goes in the first row whose last mark is at
  * least `gap` pixels to its left, or the last row when none is free. `xs` must
  * be sorted.

@@ -3,7 +3,7 @@
  * made on, from the hand-written list in src/data/genshin/banners.json. Pure
  * functions, with the list passed in, so `npm test` covers them.
  */
-import { byOrder, poolOf, poolStats, uigfTimezone, type FiveStarPull, type Pull } from "./wishes.ts";
+import { isGameUid, itemKey, poolPulls, poolStats, uigfTimezone, type FiveStarPull, type Pull } from "./wishes.ts";
 
 export type BannerType = "character" | "weapon" | "chronicled";
 
@@ -61,9 +61,6 @@ export interface BannerHistory {
   unplaced: number;
 }
 
-/** An item's key from its English name, as banners.json writes it. */
-export const itemKey = (name: string) => name.toLowerCase().replace(/[^a-z0-9]/g, "");
-
 const ASIA_OFFSET = 8;
 /** The most a server's clock can be behind Asia's (America, UTC−5). */
 const MOST_BEHIND = 13;
@@ -84,19 +81,18 @@ export function shiftTime(time: string, hours: number): string {
  * phase 2 ran on to the 2.7 maintenance, so their windows would overlap).
  */
 export function bannerWindow(banner: Banner, uid: string): { start: string; end: string } {
-  const known = /^\d{9,10}$/.test(uid);
-  const shift = known ? uigfTimezone(uid) - ASIA_OFFSET : null;
+  const shift = isGameUid(uid) ? uigfTimezone(uid) - ASIA_OFFSET : null;
   return {
     start: banner.startLocal ? banner.start : shiftTime(banner.start, shift ?? -MOST_BEHIND),
     end: banner.endLocal ? banner.end : shiftTime(banner.end, shift ?? 0),
   };
 }
 
-const EVENT_TYPES = new Set<string>(["character", "weapon", "chronicled"]);
+const EVENT_TYPES: BannerType[] = ["character", "weapon", "chronicled"];
 
 /** Every event wish placed on its banner, grouped into version phases. */
 export function bannerHistory(pulls: Pull[], banners: Banner[], uid: string): BannerHistory {
-  const known = /^\d{9,10}$/.test(uid);
+  const known = isGameUid(uid);
   const windows = banners.map((b) => ({ banner: b, ...bannerWindow(b, uid) }));
   // With no UID, starts moved 13 hours earlier could reach back into the banner before; start just after it ends.
   for (const type of EVENT_TYPES) {
@@ -123,8 +119,8 @@ export function bannerHistory(pulls: Pull[], banners: Banner[], uid: string): Ba
   );
   let unplaced = 0;
 
-  for (const type of EVENT_TYPES as Set<BannerType>) {
-    const list = pulls.filter((p) => poolOf(p.gachaType) === type).sort(byOrder);
+  for (const type of EVENT_TYPES) {
+    const list = poolPulls(pulls, type);
     const fiveStar = new Map(poolStats(list, type).fiveStars.map((f) => [f.pull, f]));
     const ofType = windows.filter((w) => w.banner.type === type);
     let since5 = 0;
@@ -189,20 +185,12 @@ export function newestVersion(banners: Banner[], major: string): string | undefi
 
 /** How many phases to show so a major version's chapter is shown in full (0 when it isn't in the list). */
 export function phasesThrough(phases: BannerPhase[], major: string): number {
-  let last = -1;
-  phases.forEach((p, i) => {
-    if (majorOf(p.version) === major) last = i;
-  });
-  return last + 1;
+  return phases.findLastIndex((p) => majorOf(p.version) === major) + 1;
 }
 
 /** How many phases to show so every phase of a version is shown (0 when it isn't in the list). */
 export function phasesThroughVersion(phases: BannerPhase[], version: string): number {
-  let last = -1;
-  phases.forEach((p, i) => {
-    if (p.version === version) last = i;
-  });
-  return last + 1;
+  return phases.findLastIndex((p) => p.version === version) + 1;
 }
 
 /** The table of contents: each chapter's major version and its versions, newest first, with the day each began. */

@@ -9,7 +9,7 @@
  * made for it the December before. Wishes and Primogems count only the year's
  * own wishes.
  */
-import { byOrder, poolOf, poolStats, wishSpending, POOLS, type FiftyFiftyRecord, type FiveStarPull, type Pull, type WishPool } from "./wishes.ts";
+import { byOrder, poolOf, poolStats, tallyFiftyFifty, wishSpending, POOLS, type FiftyFiftyRecord, type FiveStarPull, type Pull, type WishPool } from "./wishes.ts";
 
 /** A 5★ with the pool it came from. */
 export interface YearFiveStar extends FiveStarPull {
@@ -183,7 +183,6 @@ export function yearInReview(pulls: Pull[], year: number): YearInReview {
   const { fates, primogems } = wishSpending(inYear);
 
   const fiveStars: YearFiveStar[] = [];
-  const fifty = { won: 0, lost: 0, guaranteed: 0 };
   let longestDryStreak: DryStreak | null = null;
   let streakTime = "";
   // Longest wins; on a tie, the one that ended (or last ran) earliest.
@@ -202,7 +201,6 @@ export function yearInReview(pulls: Pull[], year: number): YearInReview {
     for (const f of stats.fiveStars) {
       if (yearOf(f.pull) !== year) continue;
       fiveStars.push({ ...f, pool });
-      if (f.fiftyFifty) fifty[f.fiftyFifty]++;
       if (hardPity) consider({ pool, wishes: f.pity - 1, endedBy: f.pull, stillGoing: false }, f.pull.time);
     }
     if (!hardPity) continue;
@@ -276,7 +274,6 @@ export function yearInReview(pulls: Pull[], year: number): YearInReview {
     }
   }
 
-  const played = fifty.won + fifty.lost;
   return {
     year,
     wishes: inYear.length,
@@ -287,7 +284,7 @@ export function yearInReview(pulls: Pull[], year: number): YearInReview {
     fiveStars,
     luckiest,
     longestDryStreak,
-    fiftyFifty: { ...fifty, winRate: played ? fifty.won / played : null },
+    fiftyFifty: tallyFiftyFifty(fiveStars),
     busiestMonth,
     months,
     luck,

@@ -66,7 +66,7 @@ Finished phases (Phase 0 through Phase 11, including patch versions, UI addition
 
 > **Planned 2026-12-17, to start after 1.6 ships,** on a `phase-12` branch from `main`. It comes after Phase 11 so the cleanup and the rewrite don't redo code and text that Phase 11's features are about to change. Neither part adds features or changes the look.
 
-> **Where it stands (2026-12-22):** 1.6.0 is live (tag `v1.6.0` on `99df374`). Step 1 is done and reviewed, on the local branch `phase-12` (made from `main` at `2aa88d0`, two docs commits ahead of GitHub; they go up with 1.7). The first trial compared two different files, so the user asked for an even one (trial B: the same file, two runs with and two without). Trial B is done and Ponytail didn't meet the bar (9% more tokens with it), so **the user chose to remove it** (2026-12-22) and to keep the first trial's cleanup of `yearInReview.ts` and `timeline.ts` (in `src/lib/genshin`). Ponytail is gone, checked in a new session the same day. The user checked the year in review and timeline pages on the test build and had step 1 committed. Next: step 2; see "The Ponytail trial" under step 1.
+> **Where it stands (2026-12-22):** 1.6.0 is live (tag `v1.6.0` on `99df374`). Step 1 is done and reviewed, on the local branch `phase-12` (made from `main` at `2aa88d0`, two docs commits ahead of GitHub; they go up with 1.7). The first trial compared two different files, so the user asked for an even one (trial B: the same file, two runs with and two without). Trial B is done and Ponytail didn't meet the bar (9% more tokens with it), so **the user chose to remove it** (2026-12-22) and to keep the first trial's cleanup of `yearInReview.ts` and `timeline.ts` (in `src/lib/genshin`). Ponytail is gone, checked in a new session the same day. The user checked the year in review and timeline pages on the test build and had step 1 committed. Steps 2 to 9 were re-planned by area the same day; see "The Ponytail trial" under step 1. **Step 2, the wishes area, is done, reviewed and checked by the user on the test build (2026-12-22)**. Next: step 3, artifacts, scoring and weapons.
 >
 > **Easy to break in a cleanup, learned while building 1.6** (the reasons are in ARCHITECTURE: "Offline, read-only", and the "Public profiles" bullet under "Auth and Firestore"):
 > - `src/lib/endSession.ts`, `src/lib/savedData.ts`, `forgetSavedData` in `src/lib/firebase.ts` and `AuthContext`: the order of the steps matters, only one tab may wipe, and each odd-looking guard answers a bug that was seen. `npm test` doesn't cover the order. After touching them, run `.mockups/wipe-check.cjs` (43 checks) on an emulator production build; `.mockups/emu-restart.sh` makes and serves one on port 3200 once `npm run emulators` is up. Both are gitignored, on the owner's PC only.
@@ -76,7 +76,7 @@ Finished phases (Phase 0 through Phase 11, including patch versions, UI addition
 
 ### What the user decided (2026-12-17)
 
-- **Code cleanup, the whole codebase.** The problem: the code has grown over eleven phases, and repeated or roundabout code makes each later change cost more (more to read, more tokens, more places for a bug). In scope: everything in `src` (pages, components, hooks, `src/lib`, the API routes) and `firestore.rules`. The tool is the built-in `/simplify` skill, run one area at a time. **No change in behavior:** what players see and what's saved stay the same, and the tests prove it. Out of scope: new features, visual changes, generated data in `src/data/genshin/`, and the scripts in `scripts/`.
+- **Code cleanup, the whole codebase.** The problem: the code has grown over eleven phases, and repeated or roundabout code makes each later change cost more (more to read, more tokens, more places for a bug). In scope: everything in `src` (pages, components, hooks, `src/lib`, the API routes) and `firestore.rules`. The tool is the built-in `/simplify` skill, run one area at a time. (2026-12-22: split into eight steps by area, with the risky parts last and alone, and a Gemini review after each. The goal is tidy code; slow spots go on a list for the user to pick from later.) **No change in behavior:** what players see and what's saved stay the same, and the tests prove it. Out of scope: new features, visual changes, generated data in `src/data/genshin/`, and the scripts in `scripts/`.
 - **Ponytail, tried on the side.** It doesn't clean up code that's already there. It makes Claude write less code from then on, and it adds hooks that run in every session (see [SKILL_CANDIDATES.md](SKILL_CANDIDATES.md)). It's tried first, on one small area, and kept only if it helps.
 - **A text pass over everything players read on the site,** with the `humanizer` skill, so it sounds like a person wrote it. Every page, dialog, empty state, error, toast, tooltip, `aria-label` and page title. The README, `docs/` and code comments are out of scope. The site's copy rules still hold: sentence case, "Log in" as two words, American spelling, "owned" not "obtained", and game names and terms as the game writes them. **The user approves each change:** for each page, a list of the current and proposed wording, each line approved or turned down, before anything changes.
 
@@ -116,23 +116,92 @@ Finished phases (Phase 0 through Phase 11, including patch versions, UI addition
      - **Lint, fixed:** 24 errors, all in the security-audit skill's own scripts in `.claude/skills/` (gitignored, not site code). The checks above ran `npx eslint src e2e`, so they missed it. `eslint.config.mjs` now skips `.claude/`, and `npm run lint` passes.
      - **A wish with a broken date, left as it is:** `yearInReview` would now drop it where the old code could count it toward pity. None can get in: `parsePull`, the paimon.moe reader and `pullsFromChunks` all refuse a time that doesn't fit the pattern.
      - **How trial B's tokens were counted, left as it is:** the reviewer says `count-tokens.cjs`, named in the gitignored notes, can't read the runs' logs. The totals in the table match the logs' own `result` lines.
-2. **Code cleanup: `src/lib`, the API routes and the rules**
-   - [ ] Before starting, a baseline recorded here: line counts per folder (`src/lib`, `src/app/api`, `firestore.rules`) and the `npm test` count.
-   - [ ] `/simplify` run on each folder in turn; each finding applied or turned down, with the turned-down ones and why listed here.
-   - [ ] `npm test` (no test removed or loosened, only imports moved), `npm run lint`, `npx tsc --noEmit` and `npm run build` pass after each folder.
+
+   **How steps 2 to 9 run** (the user's picks, 2026-12-22). Each step is one area, with its pages, components and logic together, in a fresh thread. Its boxes are these, plus any listed under the step:
+   - **Tidy:** `/simplify` run on the area; each finding applied or turned down, with the turned-down ones and why listed under the step. No change in behavior or look. A shared piece used by other areas is changed only if every place that uses it is checked too.
+   - **Slow spots** are written in the list below, not fixed. The user picks later which to fix.
+   - **Checks:** `npm test` (no test removed or loosened, only imports moved), `npm run lint`, `npx tsc --noEmit` and `npm run build` pass.
+   - **Same look:** on the emulators, the area's pages look and act the same in both themes at 375 and 1,280 px, with no console errors.
+   - **Second opinion:** a fresh Gemini subagent, started from the same thread (T3 Code's `delegate_task`), reviews the step: Neon (medium effort) by default, Helium (medium) when the change is small and low-risk, always Neon for step 9. It checks against `docs/REVIEW_RUBRIC.md` and compares old and new code for changed behavior. Each finding is checked against the code before it's fixed. If Gemini did the tidying, Claude reviews.
+   - **Wrap-up:** line counts after, recorded under the step; `docs/ARCHITECTURE.md` updated where modules were merged, moved or renamed; the user's test build, then a commit when they say.
+
+   **Baseline (2026-12-22, at `3cc47dd`):** 253 files, 37,914 lines, without tests and generated data; 504 tests. Every file is in exactly one step (checked with a script).
+
+   **Slow spots found** (not fixed; times are guesses from reading the code, not measured):
+   - **Banners view, scrolling (step 2):** each time you scroll into another version, every banner row shown is redrawn, because the "version in view" mark is kept at the top of `BannerHistory.tsx`. Fine with the first 10 phases; after jumping to an old version, about 100 rows and over 1,000 icons, so a phone may stutter. Fix: keep the mark inside `BannerContents`.
+   - **Year in review, opening or switching years (step 2):** `luckierThan` in `yearInReview.ts` does about 4,000 × (5★s)² small sums. Nothing at 30 5★s in a year; maybe 40 to 100 ms at 100. Fix: keep the sums it has already done.
+   - **Too small to notice (step 2):** `bannerHistory` looks through the whole banner list for each event wish; `yearInReview` goes over the whole history about seven times per year picked; the History view works out Character Event's 5★s twice.
+
+2. **Code cleanup: wishes** (16 files, 4,078 lines)
+   - Covers the Wishes page and year in review, with banner history, pull savings and the wish logic. From step 1: look at sharing the 50/50 tally with `fiftyFiftyRecord`, and at moving `pullDate` to `wishes.ts`.
+   - [x] Tidied, with the turned-down findings listed here. (2026-12-22, Claude Opus 5.6, medium effort: `/simplify` with its four helpers, each finding checked against the code; both lists are below.)
+   - [x] Checks pass and the pages look the same. (2026-12-22: `npm test` 504 of 504, no test touched but for imports; `npm run lint`, `npx tsc --noEmit` and `npm run build` pass. Old and new code gave the same answers in 181,435 comparisons on 750 random wish histories, in 50 seconds. On the emulators, signed out and in, light and dark, at 375 and 1,280 px: the HTML of every view, the saved year cards and the downloaded wish file are identical before and after, with no console errors. Seven screenshots differ by at most 32 pixels, each by one color step, as two runs of the old code do. The Timeline page, which uses the moved `pullDate`, loads signed in and out with no console errors.)
+   - [x] Reviewed by the other company's model, and each finding settled. (2026-12-22: Gemini Neon, medium effort, one round. Nothing failed and no changed behavior found. Its one note: `wishDay`, `wishDate` and `poolLabel` have no tests of their own; left, because this step only moves test imports, and offered to the user.)
+   - [x] Line counts after recorded here, and ARCHITECTURE updated. (2026-12-22: the 16 files went from 4,078 to 4,081 lines, plus 2 in the new `src/lib/months.ts`. The pages and components lost 19, `bannerHistory.ts` 12 and `yearInReview.ts` 3; `wishes.ts` grew by 37 because the shared pieces and `pullDate` live there now, and `timeline.ts` lost 16. ARCHITECTURE has the new places.)
+
+   **What changed** (no change in behavior or look):
+   - One copy instead of several: the month names (new `src/lib/months.ts`, was in five files here), the wish dates (`wishDay` and `wishDate`, now in `wishes.ts`), one banner's pulls in order (`poolPulls`), the UID check (`isGameUid`), the item key (`itemKey`), banner names (`poolLabel`), the 3★/4★/5★ check, the 50/50 tag (`FiftyFiftyChip`), the Year in review button, and the year card's highlight boxes and "+N" tiles.
+   - **The two ideas from step 1, both done:** `yearInReview` and `fiftyFiftyRecord` share `tallyFiftyFifty`, and `pullDate` moved from `timeline.ts` to `wishes.ts` word for word. In step 7's files only imports changed (`accountHistory.ts`, the timeline page and `timeline.test.ts`), besides the function leaving `timeline.ts`.
+   - Shorter forms: the last-match loops in `bannerHistory.ts`, the row numbers in the Banners view, Pull savings' number boxes (names and caps come from the lists already there), chart options its only user always gave, and exports nothing else used are private.
+
+   **Turned down:**
+   - Sharing the "save as picture" code with the build card's save dialog, and its screen-size check: it means changing step 6's files. **Look at it in step 6.**
+   - Using `MONTHS` in `AccountHistory`, `TimelineChart`, `ownedDates.ts` and `offline.ts`, and `itemKey` for the same rule in `accountHistory.ts`, `artifactSets.ts`, `crafting.ts`, `endgame.ts`, `materialPlanner.ts`, `materials.ts` and `weapons.ts`: other steps' files. **Look at them in steps 3 to 8.**
+   - One shared number formatter and plural helper: they're one-line helpers, and a longer shared name would make dozens of places harder to read.
+   - Moving `savedPity` and `luckWords` into the logic files, and `itemIcon` out of `WishStats`: it only moves code.
+   - Putting the game's numbers (42, 90, 180) into the "How to use" text by code: that's text for reading, and step 10 goes over it.
+   - Dropping a sort in `yearInReview`: the same only if every caller passes sorted wishes.
+3. **Code cleanup: artifacts, scoring and weapons** (31 files, 4,426 lines)
+   - Covers the Artifacts and Weapons pages, the weapon page, artifact cleanup, scores, stats and equipment.
+   - [ ] Tidied, with the turned-down findings listed here.
+   - [ ] Checks pass and the pages look the same.
+   - [ ] Reviewed by the other company's model, and each finding settled.
+   - [ ] Line counts after recorded here, and ARCHITECTURE updated.
+4. **Code cleanup: characters** (29 files, 4,370 lines)
+   - Covers the roster, the character page, the collection, filters, notes and owned dates.
+   - [ ] Tidied, with the turned-down findings listed here.
+   - [ ] Checks pass and the pages look the same.
+   - [ ] Reviewed by the other company's model, and each finding settled.
+   - [ ] Line counts after recorded here, and ARCHITECTURE updated.
+5. **Code cleanup: planner, materials and Endgame** (23 files, 4,554 lines)
+   - Covers the Planner, Materials and Endgame pages, farming and crafting.
+   - [ ] Tidied, with the turned-down findings listed here.
+   - [ ] Checks pass and the pages look the same.
+   - [ ] Reviewed by the other company's model, and each finding settled.
+   - [ ] Line counts after recorded here, and ARCHITECTURE updated.
+6. **Code cleanup: overview, showcase and build cards** (21 files, 4,416 lines)
+   - Covers the Genshin overview, the showcase, build cards and their save dialog, and side art.
+   - [ ] Tidied, with the turned-down findings listed here.
+   - [ ] Checks pass and the pages look the same.
+   - [ ] Reviewed by the other company's model, and each finding settled.
+   - [ ] Line counts after recorded here, and ARCHITECTURE updated.
+7. **Code cleanup: timeline, uploads, downloads and search** (20 files, 4,225 lines)
+   - Covers the Timeline page, account history, reading an upload, what changed, the spreadsheet and quick search. From step 1: look at sharing `DAY` between `timeline.ts` and `accountHistory.ts`.
+   - [ ] Tidied, with the turned-down findings listed here.
+   - [ ] Checks pass and the pages look the same.
+   - [ ] Reviewed by the other company's model, and each finding settled.
+   - [ ] Line counts after recorded here, and ARCHITECTURE updated.
+8. **Code cleanup: site pages and shared pieces** (54 files, 5,178 lines)
+   - Covers the home, dashboard, About, Contact and Features pages, the header and footer, `src/components/ui`, shared controls, shared hooks and helpers, and `globals.css`.
+   - [ ] Tidied, with the turned-down findings listed here.
+   - [ ] Checks pass and the pages look the same.
+   - [ ] Reviewed by the other company's model, and each finding settled.
+   - [ ] Line counts after recorded here, and ARCHITECTURE updated.
+9. **Code cleanup: the risky parts, alone** (59 files, 6,667 lines)
+   - Covers logging in and out, sign-up, the account pages, saved offline data, the data contexts and stores, public profiles, `src/proxy.ts`, the API routes and `firestore.rules`. Read "Easy to break in a cleanup" above first.
+   - [ ] Tidied, with the turned-down findings listed here.
+   - [ ] Checks pass and the pages look the same.
+   - [ ] Reviewed by the other company's model, and each finding settled.
+   - [ ] Line counts after recorded here, and ARCHITECTURE updated.
+   - [ ] After any change to logging out or saved data: `.mockups/wipe-check.cjs` (43 checks) passes on an emulator production build.
    - [ ] If `firestore.rules` changed: the same requests as the last rules check on the emulators (owner read and write, a stranger refused, the username claim) give the same answers, recorded here, and the user publishes the rules.
-   - [ ] Line counts after, recorded here beside the baseline; `docs/ARCHITECTURE.md` updated where modules were merged, moved or renamed.
-3. **Code cleanup: hooks, components and pages**
-   - [ ] The same baseline, `/simplify` passes and checks as step 2, for `src/hooks`, `src/components` and `src/app` (pages and layouts).
-   - [ ] No visible change: on the emulators, the dashboard, Characters, a character page, Weapons, Artifacts, Planner, Materials and Wishes look and act the same in both themes at 375 and 1,280 px, with no console errors.
-   - [ ] A full `npm run test:e2e` run passes, when the user says to run it.
-   - [ ] Line counts after, recorded here; ARCHITECTURE updated; reviewed by a fresh subagent against `docs/REVIEW_RUBRIC.md`.
-4. **The text pass**
+   - [ ] A full `npm run test:e2e` run passes, covering steps 2 to 9, when the user says to run it.
+10. **The text pass**
    - [ ] A list of every page and shared component holding text players read, in the order they'll be done, recorded here.
    - [ ] For each page, a before/after list (in `.mockups/copy-pass/`) made with the `humanizer` skill, keeping the copy rules above. The user approves or turns down each line, and the date each page is approved is recorded here.
    - [ ] Only approved lines applied; the e2e specs' expected text updated to match; `npm test`, lint and the type check pass.
    - [ ] Both themes at 375 and 1,280 px on the changed pages, with no sideways scroll or text that no longer fits; reviewed by a fresh subagent against `docs/REVIEW_RUBRIC.md`.
-5. **Docs and release**
+11. **Docs and release**
    - [ ] `PRODUCT.md` updated if its voice or wording notes changed; `CLAUDE.md`'s copy rules updated with any new rule the text pass settled on.
    - [ ] The usual release steps from `docs/RELEASE.md`: security audit (the cleanup touched every route and the rules), README version line, About timeline step "Version 1.7, Month YYYY", `npm version 1.7.0`, tests after the bump, the user's test build, then commit, merge to `main`, tag, deploy, live checks and the GitHub release, each when the user says.
 

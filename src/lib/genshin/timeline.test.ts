@@ -1,7 +1,8 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { axisTicks, capTimeline, laneRows, metricChange, pullDate, readTimeline, summarize, timelineSpan, type TimelinePoint } from "./timeline.ts";
+import { axisTicks, capTimeline, laneRows, metricChange, readTimeline, summarize, timelineSpan, type TimelinePoint } from "./timeline.ts";
 import type { GenshinData, GoodArtifact } from "./types.ts";
+import { pullDate } from "./wishes.ts";
 
 const SLOTS = ["flower", "plume", "sands", "goblet", "circlet"];
 
