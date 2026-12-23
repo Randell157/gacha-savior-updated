@@ -11,6 +11,7 @@ import { cn } from "@/lib/utils";
  * showcase's characters stand faded into the margins beside the 1,180 px column on the Genshin pages.
  * The account menu's switch (`SideArtSwitch.tsx`) turns it off.
  */
+
 /** The two sides' art, for PageShell's backdrop. Renders nothing until there's a character to show. */
 export default function SideArt() {
   const on = useSideArtEnabled();

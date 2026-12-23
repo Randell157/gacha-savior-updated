@@ -28,7 +28,7 @@ import {
   type NamedShowcase,
   type ShowcaseOptions,
 } from "@/lib/genshin/firestoreStore";
-import { fillOrder, fillSlots, moveSlot, swapSlots, totalCritValue, type BuildSnapshot } from "@/lib/genshin/showcaseBuild";
+import { fillOrder, fillSlots, moveSlot, ownedPicks, swapSlots, totalCritValue, type BuildSnapshot } from "@/lib/genshin/showcaseBuild";
 import type { GenshinData } from "@/lib/genshin/types";
 import { formatCharacterDisplayName } from "@/lib/utils";
 
@@ -98,8 +98,13 @@ export default function Showcase({
   const index = Math.min(active, showcases.length - 1);
   const current = showcases[index];
   // Slots holding a character that isn't in the latest upload show as empty.
-  const picks = current.picks.map((key) => (key && data.characters.some((c) => c.key === key) ? key : null));
+  const picks = ownedPicks(current.picks, data.characters);
   const equipment = buildEquipmentIndex(data);
+  // Each slot's character with their gear.
+  const builds = picks.map((key) => {
+    const char = key ? data.characters.find((c) => c.key === key) : undefined;
+    return char && { ...char, ...equipment.get(char.key) };
+  });
   const characterKeys = data.characters.map((c) => c.key);
   const filled = picks.flatMap((key, i) => (key ? [i] : []));
   const emptyCount = picks.length - filled.length;
@@ -108,8 +113,8 @@ export default function Showcase({
 
   // Each of these checks `lock.offline` as well as its button: a menu, a picker or a drag may already be
   // under way when the connection drops.
-  const update = (next: Partial<NamedShowcase>, at = index) =>
-    onShowcasesChange(showcases.map((s, i) => (i === at ? { ...s, ...next } : s)));
+  const update = (next: Partial<NamedShowcase>) =>
+    onShowcasesChange(showcases.map((s, i) => (i === index ? { ...s, ...next } : s)));
 
   const setSlot = (slot: number, key: string | null) => {
     if (lock.offline) return;
@@ -124,12 +129,6 @@ export default function Showcase({
     update({ picks: next });
   };
 
-  const moveTo = (from: number, to: number) => {
-    if (from === to || lock.offline) return;
-    update({ picks: moveSlot(picks, from, to) });
-    const name = formatCharacterDisplayName(picks[from]!);
-    setStatus(`${name} moved to slot ${to + 1}.`);
-  };
   // Dropping one card on another trades their places.
   const swap = (from: number, to: number) => {
     if (from === to || lock.offline) return;
@@ -140,13 +139,14 @@ export default function Showcase({
   };
   const moveBy = (slot: number, direction: -1 | 1) => {
     const target = direction < 0 ? filled.filter((i) => i < slot).pop() : filled.find((i) => i > slot);
-    if (target === undefined) return;
+    if (target === undefined || lock.offline) return;
     const name = formatCharacterDisplayName(picks[slot]!);
     // Stay on the same arrow, or the other one once this end is reached.
     const atEnd = direction < 0 ? target === filled[0] : target === filled[filled.length - 1];
     const side = (direction < 0) !== atEnd ? "left" : "right";
     focusNext.current = `[aria-label="Move ${name} ${side}"]`;
-    moveTo(slot, target);
+    update({ picks: moveSlot(picks, slot, target) });
+    setStatus(`${name} moved to slot ${target + 1}.`);
   };
 
   const fill = (by: "cv" | "level") => {
@@ -174,8 +174,8 @@ export default function Showcase({
     setStatus("");
     if (!arranging) {
       const next = showcases[i];
-      const firstKey = next?.picks.find((key) => key && data.characters.some((c) => c.key === key));
-      if (next && firstKey) announcePick(firstKey, next.title);
+      const firstKey = next && ownedPicks(next.picks, data.characters).find(Boolean);
+      if (firstKey) announcePick(firstKey, next.title);
       else setAnnouncement("");
     }
   };
@@ -200,8 +200,9 @@ export default function Showcase({
   };
   const deleteShowcase = () => {
     onShowcasesChange(showcases.filter((_, i) => i !== index));
-    selectTab(Math.max(0, index - 1));
-    focusNext.current = `#showcase-tab-${Math.max(0, index - 1)}`;
+    const next = Math.max(0, index - 1);
+    selectTab(next);
+    focusNext.current = `#showcase-tab-${next}`;
   };
 
   const switches = (
@@ -259,9 +260,7 @@ export default function Showcase({
 
   // The tile that was pressed, or the first one.
   const featuredSlot = shown !== null && picks[shown] ? shown : (filled[0] ?? null);
-  const featuredKey = featuredSlot !== null ? picks[featuredSlot] : null;
-  const featured = featuredKey ? data.characters.find((c) => c.key === featuredKey) : undefined;
-  const strip = !arranging;
+  const featured = featuredSlot !== null ? builds[featuredSlot] : undefined;
   const startArranging = () => {
     setArranging(true);
     setStatus("");
@@ -275,22 +274,10 @@ export default function Showcase({
     focusNext.current = "[data-start-arranging]";
   };
 
-  const buildCardSection =
-    featured && !arranging ? (
-      <section id="build" aria-label={`${formatCharacterDisplayName(featured.key)}'s build`} className="mt-6 scroll-mt-4">
-        <BuildCard
-          key={featured.key}
-          character={{ ...featured, ...equipment.get(featured.key) }}
-          labelLead={formatCharacterDisplayName(featured.key)}
-          label={`slot ${featuredSlot! + 1} of ${current.title}`}
-          travelerElement={travelerElement}
-          preview={preview}
-          headingLevel={3}
-          // The sample sits inside a frame of its own already.
-          framed={!preview}
-        />
-      </section>
-    ) : null;
+  const endDrag = () => {
+    setDragFrom(null);
+    setDragOver(null);
+  };
 
   return (
     <div ref={section}>
@@ -317,7 +304,7 @@ export default function Showcase({
           }
         />
         <div id="showcase-panel" role="tabpanel" aria-labelledby={`showcase-tab-${index}`}>
-          {strip ? (
+          {!arranging ? (
             <CardHeader className="flex-row flex-wrap items-start justify-between gap-x-6 gap-y-2 space-y-0">
               <div className="min-w-0">
                 <CardTitle className="truncate font-display text-lg font-semibold tracking-[0.03em]">{current.title}</CardTitle>
@@ -333,86 +320,86 @@ export default function Showcase({
               </Button>
             </CardHeader>
           ) : (
-          <CardHeader className="flex-row flex-wrap items-start justify-between gap-x-6 gap-y-2 space-y-0">
-            <div className="min-w-0">
-              {editing ? (
-                <form
-                  className="flex flex-wrap items-center gap-2"
-                  onSubmit={(e) => {
-                    e.preventDefault();
-                    saveTitle();
-                  }}
-                >
-                  <Input
-                    id="showcase-title"
-                    value={draft}
-                    maxLength={SHOWCASE_TITLE_MAX}
-                    onChange={(e) => setDraft(e.target.value)}
-                    onKeyDown={(e) => {
-                      if (e.key === "Escape") {
-                        setEditing(false);
-                        focusNext.current = "[data-rename]";
-                      }
+            <CardHeader className="flex-row flex-wrap items-start justify-between gap-x-6 gap-y-2 space-y-0">
+              <div className="min-w-0">
+                {editing ? (
+                  <form
+                    className="flex flex-wrap items-center gap-2"
+                    onSubmit={(e) => {
+                      e.preventDefault();
+                      saveTitle();
                     }}
-                    aria-label="Showcase title"
-                    className="h-9 w-56 text-base font-semibold"
-                  />
-                  <Button type="submit" size="sm" {...lock.control}>
-                    Save
-                  </Button>
-                  <Button type="button" size="sm" variant="ghost" onClick={() => setEditing(false)}>
-                    Cancel
-                  </Button>
-                </form>
-              ) : (
-                <div className="flex items-center gap-1">
-                  <CardTitle className="truncate font-display text-lg font-semibold tracking-[0.03em]">{current.title}</CardTitle>
-                  <button
-                    type="button"
-                    data-rename=""
-                    onClick={startRename}
-                    {...lock.link}
-                    className="rounded-md p-1.5 text-muted-foreground hover:bg-accent hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-                    aria-label="Rename this showcase"
-                    title="Rename"
                   >
-                    <Pencil className="h-4 w-4" />
-                  </button>
-                  {showcases.length > 1 && !confirmDelete && (
+                    <Input
+                      id="showcase-title"
+                      value={draft}
+                      maxLength={SHOWCASE_TITLE_MAX}
+                      onChange={(e) => setDraft(e.target.value)}
+                      onKeyDown={(e) => {
+                        if (e.key === "Escape") {
+                          setEditing(false);
+                          focusNext.current = "[data-rename]";
+                        }
+                      }}
+                      aria-label="Showcase title"
+                      className="h-9 w-56 text-base font-semibold"
+                    />
+                    <Button type="submit" size="sm" {...lock.control}>
+                      Save
+                    </Button>
+                    <Button type="button" size="sm" variant="ghost" onClick={() => setEditing(false)}>
+                      Cancel
+                    </Button>
+                  </form>
+                ) : (
+                  <div className="flex items-center gap-1">
+                    <CardTitle className="truncate font-display text-lg font-semibold tracking-[0.03em]">{current.title}</CardTitle>
                     <button
                       type="button"
-                      onClick={() => setConfirmDelete(true)}
+                      data-rename=""
+                      onClick={startRename}
                       {...lock.link}
-                      className="rounded-md px-1.5 py-1 text-xs text-muted-foreground hover:bg-accent hover:text-danger-text"
+                      className="rounded-md p-1.5 text-muted-foreground hover:bg-accent hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                      aria-label="Rename this showcase"
+                      title="Rename"
                     >
-                      Delete
+                      <Pencil className="h-4 w-4" />
                     </button>
-                  )}
-                </div>
-              )}
-              {confirmDelete ? (
-                <p className="mt-1.5 flex flex-wrap items-center gap-2 text-sm text-ink-2">
-                  Delete &ldquo;{current.title}&rdquo; and its picks?
-                  <Button type="button" size="sm" variant="destructive" onClick={deleteShowcase} {...lock.control}>
-                    Delete
-                  </Button>
-                  <Button type="button" size="sm" variant="ghost" onClick={() => setConfirmDelete(false)}>
-                    Keep it
-                  </Button>
-                </p>
-              ) : (
-                <CardDescription className="mt-1.5">Keep up to 5 favorite characters here.</CardDescription>
-              )}
-            </div>
-            <div className="flex flex-wrap items-center gap-x-5 gap-y-2">
-              {switches}
-              {emptyCount > 0 && <FillMenu onFill={fill} lock={lock} />}
-              <Button type="button" size="sm" data-done-arranging="" onClick={stopArranging}>
-                <Check className="mr-1.5 h-4 w-4" aria-hidden="true" />
-                Done
-              </Button>
-            </div>
-          </CardHeader>
+                    {showcases.length > 1 && !confirmDelete && (
+                      <button
+                        type="button"
+                        onClick={() => setConfirmDelete(true)}
+                        {...lock.link}
+                        className="rounded-md px-1.5 py-1 text-xs text-muted-foreground hover:bg-accent hover:text-danger-text"
+                      >
+                        Delete
+                      </button>
+                    )}
+                  </div>
+                )}
+                {confirmDelete ? (
+                  <p className="mt-1.5 flex flex-wrap items-center gap-2 text-sm text-ink-2">
+                    Delete &ldquo;{current.title}&rdquo; and its picks?
+                    <Button type="button" size="sm" variant="destructive" onClick={deleteShowcase} {...lock.control}>
+                      Delete
+                    </Button>
+                    <Button type="button" size="sm" variant="ghost" onClick={() => setConfirmDelete(false)}>
+                      Keep it
+                    </Button>
+                  </p>
+                ) : (
+                  <CardDescription className="mt-1.5">Keep up to 5 favorite characters here.</CardDescription>
+                )}
+              </div>
+              <div className="flex flex-wrap items-center gap-x-5 gap-y-2">
+                {switches}
+                {emptyCount > 0 && <FillMenu onFill={fill} lock={lock} />}
+                <Button type="button" size="sm" data-done-arranging="" onClick={stopArranging}>
+                  <Check className="mr-1.5 h-4 w-4" aria-hidden="true" />
+                  Done
+                </Button>
+              </div>
+            </CardHeader>
           )}
           <CardContent>
             {/* One line for the whole section, right under its controls. */}
@@ -429,15 +416,14 @@ export default function Showcase({
                 {status}
               </p>
             )}
-            {strip ? (
+            {!arranging ? (
               <div className={SHOWCASE_TILE_GRID} role="group" aria-label={`${current.title}: whose card to show`}>
                 {filled.map((i) => {
-                  const char = data.characters.find((c) => c.key === picks[i]);
-                  if (!char) return null;
+                  const char = builds[i]!;
                   return (
                     <ShowcaseTile
                       key={char.key}
-                      character={{ ...char, ...equipment.get(char.key) }}
+                      character={char}
                       slot={i}
                       pressed={i === featuredSlot}
                       onPress={() => {
@@ -464,96 +450,105 @@ export default function Showcase({
                 )}
               </div>
             ) : (
-            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-5">
-              {Array.from({ length: SHOWCASE_SIZE }, (_, i) => {
-                const key = picks[i];
-                // Your picks, and one place to add another.
-                if (!key && i !== firstEmpty) return null;
-                const picker = (
-                  <ShowcasePicker
-                    slot={i}
-                    value={key}
-                    characterKeys={characterKeys}
-                    showcaseKeys={picks}
-                    onChange={(k) => setSlot(i, k)}
-                    lock={lock}
-                  />
-                );
-                const char = key ? data.characters.find((c) => c.key === key) : undefined;
-                if (char) {
-                  return (
-                    <ShowcaseSlot
-                      key={key}
-                      index={i}
-                      character={{ ...char, ...equipment.get(char.key) }}
-                      options={options}
-                      travelerElement={travelerElement}
-                      previousBuilds={previousBuilds}
-                      preview={preview}
-                      onClear={() => setSlot(i, null)}
+              <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-5">
+                {Array.from({ length: SHOWCASE_SIZE }, (_, i) => {
+                  const key = picks[i];
+                  // Your picks, and one place to add another.
+                  if (!key && i !== firstEmpty) return null;
+                  const picker = (
+                    <ShowcasePicker
+                      slot={i}
+                      value={key}
+                      characterKeys={characterKeys}
+                      showcaseKeys={picks}
+                      onChange={(k) => setSlot(i, k)}
                       lock={lock}
-                      move={{
-                        canMoveLeft: filled[0] < i,
-                        canMoveRight: filled[filled.length - 1] > i,
-                        onMove: (direction) => moveBy(i, direction),
-                        dragging: dragFrom === i,
-                        dropTarget: dragOver === i && dragFrom !== i,
-                        dragHandlers: {
-                          onDragStart: (e) => {
-                            e.dataTransfer.effectAllowed = "move";
-                            e.dataTransfer.setData("text/plain", String(i));
-                            setDragFrom(i);
-                          },
-                          onDragEnd: () => {
-                            setDragFrom(null);
-                            setDragOver(null);
-                          },
-                          onDragOver: (e) => {
-                            if (dragFrom === null) return;
-                            e.preventDefault();
-                            if (dragOver !== i) setDragOver(i);
-                          },
-                          onDragLeave: () => setDragOver((over) => (over === i ? null : over)),
-                          onDrop: (e) => {
-                            e.preventDefault();
-                            if (dragFrom !== null) swap(dragFrom, i);
-                            setDragFrom(null);
-                            setDragOver(null);
-                          },
-                        },
-                      }}
-                    >
-                      {picker}
-                    </ShowcaseSlot>
+                    />
                   );
-                }
-                return (
-                  <div
-                    key={`empty-${i}`}
-                    className="relative flex min-h-[280px] flex-col border border-dashed border-input bg-background p-3"
-                  >
-                    <div className="mb-3 flex min-h-6 items-center">
-                      <span className="text-xs font-semibold text-gold">
-                        Slot {i + 1}
-                      </span>
-                    </div>
-                    <div className="mb-3 flex flex-1 flex-col items-center justify-center py-4 text-center">
-                      <div className="mb-2 flex h-20 w-20 items-center justify-center rounded-br-[14px] border border-dashed border-input bg-card text-muted-foreground">
-                        <UserPlus className="h-8 w-8" />
+                  const char = builds[i];
+                  if (char) {
+                    return (
+                      <ShowcaseSlot
+                        key={key}
+                        index={i}
+                        character={char}
+                        options={options}
+                        travelerElement={travelerElement}
+                        previousBuilds={previousBuilds}
+                        preview={preview}
+                        onClear={() => setSlot(i, null)}
+                        lock={lock}
+                        move={{
+                          canMoveLeft: filled[0] < i,
+                          canMoveRight: filled[filled.length - 1] > i,
+                          onMove: (direction) => moveBy(i, direction),
+                          dragging: dragFrom === i,
+                          dropTarget: dragOver === i && dragFrom !== i,
+                          dragHandlers: {
+                            onDragStart: (e) => {
+                              e.dataTransfer.effectAllowed = "move";
+                              e.dataTransfer.setData("text/plain", String(i));
+                              setDragFrom(i);
+                            },
+                            onDragEnd: endDrag,
+                            onDragOver: (e) => {
+                              if (dragFrom === null) return;
+                              e.preventDefault();
+                              if (dragOver !== i) setDragOver(i);
+                            },
+                            onDragLeave: () => setDragOver((over) => (over === i ? null : over)),
+                            onDrop: (e) => {
+                              e.preventDefault();
+                              if (dragFrom !== null) swap(dragFrom, i);
+                              endDrag();
+                            },
+                          },
+                        }}
+                      >
+                        {picker}
+                      </ShowcaseSlot>
+                    );
+                  }
+                  return (
+                    <div
+                      key={`empty-${i}`}
+                      className="relative flex min-h-[280px] flex-col border border-dashed border-input bg-background p-3"
+                    >
+                      <div className="mb-3 flex min-h-6 items-center">
+                        <span className="text-xs font-semibold text-gold">
+                          Slot {i + 1}
+                        </span>
                       </div>
-                      <p className="text-sm font-medium text-muted-foreground">Empty slot</p>
-                      <p className="mt-1 text-xs text-muted-foreground">Choose a character below</p>
+                      <div className="mb-3 flex flex-1 flex-col items-center justify-center py-4 text-center">
+                        <div className="mb-2 flex h-20 w-20 items-center justify-center rounded-br-[14px] border border-dashed border-input bg-card text-muted-foreground">
+                          <UserPlus className="h-8 w-8" />
+                        </div>
+                        <p className="text-sm font-medium text-muted-foreground">Empty slot</p>
+                        <p className="mt-1 text-xs text-muted-foreground">Choose a character below</p>
+                      </div>
+                      {picker}
                     </div>
-                    {picker}
-                  </div>
-                );
-              })}
-            </div>
+                  );
+                })}
+              </div>
             )}
           </CardContent>
         </div>
       </Card>
-      {buildCardSection}
+      {featured && !arranging && (
+        <section id="build" aria-label={`${formatCharacterDisplayName(featured.key)}'s build`} className="mt-6 scroll-mt-4">
+          <BuildCard
+            key={featured.key}
+            character={featured}
+            labelLead={formatCharacterDisplayName(featured.key)}
+            label={`slot ${featuredSlot! + 1} of ${current.title}`}
+            travelerElement={travelerElement}
+            preview={preview}
+            // The sample sits inside a frame of its own already.
+            framed={!preview}
+          />
+        </section>
+      )}
     </div>
   );
 }

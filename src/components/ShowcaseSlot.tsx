@@ -6,6 +6,8 @@ import Link from "next/link";
 import { ChevronLeft, ChevronRight, GripVertical, X } from "lucide-react";
 import ArtifactIcon from "@/components/ArtifactIcon";
 import { CvMini } from "@/components/ArtifactScore";
+import type { BuildCardProps } from "@/components/BuildCardFace";
+import PassiveText from "@/components/PassiveText";
 import WeaponIcon from "@/components/WeaponIcon";
 import type { OfflineLock } from "@/hooks/useOfflineLock";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
@@ -24,9 +26,9 @@ import {
   type BuildSnapshot,
 } from "@/lib/genshin/showcaseBuild";
 import { formatSlotName } from "@/lib/genshin/stats";
-import type { GoodArtifact, GoodCharacter, GoodWeapon } from "@/lib/genshin/types";
+import type { GoodWeapon } from "@/lib/genshin/types";
 import { weaponHref, weaponName } from "@/lib/genshin/weapons";
-import { getCharacterPortrait, getCharacterRarity, rarityEdge } from "@/lib/genshinCharacters";
+import { characterHref, getCharacterPortrait, getCharacterRarity, rarityEdge } from "@/lib/genshinCharacters";
 import { ELEMENT_CLASS } from "@/components/CharacterGameInfo";
 import { cn, formatCharacterDisplayName } from "@/lib/utils";
 
@@ -35,7 +37,6 @@ import { cn, formatCharacterDisplayName } from "@/lib/utils";
  * in its color along the top, and the portrait its glow (an edge on parchment).
  */
 const ELEMENT_EDGE = "border-t-[3px] border-t-[color:var(--el)]";
-const SLOT_CARD = "border-line bg-card";
 
 function listSlots(slots: string[]): string {
   return slots.length > 1 ? `${slots.slice(0, -1).join(", ")} or ${slots[slots.length - 1]}` : (slots[0] ?? "");
@@ -78,7 +79,7 @@ export function changeText(change: BuildChange): string {
   }
 }
 
-type Passive = { name: string; parts: { text: string; value: boolean }[] } | null;
+type Passive = ReturnType<typeof import("@/lib/genshin/weaponDetails").getWeaponPassive>;
 
 /** The weapon's passive at its refinement, loaded when first opened so the large weapon data stays off this page. */
 function WeaponPassiveButton({ weapon, preview }: { weapon: GoodWeapon; preview: boolean }) {
@@ -110,15 +111,7 @@ function WeaponPassiveButton({ weapon, preview }: { weapon: GoodWeapon; preview:
           <>
             <p className="text-sm font-semibold text-foreground">{passive.name}</p>
             <p className="mt-1 text-muted-foreground">
-              {passive.parts.map((part, i) =>
-                part.value ? (
-                  <span key={i} className="font-semibold text-gold">
-                    {part.text}
-                  </span>
-                ) : (
-                  <span key={i}>{part.text}</span>
-                )
-              )}
+              <PassiveText parts={passive.parts} />
             </p>
             <p className="mt-1 text-muted-foreground">At R{weapon.refinement}</p>
           </>
@@ -174,7 +167,7 @@ function SetBonusButton({ set }: { set: ActiveSet }) {
   );
 }
 
-export interface SlotMoveProps {
+interface SlotMoveProps {
   canMoveLeft: boolean;
   canMoveRight: boolean;
   onMove: (direction: -1 | 1) => void;
@@ -192,7 +185,7 @@ export interface SlotMoveProps {
 
 interface ShowcaseSlotProps {
   index: number;
-  character: GoodCharacter & { weapon?: GoodWeapon; artifacts?: GoodArtifact[] };
+  character: BuildCardProps["character"];
   options: ShowcaseOptions;
   /** The Traveler's element, picked on their page, since the export doesn't say */
   travelerElement?: string | null;
@@ -227,7 +220,7 @@ export default function ShowcaseSlot({
   children,
 }: ShowcaseSlotProps) {
   const name = formatCharacterDisplayName(char.key);
-  const element = getCharacterDetails(char.key)?.element ?? travelerElement ?? null;
+  const element = getCharacterDetails(char.key)?.element ?? travelerElement;
   const tinted = options.elementColors && element ? ELEMENT_CLASS[element] : undefined;
   const pieces = char.artifacts ?? [];
   const totalCv = totalCritValue(pieces);
@@ -300,8 +293,7 @@ export default function ShowcaseSlot({
   return (
     <div
       className={cn(
-        "relative flex flex-col border p-3",
-        SLOT_CARD,
+        "relative flex flex-col border p-3 border-line bg-card",
         tinted && cn(tinted, ELEMENT_EDGE),
         move.dragging && "opacity-50",
         move.dropTarget && "outline-dashed outline-2 outline-offset-2 outline-ring"
@@ -354,7 +346,7 @@ export default function ShowcaseSlot({
         <div className="flex items-start gap-3">{identity}</div>
       ) : (
         <Link
-          href={`/genshin/characters/${encodeURIComponent(char.key)}`}
+          href={characterHref(char.key)}
           className="group flex items-start gap-3 rounded-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
           title={`View ${name} details`}
           draggable={false}
@@ -435,8 +427,12 @@ export default function ShowcaseSlot({
         From artifacts: CRIT Rate{" "}
         <span className="font-semibold text-foreground">{crit.critRate}%</span> · CRIT DMG{" "}
         <span className="font-semibold text-foreground">{crit.critDMG}%</span>
-        {crit.partial && <span aria-hidden="true">*</span>}
-        {crit.partial && <span className="sr-only"> (a CRIT main stat below 5★ +20 isn&apos;t counted)</span>}
+        {crit.partial && (
+          <>
+            <span aria-hidden="true">*</span>
+            <span className="sr-only"> (a CRIT main stat below 5★ +20 isn&apos;t counted)</span>
+          </>
+        )}
       </p>
 
       {sets.length > 0 ? (

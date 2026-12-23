@@ -6,7 +6,7 @@
 export type BuildShape = "full" | "vertical" | "square" | "tablet" | "horizontal";
 export type FixedShape = Exclude<BuildShape, "full">;
 
-export interface BuildShapeInfo {
+interface BuildShapeInfo {
   shape: BuildShape;
   label: string;
   /** "9:16"; null for Full */
@@ -27,7 +27,7 @@ export const BUILD_SHAPES: BuildShapeInfo[] = [
 export const buildShapeInfo = (shape: BuildShape): BuildShapeInfo => BUILD_SHAPES.find((s) => s.shape === shape)!;
 
 export const isBuildShape = (value: unknown): value is BuildShape =>
-  typeof value === "string" && BUILD_SHAPES.some((s) => s.shape === value);
+  BUILD_SHAPES.some((s) => s.shape === value);
 
 /** The shape that suits the screen, as the year in review picks it: Vertical on phones, Tablet on tablets, else Horizontal. */
 export function screenBuildShape(width: number): FixedShape {
@@ -51,6 +51,8 @@ export function buildFileName(characterName: string, shape: BuildShape): string 
 
 export const PART_KEYS = ["art", "cv", "name", "weapon", "sets", "totals", "pieces"] as const;
 export type PartKey = (typeof PART_KEYS)[number];
+/** Every part but the art, which may sit behind anything. */
+export const TEXT_PARTS = PART_KEYS.filter((k) => k !== "art");
 
 export const PART_LABELS: Record<PartKey, string> = {
   art: "Splash art",
@@ -69,20 +71,20 @@ export interface Rect {
   h: number;
 }
 export type Layout = Record<PartKey, Rect>;
-export type SavedLayouts = Partial<Record<FixedShape, Layout>>;
+type SavedLayouts = Partial<Record<FixedShape, Layout>>;
 
 /** The smallest a part can be made. */
 export const MIN_PART = { w: 60, h: 28 };
-/** The card's margins: parts snap to them. The bottom one is the footer's top line. */
-export const MARGIN = { side: 18, top: 16, bottom: 26 };
 /** The footer ("Gacha Savior · Game artwork © HoYoverse") starts this far above the card's bottom. */
 export const FOOTER_HEIGHT = 26;
+/** The card's margins: parts snap to them. The bottom one is the footer's top line. */
+const MARGIN = { side: 18, top: 16, bottom: FOOTER_HEIGHT };
 /** Gap kept between parts when snapping beside one another. */
-export const SNAP_GAP = 10;
+const SNAP_GAP = 10;
 /** How close an edge must come, in card pixels, to snap. */
-export const SNAP_DISTANCE = 6;
+const SNAP_DISTANCE = 6;
 /** Arrow keys move or resize by this much. */
-export const NUDGE = 4;
+const NUDGE = 4;
 
 /**
  * The default layouts: column stacks like the mockup's (`defaultLayout()` in
@@ -159,7 +161,7 @@ export function clampRect(rect: Rect, shape: FixedShape): Rect {
   return { x, y, w, h };
 }
 
-const finite = (v: unknown): v is number => typeof v === "number" && Number.isFinite(v);
+const isObject = (v: unknown): v is Record<string, unknown> => !!v && typeof v === "object" && !Array.isArray(v);
 
 /**
  * Reads layouts saved in this browser: unknown shapes and parts are dropped, a part with
@@ -168,16 +170,16 @@ const finite = (v: unknown): v is number => typeof v === "number" && Number.isFi
  */
 export function parseSavedLayouts(raw: unknown): SavedLayouts {
   const out: SavedLayouts = {};
-  if (!raw || typeof raw !== "object" || Array.isArray(raw)) return out;
+  if (!isObject(raw)) return out;
   for (const shape of ["vertical", "square", "tablet", "horizontal"] as FixedShape[]) {
-    const layout = (raw as Record<string, unknown>)[shape];
-    if (!layout || typeof layout !== "object" || Array.isArray(layout)) continue;
+    const layout = raw[shape];
+    if (!isObject(layout)) continue;
     let good = 0;
     const parsed = {} as Layout;
     for (const key of PART_KEYS) {
-      const r = (layout as Record<string, unknown>)[key] as Partial<Rect> | undefined;
-      if (r && typeof r === "object" && finite(r.x) && finite(r.y) && finite(r.w) && finite(r.h)) {
-        parsed[key] = clampRect(r as Rect, shape);
+      const r = layout[key] as Rect | null | undefined;
+      if (r && [r.x, r.y, r.w, r.h].every(Number.isFinite)) {
+        parsed[key] = clampRect(r, shape);
         good++;
       } else {
         parsed[key] = { ...DEFAULT_LAYOUTS[shape][key] };
@@ -192,20 +194,20 @@ export function parseSavedLayouts(raw: unknown): SavedLayouts {
 export type Zone = "move" | "n" | "s" | "e" | "w" | "ne" | "nw" | "se" | "sw";
 
 /** Edge zones are this many screen pixels deep. */
-export const EDGE_ZONE = 7;
+const EDGE_ZONE = 7;
 
 /** Which zone a point (relative to the part's box on screen) is in. */
-export function zoneAt(px: number, py: number, boxWidth: number, boxHeight: number, edge = EDGE_ZONE): Zone {
+export function zoneAt(px: number, py: number, boxWidth: number, boxHeight: number): Zone {
   // A small part on a scaled-down preview keeps a middle to grab: edges are at most a quarter of it.
-  const ey = Math.min(edge, boxHeight / 4);
-  const ex = Math.min(edge, boxWidth / 4);
+  const ey = Math.min(EDGE_ZONE, boxHeight / 4);
+  const ex = Math.min(EDGE_ZONE, boxWidth / 4);
   const v = py < ey ? "n" : py > boxHeight - ey ? "s" : "";
   const h = px < ex ? "w" : px > boxWidth - ex ? "e" : "";
   return ((v + h) || "move") as Zone;
 }
 
 /** The edges a part can snap to: the card's edges and margins, and every other part's edges and a gap beside them. */
-export function snapTargets(layout: Layout, part: PartKey, shape: FixedShape): { xs: number[]; ys: number[] } {
+function snapTargets(layout: Layout, part: PartKey, shape: FixedShape): { xs: number[]; ys: number[] } {
   const { width, height } = cardSize(shape);
   const xs = [0, MARGIN.side, width - MARGIN.side, width];
   const ys = [0, MARGIN.top, height - MARGIN.bottom, height];
@@ -218,11 +220,11 @@ export function snapTargets(layout: Layout, part: PartKey, shape: FixedShape): {
   return { xs, ys };
 }
 
-/** The closest target within `distance` of `value`, or null. */
-export function nearest(value: number, targets: number[], distance = SNAP_DISTANCE): number | null {
+/** The closest target near enough to `value` to snap to, or null. */
+function nearest(value: number, targets: number[]): number | null {
   let best: number | null = null;
   for (const t of targets) {
-    if (Math.abs(t - value) <= distance && (best === null || Math.abs(t - value) < Math.abs(best - value))) best = t;
+    if (Math.abs(t - value) <= SNAP_DISTANCE && (best === null || Math.abs(t - value) < Math.abs(best - value))) best = t;
   }
   return best;
 }
@@ -336,22 +338,19 @@ export function nudgeRect(rect: Rect, dx: number, dy: number, resize: boolean, s
 
 /** Pairs of text parts that cover each other (the art may sit behind anything), in PART_KEYS order. */
 export function coveringPairs(layout: Layout): [PartKey, PartKey][] {
-  const text = PART_KEYS.filter((k) => k !== "art");
-  const pairs: [PartKey, PartKey][] = [];
-  for (let i = 0; i < text.length; i++) {
-    for (let j = i + 1; j < text.length; j++) {
-      const a = layout[text[i]];
-      const b = layout[text[j]];
-      if (a.x < b.x + b.w && b.x < a.x + a.w && a.y < b.y + b.h && b.y < a.y + a.h) pairs.push([text[i], text[j]]);
-    }
-  }
-  return pairs;
+  return TEXT_PARTS.flatMap((p, i) =>
+    TEXT_PARTS.slice(i + 1).flatMap((q): [PartKey, PartKey][] => {
+      const a = layout[p];
+      const b = layout[q];
+      return a.x < b.x + b.w && b.x < a.x + a.w && a.y < b.y + b.h && b.y < a.y + a.h ? [[p, q]] : [];
+    })
+  );
 }
 
 /** Text parts that reach into the footer (the art may sit behind it), in PART_KEYS order. */
 export function overFooter(layout: Layout, shape: FixedShape): PartKey[] {
   const limit = cardSize(shape).height - FOOTER_HEIGHT;
-  return PART_KEYS.filter((k) => k !== "art" && layout[k].y + layout[k].h > limit);
+  return TEXT_PARTS.filter((k) => layout[k].y + layout[k].h > limit);
 }
 
 /** True when two layouts place every part the same. */
@@ -367,7 +366,7 @@ export const ART_MIN_HEIGHT = 120;
 /** Each text part's content height at its current width, as measured in the preview. */
 export type PartNeeds = Partial<Record<PartKey, number>>;
 
-export interface FitResult {
+interface FitResult {
   layout: Layout;
   /** Parts that are still too small after the fit (including ones whose trouble isn't height). */
   still: PartKey[];
@@ -479,14 +478,14 @@ export function fitLayout(base: Layout, needs: PartNeeds, tight: PartKey[], shap
 }
 
 /** Fitted layouts, per character key and shape. */
-export type FittedLayouts = Record<string, SavedLayouts>;
+type FittedLayouts = Record<string, SavedLayouts>;
 
 /** Reads fitted layouts back from storage: each character's entry is read like the shared layouts. */
 export function parseFittedLayouts(raw: unknown): FittedLayouts {
-  if (!raw || typeof raw !== "object" || Array.isArray(raw)) return {};
+  if (!isObject(raw)) return {};
   // No prototype, and only character keys, so a saved "__proto__" can't change the object.
   const out: FittedLayouts = Object.create(null);
-  for (const [key, value] of Object.entries(raw as Record<string, unknown>)) {
+  for (const [key, value] of Object.entries(raw)) {
     if (!/^[A-Za-z0-9]+$/.test(key)) continue;
     const layouts = parseSavedLayouts(value);
     if (Object.keys(layouts).length > 0) out[key] = layouts;

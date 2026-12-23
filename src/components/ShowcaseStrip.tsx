@@ -14,21 +14,18 @@ export const SHOWCASE_TILE_GRID = "grid grid-cols-2 gap-2 sm:grid-cols-5 sm:gap-
 
 /**
  * Tab bar shared by the signed-in Genshin overview showcase and public profiles.
+ * The page puts what they switch in a `showcase-panel` element.
  * Supports ArrowLeft/ArrowRight (wrapping), Home and End with roving tabindex.
  */
 export function ShowcaseTabs({
   titles,
   active,
   onSelect,
-  panelId = "showcase-panel",
-  tabIdPrefix = "showcase-tab",
   extra,
 }: {
   titles: string[];
   active: number;
   onSelect: (index: number) => void;
-  panelId?: string;
-  tabIdPrefix?: string;
   /** Optional control placed beside the tablist (such as "New showcase" on the overview). */
   extra?: React.ReactNode;
 }) {
@@ -60,11 +57,11 @@ export function ShowcaseTabs({
               if (el) tabRefs.current.set(i, el);
               else tabRefs.current.delete(i);
             }}
-            id={`${tabIdPrefix}-${i}`}
+            id={`showcase-tab-${i}`}
             type="button"
             role="tab"
             aria-selected={i === active}
-            aria-controls={panelId}
+            aria-controls="showcase-panel"
             tabIndex={i === active ? 0 : -1}
             title={title}
             onClick={() => onSelect(i)}
@@ -107,9 +104,9 @@ export function ShowcaseTile({
   travelerElement: string | null;
 }) {
   const name = formatCharacterDisplayName(char.key);
-  const element = getCharacterDetails(char.key)?.element ?? travelerElement ?? null;
+  const element = getCharacterDetails(char.key)?.element ?? travelerElement;
   const tinted = elementColors && element ? ELEMENT_CLASS[element] : undefined;
-  const cv = totalCritValue((char.artifacts ?? []) as GoodArtifact[]);
+  const cv = totalCritValue(char.artifacts ?? []);
   const [failedKey, setFailedKey] = useState<string | null>(null);
 
   return (

@@ -1,13 +1,13 @@
-/**
- * Which characters stand in the wide-screen sides (Phase 9 step 9): the first two filled slots of the
- * first showcase that have splash art, in slot order. The first goes on the left and the second on the
- * right; with only one, it stands on the right.
- */
 export interface SideArtPick {
   key: string;
   src: string;
 }
 
+/**
+ * Which characters stand in the wide-screen sides (Phase 9 step 9): the first two filled slots of the
+ * first showcase that have splash art, in slot order. The first goes on the left and the second on the
+ * right; with only one, it stands on the right.
+ */
 export function pickSideArt(
   picks: readonly (string | null)[],
   artFor: (key: string) => string | null

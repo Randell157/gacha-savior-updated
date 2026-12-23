@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState, useSyncExternalStore } from "react";
+import { useEffect, useRef, useState } from "react";
 import { createPortal, flushSync } from "react-dom";
 import { Download, Move } from "lucide-react";
 import BuildCardFace, { SAVE_WIDTH, type BuildCardProps } from "@/components/BuildCardFace";
@@ -8,12 +8,13 @@ import BuildCardShaped from "@/components/BuildCardShaped";
 import Segmented from "@/components/Segmented";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
+import { useFromScreen } from "@/hooks/useFromScreen";
 import { useRememberedState } from "@/hooks/useRememberedState";
 import {
   ARRANGE_MIN_WIDTH,
   BUILD_SHAPES,
-  PART_KEYS,
   PART_LABELS,
+  TEXT_PARTS,
   buildFileName,
   buildShapeInfo,
   coveringPairs,
@@ -35,7 +36,7 @@ import {
   type PartNeeds,
   type Zone,
 } from "@/lib/genshin/buildCardLayout";
-import { loadHtmlToImage } from "@/lib/laterParts";
+import { downloadPicture } from "@/lib/downloadPicture";
 import { cn, formatCharacterDisplayName } from "@/lib/utils";
 
 // Save as image for the build card (Phase 9 step 7, picks 1A and 2B from
@@ -45,10 +46,6 @@ import { cn, formatCharacterDisplayName } from "@/lib/utils";
 // (step 8, picks A and 1 from `.mockups/build-card-fit.html`): a "Fit for {name}" button at the end
 // of the too-small warning restacks the columns for that character only, kept on this device.
 
-const subscribeResize = (onChange: () => void) => {
-  window.addEventListener("resize", onChange);
-  return () => window.removeEventListener("resize", onChange);
-};
 const n = (value: number) => value.toLocaleString("en-US");
 const CURSOR: Record<Zone, string> = {
   move: "move",
@@ -89,8 +86,14 @@ export default function BuildCardSaveDialog(props: BuildCardProps) {
   );
 }
 
+/** Where the pointer is on a part: on one of its handles, or in the zone its position says. */
+function zoneUnder(event: React.PointerEvent<HTMLDivElement>): Zone {
+  const handle = (event.target as HTMLElement).closest<HTMLElement>("[data-handle]")?.dataset.handle as Zone | undefined;
+  const box = event.currentTarget.getBoundingClientRect();
+  return handle ?? zoneAt(event.clientX - box.left, event.clientY - box.top, box.width, box.height);
+}
+
 interface Drag {
-  part: PartKey;
   zone: Zone;
   startX: number;
   startY: number;
@@ -107,10 +110,11 @@ function SaveDialogBody(props: BuildCardProps) {
 
   // The shape: the last one picked in this tab, else the one that suits the screen.
   const [picked, setPicked] = useRememberedState<BuildShape | null>("buildCard:shape", null);
-  const fromScreen = useSyncExternalStore(subscribeResize, () => screenBuildShape(window.innerWidth), () => "horizontal" as const);
+  const fromScreen = useFromScreen<FixedShape>(() => screenBuildShape(window.innerWidth), "horizontal");
   const shape: BuildShape = isBuildShape(picked) ? picked : fromScreen;
   const fixed: FixedShape | null = shape === "full" ? null : shape;
   const info = buildShapeInfo(shape);
+  const fileName = buildFileName(name, shape);
 
   // Layouts for every character, kept per shape in this browser.
   const [savedRaw, setSavedRaw] = useRememberedState<Record<string, unknown>>("buildCard:layouts", {}, "device");
@@ -122,7 +126,7 @@ function SaveDialogBody(props: BuildCardProps) {
   const fitted = fixed ? fits[charKey]?.[fixed] : undefined;
   const custom = !!fixed && (!!fitted || !!saved[fixed]);
 
-  const roomToArrange = useSyncExternalStore(subscribeResize, () => window.innerWidth >= ARRANGE_MIN_WIDTH, () => true);
+  const roomToArrange = useFromScreen(() => window.innerWidth >= ARRANGE_MIN_WIDTH, true);
   // Saving: Arrange edits wait until the picture is made.
   const [saving, setSaving] = useState(false);
   const [arrangeOn, setArrangeOn] = useState(false);
@@ -167,8 +171,7 @@ function SaveDialogBody(props: BuildCardProps) {
     const check = () => {
       const found: PartKey[] = [];
       const heights: PartNeeds = {};
-      for (const part of PART_KEYS) {
-        if (part === "art") continue;
+      for (const part of TEXT_PARTS) {
         const box = previewCard.querySelector<HTMLElement>(`[data-part="${part}"]`);
         const content = box?.querySelector<HTMLElement>("[data-part-content]");
         if (!box || !content) continue;
@@ -180,7 +183,7 @@ function SaveDialogBody(props: BuildCardProps) {
       }
       setSpill((before) => (before.join() === found.join() ? before : found));
       setMeasured((before) =>
-        before?.shape === fixed && PART_KEYS.every((k) => before.heights[k] === heights[k]) ? before : { shape: fixed, heights },
+        before?.shape === fixed && TEXT_PARTS.every((k) => before.heights[k] === heights[k]) ? before : { shape: fixed, heights },
       );
     };
     const observer = new ResizeObserver(check);
@@ -188,9 +191,9 @@ function SaveDialogBody(props: BuildCardProps) {
     return () => observer.disconnect();
   }, [previewCard, fixed]);
   const needs: PartNeeds = measured && measured.shape === fixed ? measured.heights : {};
-  const tightShown =
+  const tightShown: PartKey[] =
     fixed && layout
-      ? PART_KEYS.filter((k) => k !== "art" && (spill.includes(k) || (needs[k] !== undefined && needs[k]! > layout[k].h + 1)))
+      ? TEXT_PARTS.filter((k) => spill.includes(k) || (needs[k] !== undefined && needs[k]! > layout[k].h + 1))
       : [];
   const covering = layout ? coveringPairs(layout) : [];
   const footer = layout && fixed ? overFooter(layout, fixed) : [];
@@ -209,7 +212,7 @@ function SaveDialogBody(props: BuildCardProps) {
       !(fitted && !canFit) &&
       `Too small, would be cut off: ${listParts(tightShown)}.${canFit ? "" : ` ${makeBigger(tightShown)}`}`,
     covering.length > 0 && `Covering each other: ${covering.map(([a, b]) => `${PART_LABELS[a]} and ${PART_LABELS[b]}`).join("; ")}.`,
-    footer.length > 0 && `Over the footer: ${footer.map((p) => PART_LABELS[p]).join(", ")}. Move ${footer.length > 1 ? "them" : "it"} up${fixHow}.`,
+    footer.length > 0 && `Over the footer: ${listParts(footer)}. Move ${footer.length > 1 ? "them" : "it"} up${fixHow}.`,
   ].filter(Boolean);
   const coveringParts = new Set([...covering.flat(), ...footer]);
 
@@ -250,14 +253,12 @@ function SaveDialogBody(props: BuildCardProps) {
   const onPointerDown = (part: PartKey) => (event: React.PointerEvent<HTMLDivElement>) => {
     if (!arranging || !layout || saving || event.button !== 0) return;
     event.preventDefault();
-    const box = event.currentTarget.getBoundingClientRect();
-    const handle = (event.target as HTMLElement).closest<HTMLElement>("[data-handle]")?.dataset.handle as Zone | undefined;
+    const zone = zoneUnder(event);
     setSelected(part);
     event.currentTarget.querySelector<HTMLElement>("[data-part-handle]")?.focus({ preventScroll: true });
     event.currentTarget.setPointerCapture(event.pointerId);
     drag.current = {
-      part,
-      zone: handle ?? zoneAt(event.clientX - box.left, event.clientY - box.top, box.width, box.height),
+      zone,
       startX: event.clientX,
       startY: event.clientY,
       layout,
@@ -269,11 +270,7 @@ function SaveDialogBody(props: BuildCardProps) {
   const onPointerMove = (part: PartKey) => (event: React.PointerEvent<HTMLDivElement>) => {
     const d = drag.current;
     if (!d || d.pointerId !== event.pointerId || !fixed || !arranging) {
-      if (arranging) {
-        const box = event.currentTarget.getBoundingClientRect();
-        const handle = (event.target as HTMLElement).closest<HTMLElement>("[data-handle]")?.dataset.handle as Zone | undefined;
-        event.currentTarget.style.cursor = CURSOR[handle ?? zoneAt(event.clientX - box.left, event.clientY - box.top, box.width, box.height)];
-      }
+      if (arranging) event.currentTarget.style.cursor = CURSOR[zoneUnder(event)];
       return;
     }
     const { rect, guidesX, guidesY } = dragRect(
@@ -324,29 +321,8 @@ function SaveDialogBody(props: BuildCardProps) {
     setStatus("");
     flushSync(() => setSaving(true));
     try {
-      const node = savedRef.current;
-      if (!node) throw new Error("The card copy didn't render.");
-      // It's off-screen, so lazy images wouldn't load on their own.
-      await Promise.all(
-        Array.from(node.querySelectorAll("img")).map((img) => {
-          img.loading = "eager";
-          return img.decode().catch(() => undefined);
-        })
-      );
-      const { toPng } = await loadHtmlToImage();
-      const url = await toPng(node, {
-        pixelRatio: 2,
-        backgroundColor: getComputedStyle(node).backgroundColor,
-        // Every Next.js image is /_next/image?url=…, so without the query they'd all share one cached picture.
-        includeQueryParams: true,
-        // Without the browser's usual Accept header, Next.js sends the transparent WebP icons as JPEGs on black.
-        fetchRequestInit: { headers: { Accept: "image/avif,image/webp,image/png,image/*,*/*;q=0.8" } },
-      });
-      const link = document.createElement("a");
-      link.download = buildFileName(name, shape);
-      link.href = url;
-      link.click();
-      setStatus(`Saved ${link.download}.`);
+      await downloadPicture(savedRef.current, fileName);
+      setStatus(`Saved ${fileName}.`);
     } catch (error) {
       console.error("Saving the build card failed:", error);
       setStatus("The image couldn't be made. Try again, or take a screenshot instead.");
@@ -394,7 +370,7 @@ function SaveDialogBody(props: BuildCardProps) {
               : `${n(SAVE_WIDTH * 2)} px wide, as tall as the card`}
           </span>
           <span>
-            Saves as <b className="font-bold text-ink-2 [overflow-wrap:anywhere]">{buildFileName(name, shape)}</b>
+            Saves as <b className="font-bold text-ink-2 [overflow-wrap:anywhere]">{fileName}</b>
           </span>
         </p>
         {fixed && roomToArrange && (
@@ -428,10 +404,16 @@ function SaveDialogBody(props: BuildCardProps) {
           <Button type="button" variant="outline" size="sm" onClick={resetLayout} disabled={!custom || saving}>
             Reset layout
           </Button>
-          <Button ref={doneRef} type="button" size="sm" disabled={saving} onClick={() => {
+          <Button
+            ref={doneRef}
+            type="button"
+            size="sm"
+            disabled={saving}
+            onClick={() => {
               setArrangeOn(false);
               arrangeRef.current?.focus();
-            }}>
+            }}
+          >
             Done
           </Button>
         </div>
@@ -531,29 +513,29 @@ function SaveDialogBody(props: BuildCardProps) {
                           {content}
                         </div>
                         {arranging && (
-                          // The part's control: an empty box over it, so its name is just the label and position.
-                          <div
-                            data-part-handle=""
-                            tabIndex={0}
-                            role="button"
-                            aria-roledescription="movable part"
-                            aria-label={`${PART_LABELS[part]}, at ${rect.x}, ${rect.y}, ${rect.w} by ${rect.h}`}
-                            className="absolute inset-0 focus-visible:outline-none"
-                            onKeyDown={onKeyDown(part)}
-                            onFocus={() => setSelected(part)}
-                          />
-                        )}
-                        {arranging && (
-                          <span
-                            aria-hidden="true"
-                            className={cn(
-                              "pointer-events-none absolute left-0 top-0 z-[5] whitespace-nowrap bg-gold font-bold text-primary-foreground opacity-0 group-hover:opacity-100",
-                              isSelected && "opacity-100"
-                            )}
-                            style={{ fontSize: `calc(11px * var(--inv))`, padding: `0 calc(5px * var(--inv))` }}
-                          >
-                            {PART_LABELS[part]}
-                          </span>
+                          <>
+                            {/* The part's control: an empty box over it, so its name is just the label and position. */}
+                            <div
+                              data-part-handle=""
+                              tabIndex={0}
+                              role="button"
+                              aria-roledescription="movable part"
+                              aria-label={`${PART_LABELS[part]}, at ${rect.x}, ${rect.y}, ${rect.w} by ${rect.h}`}
+                              className="absolute inset-0 focus-visible:outline-none"
+                              onKeyDown={onKeyDown(part)}
+                              onFocus={() => setSelected(part)}
+                            />
+                            <span
+                              aria-hidden="true"
+                              className={cn(
+                                "pointer-events-none absolute left-0 top-0 z-[5] whitespace-nowrap bg-gold font-bold text-primary-foreground opacity-0 group-hover:opacity-100",
+                                isSelected && "opacity-100"
+                              )}
+                              style={{ fontSize: `calc(11px * var(--inv))`, padding: `0 calc(5px * var(--inv))` }}
+                            >
+                              {PART_LABELS[part]}
+                            </span>
+                          </>
                         )}
                         {isSelected &&
                           HANDLES.map((h) => (

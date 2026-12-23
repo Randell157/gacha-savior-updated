@@ -73,6 +73,13 @@ function GenshinOverview() {
   // What the last upload changed, shown once; null after a first upload or when closed.
   const [changes, setChanges] = useState<{ changes: Changes; comparedWith: Date | null } | null>(null);
 
+  const fail = (message: string, warnings: string[] = []) => {
+    setFileError(message);
+    setFileWarnings(warnings);
+  };
+  const saveFailed = (error: unknown) =>
+    fail(`Your file was read, but it couldn't be saved. ${error instanceof Error ? error.message : error}`);
+
   const handleFile = async (file: File) => {
     setSavedSummary(null);
     setChanges(null);
@@ -88,13 +95,11 @@ function GenshinOverview() {
     if (datesFile) {
       const count = Object.keys(datesFile.dates).length;
       if (!count) {
-        setFileError("None of the owned dates in this file could be read.");
-        setFileWarnings(datesWarnings(datesFile.unknown, datesFile.badDays));
+        fail("None of the owned dates in this file could be read.", datesWarnings(datesFile.unknown, datesFile.badDays));
         return;
       }
       if (!genshinData) {
-        setFileError("Upload a GOOD export first. Owned dates are added to the characters in it.");
-        setFileWarnings([]);
+        fail("Upload a GOOD export first. Owned dates are added to the characters in it.");
         return;
       }
       setIsSaving(true);
@@ -106,8 +111,7 @@ function GenshinOverview() {
           `${datesText(count)} from the Character Archive. Your characters, weapons, artifacts and materials didn't change`
         );
       } catch (error) {
-        setFileError(`Your file was read, but it couldn't be saved. ${error instanceof Error ? error.message : error}`);
-        setFileWarnings([]);
+        saveFailed(error);
       } finally {
         setIsSaving(false);
       }
@@ -115,8 +119,7 @@ function GenshinOverview() {
     }
     const result = json === undefined ? parseGoodText(text) : parseGood(json);
     if (!result.ok) {
-      setFileError(result.error);
-      setFileWarnings([]);
+      fail(result.error);
       return;
     }
     setIsSaving(true);
@@ -134,10 +137,7 @@ function GenshinOverview() {
       );
       setChanges(replaced && !noUploadChanges(replaced.changes) ? replaced : null);
     } catch (error) {
-      setFileError(
-        `Your file was read, but it couldn't be saved. ${error instanceof Error ? error.message : error}`
-      );
-      setFileWarnings([]);
+      saveFailed(error);
     } finally {
       setIsSaving(false);
     }

@@ -24,11 +24,7 @@ import iconGaps from "@/data/genshin/materialIconGaps.json";
 import RarityIcon from "@/components/RarityIcon";
 import CharacterAvatar from "@/components/CharacterAvatar";
 import WeaponIcon from "@/components/WeaponIcon";
-import {
-  DEFAULT_SHOWCASE_OPTIONS,
-  type NamedShowcase,
-  type ShowcaseOptions,
-} from "@/lib/genshin/firestoreStore";
+import type { NamedShowcase, ShowcaseOptions } from "@/lib/genshin/firestoreStore";
 import type { BuildSnapshot } from "@/lib/genshin/showcaseBuild";
 import Showcase from "@/components/Showcase";
 import FarmingToday from "@/components/FarmingToday";
@@ -36,12 +32,6 @@ import FarmingToday from "@/components/FarmingToday";
 /** Materials `npm run icons:materials` found no icon for; they show the placeholder. */
 const NO_ICON = new Set(iconGaps.ids);
 
-/**
- * A material's icon on the overview's Materials tile, as the Materials tab
- * shows it: the icon on its rarity's ground, or the name's first letter for
- * items without one. Until the item list loads it's an empty square, so the
- * placeholder doesn't flash. Decoration: the name beside it is what's read.
- */
 /**
  * Mora (from the upload) and Primogems (what Pull savings on the Wishes tab last saved) on one line
  * above the materials list. `primogems` is off for the home page sample, which has no account.
@@ -111,6 +101,25 @@ function Currency({ mora, primogems }: { mora: number | undefined; primogems: bo
   );
 }
 
+/** The link under a tile's list, to its whole tab. */
+function AllLink({ href, children }: { href: string; children: React.ReactNode }) {
+  return (
+    <Link
+      href={href}
+      className="group mt-2 inline-flex items-center gap-1 rounded-sm text-sm font-bold text-gold focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+    >
+      {children}
+      <ArrowRight className="h-4 w-4 transition-transform group-hover:translate-x-0.5" />
+    </Link>
+  );
+}
+
+/**
+ * A material's icon on the overview's Materials tile, as the Materials tab
+ * shows it: the icon on its rarity's ground, or the name's first letter for
+ * items without one. Until the item list loads it's an empty square, so the
+ * placeholder doesn't flash. Decoration: the name beside it is what's read.
+ */
 function MaterialThumb({ name, icon }: { name: string; icon: { src: string | null; rarity: number } | null }) {
   if (icon?.src) return <RarityIcon src={icon.src} rarity={icon.rarity} size={32} />;
   return (
@@ -134,7 +143,7 @@ interface GenshinProps {
   /** The previous upload's builds, for "Since your last upload" */
   previousBuilds?: BuildSnapshot | null;
   /** The showcase's display settings: element colors and CV on each piece */
-  showcaseOptions?: ShowcaseOptions;
+  showcaseOptions: ShowcaseOptions;
   onShowcaseOptionsChange: (options: ShowcaseOptions) => void;
   /** The Traveler's element, for their slot's element color */
   travelerElement?: string | null;
@@ -154,19 +163,16 @@ export default function Genshin({
   onShowcasesChange,
   showcaseSaveFailed,
   previousBuilds = null,
-  showcaseOptions = DEFAULT_SHOWCASE_OPTIONS,
+  showcaseOptions,
   onShowcaseOptionsChange,
   travelerElement = null,
   preview = false,
   heading = true,
 }: GenshinProps) {
-  const characterCount = data.characters.length;
-  const weaponCount = data.weapons.length;
-  const artifactCount = data.artifacts.length;
   const summaryCards = [
-    { title: "Characters", count: characterCount, href: "/genshin/characters" },
-    { title: "Weapons", count: weaponCount, href: "/genshin/weapons" },
-    { title: "Artifacts", count: artifactCount, href: "/genshin/artifacts" },
+    { title: "Characters", count: data.characters.length, href: "/genshin/characters" },
+    { title: "Weapons", count: data.weapons.length, href: "/genshin/weapons" },
+    { title: "Artifacts", count: data.artifacts.length, href: "/genshin/artifacts" },
   ];
 
   const topWeapons = [...data.weapons]
@@ -270,13 +276,7 @@ export default function Genshin({
                     </li>
                   ))}
                 </ul>
-                <Link
-                  href="/genshin/weapons"
-                  className="group mt-2 inline-flex items-center gap-1 rounded-sm text-sm font-bold text-gold focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-                >
-                  All weapons
-                  <ArrowRight className="h-4 w-4 transition-transform group-hover:translate-x-0.5" />
-                </Link>
+                <AllLink href="/genshin/weapons">All weapons</AllLink>
               </>
             ) : (
               <p className="text-sm text-muted-foreground">
@@ -306,13 +306,7 @@ export default function Genshin({
                     );
                   })}
                 </ul>
-                <Link
-                  href="/genshin/materials"
-                  className="group mt-2 inline-flex items-center gap-1 rounded-sm text-sm font-bold text-gold focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-                >
-                  All materials
-                  <ArrowRight className="h-4 w-4 transition-transform group-hover:translate-x-0.5" />
-                </Link>
+                <AllLink href="/genshin/materials">All materials</AllLink>
               </>
             ) : (
               <p className="text-sm text-muted-foreground">

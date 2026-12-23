@@ -4,17 +4,18 @@ import { Fragment } from "react";
 import Image from "next/image";
 import ArtifactIcon from "@/components/ArtifactIcon";
 import { CvChip } from "@/components/ArtifactScore";
-import { TALENTS, type BuildCardProps } from "@/components/BuildCardFace";
+import { ConstellationRow, WeaponLine, type BuildCardProps } from "@/components/BuildCardFace";
 import { ELEMENT_CHIP, ELEMENT_CLASS, ElementPip } from "@/components/CharacterGameInfo";
+import PassiveText from "@/components/PassiveText";
 import WeaponIcon from "@/components/WeaponIcon";
 import { activeSets, artifactSetName } from "@/lib/genshin/artifactSets";
 import { FOOTER_HEIGHT, PART_KEYS, cardSize, type FixedShape, type Layout, type PartKey, type Rect } from "@/lib/genshin/buildCardLayout";
 import { getCharacterDetails } from "@/lib/genshin/characterDetails";
 import { getSplashArt } from "@/lib/genshin/splashArt";
-import { SLOT_ORDER, artifactTotals, mainStatValue, totalCritValue } from "@/lib/genshin/showcaseBuild";
-import { formatSlotName, formatStat, formatStatName, isCritStat, isPercentStat } from "@/lib/genshin/stats";
+import { SLOT_ORDER, TALENTS, artifactTotals, mainStatValue, totalCritValue } from "@/lib/genshin/showcaseBuild";
+import { formatStat, formatStatName, isCritStat, isPercentStat, shortSlotName } from "@/lib/genshin/stats";
 import type { GoodArtifact } from "@/lib/genshin/types";
-import { getWeaponPassive, getWeaponStats } from "@/lib/genshin/weaponDetails";
+import { getWeaponPassive } from "@/lib/genshin/weaponDetails";
 import { weaponName } from "@/lib/genshin/weapons";
 import { getCharacterPortrait, getCharacterRarity, rarityEdge, rarityText } from "@/lib/genshinCharacters";
 import { cn, formatCharacterDisplayName } from "@/lib/utils";
@@ -26,8 +27,8 @@ const SOFT_EDGES =
 /** From this part width the From artifacts list has two columns of stats. */
 const TWO_COLUMN_TOTALS = 250;
 
-/** What a part shows, drawn at its width. Exported for the dialog's measuring. */
-export function PartContent({
+/** What a part shows, drawn at its width. */
+function PartContent({
   part,
   width,
   character: char,
@@ -39,7 +40,7 @@ export function PartContent({
   travelerElement?: string | null;
 }) {
   const details = getCharacterDetails(char.key);
-  const element = details?.element ?? travelerElement ?? null;
+  const element = details?.element ?? travelerElement;
   const rarity = getCharacterRarity(char.key);
   const pieces = char.artifacts ?? [];
   const splash = getSplashArt(char.key);
@@ -102,14 +103,7 @@ export function PartContent({
           </p>
           <p className="mt-2 flex items-center gap-[7px] text-muted-foreground">
             Lv. {char.level} ·
-            <span className="constellation w-24 [&_i]:!h-2 [&_i]:!w-2" aria-hidden="true">
-              {[1, 2, 3, 4, 5, 6].map((n) => (
-                <Fragment key={n}>
-                  {n > 1 && <s />}
-                  <i className="ornament" data-on={n <= char.constellation ? "" : undefined} />
-                </Fragment>
-              ))}
-            </span>
+            <ConstellationRow constellation={char.constellation} className="w-24 [&_i]:!h-2 [&_i]:!w-2" />
             C{char.constellation}
           </p>
           {talent && (
@@ -128,7 +122,6 @@ export function PartContent({
 
     case "weapon": {
       const weapon = char.weapon;
-      const stats = weapon ? getWeaponStats(weapon.key, weapon.level, weapon.ascension ?? 0) : null;
       const passive = weapon ? getWeaponPassive(weapon.key, weapon.refinement) : null;
       return (
         <section>
@@ -140,24 +133,14 @@ export function PartContent({
                 <div className="min-w-0">
                   <p className="text-[14px] font-bold text-gold">{weaponName(weapon.key)}</p>
                   <p className="text-[12px] text-muted-foreground">
-                    Lv {weapon.level} · R{weapon.refinement}
-                    {stats && ` · Base ATK ${stats.baseAtk}`}
-                    {stats?.substat && ` · ${stats.substat.name} ${stats.substat.value}`}
+                    <WeaponLine weapon={weapon} />
                   </p>
                 </div>
               </div>
               {passive && (
                 <p className="mt-1.5 text-[12px] text-ink-2">
                   <span className="font-bold text-foreground">{passive.name}:</span>{" "}
-                  {passive.parts.map((p, i) =>
-                    p.value ? (
-                      <span key={i} className="font-bold text-gold">
-                        {p.text}
-                      </span>
-                    ) : (
-                      <span key={i}>{p.text}</span>
-                    )
-                  )}
+                  <PassiveText parts={passive.parts} valueClass="font-bold text-gold" />
                 </p>
               )}
             </>
@@ -198,7 +181,7 @@ export function PartContent({
             <>
               <dl className={cn("grid gap-x-2.5 text-[12px]", width >= TWO_COLUMN_TOTALS ? "grid-cols-[1fr_auto_1fr_auto]" : "grid-cols-[1fr_auto]")}>
                 {totals.stats.map(({ key, value }) => {
-                  const crit = key === "critRate_" || key === "critDMG_";
+                  const crit = isCritStat(key);
                   return (
                     <div key={key} className="contents">
                       <dt className={crit ? "font-bold text-foreground" : "text-muted-foreground"}>{formatStatName(key)}</dt>
@@ -232,7 +215,7 @@ export function PartContent({
                 <CompactPiece key={slot} piece={piece} />
               ) : (
                 <p key={slot} className="border border-dashed border-input px-2 py-1.5 text-[11px] text-muted-foreground">
-                  No {formatSlotName(slot).split(" ")[0].toLowerCase()}
+                  No {shortSlotName(slot).toLowerCase()}
                 </p>
               );
             })}
@@ -248,13 +231,13 @@ function PartTitle({ children }: { children: React.ReactNode }) {
 
 /** One piece, compact: icon, slot and main stat, substats wrapping in small text, CV. */
 function CompactPiece({ piece }: { piece: GoodArtifact }) {
-  const main = piece.mainStatKey ? mainStatValue(piece) : null;
+  const main = mainStatValue(piece);
   return (
     <div className="grid grid-cols-[34px_minmax(0,1fr)_auto] items-start gap-x-2 border border-line/70 bg-background/80 px-2 py-1.5">
       <ArtifactIcon artifact={piece} size="card" />
       <div className="min-w-0">
         <p className="whitespace-nowrap text-[12px] font-bold">
-          <span className="mr-1 text-[11px] text-gold">{formatSlotName(piece.slotKey).split(" ")[0]}</span>
+          <span className="mr-1 text-[11px] text-gold">{shortSlotName(piece.slotKey)}</span>
           {piece.mainStatKey && (main === null ? formatStatName(piece.mainStatKey) : formatStat(piece.mainStatKey, main))}
         </p>
         <ul className="mt-px flex flex-wrap gap-x-2 text-[10.5px] text-muted-foreground">
@@ -296,7 +279,7 @@ export default function BuildCardShaped({
   children?: React.ReactNode;
 }) {
   const { width, height } = cardSize(shape);
-  const element = getCharacterDetails(character.key)?.element ?? travelerElement ?? null;
+  const element = getCharacterDetails(character.key)?.element ?? travelerElement;
   return (
     <div
       ref={cardRef}

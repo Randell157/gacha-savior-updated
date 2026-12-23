@@ -1,16 +1,17 @@
 "use client";
 
-import { useRef, useState, useSyncExternalStore } from "react";
+import { useRef, useState } from "react";
 import { createPortal, flushSync } from "react-dom";
 import { Download } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import Segmented from "@/components/Segmented";
 import { itemIcon } from "@/components/WishStats";
-import { loadHtmlToImage } from "@/lib/laterParts";
+import { useFromScreen } from "@/hooks/useFromScreen";
 import { rarityBackground } from "@/lib/genshinCharacters";
 import { poolLabel, wishDay, type Pull } from "@/lib/genshin/wishes";
 import type { YearInReview } from "@/lib/genshin/yearInReview";
 import { MONTHS } from "@/lib/months";
+import { downloadPicture } from "@/lib/downloadPicture";
 import { cn } from "@/lib/utils";
 
 // The year in review's card (Phase 7 step 6; picks 1A, 2A and 4A from
@@ -36,10 +37,6 @@ function screenShape(): CardShape {
   const width = window.innerWidth;
   return width < 640 ? "vertical" : width < 1024 ? "tablet" : "horizontal";
 }
-const subscribeResize = (onChange: () => void) => {
-  window.addEventListener("resize", onChange);
-  return () => window.removeEventListener("resize", onChange);
-};
 
 /** Past this many 5★s, the strip shows one fewer and "+N more". */
 const STRIP_MAX = 18;
@@ -354,7 +351,7 @@ function CardFace({ review: r, shape, soFar, fixed, cardRef }: CardProps & { fix
 export default function YearInReviewCard(props: Omit<CardProps, "shape">) {
   // Until a shape is picked, the one that suits the screen (horizontal before the page knows it).
   const [picked, setPicked] = useState<CardShape | null>(null);
-  const fromScreen = useSyncExternalStore(subscribeResize, screenShape, () => "horizontal" as CardShape);
+  const fromScreen = useFromScreen<CardShape>(screenShape, "horizontal");
   const shape = picked ?? fromScreen;
   const [saving, setSaving] = useState(false);
   const [status, setStatus] = useState("");
@@ -365,26 +362,9 @@ export default function YearInReviewCard(props: Omit<CardProps, "shape">) {
     // Render the hidden fixed-size copy now, so it's in the page before capturing.
     flushSync(() => setSaving(true));
     try {
-      const node = fixedRef.current;
-      if (!node) throw new Error("The card copy didn't render.");
-      await Promise.all(
-        Array.from(node.querySelectorAll("img")).map((img) => {
-          img.loading = "eager";
-          return img.decode().catch(() => undefined);
-        })
-      );
-      const { toPng } = await loadHtmlToImage();
-      const url = await toPng(node, {
-        pixelRatio: 2,
-        // html-to-image paints this on the card itself, so it's the card's own fill.
-        backgroundColor: getComputedStyle(node).backgroundColor,
-        fetchRequestInit: { headers: { Accept: "image/avif,image/webp,image/png,image/*,*/*;q=0.8" } },
-      });
-      const link = document.createElement("a");
-      link.download = `gacha-savior-${props.review.year}-in-review-${shapeInfo(shape).ratio.replace(":", "x")}.png`;
-      link.href = url;
-      link.click();
-      setStatus(`Saved ${link.download}.`);
+      const fileName = `gacha-savior-${props.review.year}-in-review-${shapeInfo(shape).ratio.replace(":", "x")}.png`;
+      await downloadPicture(fixedRef.current, fileName);
+      setStatus(`Saved ${fileName}.`);
     } catch (error) {
       console.error("Saving the year in review failed:", error);
       setStatus("The image couldn't be made. Try again, or take a screenshot instead.");

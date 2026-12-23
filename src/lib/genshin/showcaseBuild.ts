@@ -65,7 +65,7 @@ export function mainStatValue(piece: Pick<GoodArtifact, "mainStatKey" | "rarity"
   return Object.hasOwn(MAIN_STAT_MAX, piece.mainStatKey) ? MAIN_STAT_MAX[piece.mainStatKey] : null;
 }
 
-export interface CritTotals {
+interface CritTotals {
   critRate: number;
   critDMG: number;
   /** True when a CRIT main stat below 5★ +20 was left out */
@@ -98,7 +98,7 @@ const TOTALS_ORDER = [
   "anemo_dmg_", "geo_dmg_", "electro_dmg_", "dendro_dmg_", "hydro_dmg_", "pyro_dmg_", "cryo_dmg_", "physical_dmg_",
 ];
 
-export interface ArtifactTotals {
+interface ArtifactTotals {
   /** Every stat the pieces give, in `TOTALS_ORDER`, rounded to one decimal */
   stats: { key: string; value: number }[];
   /** True when a main stat below 5★ +20 was left out */
@@ -127,7 +127,7 @@ export function artifactTotals(pieces: GoodArtifact[]): ArtifactTotals {
   };
 }
 
-export function totalCritValue(pieces: GoodArtifact[]): number {
+export function totalCritValue(pieces: Pick<GoodArtifact, "substats">[]): number {
   return roundCv(pieces.reduce((sum, piece) => sum + critValue(piece), 0));
 }
 
@@ -159,7 +159,7 @@ export function buildGaps(
 }
 
 /** One character's build as it was in an upload, kept to compare with the next one. */
-export interface BuildSnapshotEntry {
+interface BuildSnapshotEntry {
   level: number;
   constellation: number;
   talent: [number, number, number] | null;
@@ -193,13 +193,18 @@ export function snapshotBuilds(data: GenshinData): BuildSnapshot {
   return snapshot;
 }
 
-const TALENT_NAMES = ["Normal Attack", "Skill", "Burst"] as const;
+/** The three talents, in the order a snapshot keeps their levels. */
+export const TALENTS = [
+  { key: "auto", label: "Normal Attack" },
+  { key: "skill", label: "Skill" },
+  { key: "burst", label: "Burst" },
+] as const;
 
 export type BuildChange =
   | { kind: "new" }
   | { kind: "level"; from: number; to: number }
   | { kind: "constellation"; from: number; to: number }
-  | { kind: "talent"; talent: (typeof TALENT_NAMES)[number]; from: number; to: number }
+  | { kind: "talent"; talent: (typeof TALENTS)[number]["label"]; from: number; to: number }
   | { kind: "newWeapon"; key: string | null }
   | { kind: "weaponLevel"; from: number; to: number }
   | { kind: "refinement"; from: number; to: number }
@@ -227,7 +232,7 @@ export function buildChanges(
   if (before.talent && now.talent) {
     now.talent.forEach((to, i) => {
       const from = before.talent![i];
-      if (from !== to) changes.push({ kind: "talent", talent: TALENT_NAMES[i], from, to });
+      if (from !== to) changes.push({ kind: "talent", talent: TALENTS[i].label, from, to });
     });
   }
   if ((before.weapon?.key ?? null) !== (now.weapon?.key ?? null)) {
@@ -254,14 +259,16 @@ export function fillOrder(data: GenshinData, by: "cv" | "level"): string[] {
   const cv = new Map(
     data.characters.map((c) => [c.key, totalCritValue(data.artifacts.filter((a) => a.location === c.key))])
   );
-  return data.characters
-    .map((c, i) => ({ c, i }))
+  return [...data.characters]
     .sort((a, b) =>
-      by === "cv"
-        ? cv.get(b.c.key)! - cv.get(a.c.key)! || a.i - b.i
-        : b.c.level - a.c.level || talentSum(b.c) - talentSum(a.c) || a.i - b.i
+      by === "cv" ? cv.get(b.key)! - cv.get(a.key)! : b.level - a.level || talentSum(b) - talentSum(a)
     )
-    .map(({ c }) => c.key);
+    .map((c) => c.key);
+}
+
+/** A showcase's slots, with any character who isn't in the upload left out. */
+export function ownedPicks(picks: (string | null)[], characters: GoodCharacter[]): (string | null)[] {
+  return picks.map((key) => (key && characters.some((c) => c.key === key) ? key : null));
 }
 
 /** Fills a showcase's empty slots from `order`, skipping characters already in it. */
