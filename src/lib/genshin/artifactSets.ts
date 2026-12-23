@@ -42,8 +42,6 @@ export function artifactIcon(setKey: string, slotKey: string): string | null {
   return getArtifactSet(setKey) ? `/artifact-icons/${artifactSetId(setKey)}-${slotKey}.webp` : null;
 }
 
-/** Compares game versions numerically, so "4.10" comes after "4.6". */
-
 /** Every artifact set in the game data, newest release first, A–Z within a version. */
 export const ALL_ARTIFACT_SETS: { id: string; name: string; version: string | null }[] =
   Object.entries(SETS)

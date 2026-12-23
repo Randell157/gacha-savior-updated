@@ -1,4 +1,6 @@
 import { critValue, isCritCirclet, roundCv } from "./artifactScore.ts";
+import { MAX_ROLL } from "./characterScore.ts";
+import { isCritStat } from "./stats.ts";
 import { artifactGroup, leveledInto, sameArtifact } from "./uploadChanges.ts";
 import type { GoodArtifact, GoodSubstat } from "./types.ts";
 
@@ -21,7 +23,7 @@ export interface CleanupEntry {
 
 /** How many of the piece's substats are CRIT Rate or CRIT DMG. */
 export const critLines = (artifact: GoodArtifact) =>
-  artifact.substats.filter((s) => s.key === "critRate_" || s.key === "critDMG_").length;
+  artifact.substats.filter((s) => isCritStat(s.key)).length;
 
 /**
  * A level 0 piece that starts with at most one CRIT substat. Counted by lines,
@@ -35,7 +37,19 @@ export function isWeakStart(artifact: GoodArtifact): boolean {
 }
 
 /** 4★ and below, often kept only as fodder. */
-export const isLowRarity = (artifact: GoodArtifact) => artifact.rarity <= 4;
+const isLowRarity = (artifact: GoodArtifact) => artifact.rarity <= 4;
+
+/** Each `artifactGroup`'s pieces, as indices in upload order. */
+function indicesByGroup(artifacts: GoodArtifact[]): Map<string, number[]> {
+  const groups = new Map<string, number[]>();
+  artifacts.forEach((a, i) => {
+    const key = artifactGroup(a);
+    const list = groups.get(key);
+    if (list) list.push(i);
+    else groups.set(key, [i]);
+  });
+  return groups;
+}
 
 /**
  * The pieces cleanup lists. `kept` holds indices of pieces with a Keep mark
@@ -48,13 +62,7 @@ export const isLowRarity = (artifact: GoodArtifact) => artifact.rarity <= 4;
  */
 export function cleanupList(artifacts: GoodArtifact[], kept: ReadonlySet<number> = new Set()): CleanupEntry[] {
   const cvs = artifacts.map((a) => critValue(a));
-  const groups = new Map<string, number[]>();
-  artifacts.forEach((a, i) => {
-    const key = artifactGroup(a);
-    const list = groups.get(key);
-    if (list) list.push(i);
-    else groups.set(key, [i]);
-  });
+  const groups = indicesByGroup(artifacts);
 
   const entries: CleanupEntry[] = [];
   artifacts.forEach((artifact, index) => {
@@ -86,20 +94,10 @@ export function cleanupList(artifacts: GoodArtifact[], kept: ReadonlySet<number>
 
 // ---- Worth leveling? ----
 
-/**
- * A 5★ piece's possible CRIT rolls (the game's four tiers). Each roll adds one
- * of these to the substat; CV counts CRIT Rate twice.
- */
-export const CRIT_ROLLS_5 = {
-  critRate_: [2.72, 3.11, 3.5, 3.89],
-  critDMG_: [5.44, 6.22, 6.99, 7.77],
-} as const;
+const CRIT_KEYS = ["critRate_", "critDMG_"];
 
-type CritKey = keyof typeof CRIT_ROLLS_5;
-const CRIT_KEYS: CritKey[] = ["critRate_", "critDMG_"];
-
-/** The most CV one roll can add to this substat. */
-const bestRollCv = (key: CritKey) => Math.max(...CRIT_ROLLS_5[key]) * (key === "critRate_" ? 2 : 1);
+/** The most CV one roll can add to a 5★ piece's CRIT substat; CV counts CRIT Rate twice. */
+const bestRollCv = (key: string) => MAX_ROLL[key] * (key === "critRate_" ? 2 : 1);
 
 export interface LevelingRange {
   /** Total CV now */
@@ -123,7 +121,7 @@ export function levelingRange(artifact: GoodArtifact): LevelingRange | null {
   if (artifact.rarity !== 5 || artifact.level >= 20) return null;
   const now = critValue(artifact);
   const upgradesLeft = 5 - Math.floor(artifact.level / 4);
-  const has = new Set<string>(artifact.substats.map((s: GoodSubstat) => s.key));
+  const has = new Set(artifact.substats.map((s) => s.key));
   let lines = artifact.substats.length;
   let gain = 0;
   for (let i = 0; i < upgradesLeft; i++) {
@@ -189,26 +187,22 @@ export interface KeepMatch {
  * piece a +16 one needs, see below). Each piece takes one mark.
  */
 export function matchKeepMarks(marks: readonly KeepMark[], artifacts: GoodArtifact[]): KeepMatch {
-  const byGroup = new Map<string, number[]>();
-  artifacts.forEach((a, i) => {
-    const key = artifactGroup(a);
-    const list = byGroup.get(key);
-    if (list) list.push(i);
-    else byGroup.set(key, [i]);
-  });
+  const byGroup = indicesByGroup(artifacts);
   const taken = new Set<number>();
   const found: (number | undefined)[] = marks.map(() => undefined);
-  // The lowest level first. Between pieces at the same level, an unlocked one,
-  // since a locked twin is never listed anyway and the mark is there to hide the
-  // unlocked one.
-  const better = (a: GoodArtifact, b: GoodArtifact) =>
-    a.level !== b.level ? a.level < b.level : !a.lock && !!b.lock;
 
-  // The pieces a mark fits that no earlier pass took, best first.
+  // The pieces a mark fits that no earlier pass took, best first: the lowest
+  // level, then an unlocked one, since a locked twin is never listed anyway and
+  // the mark is there to hide the unlocked one.
   const candidatesFor = (m: number, fits: (mark: KeepMark, piece: GoodArtifact) => boolean) =>
     (byGroup.get(artifactGroup(marks[m] as GoodArtifact)) ?? [])
       .filter((c) => !taken.has(c) && fits(marks[m], artifacts[c]))
-      .sort((a, b) => (better(artifacts[a], artifacts[b]) ? -1 : better(artifacts[b], artifacts[a]) ? 1 : a - b));
+      .sort(
+        (a, b) =>
+          artifacts[a].level - artifacts[b].level ||
+          Number(!!artifacts[a].lock) - Number(!!artifacts[b].lock) ||
+          a - b
+      );
 
   // Identical pieces first: look-alikes are interchangeable, so the first that fits will do.
   const all = marks.map((_, m) => m);
@@ -246,18 +240,12 @@ export function matchKeepMarks(marks: readonly KeepMark[], artifacts: GoodArtifa
     place(m, new Set());
   }
 
-  const kept = new Set<number>();
-  const updated: KeepMark[] = [];
-  let dropped = 0;
-  found.forEach((i) => {
-    if (i === undefined) {
-      dropped++;
-      return;
-    }
-    kept.add(i);
-    updated.push(keepMarkFor(artifacts[i]));
-  });
-  return { kept, marks: updated, dropped };
+  const pieces = found.filter((i) => i !== undefined);
+  return {
+    kept: new Set(pieces),
+    marks: pieces.map((i) => keepMarkFor(artifacts[i])),
+    dropped: marks.length - pieces.length,
+  };
 }
 
 /**

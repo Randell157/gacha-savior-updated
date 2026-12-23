@@ -20,7 +20,6 @@ import {
   planWeapon,
   upsertPlan,
   MAX_PLANS,
-  type SavedPlan,
 } from "@/lib/genshin/materialPlanner";
 import type { GoodWeapon } from "@/lib/genshin/types";
 import { formatCharacterDisplayName } from "@/lib/utils";
@@ -50,16 +49,17 @@ export default function WeaponPlan({ copies, rarity }: { copies: GoodWeapon[]; r
   const choices = copyChoices(copies);
   const max = maxLevel("weapon", rarity);
   const key = copies[0].key;
+  const weaponPlans = plans.filter((p) => p.kind === "weapon").filter((p) => p.key === key);
   // Start on a copy that's in the planner, else one that isn't at its cap.
   const [location, setLocation] = useState<string | null>(() => {
-    const planned = plans.find((p) => p.kind === "weapon" && p.key === key && choices.includes(p.location));
-    if (planned?.kind === "weapon") return planned.location;
+    const planned = weaponPlans.find((p) => choices.includes(p.location));
+    if (planned) return planned.location;
     // findIndex, since the unequipped choice is null and `find` couldn't tell it from no match.
     const i = choices.findIndex((l) => (findPlannedWeapon(copies, key, l)?.level ?? max) < max);
     return choices[Math.max(i, 0)];
   });
   const weapon = findPlannedWeapon(copies, key, location)!;
-  const saved = plans.find((p): p is Extract<SavedPlan, { kind: "weapon" }> => p.kind === "weapon" && p.key === key && p.location === location);
+  const saved = weaponPlans.find((p) => p.location === location);
   const [targets, setTargets] = useState<Record<string, number>>({});
   const target = Math.max(targets[location ?? ""] ?? saved?.level ?? max, weapon.level);
   const [status, setStatus] = useState("");

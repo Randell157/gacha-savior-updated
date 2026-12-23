@@ -7,8 +7,9 @@ import type { GoodArtifact } from "./types";
  * Main stats don't count, as with Crit Value.
  */
 
-/** The percentage substats a character's weights can name. */
-export type WeightedStat = "critRate_" | "critDMG_" | "atk_" | "hp_" | "def_" | "eleMas" | "enerRech_";
+/** The substats a character's weights can name, in the order the character page lists them. */
+export const WEIGHTED_STATS = ["critRate_", "critDMG_", "atk_", "hp_", "def_", "eleMas", "enerRech_"] as const;
+export type WeightedStat = (typeof WEIGHTED_STATS)[number];
 
 /** 1 for a wanted substat, 0.5 for a useful one; a substat not listed counts 0. */
 export type SubstatWeights = Partial<Record<WeightedStat, number>>;
@@ -27,9 +28,9 @@ export const MAX_ROLL: Record<string, number> = {
   critDMG_: 7.77,
 };
 
-/** Flat ATK, HP and DEF count at a third of their percentage stat's weight. */
-const FLAT_OF: Record<string, WeightedStat> = { hp: "hp_", atk: "atk_", def: "def_" };
-export const FLAT_SHARE = 1 / 3;
+/** Flat ATK, HP and DEF (in the order the character page lists them) count at a third of their percentage stat's weight. */
+export const FLAT_OF: Record<string, WeightedStat> = { atk: "atk_", hp: "hp_", def: "def_" };
+const FLAT_SHARE = 1 / 3;
 
 /** A 5★ piece starts with up to 4 substats and gets 5 upgrades by level 20. */
 const STARTING_SUBSTATS = 4;
@@ -40,6 +41,14 @@ export function substatWeight(weights: SubstatWeights, key: string): number {
   const flat = FLAT_OF[key];
   if (flat) return (weights[flat] ?? 0) * FLAT_SHARE;
   return weights[key as WeightedStat] ?? 0;
+}
+
+/** How a substat counts for the character: fully, half, as a flat stat (a third of its percentage one), or null for not at all. */
+export function countKind(weights: SubstatWeights, key: string): "full" | "half" | "flat" | null {
+  const weight = substatWeight(weights, key);
+  if (weight === 1) return "full";
+  if (weight === 0.5) return "half";
+  return weight > 0 ? "flat" : null;
 }
 
 export interface Score {

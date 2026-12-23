@@ -1,18 +1,20 @@
 "use client";
 
 import { useId } from "react";
+import { MARK } from "@/components/ArtifactSubstats";
 import Segmented from "@/components/Segmented";
 import {
+  countKind,
+  FLAT_OF,
   formatScore,
   MAX_ROLL,
-  substatWeight,
   topSubstat,
+  WEIGHTED_STATS,
   type Score,
   type ScoreMode,
   type SubstatWeights,
-  type WeightedStat,
 } from "@/lib/genshin/characterScore";
-import { formatSlotName, formatStat, formatStatName } from "@/lib/genshin/stats";
+import { formatStat, formatStatName, shortSlotName } from "@/lib/genshin/stats";
 import type { GoodArtifact } from "@/lib/genshin/types";
 import type { SubstatWeightsEntry } from "@/lib/genshin/substatWeights";
 import { isKqmGuide } from "@/lib/genshin/weightsLookup";
@@ -34,19 +36,12 @@ export function usableScoreMode(value: unknown): ScoreMode {
   return value === "percent" ? "percent" : "rolls";
 }
 
-/** Dashed in a readable colour: a flat stat that counts a third as much. */
-const FLAT_MARK = "border border-dashed border-muted-foreground";
-
-const PERCENT_STATS: WeightedStat[] = ["critRate_", "critDMG_", "atk_", "hp_", "def_", "eleMas", "enerRech_"];
-/** The flat stat that counts a third as much as each percentage one. */
-const FLAT_OF: Partial<Record<WeightedStat, string>> = { hp_: "hp", atk_: "atk", def_: "def" };
-
 /** The small score beside a piece's CV chip: "◆ 6.3" or "◆ 70%". */
-export function ScoreChip({ score, mode, name, className }: { score: Score; mode: ScoreMode; name: string; className?: string }) {
+export function ScoreChip({ score, mode, name }: { score: Score; mode: ScoreMode; name: string }) {
   const shown = formatScore(score, mode);
   return (
     <span
-      className={cn("inline-block whitespace-nowrap rounded-sm bg-gold/15 px-2 py-px text-xs font-semibold tabular-nums text-gold", className)}
+      className="inline-block whitespace-nowrap rounded-sm bg-gold/15 px-2 py-px text-xs font-semibold tabular-nums text-gold"
       title={`Score for ${name}`}
     >
       <span aria-hidden="true">◆ </span>
@@ -107,9 +102,9 @@ export function CharacterScoreBox({
       </div>
     );
   }
-  const full = PERCENT_STATS.filter((key) => entry.weights[key] === 1);
-  const half = PERCENT_STATS.filter((key) => entry.weights[key] === 0.5);
-  const flats = PERCENT_STATS.filter((key) => FLAT_OF[key] && entry.weights[key]).map((key) => formatStatName(FLAT_OF[key]!));
+  const full = WEIGHTED_STATS.filter((key) => countKind(entry.weights, key) === "full");
+  const half = WEIGHTED_STATS.filter((key) => countKind(entry.weights, key) === "half");
+  const flats = Object.keys(FLAT_OF).filter((key) => entry.weights[FLAT_OF[key]]);
   return (
     <section
       aria-labelledby={headingId}
@@ -119,64 +114,57 @@ export function CharacterScoreBox({
       )}
     >
       <div>
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <h3 id={headingId} className="text-xs font-semibold text-muted-foreground">Score for {name}</h3>
-        <Segmented label="Show the score as" value={mode} onChange={onModeChange} options={MODE_OPTIONS} className="[&>button]:px-2 [&>button]:py-0.5 [&>button]:text-xs" />
-      </div>
-      <p className="mt-1.5 leading-tight">
-        <span className="font-display text-3xl font-semibold tabular-nums text-gold">{formatScore(total, mode)}</span>{" "}
-        <span className="text-xs font-semibold text-muted-foreground">{modeUnit(mode, pieces.length)}</span>
-      </p>
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <h3 id={headingId} className="text-xs font-semibold text-muted-foreground">Score for {name}</h3>
+          <Segmented label="Show the score as" value={mode} onChange={onModeChange} options={MODE_OPTIONS} className="[&>button]:px-2 [&>button]:py-0.5 [&>button]:text-xs" />
+        </div>
+        <p className="mt-1.5 leading-tight">
+          <span className="font-display text-3xl font-semibold tabular-nums text-gold">{formatScore(total, mode)}</span>{" "}
+          <span className="text-xs font-semibold text-muted-foreground">{modeUnit(mode, pieces.length)}</span>
+        </p>
       </div>
       <div>
-      <p className={cn("mt-2.5 text-sm text-ink-2", wide && "lg:mt-0")}>{entry.reason}</p>
-      <dl className={cn("mt-2.5 space-y-1.5 text-sm text-ink-2", wide && "xl:grid xl:grid-cols-3 xl:gap-x-5 xl:space-y-0")}>
-        <div>
-          <dt className="flex items-center gap-1.5 font-semibold text-foreground">
-            <span aria-hidden="true" className="h-[7px] w-[7px] rotate-45 bg-gold" />
-            Counts fully
-          </dt>
-          <dd className="ml-[13px]">{full.map(formatStatName).join(", ")}</dd>
-        </div>
-        {half.length > 0 && (
+        <p className={cn("mt-2.5 text-sm text-ink-2", wide && "lg:mt-0")}>{entry.reason}</p>
+        <dl className={cn("mt-2.5 space-y-1.5 text-sm text-ink-2", wide && "xl:grid xl:grid-cols-3 xl:gap-x-5 xl:space-y-0")}>
+          <Legend kind="full" term="Counts fully">{full.map(formatStatName).join(", ")}</Legend>
+          {half.length > 0 && <Legend kind="half" term="Counts half">{half.map(formatStatName).join(", ")}</Legend>}
+          {flats.length > 0 && (
+            <Legend kind="flat" term={`Flat ${flats.map(formatStatName).join(" and ")}`}>A third as much as the percentage</Legend>
+          )}
           <div>
-            <dt className="flex items-center gap-1.5 font-semibold text-foreground">
-              <span aria-hidden="true" className="h-[7px] w-[7px] rotate-45 border border-gold" />
-              Counts half
-            </dt>
-            <dd className="ml-[13px]">{half.map(formatStatName).join(", ")}</dd>
+            <dt className="ml-[13px] font-semibold text-foreground">Doesn&apos;t count</dt>
+            <dd className="ml-[13px]">Everything else, and main stats</dd>
           </div>
-        )}
-        {flats.length > 0 && (
-          <div>
-            <dt className="flex items-center gap-1.5 font-semibold text-foreground">
-              <span aria-hidden="true" className={cn("h-[7px] w-[7px] rotate-45", FLAT_MARK)} />
-              Flat {flats.join(" and ")}
-            </dt>
-            <dd className="ml-[13px]">A third as much as the percentage</dd>
-          </div>
-        )}
-        <div>
-          <dt className="ml-[13px] font-semibold text-foreground">Doesn&apos;t count</dt>
-          <dd className="ml-[13px]">Everything else, and main stats</dd>
-        </div>
-      </dl>
-      <HowItWorks name={name} weights={entry.weights} pieces={pieces} />
-      <p className="mt-2.5 text-xs text-muted-foreground">
-        Weighted for <span className="font-semibold text-ink-2">{entry.build}</span>. The site&apos;s own picks from{" "}
-        {/* The weights file only holds KQM links (its test checks); this keeps it so if one slips in. */}
-        {isKqmGuide(entry.source) ? (
-          <a href={entry.source} target="_blank" rel="noopener noreferrer" className="font-semibold text-gold underline underline-offset-2">
-            KQM&apos;s {guideName} guide
-            <span className="sr-only"> (opens in a new tab)</span>
-          </a>
-        ) : (
-          <span className="font-semibold text-ink-2">KQM&apos;s {guideName} guide</span>
-        )}
-        , not game data.
-      </p>
+        </dl>
+        <HowItWorks name={name} weights={entry.weights} pieces={pieces} />
+        <p className="mt-2.5 text-xs text-muted-foreground">
+          Weighted for <span className="font-semibold text-ink-2">{entry.build}</span>. The site&apos;s own picks from{" "}
+          {/* The weights file only holds KQM links (its test checks); this keeps it so if one slips in. */}
+          {isKqmGuide(entry.source) ? (
+            <a href={entry.source} target="_blank" rel="noopener noreferrer" className="font-semibold text-gold underline underline-offset-2">
+              KQM&apos;s {guideName} guide
+              <span className="sr-only"> (opens in a new tab)</span>
+            </a>
+          ) : (
+            <span className="font-semibold text-ink-2">KQM&apos;s {guideName} guide</span>
+          )}
+          , not game data.
+        </p>
       </div>
     </section>
+  );
+}
+
+/** One line of what counts, under the diamond its substats wear on the pieces. */
+function Legend({ kind, term, children }: { kind: keyof typeof MARK; term: string; children: React.ReactNode }) {
+  return (
+    <div>
+      <dt className="flex items-center gap-1.5 font-semibold text-foreground">
+        <span aria-hidden="true" className={cn("h-[7px] w-[7px] rotate-45", MARK[kind].className)} />
+        {term}
+      </dt>
+      <dd className="ml-[13px]">{children}</dd>
+    </div>
   );
 }
 
@@ -185,8 +173,8 @@ const EXAMPLE_ROLLS = ["critRate_", "critDMG_", "atk_", "enerRech_", "eleMas"];
 
 /** "counts fully", "counts half" or "counts a third", for the worked example. */
 function countsAs(weights: SubstatWeights, key: string): string {
-  const weight = substatWeight(weights, key);
-  return weight === 1 ? "counts fully" : weight === 0.5 ? "counts half" : "counts a third";
+  const kind = countKind(weights, key);
+  return kind === "full" ? "counts fully" : kind === "half" ? "counts half" : "counts a third";
 }
 
 /**
@@ -218,7 +206,7 @@ function HowItWorks({ name, weights, pieces }: { name: string; weights: SubstatW
         {example?.top && (
           <p className="text-xs text-muted-foreground">
             For example, {formatStat(example.top.key, example.top.value)} on the{" "}
-            {formatSlotName(example.piece.slotKey).split(" ")[0].toLowerCase()} is {example.top.rolls.toFixed(1)} full-size
+            {shortSlotName(example.piece.slotKey).toLowerCase()} is {example.top.rolls.toFixed(1)} full-size
             rolls of a stat that {countsAs(weights, example.top.key)} for {name}, so it adds {example.top.adds.toFixed(1)}.
           </p>
         )}

@@ -32,7 +32,7 @@ import WeaponIcon from "@/components/WeaponIcon";
 import SignedOutBanner, { EmptyList } from "@/components/SignedOutBanner";
 import { SpareCard, allSpares } from "@/components/WeaponSpares";
 import { cn, formatCharacterDisplayName } from "@/lib/utils";
-import { getWeapon, weaponHref, weaponName } from "@/lib/genshin/weapons";
+import { getWeapon, getWeaponRarity, weaponHref, weaponName } from "@/lib/genshin/weapons";
 import { rarityText } from "@/lib/genshinCharacters";
 import type { GoodWeapon } from "@/lib/genshin/types";
 import type { WeaponSpares } from "@/lib/genshin/weaponSpares";
@@ -66,7 +66,7 @@ const SORTERS: Record<SortKey, (a: WeaponRow, b: WeaponRow) => number> = {
   "level-asc": (a, b) => a.weapon.level - b.weapon.level || byName(a.name, b.name),
   "name-asc": (a, b) => byName(a.name, b.name) || b.weapon.level - a.weapon.level,
   "rarity-desc": (a, b) =>
-    (getWeapon(b.weapon.key)?.rarity ?? 0) - (getWeapon(a.weapon.key)?.rarity ?? 0) ||
+    (getWeaponRarity(b.weapon.key) ?? 0) - (getWeaponRarity(a.weapon.key) ?? 0) ||
     b.weapon.level - a.weapon.level ||
     byName(a.name, b.name),
   "refinement-desc": (a, b) =>
@@ -75,6 +75,14 @@ const SORTERS: Record<SortKey, (a: WeaponRow, b: WeaponRow) => number> = {
 
 /** Entries drawn at a time; "Show more" adds this many. */
 const PAGE_SIZE = 60;
+
+/** Whether a weapon passes the Type and Rarity chips and the search, given in lowercase. */
+function matchesFilters(key: string, type: string | null, rarity: number | null, query: string): boolean {
+  const info = getWeapon(key);
+  if (type && info?.type !== type) return false;
+  if (rarity && info?.rarity !== rarity) return false;
+  return !query || weaponName(key).toLowerCase().includes(query);
+}
 
 /**
  * "Showing 60 of 162 entries (336 weapons)" when copies are grouped, so the
@@ -122,7 +130,7 @@ function Weapons({ signedOut = false }: { signedOut?: boolean }) {
 
   // Only the rarities this account has, highest first.
   const rarities = useMemo(
-    () => [...new Set(weapons.map((w) => getWeapon(w.key)?.rarity ?? 0))].filter(Boolean).sort((a, b) => b - a),
+    () => [...new Set(weapons.map((w) => getWeaponRarity(w.key) ?? 0))].filter(Boolean).sort((a, b) => b - a),
     [weapons]
   );
 
@@ -138,10 +146,7 @@ function Weapons({ signedOut = false }: { signedOut?: boolean }) {
     const matching = weapons.filter((w) => {
       if (show === "equipped" && !w.location) return false;
       if (show === "unequipped" && w.location) return false;
-      const info = getWeapon(w.key);
-      if (typeFilter && info?.type !== typeFilter) return false;
-      if (rarityFilter && info?.rarity !== rarityFilter) return false;
-      return !query || weaponName(w.key).toLowerCase().includes(query);
+      return matchesFilters(w.key, typeFilter, rarityFilter, query);
     });
 
     // Grouping merges copies that are identical in every shown column:
@@ -164,12 +169,7 @@ function Weapons({ signedOut = false }: { signedOut?: boolean }) {
   const spareRows = useMemo((): SpareRow[] => {
     const query = search.trim().toLowerCase();
     return [...spares.entries()]
-      .filter(([, { key }]) => {
-        const info = getWeapon(key);
-        if (typeFilter && info?.type !== typeFilter) return false;
-        if (rarityFilter && info?.rarity !== rarityFilter) return false;
-        return !query || weaponName(key).toLowerCase().includes(query);
-      })
+      .filter(([, { key }]) => matchesFilters(key, typeFilter, rarityFilter, query))
       .map(([id, { key, spares: s }]) => ({
         row: { id, weapon: s.equipped[0] ?? s.kept ?? s.spare[0], name: weaponName(key), copies: s.total, spare: s.spare.length },
         key,
@@ -187,105 +187,105 @@ function Weapons({ signedOut = false }: { signedOut?: boolean }) {
   };
 
   const toolbar = (
-        <div className="mb-6 space-y-3">
-          <div className="flex flex-wrap items-center gap-3">
-            <SearchInput value={search} onChange={setSearch} label="Search weapons" />
-            <div className="flex items-center gap-2">
-              <label htmlFor="weapon-sort" className="text-sm font-medium">
-                Sort by:
-              </label>
-              <Select value={sort} onValueChange={(v) => setSort(v as SortKey)}>
-                <SelectTrigger id="weapon-sort" className="w-[11.5rem]">
-                  <SelectValue />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="level-desc">Level (High to Low)</SelectItem>
-                  <SelectItem value="level-asc">Level (Low to High)</SelectItem>
-                  <SelectItem value="name-asc">Name (A-Z)</SelectItem>
-                  <SelectItem value="rarity-desc">Rarity (High to Low)</SelectItem>
-                  <SelectItem value="refinement-desc">Refinement (High to Low)</SelectItem>
-                </SelectContent>
-              </Select>
-            </div>
-            <Button
-              variant="outline"
-              aria-expanded={filtersOpen}
-              onClick={() => setFiltersOpen((open) => !open)}
-              className={cn("sm:hidden", filterCount > 0 && "border-gold text-gold")}
-            >
-              Filters{filterCount > 0 && ` (${filterCount})`}
-              <ChevronDown className={cn("ml-2 h-4 w-4 transition-transform duration-150 ease-out-strong motion-reduce:transition-none", filtersOpen && "rotate-180")} aria-hidden />
-            </Button>
-            {/* Below the button on phones, and part of this row from sm up. */}
-            <div className={cn(!filtersOpen && "hidden", "order-last w-full space-y-1 sm:contents")}>
-            {/* From sm up the same order as Characters and Artifacts: Show first, then search and sort. */}
-            <Segmented
-              label="Show"
-              className="sm:-order-1"
-              value={show}
-              onChange={setShow}
-              options={[
-                { value: "all", label: "All" },
-                { value: "equipped", label: "Equipped" },
-                { value: "unequipped", label: "Unequipped" },
-                { value: "spare", label: "Spare" },
-              ]}
-            />
-            {/* The Spare view has a card per weapon, so grouping and the table don't apply there. */}
-            {show !== "spare" && (
+    <div className="mb-6 space-y-3">
+      <div className="flex flex-wrap items-center gap-3">
+        <SearchInput value={search} onChange={setSearch} label="Search weapons" />
+        <div className="flex items-center gap-2">
+          <label htmlFor="weapon-sort" className="text-sm font-medium">
+            Sort by:
+          </label>
+          <Select value={sort} onValueChange={(v) => setSort(v as SortKey)}>
+            <SelectTrigger id="weapon-sort" className="w-[11.5rem]">
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value="level-desc">Level (High to Low)</SelectItem>
+              <SelectItem value="level-asc">Level (Low to High)</SelectItem>
+              <SelectItem value="name-asc">Name (A-Z)</SelectItem>
+              <SelectItem value="rarity-desc">Rarity (High to Low)</SelectItem>
+              <SelectItem value="refinement-desc">Refinement (High to Low)</SelectItem>
+            </SelectContent>
+          </Select>
+        </div>
+        <Button
+          variant="outline"
+          aria-expanded={filtersOpen}
+          onClick={() => setFiltersOpen((open) => !open)}
+          className={cn("sm:hidden", filterCount > 0 && "border-gold text-gold")}
+        >
+          Filters{filterCount > 0 && ` (${filterCount})`}
+          <ChevronDown className={cn("ml-2 h-4 w-4 transition-transform duration-150 ease-out-strong motion-reduce:transition-none", filtersOpen && "rotate-180")} aria-hidden />
+        </Button>
+        {/* Below the button on phones, and part of this row from sm up. */}
+        <div className={cn(!filtersOpen && "hidden", "order-last w-full space-y-1 sm:contents")}>
+          {/* From sm up the same order as Characters and Artifacts: Show first, then search and sort. */}
+          <Segmented
+            label="Show"
+            className="sm:-order-1"
+            value={show}
+            onChange={setShow}
+            options={[
+              { value: "all", label: "All" },
+              { value: "equipped", label: "Equipped" },
+              { value: "unequipped", label: "Unequipped" },
+              { value: "spare", label: "Spare" },
+            ]}
+          />
+          {/* The Spare view has a card per weapon, so grouping and the table don't apply there. */}
+          {show !== "spare" && (
             <div className="flex min-h-11 items-center sm:ml-auto">
               <ToggleSwitch checked={groupCopies} onChange={setGroupCopies}>
                 Group copies
               </ToggleSwitch>
             </div>
-            )}
-            </div>
-            <div className={cn("ml-auto", show !== "spare" && "sm:ml-0", show === "spare" && "invisible")}>
-              <Segmented
-                label="View"
-                value={view}
-                onChange={setView}
-                options={[
-                  { value: "cards", label: "Cards", icon: <LayoutGrid className="h-4 w-4" /> },
-                  { value: "table", label: "Table", icon: <Rows3 className="h-4 w-4" /> },
-                ]}
-              />
-            </div>
+          )}
+        </div>
+        <div className={cn("ml-auto", show !== "spare" && "sm:ml-0", show === "spare" && "invisible")}>
+          <Segmented
+            label="View"
+            value={view}
+            onChange={setView}
+            options={[
+              { value: "cards", label: "Cards", icon: <LayoutGrid className="h-4 w-4" /> },
+              { value: "table", label: "Table", icon: <Rows3 className="h-4 w-4" /> },
+            ]}
+          />
+        </div>
+      </div>
+      <div className={cn(filtersOpen ? "block" : "hidden", "space-y-2.5 sm:block")}>
+        <FilterRow label="Type">
+          <div role="group" aria-label="Filter by weapon type" className="flex flex-wrap gap-2">
+            {WEAPON_TYPES.map((type) => (
+              <FilterChip
+                key={type}
+                pressed={typeFilter === type}
+                onClick={() => setTypeFilter(typeFilter === type ? null : type)}
+              >
+                {type}
+              </FilterChip>
+            ))}
           </div>
-          <div className={cn(filtersOpen ? "block" : "hidden", "space-y-2.5 sm:block")}>
-            <FilterRow label="Type">
-            <div role="group" aria-label="Filter by weapon type" className="flex flex-wrap gap-2">
-              {WEAPON_TYPES.map((type) => (
+          {rarities.length === 0 && <ClearFilters count={filterCount} onClick={clearFilters} />}
+        </FilterRow>
+        {rarities.length > 0 && (
+          <FilterRow label="Rarity">
+            <div role="group" aria-label="Filter by rarity" className="flex flex-wrap gap-2">
+              {rarities.map((rarity) => (
                 <FilterChip
-                  key={type}
-                  pressed={typeFilter === type}
-                  onClick={() => setTypeFilter(typeFilter === type ? null : type)}
+                  key={rarity}
+                  pressed={rarityFilter === rarity}
+                  onClick={() => setRarityFilter(rarityFilter === rarity ? null : rarity)}
+                  rarity={rarity}
                 >
-                  {type}
+                  {rarity}
                 </FilterChip>
               ))}
             </div>
-            {rarities.length === 0 && <ClearFilters count={filterCount} onClick={clearFilters} />}
-            </FilterRow>
-            {rarities.length > 0 && (
-              <FilterRow label="Rarity">
-                <div role="group" aria-label="Filter by rarity" className="flex flex-wrap gap-2">
-                  {rarities.map((rarity) => (
-                    <FilterChip
-                      key={rarity}
-                      pressed={rarityFilter === rarity}
-                      onClick={() => setRarityFilter(rarityFilter === rarity ? null : rarity)}
-                      rarity={rarity}
-                    >
-                      {rarity}
-                    </FilterChip>
-                  ))}
-                </div>
-                <ClearFilters count={filterCount} onClick={clearFilters} />
-              </FilterRow>
-            )}
-          </div>
-        </div>
+            <ClearFilters count={filterCount} onClick={clearFilters} />
+          </FilterRow>
+        )}
+      </div>
+    </div>
   );
 
   if (signedOut) {
@@ -324,32 +324,29 @@ function Weapons({ signedOut = false }: { signedOut?: boolean }) {
               }}
             />
           ) : (
-          <>
-          <p className="mb-4 text-sm text-muted-foreground">
-            {rows.length === 0 ? (
-              <NoMatches
-                message="No weapons match these filters."
-                filters={typeFilter !== null || rarityFilter !== null || show !== "all"}
-                search={search.trim() !== ""}
-                onClear={() => {
-                  setTypeFilter(null);
-                  setRarityFilter(null);
-                  setShow("all");
-                  setSearch("");
-                }}
-              />
-            ) : (
-              countLine(rows, Math.min(limit, rows.length))
-            )}
-          </p>
+            <>
+              <p className="mb-4 text-sm text-muted-foreground">
+                {rows.length === 0 ? (
+                  <NoMatches
+                    message="No weapons match these filters."
+                    filters={filterCount > 0}
+                    search={search.trim() !== ""}
+                    onClear={() => {
+                      clearFilters();
+                      setSearch("");
+                    }}
+                  />
+                ) : (
+                  countLine(rows, Math.min(limit, rows.length))
+                )}
+              </p>
 
-          {view === "cards" ? (
-            <WeaponCards rows={rows.slice(0, limit)} />
-          ) : (
-            <WeaponTable rows={rows.slice(0, limit)} sort={sort} onSort={setSort} />
-          )}
-
-          </>
+              {view === "cards" ? (
+                <WeaponCards rows={rows.slice(0, limit)} />
+              ) : (
+                <WeaponTable rows={rows.slice(0, limit)} sort={sort} onSort={setSort} />
+              )}
+            </>
           )}
 
           {limit < shownCount && (
@@ -382,6 +379,21 @@ function WeaponLink({ weapon, name }: { weapon: GoodWeapon; name: string }) {
   );
 }
 
+/** "Sword · 5★ · Lv. 90 · R1", without the first two for a weapon newer than the data. */
+function WeaponFacts({ weapon }: { weapon: GoodWeapon }) {
+  const info = getWeapon(weapon.key);
+  return (
+    <>
+      {info && (
+        <>
+          {info.type} · <span className={cn(rarityText(info.rarity), "group-hover/row:text-foreground")}>{info.rarity}★</span> ·{" "}
+        </>
+      )}
+      Lv. {weapon.level} · R{weapon.refinement}
+    </>
+  );
+}
+
 // The rarity's text shade is measured on ground and panel only, so it turns ink on the hover fill.
 const ROW_HOVER = "group/row relative hover:bg-accent";
 
@@ -408,7 +420,6 @@ function WeaponCards({ rows }: { rows: WeaponRow[] }) {
     <ul className="divide-y divide-line/45 sm:hidden">
       {rows.map((row) => {
         const { id, weapon, name, copies } = row;
-        const info = getWeapon(weapon.key);
         return (
           <li key={id} className={cn("flex items-center gap-3 py-2", ROW_HOVER)}>
             <WeaponIcon weaponKey={weapon.key} size="sm" />
@@ -417,12 +428,7 @@ function WeaponCards({ rows }: { rows: WeaponRow[] }) {
                 <WeaponLink weapon={weapon} name={name} />
               </p>
               <p className="text-xs text-muted-foreground">
-                {info && (
-                  <>
-                    {info.type} · <span className={cn(rarityText(info.rarity), "group-hover/row:text-foreground")}>{info.rarity}★</span> ·{" "}
-                  </>
-                )}
-                Lv. {weapon.level} · R{weapon.refinement}
+                <WeaponFacts weapon={weapon} />
                 {row.spare > 0 && ` · ${spareLabel(row)}`}
               </p>
               {/* A phone has no hover to show whose face it is, so the name is written out. */}
@@ -444,7 +450,6 @@ function WeaponCards({ rows }: { rows: WeaponRow[] }) {
     <ul className="hidden grid-cols-1 gap-3.5 sm:grid md:grid-cols-2 lg:grid-cols-3">
       {rows.map((row) => {
         const { id, weapon, name, copies } = row;
-        const info = getWeapon(weapon.key);
         return (
           <li
             key={id}
@@ -456,12 +461,7 @@ function WeaponCards({ rows }: { rows: WeaponRow[] }) {
                 <WeaponLink weapon={weapon} name={name} />
               </h3>
               <p className="mt-0.5 text-[13px] text-muted-foreground">
-                {info && (
-                  <>
-                    {info.type} · <span className={cn(rarityText(info.rarity), "group-hover/row:text-foreground")}>{info.rarity}★</span> ·{" "}
-                  </>
-                )}
-                Lv. {weapon.level} · R{weapon.refinement}
+                <WeaponFacts weapon={weapon} />
               </p>
               {row.spare > 0 && (
                 <span className="mt-1.5 inline-block rounded-sm border border-input px-2 py-px text-xs font-bold text-gold">
@@ -526,20 +526,20 @@ function WeaponTable({
           {rows.map((row) => {
             const { id, weapon, name, copies } = row;
             return (
-            <TableRow key={id} className={ROW_HOVER}>
-              <TableCell className="font-medium">
-                <div className="flex items-center gap-3">
-                  <WeaponIcon weaponKey={weapon.key} size="sm" />
-                  <WeaponLink weapon={weapon} name={name} />
-                </div>
-              </TableCell>
-              <TableCell>{weapon.level}</TableCell>
-              <TableCell>R{weapon.refinement}</TableCell>
-              <TableCell className={weapon.location || row.spare > 0 ? "" : "text-muted-foreground"}>
-                {weapon.location ? formatCharacterDisplayName(weapon.location) : row.spare > 0 ? spareLabel(row) : "—"}
-              </TableCell>
-              <TableCell className="text-right">{copies}</TableCell>
-            </TableRow>
+              <TableRow key={id} className={ROW_HOVER}>
+                <TableCell className="font-medium">
+                  <div className="flex items-center gap-3">
+                    <WeaponIcon weaponKey={weapon.key} size="sm" />
+                    <WeaponLink weapon={weapon} name={name} />
+                  </div>
+                </TableCell>
+                <TableCell>{weapon.level}</TableCell>
+                <TableCell>R{weapon.refinement}</TableCell>
+                <TableCell className={weapon.location || row.spare > 0 ? "" : "text-muted-foreground"}>
+                  {weapon.location ? formatCharacterDisplayName(weapon.location) : row.spare > 0 ? spareLabel(row) : "—"}
+                </TableCell>
+                <TableCell className="text-right">{copies}</TableCell>
+              </TableRow>
             );
           })}
         </TableBody>

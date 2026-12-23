@@ -26,6 +26,11 @@ export function getWeapon(key: string): WeaponInfo | undefined {
   return ownEntry(WEAPONS, weaponId(key));
 }
 
+/** The weapon's rarity; undefined for a weapon newer than the data. */
+export function getWeaponRarity(key: string): number | undefined {
+  return getWeapon(key)?.rarity;
+}
+
 /**
  * A weapon's in-game name ("Ballad of the Boundless Blue"), falling back to the
  * spaced-out GOOD key for a weapon newer than the game data.

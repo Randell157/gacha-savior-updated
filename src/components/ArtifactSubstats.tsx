@@ -1,21 +1,14 @@
-import { substatWeight, type SubstatWeights } from "@/lib/genshin/characterScore";
+import { countKind, type SubstatWeights } from "@/lib/genshin/characterScore";
 import { formatStat, isCritStat } from "@/lib/genshin/stats";
 import type { GoodSubstat } from "@/lib/genshin/types";
 import { cn } from "@/lib/utils";
 
 /** The mark beside a substat that counts in the character's score: filled, outlined or dashed. */
-const MARK: Record<"full" | "half" | "flat", { className: string; spoken: string }> = {
+export const MARK: Record<"full" | "half" | "flat", { className: string; spoken: string }> = {
   full: { className: "bg-gold", spoken: "counts fully" },
   half: { className: "border border-gold", spoken: "counts half" },
   flat: { className: "border border-dashed border-muted-foreground", spoken: "counts a little" },
 };
-
-function markFor(weights: SubstatWeights, key: string): keyof typeof MARK | null {
-  const weight = substatWeight(weights, key);
-  if (weight === 1) return "full";
-  if (weight === 0.5) return "half";
-  return weight > 0 ? "flat" : null;
-}
 
 /**
  * An artifact's substats in grey, in the export's order. Without weights, CRIT is
@@ -43,7 +36,7 @@ export default function ArtifactSubstats({
             </li>
           );
         }
-        const mark = markFor(weights, substat.key);
+        const mark = countKind(weights, substat.key);
         return (
           <li key={i} className={cn("flex items-center gap-1.5", (mark === "full" || mark === "half") && "text-ink-2")}>
             <span

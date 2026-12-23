@@ -1,10 +1,10 @@
 import type { GoodWeapon } from "./types.ts";
 
 /** The highest refinement a weapon can reach. */
-export const MAX_REFINEMENT = 5;
+const MAX_REFINEMENT = 5;
 
 /** Spare copies are worked out for these rarities only; lower ones are EXP fodder. */
-export const SPARE_MIN_RARITY = 4;
+const SPARE_MIN_RARITY = 4;
 
 /** Refining one copy with some of the spares. */
 export interface RefineStep {

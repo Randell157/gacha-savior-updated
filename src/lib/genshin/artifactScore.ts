@@ -1,3 +1,4 @@
+import { isCritStat } from "./stats.ts";
 import type { GoodArtifact } from "./types";
 
 /**
@@ -44,10 +45,7 @@ export function tierLabel(tier: ScoreTier): string {
  * and 80% would be Low, so the tiers don't judge them fairly.
  */
 export function isCritCirclet(artifact: Pick<GoodArtifact, "slotKey" | "mainStatKey">): boolean {
-  return (
-    artifact.slotKey === "circlet" &&
-    (artifact.mainStatKey === "critRate_" || artifact.mainStatKey === "critDMG_")
-  );
+  return artifact.slotKey === "circlet" && isCritStat(artifact.mainStatKey ?? "");
 }
 
 /**

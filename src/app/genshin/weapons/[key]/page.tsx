@@ -20,8 +20,6 @@ import { getWeaponStats } from "@/lib/genshin/weaponDetails";
 import { getWeapon, weaponId, weaponName } from "@/lib/genshin/weapons";
 import type { GoodWeapon } from "@/lib/genshin/types";
 
-const PANEL = "border border-line bg-card p-5 sm:p-6";
-
 /** One row of the copies list: a copy, or several identical unequipped ones. */
 interface CopyRow {
   id: string;
@@ -61,10 +59,10 @@ function WeaponDetail({ signedOut = false }: { signedOut?: boolean }) {
   const params = useParams();
   const weaponKey = safeDecode(typeof params.key === "string" ? params.key : "");
   const { data } = useGenshinData();
-  const copies = useMemo(
-    () => (data?.weapons ?? []).filter((w) => weaponId(w.key) === weaponId(weaponKey)),
-    [data, weaponKey]
-  );
+  const copies = useMemo(() => {
+    const id = weaponId(weaponKey);
+    return (data?.weapons ?? []).filter((w) => weaponId(w.key) === id);
+  }, [data, weaponKey]);
   const rows = useMemo(() => copyRows(copies), [copies]);
   const spares = useMemo(() => sparesOf(copies, weaponKey), [copies, weaponKey]);
   const name = weaponName(weaponKey);
@@ -114,7 +112,7 @@ function WeaponDetail({ signedOut = false }: { signedOut?: boolean }) {
           <CopiesList rows={rows} />
           <CopiesTable rows={rows} />
         </section>
-        {spares && <SpareCopiesPanel spares={spares} weaponKey={weaponKey} className={PANEL} />}
+        {spares && <SpareCopiesPanel spares={spares} weaponKey={weaponKey} />}
         <WeaponPlan key={weaponKey} copies={copies} rarity={info?.rarity ?? 5} />
       </div>
     </GenshinShell>
@@ -132,13 +130,15 @@ function WeaponAbout({ weaponKey, name, copies }: { weaponKey: string; name: str
           <div>
             <p className="font-display text-xl font-semibold tracking-[0.03em] text-foreground">{name}</p>
             <div className="mt-2 flex flex-wrap gap-1.5">
-              {info && <Chip>{info.type}</Chip>}
               {info && (
-                <Chip>
-                  <Stars rarity={info.rarity} />
-                </Chip>
+                <>
+                  <Chip>{info.type}</Chip>
+                  <Chip>
+                    <Stars rarity={info.rarity} />
+                  </Chip>
+                  {info.version && <Chip>Version {info.version}</Chip>}
+                </>
               )}
-              {info?.version && <Chip>Version {info.version}</Chip>}
               {copies.length > 1 && <Chip>{copies.length} copies</Chip>}
             </div>
           </div>

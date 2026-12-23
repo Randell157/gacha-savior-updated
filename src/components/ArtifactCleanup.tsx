@@ -11,9 +11,10 @@ import { FilterChip, NoMatches } from "@/components/FilterChip";
 import ArtifactCard from "@/components/ArtifactCard";
 import ArtifactIcon from "@/components/ArtifactIcon";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { cn, formatCharacterDisplayName } from "@/lib/utils";
-import { formatSlotName } from "@/lib/genshin/stats";
+import { cn, formatCharacterDisplayName, ownEntry } from "@/lib/utils";
+import { shortSlotName } from "@/lib/genshin/stats";
 import { artifactSetName } from "@/lib/genshin/artifactSets";
+import { ARTIFACT_SORTERS, type ArtifactSort } from "@/lib/genshin/artifactFilters";
 import { critValue } from "@/lib/genshin/artifactScore";
 import {
   MAX_KEEP_MARKS,
@@ -26,7 +27,8 @@ import {
 } from "@/lib/genshin/artifactCleanup";
 import type { GoodArtifact } from "@/lib/genshin/types";
 
-const PAGE_SIZE = 60;
+/** Cards drawn at a time in the All, Unequipped and Cleanup views; "Show more" adds this many. */
+export const PAGE_SIZE = 60;
 
 const REASONS: { value: CleanupReason; label: string }[] = [
   { value: "beaten", label: "Beaten" },
@@ -55,10 +57,8 @@ const HELP: { term: string; text: string }[] = [
   },
 ];
 
-type CleanupSort ="cv-asc" | "cv-desc" | "level-asc" | "level-desc" | "set" | "upload";
-
 /** "Noblesse Oblige plume", for labels and messages. */
-const pieceName = (a: GoodArtifact) => `${artifactSetName(a.setKey)} ${formatSlotName(a.slotKey).split(" ")[0].toLowerCase()}`;
+const pieceName = (a: GoodArtifact) => `${artifactSetName(a.setKey)} ${shortSlotName(a.slotKey).toLowerCase()}`;
 
 /**
  * The Artifacts page's Cleanup view: unlocked pieces likely safe to feed or
@@ -78,7 +78,7 @@ export default function ArtifactCleanup({
 }) {
   const { keepMarks, setKeepMarks, droppedKeepMarks } = useGenshinData();
   const [reason, setReason] = useRememberedState<CleanupReason | null>("artifacts:cleanupReason", null);
-  const [sort, setSort] = useRememberedState<CleanupSort>("artifacts:cleanupSort", "cv-asc");
+  const [sort, setSort] = useRememberedState<ArtifactSort>("artifacts:cleanupSort", "cv-asc");
   const [showKept, setShowKept] = useState(false);
   const [limit, setLimit] = useState(PAGE_SIZE);
   // The last Keep or Stop keeping, for the status line and its Undo. A new
@@ -118,12 +118,8 @@ export default function ArtifactCleanup({
 
   const list = useMemo(() => {
     const out = reason ? entries.filter((e) => e.reasons.includes(reason)) : [...entries];
-    const cv = (e: CleanupEntry) => critValue(e.artifact);
-    if (sort === "cv-asc") out.sort((a, b) => cv(a) - cv(b));
-    if (sort === "cv-desc") out.sort((a, b) => cv(b) - cv(a));
-    if (sort === "level-asc") out.sort((a, b) => a.artifact.level - b.artifact.level);
-    if (sort === "level-desc") out.sort((a, b) => b.artifact.level - a.artifact.level);
-    if (sort === "set") out.sort((a, b) => artifactSetName(a.artifact.setKey).localeCompare(artifactSetName(b.artifact.setKey)));
+    const compare = ownEntry(ARTIFACT_SORTERS, sort);
+    if (compare) out.sort((a, b) => compare(a.artifact, b.artifact));
     return out;
   }, [entries, reason, sort]);
 
@@ -241,7 +237,7 @@ export default function ArtifactCleanup({
             <Select
               value={sort}
               onValueChange={(next) => {
-                setSort(next as CleanupSort);
+                setSort(next as ArtifactSort);
                 setLimit(PAGE_SIZE);
               }}
             >
@@ -373,7 +369,8 @@ export default function ArtifactCleanup({
   );
 }
 
-function ShowMore({ shown, total, onMore }: { shown: number; total: number; onMore: () => void }) {
+/** "Show N more" under a paged list of cards, also used by the All and Unequipped views. */
+export function ShowMore({ shown, total, onMore }: { shown: number; total: number; onMore: () => void }) {
   if (shown >= total) return null;
   return (
     <div className="mt-8 flex justify-center">
@@ -426,20 +423,14 @@ function Reasons({ entry, artifacts }: { entry: CleanupEntry; artifacts: GoodArt
             </li>
           );
         }
-        if (r === "weakStart") {
-          return (
-            <li key={r} className="flex items-center gap-2 font-bold text-foreground">
-              <span className="diamond !h-1.5 !w-1.5" aria-hidden />
-              {critLines(artifact) === 0
-                ? "Unleveled, with no CRIT substat"
-                : `Unleveled, CV ${critValue(artifact)}: one CRIT substat`}
-            </li>
-          );
-        }
         return (
           <li key={r} className="flex items-center gap-2 font-bold text-foreground">
             <span className="diamond !h-1.5 !w-1.5" aria-hidden />
-            {artifact.rarity}★, often kept only as fodder
+            {r !== "weakStart"
+              ? `${artifact.rarity}★, often kept only as fodder`
+              : critLines(artifact) === 0
+                ? "Unleveled, with no CRIT substat"
+                : `Unleveled, CV ${critValue(artifact)}: one CRIT substat`}
           </li>
         );
       })}

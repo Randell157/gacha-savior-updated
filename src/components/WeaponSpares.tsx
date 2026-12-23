@@ -3,13 +3,13 @@ import { Lock } from "lucide-react";
 import CharacterAvatar from "@/components/CharacterAvatar";
 import WeaponIcon from "@/components/WeaponIcon";
 import { formatCharacterDisplayName } from "@/lib/utils";
-import { getWeapon, weaponHref, weaponId, weaponName } from "@/lib/genshin/weapons";
+import { getWeaponRarity, weaponHref, weaponId, weaponName } from "@/lib/genshin/weapons";
 import { spareWords, weaponSpares, type RefineLine, type WeaponSpares } from "@/lib/genshin/weaponSpares";
 import type { GoodWeapon } from "@/lib/genshin/types";
 
 /** A weapon's spare copies, or null when there are none to show (one copy, 1–3★, or none spare). */
 export function sparesOf(copies: GoodWeapon[], weaponKey: string): WeaponSpares | null {
-  const spares = weaponSpares(copies, getWeapon(weaponKey)?.rarity ?? 0);
+  const spares = weaponSpares(copies, getWeaponRarity(weaponKey) ?? 0);
   return spares && spares.spare.length > 0 ? spares : null;
 }
 
@@ -60,10 +60,10 @@ function LockLine({ note }: { note: string }) {
 }
 
 /** The "Spare copies" panel on a weapon's page (design "A" from `.mockups/spare-copies.html`). */
-export function SpareCopiesPanel({ spares, weaponKey, className }: { spares: WeaponSpares; weaponKey: string; className: string }) {
+export function SpareCopiesPanel({ spares, weaponKey }: { spares: WeaponSpares; weaponKey: string }) {
   const text = words(spares);
   return (
-    <section className={className}>
+    <section className="border border-line bg-card p-5 sm:p-6">
       <h2 className="mb-3 section-title">Spare copies</h2>
       <p className="text-sm text-ink-2">
         {text.head}. <LockLine note={text.lockNote} />

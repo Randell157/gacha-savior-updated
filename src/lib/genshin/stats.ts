@@ -26,7 +26,7 @@ export const STAT_LABELS: Record<string, string> = {
   dendro_dmg_: "Dendro DMG Bonus",
 };
 
-export const SLOT_LABELS: Record<string, string> = {
+const SLOT_LABELS: Record<string, string> = {
   flower: "Flower of Life",
   plume: "Plume of Death",
   sands: "Sands of Eon",
@@ -65,4 +65,9 @@ export function formatStat(key: string, value: number): string {
 
 export function formatSlotName(slotKey: string): string {
   return Object.hasOwn(SLOT_LABELS, slotKey) ? SLOT_LABELS[slotKey] : slotKey;
+}
+
+/** A slot in one word: "Flower" for "Flower of Life". */
+export function shortSlotName(slotKey: string): string {
+  return formatSlotName(slotKey).split(" ")[0];
 }

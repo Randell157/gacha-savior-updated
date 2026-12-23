@@ -2,8 +2,8 @@ import { critValue, scoreTier, tierLabel, type ScoreTier } from "@/lib/genshin/a
 import type { GoodArtifact } from "@/lib/genshin/types";
 import { cn } from "@/lib/utils";
 
-/** From loud to quiet (Codex: no hues): ink fill, gold outline, muted fill, then plain. Low isn't red, since a low score can be fine on a support. */
 const QUIET = "ring-1 ring-inset ring-input text-muted-foreground";
+/** From loud to quiet (Codex: no hues): ink fill, gold outline, muted fill, then plain. Low isn't red, since a low score can be fine on a support. */
 const TIER_CHIP: Record<ScoreTier, string> = {
   excellent: "bg-primary text-primary-foreground",
   great: "ring-1 ring-inset ring-gold text-gold",
@@ -31,10 +31,10 @@ export function CvChip({ artifact, className }: { artifact: GoodArtifact; classN
 }
 
 /** The large score for full cards: the number, "CV", then the tier by name. */
-export function CvBlock({ artifact, className }: { artifact: GoodArtifact; className?: string }) {
+export function CvBlock({ artifact }: { artifact: GoodArtifact }) {
   const tier = scoreTier(artifact);
   return (
-    <div className={cn("flex-none text-right", className)}>
+    <div className="flex-none text-right">
       <p className="text-2xl font-bold leading-none tabular-nums text-foreground">
         {critValue(artifact)}
       </p>

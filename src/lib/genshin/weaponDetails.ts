@@ -1,12 +1,12 @@
 import data from "@/data/genshin/weaponDetails.json";
-import { getWeapon, weaponId } from "@/lib/genshin/weapons";
+import { weaponId } from "@/lib/genshin/weapons";
 import { ownEntry } from "@/lib/utils";
 
 /**
- * What the character page shows about a weapon beyond weapons.ts: its flavour
- * text, its passive at each refinement and its stats at any level. From
- * genshin-db via `npm run data:genshin`. Kept apart from weapons.json so only
- * the character page loads it.
+ * What the site shows about a weapon beyond weapons.ts: its flavour text, its
+ * passive at each refinement and its stats at any level. From genshin-db via
+ * `npm run data:genshin`. Kept apart from weapons.json so only the pages that
+ * show these load it.
  */
 interface WeaponDetails {
   description: string | null;
@@ -88,9 +88,4 @@ export function getWeaponStats(
       }
     : null;
   return { baseAtk, substat };
-}
-
-/** The weapon's rarity, for the star chip; undefined for a weapon newer than the data. */
-export function getWeaponRarity(key: string): number | undefined {
-  return getWeapon(key)?.rarity;
 }

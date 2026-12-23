@@ -15,14 +15,15 @@ import { ClearFilters, FilterChip, FilterRow, NoMatches } from "@/components/Fil
 import CharacterAvatar from "@/components/CharacterAvatar";
 import ArtifactIcon from "@/components/ArtifactIcon";
 import ArtifactCard from "@/components/ArtifactCard";
-import ArtifactCleanup from "@/components/ArtifactCleanup";
+import ArtifactCleanup, { PAGE_SIZE, ShowMore } from "@/components/ArtifactCleanup";
 import ArtifactSetBonuses from "@/components/ArtifactSetBonuses";
 import ArtifactSlotCard from "@/components/ArtifactSlotCard";
 import SignedOutBanner, { EmptyList } from "@/components/SignedOutBanner";
-import { cn, formatCharacterDisplayName } from "@/lib/utils";
-import { formatSlotName, formatStatName } from "@/lib/genshin/stats";
+import { cn, formatCharacterDisplayName, ownEntry } from "@/lib/utils";
+import { formatSlotName, formatStatName, shortSlotName } from "@/lib/genshin/stats";
 import {
   SCORE_TIERS,
+  TIER_MINIMUMS,
   critValue,
   isLikelyFodder,
   roundCv,
@@ -44,18 +45,22 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { ALL_SETS, ANY_MAIN_STAT } from "@/lib/genshin/artifactFilters";
+import { ALL_SETS, ANY_MAIN_STAT, ARTIFACT_SORTERS, type ArtifactSort } from "@/lib/genshin/artifactFilters";
 import { cleanupList, matchKeepMarks } from "@/lib/genshin/artifactCleanup";
+import { SLOT_ORDER, totalCritValue } from "@/lib/genshin/showcaseBuild";
 
 type Show = "equipped" | "all" | "unequipped" | "cleanup";
-
 
 /** Flowers and plumes only ever have one main stat, so filtering them by it does nothing. */
 const SINGLE_MAIN_STAT = ["flower", "plume"];
 
-type ArtifactSort = "upload" | "cv-desc" | "cv-asc" | "level-desc" | "level-asc" | "set";
 type EquippedSort = "name" | "cv-desc" | "cv-asc";
 type LockFilter = "locked" | "unlocked";
+
+const LOCKS: { value: LockFilter; label: string }[] = [
+  { value: "locked", label: "Locked" },
+  { value: "unlocked", label: "Unlocked" },
+];
 
 /** How many of the five pieces a character has on: all of them, some of them, or none. */
 type Completeness = "full" | "missing" | "none";
@@ -71,12 +76,8 @@ function completenessOf(pieces: GoodArtifact[]): Completeness {
   return pieces.length >= SLOT_ORDER.length ? "full" : "missing";
 }
 
-/** Cards drawn at a time in the All and Unequipped views; "Show more" adds this many. */
-const PAGE_SIZE = 60;
-
-const SLOT_ORDER = ["flower", "plume", "sands", "goblet", "circlet"];
-const bySlot = (a: GoodArtifact, b: GoodArtifact) =>
-  SLOT_ORDER.indexOf(a.slotKey) - SLOT_ORDER.indexOf(b.slotKey);
+const slotIndex = (piece: GoodArtifact) => (SLOT_ORDER as readonly string[]).indexOf(piece.slotKey);
+const bySlot = (a: GoodArtifact, b: GoodArtifact) => slotIndex(a) - slotIndex(b);
 
 export default function ArtifactsPage() {
   return (
@@ -137,7 +138,7 @@ function Artifacts({ signedOut = false }: { signedOut?: boolean }) {
         key,
         name: formatCharacterDisplayName(key),
         pieces: pieces.sort(bySlot),
-        totalCv: roundCv(pieces.reduce((sum, piece) => sum + critValue(piece), 0)),
+        totalCv: totalCritValue(pieces),
       }))
       .sort((a, b) => a.name.localeCompare(b.name));
   }, [artifacts, genshinData]);
@@ -202,20 +203,19 @@ function Artifacts({ signedOut = false }: { signedOut?: boolean }) {
   // (newest first, A–Z within a version), with how many of the current view's
   // pieces belong to it. Owned sets newer than the data come first.
   const setGroups = useMemo(() => {
+    const known = new Set(ALL_ARTIFACT_SETS.map((set) => set.id));
     const counts = new Map<string, number>();
-    const ownedNames = new Map<string, string>();
+    const newerNames = new Map<string, string>();
     for (const a of viewList) {
       const id = artifactSetId(a.setKey);
       counts.set(id, (counts.get(id) ?? 0) + 1);
-      ownedNames.set(id, artifactSetName(a.setKey));
+      if (!known.has(id)) newerNames.set(id, artifactSetName(a.setKey));
     }
     const withCount = (set: { id: string; name: string }) => ({
       ...set,
       count: counts.get(set.id) ?? 0,
     });
-    const known = new Set(ALL_ARTIFACT_SETS.map((set) => set.id));
-    const newer = [...ownedNames]
-      .filter(([id]) => !known.has(id))
+    const newer = [...newerNames]
       .map(([id, name]) => withCount({ id, name }))
       .sort((a, b) => a.name.localeCompare(b.name));
 
@@ -266,11 +266,8 @@ function Artifacts({ signedOut = false }: { signedOut?: boolean }) {
       mainStatFilter === ANY_MAIN_STAT
         ? [...beforeMainStat]
         : beforeMainStat.filter((a) => a.mainStatKey === mainStatFilter);
-    if (sort === "cv-desc") list.sort((a, b) => critValue(b) - critValue(a));
-    if (sort === "cv-asc") list.sort((a, b) => critValue(a) - critValue(b));
-    if (sort === "level-desc") list.sort((a, b) => b.level - a.level);
-    if (sort === "level-asc") list.sort((a, b) => a.level - b.level);
-    if (sort === "set") list.sort((a, b) => artifactSetName(a.setKey).localeCompare(artifactSetName(b.setKey)));
+    const compare = ownEntry(ARTIFACT_SORTERS, sort);
+    if (compare) list.sort(compare);
     return list;
   }, [beforeMainStat, mainStatFilter, sort]);
 
@@ -289,12 +286,6 @@ function Artifacts({ signedOut = false }: { signedOut?: boolean }) {
 
   const changeSetFilter = (next: string) => {
     setSetFilter(next);
-    setMainStatFilter(ANY_MAIN_STAT);
-    setLimit(PAGE_SIZE);
-  };
-
-  const changeSlotFilter = (next: string | null) => {
-    setSlotFilter(next);
     setMainStatFilter(ANY_MAIN_STAT);
     setLimit(PAGE_SIZE);
   };
@@ -361,20 +352,17 @@ function Artifacts({ signedOut = false }: { signedOut?: boolean }) {
     <GenshinShell title="Artifacts" panel="ground">
       <div className="mb-6 space-y-3">
         <div ref={showRow} tabIndex={-1} className="flex flex-wrap items-center gap-3 focus:outline-none">
-        <Segmented
-          label="Show"
-          value={show}
-          onChange={changeShow}
-          options={[
-            { value: "equipped", label: `Equipped (${equippedCount.toLocaleString()})` },
-            { value: "all", label: `All (${artifacts.length.toLocaleString()})` },
-            {
-              value: "unequipped",
-              label: `Unequipped (${(artifacts.length - equippedCount).toLocaleString()})`,
-            },
-            { value: "cleanup", label: `Cleanup (${cleanupEntries.length.toLocaleString()})` },
-          ]}
-        />
+          <Segmented
+            label="Show"
+            value={show}
+            onChange={changeShow}
+            options={[
+              { value: "equipped", label: `Equipped (${equippedCount.toLocaleString()})` },
+              { value: "all", label: `All (${artifacts.length.toLocaleString()})` },
+              { value: "unequipped", label: `Unequipped (${(artifacts.length - equippedCount).toLocaleString()})` },
+              { value: "cleanup", label: `Cleanup (${cleanupEntries.length.toLocaleString()})` },
+            ]}
+          />
           {show === "equipped" ? (
             <>
               <SearchInput value={characterSearch} onChange={setCharacterSearch} label="Search by character" />
@@ -451,13 +439,13 @@ function Artifacts({ signedOut = false }: { signedOut?: boolean }) {
             <SummaryTile
               value={summary.bestInBag.toLocaleString()}
               label="Excellent, not equipped"
-              detail="Level 20 and 40+ CV, sitting in your bag"
+              detail={`Level 20 and ${TIER_MINIMUMS.excellent}+ CV, sitting in your bag`}
               onClick={() => showBagTier("excellent", "cv-desc")}
             />
             <SummaryTile
               value={summary.fodder.toLocaleString()}
               label="Likely fodder"
-              detail={`Unequipped, level 20, under 20 CV (${summary.fodderUnlocked.toLocaleString()} unlocked)`}
+              detail={`Unequipped, level 20, under ${TIER_MINIMUMS.good} CV (${summary.fodderUnlocked.toLocaleString()} unlocked)`}
               onClick={() => showBagTier("low", "cv-asc")}
             />
           </div>
@@ -481,20 +469,20 @@ function Artifacts({ signedOut = false }: { signedOut?: boolean }) {
         )}
         {flatView && (
           <div className={cn(!filtersOpen && "hidden", "space-y-2.5 sm:block")}>
-          <FilterRow label="Slot">
-          <div role="group" aria-label="Filter by slot" className="flex flex-wrap gap-2">
-            {SLOT_ORDER.map((slot) => (
-              <FilterChip
-                key={slot}
-                pressed={slotFilter === slot}
-                onClick={() => changeSlotFilter(slotFilter === slot ? null : slot)}
-              >
-                {formatSlotName(slot).split(" ")[0]}
-              </FilterChip>
-            ))}
-          </div>
-          </FilterRow>
-          <FilterRow label="Score">
+            <FilterRow label="Slot">
+              <div role="group" aria-label="Filter by slot" className="flex flex-wrap gap-2">
+                {SLOT_ORDER.map((slot) => (
+                  <FilterChip
+                    key={slot}
+                    pressed={slotFilter === slot}
+                    onClick={() => changeFilter(slotFilter, slot, setSlotFilter)}
+                  >
+                    {shortSlotName(slot)}
+                  </FilterChip>
+                ))}
+              </div>
+            </FilterRow>
+            <FilterRow label="Score">
               <div role="group" aria-label="Filter by score" className="flex flex-wrap gap-2">
                 {tiers.map(({ value, label }) => (
                   <FilterChip
@@ -506,23 +494,20 @@ function Artifacts({ signedOut = false }: { signedOut?: boolean }) {
                   </FilterChip>
                 ))}
               </div>
-          </FilterRow>
-          <FilterRow label="Lock">
-            <div role="group" aria-label="Filter by lock" className="flex flex-wrap gap-2">
-              <FilterChip
-                pressed={lockFilter === "locked"}
-                onClick={() => changeFilter(lockFilter, "locked" as LockFilter, setLockFilter)}
-              >
-                Locked
-              </FilterChip>
-              <FilterChip
-                pressed={lockFilter === "unlocked"}
-                onClick={() => changeFilter(lockFilter, "unlocked" as LockFilter, setLockFilter)}
-              >
-                Unlocked
-              </FilterChip>
-            </div>
-          </FilterRow>
+            </FilterRow>
+            <FilterRow label="Lock">
+              <div role="group" aria-label="Filter by lock" className="flex flex-wrap gap-2">
+                {LOCKS.map(({ value, label }) => (
+                  <FilterChip
+                    key={value}
+                    pressed={lockFilter === value}
+                    onClick={() => changeFilter(lockFilter, value, setLockFilter)}
+                  >
+                    {label}
+                  </FilterChip>
+                ))}
+              </div>
+            </FilterRow>
             {rarities.length > 1 && (
               <FilterRow label="Rarity">
                 <div role="group" aria-label="Filter by rarity" className="flex flex-wrap gap-2">
@@ -539,64 +524,64 @@ function Artifacts({ signedOut = false }: { signedOut?: boolean }) {
                 </div>
               </FilterRow>
             )}
-          <FilterRow label="More">
-          <div className="flex items-center gap-2">
-            <label htmlFor="artifact-set" className="text-sm font-medium">
-              Set:
-            </label>
-            <Select value={setFilter} onValueChange={changeSetFilter}>
-              <SelectTrigger id="artifact-set" className="w-[15rem] sm:w-[17rem]">
-                <SelectValue />
-              </SelectTrigger>
-              <SelectContent className="max-h-80">
-                <SelectItem value={ALL_SETS}>All sets ({viewList.length.toLocaleString()})</SelectItem>
-                {setGroups.map((group) => (
-                  <SelectGroup key={group.label}>
-                    <SelectLabel className="text-xs text-gold">
-                      {group.label}
-                    </SelectLabel>
-                    {group.sets.map((set) => (
-                      // Sets with no pieces in this view stay listed but can't be picked.
-                      <SelectItem key={set.id} value={set.id} disabled={set.count === 0}>
-                        {set.name} ({set.count.toLocaleString()})
-                      </SelectItem>
+            <FilterRow label="More">
+              <div className="flex items-center gap-2">
+                <label htmlFor="artifact-set" className="text-sm font-medium">
+                  Set:
+                </label>
+                <Select value={setFilter} onValueChange={changeSetFilter}>
+                  <SelectTrigger id="artifact-set" className="w-[15rem] sm:w-[17rem]">
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent className="max-h-80">
+                    <SelectItem value={ALL_SETS}>All sets ({viewList.length.toLocaleString()})</SelectItem>
+                    {setGroups.map((group) => (
+                      <SelectGroup key={group.label}>
+                        <SelectLabel className="text-xs text-gold">
+                          {group.label}
+                        </SelectLabel>
+                        {group.sets.map((set) => (
+                          // Sets with no pieces in this view stay listed but can't be picked.
+                          <SelectItem key={set.id} value={set.id} disabled={set.count === 0}>
+                            {set.name} ({set.count.toLocaleString()})
+                          </SelectItem>
+                        ))}
+                      </SelectGroup>
                     ))}
-                  </SelectGroup>
-                ))}
-              </SelectContent>
-            </Select>
-          </div>
-          {!(slotFilter && SINGLE_MAIN_STAT.includes(slotFilter)) && (
-            <div className="flex items-center gap-2">
-              <label htmlFor="artifact-main-stat" className="text-sm font-medium">
-                Main stat:
-              </label>
-              <Select
-                value={mainStatFilter}
-                onValueChange={(next) => {
-                  setMainStatFilter(next);
-                  setLimit(PAGE_SIZE);
-                }}
-              >
-                <SelectTrigger id="artifact-main-stat" className="w-[14rem]">
-                  <SelectValue />
-                </SelectTrigger>
-                <SelectContent className="max-h-80">
-                  <SelectItem value={ANY_MAIN_STAT}>Any</SelectItem>
-                  {mainStatFilter !== ANY_MAIN_STAT && !mainStats.some((m) => m.key === mainStatFilter) && (
-                    <SelectItem value={mainStatFilter}>{formatStatName(mainStatFilter)} (0)</SelectItem>
-                  )}
-                  {mainStats.map((stat) => (
-                    <SelectItem key={stat.key} value={stat.key}>
-                      {stat.name} ({stat.count.toLocaleString()})
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
-            </div>
-          )}
-          <ClearFilters count={filterCount} onClick={clearFilters} />
-          </FilterRow>
+                  </SelectContent>
+                </Select>
+              </div>
+              {!(slotFilter && SINGLE_MAIN_STAT.includes(slotFilter)) && (
+                <div className="flex items-center gap-2">
+                  <label htmlFor="artifact-main-stat" className="text-sm font-medium">
+                    Main stat:
+                  </label>
+                  <Select
+                    value={mainStatFilter}
+                    onValueChange={(next) => {
+                      setMainStatFilter(next);
+                      setLimit(PAGE_SIZE);
+                    }}
+                  >
+                    <SelectTrigger id="artifact-main-stat" className="w-[14rem]">
+                      <SelectValue />
+                    </SelectTrigger>
+                    <SelectContent className="max-h-80">
+                      <SelectItem value={ANY_MAIN_STAT}>Any</SelectItem>
+                      {mainStatFilter !== ANY_MAIN_STAT && !mainStats.some((m) => m.key === mainStatFilter) && (
+                        <SelectItem value={mainStatFilter}>{formatStatName(mainStatFilter)} (0)</SelectItem>
+                      )}
+                      {mainStats.map((stat) => (
+                        <SelectItem key={stat.key} value={stat.key}>
+                          {stat.name} ({stat.count.toLocaleString()})
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                </div>
+              )}
+              <ClearFilters count={filterCount} onClick={clearFilters} />
+            </FilterRow>
           </div>
         )}
       </div>
@@ -687,14 +672,12 @@ function Artifacts({ signedOut = false }: { signedOut?: boolean }) {
               `Showing ${Math.min(limit, flatList.length).toLocaleString()} of ${flatList.length.toLocaleString()}`
             )}
           </p>
-          <ArtifactGrid artifacts={flatList.slice(0, limit)} />
-          {limit < flatList.length && (
-            <div className="mt-8 flex justify-center">
-              <Button variant="outline" onClick={() => setLimit((n) => n + PAGE_SIZE)}>
-                Show {Math.min(PAGE_SIZE, flatList.length - limit)} more
-              </Button>
-            </div>
-          )}
+          <div className="grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-3">
+            {flatList.slice(0, limit).map((artifact, index) => (
+              <ArtifactCard key={index} artifact={artifact} />
+            ))}
+          </div>
+          <ShowMore shown={limit} total={flatList.length} onMore={() => setLimit((n) => n + PAGE_SIZE)} />
         </>
       )}
     </GenshinShell>
@@ -763,8 +746,35 @@ function EquippedRow({
     <span className="text-xs text-muted-foreground">{pieces.length} of 5 equipped</span>
   );
   // A total with no tier: a support's 0 fits their build, and says nothing bad about it.
-  const total = (
+  const total = pieces.length > 0 && (
     <span className="block text-xs font-bold text-gold">Total CV {totalCv}</span>
+  );
+  /** The portrait and name inside the folded row, below lg. */
+  const foldedName = (
+    <>
+      <CharacterAvatar characterKey={characterKey} size={48} />
+      <span className="min-w-0 flex-1">
+        <span className="block font-display font-semibold leading-tight tracking-[0.02em] text-foreground">{name}</span>
+        {count}
+        {total}
+      </span>
+    </>
+  );
+  /** The portrait and linked name in the first column, from lg up. */
+  const wideName = (
+    <div className="hidden items-center gap-3 lg:flex">
+      <CharacterAvatar characterKey={characterKey} size={48} />
+      <div className="min-w-0">
+        <Link
+          href={href}
+          className="block font-display font-semibold leading-tight tracking-[0.02em] text-foreground decoration-line hover:underline underline-offset-2"
+        >
+          {name}
+        </Link>
+        {count}
+        {total}
+      </div>
+    </div>
   );
 
   // With nothing equipped there's nothing to open, so the row is a link on smaller
@@ -776,25 +786,10 @@ function EquippedRow({
           href={href}
           className="flex min-h-11 w-full items-center gap-3 rounded-lg lg:hidden"
         >
-          <CharacterAvatar characterKey={characterKey} size={48} />
-          <span className="min-w-0 flex-1">
-            <span className="block font-display font-semibold leading-tight tracking-[0.02em] text-foreground">{name}</span>
-            {count}
-          </span>
+          {foldedName}
           <ArrowRight aria-hidden="true" className="h-4 w-4 shrink-0 text-muted-foreground" />
         </Link>
-        <div className="hidden items-center gap-3 lg:flex">
-          <CharacterAvatar characterKey={characterKey} size={48} />
-          <div className="min-w-0">
-            <Link
-              href={href}
-              className="block font-display font-semibold leading-tight tracking-[0.02em] text-foreground decoration-line hover:underline underline-offset-2"
-            >
-              {name}
-            </Link>
-            {count}
-          </div>
-        </div>
+        {wideName}
         <div className="col-span-5 hidden items-center justify-center border border-dashed border-input p-3 text-center text-xs text-muted-foreground lg:flex">
           Nothing equipped
         </div>
@@ -815,12 +810,7 @@ function EquippedRow({
         }}
         className="flex min-h-11 w-full items-center gap-3 rounded-lg text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring lg:hidden"
       >
-        <CharacterAvatar characterKey={characterKey} size={48} />
-        <span className="min-w-0 flex-1">
-          <span className="block font-display font-semibold leading-tight tracking-[0.02em] text-foreground">{name}</span>
-          {count}
-          {total}
-        </span>
+        {foldedName}
         <ChevronDown
           aria-hidden="true"
           className={cn("h-4 w-4 shrink-0 text-muted-foreground transition-transform duration-150 ease-out-strong motion-reduce:transition-none", isOpen && "rotate-180")}
@@ -839,59 +829,37 @@ function EquippedRow({
         </div>
       )}
       <div id={detailsId} className={cn(isOpen ? "fade-in" : "hidden", "lg:contents")}>
-      <div className="mb-3 mt-2 lg:my-0">
-        <div className="hidden items-center gap-3 lg:flex">
-          <CharacterAvatar characterKey={characterKey} size={48} />
-          <div className="min-w-0">
-            <Link
-              href={href}
-              className="block font-display font-semibold leading-tight tracking-[0.02em] text-foreground decoration-line hover:underline underline-offset-2"
-            >
-              {name}
-            </Link>
-            {count}
-            {total}
-          </div>
+        <div className="mb-3 mt-2 lg:my-0">
+          {wideName}
+          <Link
+            href={href}
+            className="text-sm font-medium text-gold hover:underline underline-offset-2 lg:hidden"
+          >
+            Open {name}&apos;s page
+          </Link>
+          <ArtifactSetBonuses pieces={pieces} className="mt-2 text-xs" />
         </div>
-        <Link
-          href={href}
-          className="text-sm font-medium text-gold hover:underline underline-offset-2 lg:hidden"
+        {/* Below lg the pieces wrap, so nothing scrolls sideways; from lg each is a column of the row. */}
+        <div
+          role="group"
+          aria-label={`${name}'s artifacts`}
+          className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:contents"
         >
-          Open {name}&apos;s page
-        </Link>
-        <ArtifactSetBonuses pieces={pieces} className="mt-2 text-xs" />
-      </div>
-      {/* Below lg the pieces wrap, so nothing scrolls sideways; from lg each is a column of the row. */}
-      <div
-        role="group"
-        aria-label={`${name}'s artifacts`}
-        className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:contents"
-      >
-        {SLOT_ORDER.map((slot) => {
-          const piece = pieces.find((p) => p.slotKey === slot);
-          return piece ? (
-            <ArtifactSlotCard key={slot} artifact={piece} slotNameNarrowOnly />
-          ) : (
-            <div
-              key={slot}
-              className="flex items-center justify-center border border-dashed border-input p-3 text-center text-xs text-muted-foreground"
-            >
-              No {formatSlotName(slot).split(" ")[0].toLowerCase()}
-            </div>
-          );
-        })}
-      </div>
+          {SLOT_ORDER.map((slot) => {
+            const piece = pieces.find((p) => p.slotKey === slot);
+            return piece ? (
+              <ArtifactSlotCard key={slot} artifact={piece} slotNameNarrowOnly />
+            ) : (
+              <div
+                key={slot}
+                className="flex items-center justify-center border border-dashed border-input p-3 text-center text-xs text-muted-foreground"
+              >
+                No {shortSlotName(slot).toLowerCase()}
+              </div>
+            );
+          })}
+        </div>
       </div>
     </section>
-  );
-}
-
-function ArtifactGrid({ artifacts }: { artifacts: GoodArtifact[] }) {
-  return (
-    <div className="grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-3">
-      {artifacts.map((artifact, index) => (
-        <ArtifactCard key={index} artifact={artifact} />
-      ))}
-    </div>
   );
 }

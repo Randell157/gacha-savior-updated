@@ -2,13 +2,13 @@
 
 import { useState, type KeyboardEvent } from "react";
 import { Plus } from "lucide-react";
-import RarityIcon from "@/components/RarityIcon";
 import type { OfflineLock } from "@/hooks/useOfflineLock";
 import SearchInput from "@/components/SearchInput";
+import WeaponIcon from "@/components/WeaponIcon";
 import { Button } from "@/components/ui/button";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import type { GoodWeapon } from "@/lib/genshin/types";
-import { getWeapon, weaponIcon, weaponName } from "@/lib/genshin/weapons";
+import { getWeaponRarity, weaponName } from "@/lib/genshin/weapons";
 import { cn, formatCharacterDisplayName } from "@/lib/utils";
 
 /** How many matches the list shows at once; typing narrows it. */
@@ -52,9 +52,14 @@ export default function WeaponPicker({
   // Every word has to match the name or the holder, so "favonius bennett" works.
   const words = search.split(/\s+/).filter(Boolean);
   const matches = [...entries.values()]
-    .map((weapon) => ({ weapon, name: weaponName(weapon.key), rarity: getWeapon(weapon.key)?.rarity ?? 0 }))
-    .filter(({ name, weapon }) => {
-      const text = `${name} ${weapon.location ? formatCharacterDisplayName(weapon.location) : "unequipped"}`.toLowerCase();
+    .map((weapon) => ({
+      weapon,
+      name: weaponName(weapon.key),
+      holder: weapon.location ? formatCharacterDisplayName(weapon.location) : "Unequipped",
+      rarity: getWeaponRarity(weapon.key) ?? 0,
+    }))
+    .filter(({ name, holder }) => {
+      const text = `${name} ${holder}`.toLowerCase();
       return words.every((word) => text.includes(word));
     })
     .sort((a, b) => b.rarity - a.rarity || a.name.localeCompare(b.name) || b.weapon.level - a.weapon.level);
@@ -101,9 +106,8 @@ export default function WeaponPicker({
           {shown.length === 0 && (
             <li className="py-6 text-center text-sm text-muted-foreground">No weapons match.</li>
           )}
-          {shown.map(({ weapon, name, rarity }) => {
+          {shown.map(({ weapon, name, holder }) => {
             const taken = planned(weapon);
-            const holder = weapon.location ? formatCharacterDisplayName(weapon.location) : "Unequipped";
             return (
               <li key={`${weapon.key}:${weapon.location ?? ""}`}>
                 <button
@@ -116,7 +120,7 @@ export default function WeaponPicker({
                     first?.weapon === weapon && "bg-accent ring-2 ring-inset ring-ring"
                   )}
                 >
-                  <RarityIcon src={weaponIcon(weapon.key)} rarity={rarity || undefined} size={36} />
+                  <WeaponIcon weaponKey={weapon.key} size="sm" />
                   <span className="min-w-0 flex-1">
                     <span className="block truncate text-sm font-medium text-foreground">{name}</span>
                     <span className="block truncate text-xs text-muted-foreground">

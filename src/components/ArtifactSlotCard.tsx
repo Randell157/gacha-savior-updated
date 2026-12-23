@@ -5,7 +5,7 @@ import { ScoreChip } from "@/components/CharacterScore";
 import { scorePiece, type ScoreMode, type SubstatWeights } from "@/lib/genshin/characterScore";
 import { artifactSetName } from "@/lib/genshin/artifactSets";
 import { mainStatValue } from "@/lib/genshin/showcaseBuild";
-import { formatSlotName, formatStat, formatStatName } from "@/lib/genshin/stats";
+import { formatStat, formatStatName, shortSlotName } from "@/lib/genshin/stats";
 import type { GoodArtifact } from "@/lib/genshin/types";
 import { cn } from "@/lib/utils";
 
@@ -24,7 +24,6 @@ export default function ArtifactSlotCard({
   showMainValue = false,
   score,
   rowOnPhone = false,
-  className,
 }: {
   artifact: GoodArtifact;
   slotNameNarrowOnly?: boolean;
@@ -33,14 +32,13 @@ export default function ArtifactSlotCard({
   /** The character page: the piece's score for the character it's on, and marks on the substats that count */
   score?: { weights: SubstatWeights; mode: ScoreMode; name: string };
   rowOnPhone?: boolean;
-  className?: string;
 }) {
+  const mainValue = showMainValue ? mainStatValue(artifact) : null;
   return (
     <div
       className={cn(
         "border border-line bg-background p-3 text-xs",
-        rowOnPhone && "max-sm:grid max-sm:grid-cols-[auto_minmax(0,1fr)] max-sm:gap-x-3 max-sm:border-0 max-sm:bg-transparent max-sm:px-0 max-sm:py-3",
-        className
+        rowOnPhone && "max-sm:grid max-sm:grid-cols-[auto_minmax(0,1fr)] max-sm:gap-x-3 max-sm:border-0 max-sm:bg-transparent max-sm:px-0 max-sm:py-3"
       )}
     >
       {/* Icon beside the slot, rarity and level; the set name gets the full width below. */}
@@ -49,13 +47,8 @@ export default function ArtifactSlotCard({
           <ArtifactIcon artifact={artifact} size="sm" />
         </div>
         <div className={cn("min-w-0 text-muted-foreground", rowOnPhone && "max-sm:col-start-2 max-sm:flex max-sm:flex-wrap max-sm:items-center max-sm:gap-x-2")}>
-          <p
-            className={cn(
-              "font-semibold text-gold",
-              slotNameNarrowOnly && "lg:hidden"
-            )}
-          >
-            {formatSlotName(artifact.slotKey).split(" ")[0]}
+          <p className={cn("font-semibold text-gold", slotNameNarrowOnly && "lg:hidden")}>
+            {shortSlotName(artifact.slotKey)}
           </p>
           <p>
             {artifact.rarity}★ · Lv. {artifact.level}
@@ -75,10 +68,7 @@ export default function ArtifactSlotCard({
       </p>
       {artifact.mainStatKey && (
         <p className={cn("mt-2 font-semibold text-foreground", rowOnPhone && "max-sm:col-start-2 max-sm:mt-0.5")}>
-          {(() => {
-            const value = showMainValue ? mainStatValue(artifact) : null;
-            return value === null ? formatStatName(artifact.mainStatKey) : formatStat(artifact.mainStatKey, value);
-          })()}
+          {mainValue === null ? formatStatName(artifact.mainStatKey) : formatStat(artifact.mainStatKey, mainValue)}
         </p>
       )}
       <ArtifactSubstats
