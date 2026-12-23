@@ -1,3 +1,4 @@
+import { roundCv } from "./artifactScore.ts";
 import { buildEquipmentIndex } from "./equipment.ts";
 import { totalCritValue } from "./showcaseBuild.ts";
 import type { GenshinData } from "./types.ts";
@@ -54,14 +55,19 @@ export const TIMELINE_METRICS: { key: TimelineMetric; label: string; decimals: n
   { key: "averageLevel", label: "Average level", decimals: 1 },
 ];
 
-const oneDecimal = (n: number) => Number(n.toFixed(1));
+/** What an upload added, with `constellations` left out when none went up. */
+const makeAdded = (characters: string[], weapons: string[], constellations: Record<string, number>): TimelineAdded => ({
+  characters,
+  weapons,
+  ...(Object.keys(constellations).length ? { constellations } : {}),
+});
 
 /**
  * The character keys and 4★ and 5★ weapon keys (by `weaponRarity`) in `data`
  * that `previous` didn't have, each once, in the upload's order. Lower weapons
  * are left out to keep the points small, since the Timeline never lists them.
  */
-export function addedSince(
+function addedSince(
   previous: GenshinData,
   data: GenshinData,
   weaponRarity: (key: string) => number | undefined
@@ -75,11 +81,11 @@ export function addedSince(
   for (const c of data.characters) {
     if (c.constellation > (was.get(c.key) ?? 0)) constellations[c.key] = c.constellation;
   }
-  return {
-    characters: fresh(data.characters, previous.characters),
-    weapons: fresh(data.weapons, previous.weapons).filter((k) => (weaponRarity(k) ?? 0) >= 4),
-    ...(Object.keys(constellations).length ? { constellations } : {}),
-  };
+  return makeAdded(
+    fresh(data.characters, previous.characters),
+    fresh(data.weapons, previous.weapons).filter((k) => (weaponRarity(k) ?? 0) >= 4),
+    constellations
+  );
 }
 
 /**
@@ -108,10 +114,10 @@ export function summarize(
     weapons: data.weapons.length,
     artifacts: data.artifacts.length,
     averageCv: built.length
-      ? oneDecimal(built.reduce((sum, pieces) => sum + totalCritValue(pieces), 0) / built.length)
+      ? roundCv(built.reduce((sum, pieces) => sum + totalCritValue(pieces), 0) / built.length)
       : null,
     level90: levels.filter((l) => l >= 90).length,
-    averageLevel: levels.length ? oneDecimal(levels.reduce((a, b) => a + b, 0) / levels.length) : 0,
+    averageLevel: levels.length ? roundCv(levels.reduce((a, b) => a + b, 0) / levels.length) : 0,
     ...(seeded ? { seeded: true as const } : {}),
     ...(previous && !seeded ? { added: addedSince(previous, data, weaponRarity) } : {}),
   };
@@ -121,25 +127,19 @@ const keyList = (v: unknown) =>
   Array.isArray(v) ? v.filter((k): k is string => typeof k === "string" && k.length > 0) : [];
 
 /** A point's constellation changes: keys to whole numbers 1–6, the rest dropped. */
-function constellationMap(v: unknown): Record<string, number> | null {
-  if (!v || typeof v !== "object" || Array.isArray(v)) return null;
+function constellationMap(v: unknown): Record<string, number> {
+  if (!v || typeof v !== "object" || Array.isArray(v)) return {};
   const out: Record<string, number> = {};
   for (const [k, n] of Object.entries(v)) {
     if (k.length > 0 && Number.isInteger(n) && (n as number) >= 1 && (n as number) <= 6) out[k] = n as number;
   }
-  return Object.keys(out).length ? out : null;
+  return out;
 }
 
 const count = (v: unknown) => (typeof v === "number" && Number.isFinite(v) && v >= 0 ? v : null);
 
-function readAdded(a: Record<string, unknown>): TimelineAdded {
-  const constellations = constellationMap(a.constellations);
-  return {
-    characters: keyList(a.characters),
-    weapons: keyList(a.weapons),
-    ...(constellations ? { constellations } : {}),
-  };
-}
+const readAdded = (a: Record<string, unknown>) =>
+  makeAdded(keyList(a.characters), keyList(a.weapons), constellationMap(a.constellations));
 
 /** The stored points, dropping malformed ones, oldest first. */
 export function readTimeline(value: unknown): TimelinePoint[] {
@@ -169,9 +169,9 @@ export function readTimeline(value: unknown): TimelinePoint[] {
 }
 
 /** Most points kept in the timeline document. */
-export const MAX_TIMELINE_POINTS = 500;
+const MAX_TIMELINE_POINTS = 500;
 /** Most characters of JSON the points may take, well under Firestore's 1 MiB per document. */
-export const MAX_TIMELINE_CHARS = 512 * 1024;
+const MAX_TIMELINE_CHARS = 512 * 1024;
 
 /**
  * The points thinned to at most `maxPoints` and `maxChars` of JSON, so the
@@ -212,11 +212,11 @@ export function capTimeline(
       // A constellation seen earlier is still owned by the next upload, so the higher one stays.
       const constellations = { ...gone.added.constellations };
       for (const [k, n] of Object.entries(next.added?.constellations ?? {})) constellations[k] = Math.max(n, constellations[k] ?? 0);
-      next.added = {
-        characters: merge(gone.added.characters, next.added?.characters ?? []),
-        weapons: merge(gone.added.weapons, next.added?.weapons ?? []),
-        ...(Object.keys(constellations).length ? { constellations } : {}),
-      };
+      next.added = makeAdded(
+        merge(gone.added.characters, next.added?.characters ?? []),
+        merge(gone.added.weapons, next.added?.weapons ?? []),
+        constellations
+      );
       size += JSON.stringify(next).length - before;
     }
   }
@@ -231,7 +231,7 @@ export function capTimeline(
 export function metricChange(points: TimelinePoint[], key: TimelineMetric): number | null {
   const values = points.map((p) => p[key]).filter((v): v is number => v !== null);
   if (values.length < 2) return null;
-  return oneDecimal(values[values.length - 1] - values[0]);
+  return roundCv(values[values.length - 1] - values[0]);
 }
 
 const DAY = 24 * 60 * 60 * 1000;

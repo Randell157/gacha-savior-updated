@@ -9,7 +9,7 @@ Read this before a release, and when `npm run build` or `npm audit` reports a se
 
 ## Security audit
 
-Cloudflare's security-audit skill is installed locally (gitignored: `.agents/skills/security-audit`, linked from `.claude/skills/`; ESLint ignores `.agents/`). Run it once per release, before shipping, and show the user the findings before fixing anything. Reports go outside the repo in `~/security-audit-skill/gacha-savior-updated/run-N/` (run 1 was for 1.1). This PC has no OS sandbox, so audits are source-only, and the skill's validators refuse to open files on Windows (they need `O_NOFOLLOW`): call their exported `validateDocument` on the parent-written files instead.
+Cloudflare's security-audit skill is installed locally (gitignored: `.claude/skills/security-audit`; ESLint ignores `.claude/`). Run it once per release, before shipping, and show the user the findings before fixing anything. Reports go outside the repo in `~/security-audit-skill/gacha-savior-updated/run-N/` (run 1 was for 1.1). This PC has no OS sandbox, so audits are source-only, and the skill's validators refuse to open files on Windows (they need `O_NOFOLLOW`): call their exported `validateDocument` on the parent-written files instead.
 
 ## Next.js security advisories
 

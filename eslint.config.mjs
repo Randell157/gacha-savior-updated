@@ -5,9 +5,9 @@ import nextTs from "eslint-config-next/typescript";
 export default defineConfig([
   ...nextVitals,
   ...nextTs,
-  // .agents/ holds installed Claude Code skills (the security audit), and .mockups/ (gitignored)
-  // the design mockups and their helper scripts; neither is site code.
-  globalIgnores([".next/**", "out/**", "build/**", "next-env.d.ts", ".agents/**", ".mockups/**"]),
+  // .claude/ and .agents/ hold the coding tools' own files, such as installed skills (the security
+  // audit), and .mockups/ (gitignored) the design mockups and their helper scripts; none is site code.
+  globalIgnores([".next/**", "out/**", "build/**", "next-env.d.ts", ".agents/**", ".claude/**", ".mockups/**"]),
   {
     // eslint-plugin-react can't auto-detect the React version under ESLint 10
     settings: { react: { version: "19" } },

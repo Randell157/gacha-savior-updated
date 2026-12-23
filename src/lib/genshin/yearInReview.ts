@@ -9,7 +9,7 @@
  * made for it the December before. Wishes and Primogems count only the year's
  * own wishes.
  */
-import { compareIds, poolOf, poolStats, wishSpending, POOLS, type FiftyFiftyRecord, type FiveStarPull, type Pull, type WishPool } from "./wishes.ts";
+import { byOrder, poolOf, poolStats, wishSpending, POOLS, type FiftyFiftyRecord, type FiveStarPull, type Pull, type WishPool } from "./wishes.ts";
 
 /** A 5★ with the pool it came from. */
 export interface YearFiveStar extends FiveStarPull {
@@ -87,8 +87,6 @@ export interface YearInReview {
 }
 
 const yearOf = (p: Pull) => Number(p.time.slice(0, 4));
-/** Pull order: by time, then by id within a ten-pull (ids are numeric strings). */
-const byTime = (a: Pull, b: Pull) => (a.time < b.time ? -1 : a.time > b.time ? 1 : compareIds(a.id, b.id));
 
 /** Every year the history has wishes in, newest first. */
 export function wishYears(pulls: Pull[]): number[] {
@@ -96,7 +94,7 @@ export function wishYears(pulls: Pull[]): number[] {
 }
 
 /** The banners the luck line covers: they share one 90-wish pity model. */
-export const LUCK_POOLS: WishPool[] = ["character", "standard", "chronicled"];
+const LUCK_POOLS: WishPool[] = ["character", "standard", "chronicled"];
 
 /**
  * The chance of a 5★ on each wish of a 90-pity banner, from GGanalysis
@@ -116,16 +114,20 @@ export function pityDistribution(): number[] {
   const dist = [0];
   let none = 1;
   for (let k = 1; k <= 90; k++) {
-    const p = Math.min(1, fiveStarRate(k));
+    const p = fiveStarRate(k);
     dist.push(none * p);
     none *= 1 - p;
   }
   return dist;
 }
 
+const SINGLE = pityDistribution();
+/** Up to this many 5★s, `luckierThan` is worked out exactly. */
+const EXACT_UP_TO = 100;
+
 /** The model's average wishes per 5★ (about 62.3). */
 export function expectedPity(): number {
-  return pityDistribution().reduce((sum, p, k) => sum + p * k, 0);
+  return SINGLE.reduce((sum, p, k) => sum + p * k, 0);
 }
 
 /**
@@ -138,12 +140,11 @@ export function expectedPity(): number {
  */
 export function luckierThan(count: number, totalPity: number, exactUpTo = EXACT_UP_TO): number {
   if (count <= 0) return 0.5;
-  const single = SINGLE;
   // The exact sum takes about count² × 90 steps (over a second past 300 5★s);
   // past 100 the sum is close enough to a normal curve.
   if (count > exactUpTo) {
     const mean = expectedPity();
-    const variance = single.reduce((v, p, k) => v + p * (k - mean) ** 2, 0);
+    const variance = SINGLE.reduce((v, p, k) => v + p * (k - mean) ** 2, 0);
     const z = (totalPity + 0.5 - count * mean) / Math.sqrt(count * variance);
     const tie = Math.exp(-((totalPity - count * mean) ** 2) / (2 * count * variance)) / Math.sqrt(2 * Math.PI * count * variance);
     return Math.min(1, Math.max(0, 1 - normalCdf(z) + tie / 2));
@@ -153,7 +154,7 @@ export function luckierThan(count: number, totalPity: number, exactUpTo = EXACT_
     const next = new Array(sum.length + 90).fill(0);
     for (let i = 0; i < sum.length; i++) {
       if (!sum[i]) continue;
-      for (let k = 1; k <= 90; k++) next[i + k] += sum[i] * single[k];
+      for (let k = 1; k <= 90; k++) next[i + k] += sum[i] * SINGLE[k];
     }
     sum = next;
   }
@@ -163,10 +164,6 @@ export function luckierThan(count: number, totalPity: number, exactUpTo = EXACT_
 }
 
 const round1 = (n: number) => Math.round(n * 10) / 10;
-
-const SINGLE = pityDistribution();
-/** Up to this many 5★s, `luckierThan` is worked out exactly. */
-export const EXACT_UP_TO = 100;
 
 /** The standard normal curve's cumulative share (Abramowitz and Stegun 7.1.26, error under 1.5e-7). */
 function normalCdf(z: number): number {
@@ -199,9 +196,9 @@ export function yearInReview(pulls: Pull[], year: number): YearInReview {
   };
 
   for (const { pool, hardPity } of POOLS) {
-    const list = pulls.filter((p) => poolOf(p.gachaType) === pool);
-    if (!list.length) continue;
-    const stats = poolStats(list, pool);
+    // Pity and 50/50s depend only on earlier wishes, so stop at the year's end.
+    const upTo = pulls.filter((p) => poolOf(p.gachaType) === pool && yearOf(p) <= year);
+    const stats = poolStats(upTo, pool);
     for (const f of stats.fiveStars) {
       if (yearOf(f.pull) !== year) continue;
       fiveStars.push({ ...f, pool });
@@ -211,11 +208,9 @@ export function yearInReview(pulls: Pull[], year: number): YearInReview {
     if (!hardPity) continue;
     // A run still going at the end of the year: the wishes after the last 5★
     // made by then, if any of them fall in the year.
-    const upTo = list.filter((p) => yearOf(p) <= year);
-    const upToYear = poolStats(upTo, pool);
     const last = upTo.reduce<Pull | null>((a, p) => (!a || p.time > a.time ? p : a), null);
-    if (upToYear.pity5 > 0 && last && yearOf(last) === year) {
-      consider({ pool, wishes: upToYear.pity5, stillGoing: true }, last.time);
+    if (stats.pity5 > 0 && last && yearOf(last) === year) {
+      consider({ pool, wishes: stats.pity5, stillGoing: true }, last.time);
     }
   }
   fiveStars.sort((a, b) => (a.pull.time < b.pull.time ? -1 : a.pull.time > b.pull.time ? 1 : 0));
@@ -243,7 +238,7 @@ export function yearInReview(pulls: Pull[], year: number): YearInReview {
   const copies = new Map<string, number>();
   const newCharacters: NewCharacter[] = [];
   let constellations = 0;
-  for (const p of [...pulls].sort(byTime)) {
+  for (const p of [...pulls].sort(byOrder)) {
     if (!poolOf(p.gachaType) || p.type !== "Character" || p.rarity < 4) continue;
     const had = copies.get(p.name) ?? 0;
     copies.set(p.name, had + 1);
@@ -259,23 +254,24 @@ export function yearInReview(pulls: Pull[], year: number): YearInReview {
     const key = `${poolOf(p.gachaType)}|${p.time}`;
     groups.set(key, [...(groups.get(key) ?? []), p]);
   }
-  for (const [key, group] of groups) {
+  for (const group of groups.values()) {
     if (group.length !== 10) continue;
-    const fives = group.filter((p) => p.rarity === 5).length;
-    const fours = group.filter((p) => p.rarity === 4).length;
-    const time = group[0].time;
+    const sorted = [...group].sort(byOrder);
+    const fives = sorted.filter((p) => p.rarity === 5);
+    const fours = sorted.filter((p) => p.rarity === 4);
+    const { time, gachaType } = group[0];
     const better =
       !bestTenPull ||
-      fives > bestTenPull.fiveStars ||
-      (fives === bestTenPull.fiveStars && (fours > bestTenPull.fourStars || (fours === bestTenPull.fourStars && time < bestTenPull.time)));
+      fives.length > bestTenPull.fiveStars ||
+      (fives.length === bestTenPull.fiveStars &&
+        (fours.length > bestTenPull.fourStars || (fours.length === bestTenPull.fourStars && time < bestTenPull.time)));
     if (better) {
-      const sorted = [...group].sort(byTime);
       bestTenPull = {
-        pool: key.split("|")[0] as WishPool,
+        pool: poolOf(gachaType)!,
         time,
-        fiveStars: fives,
-        fourStars: fours,
-        pulls: [...sorted.filter((p) => p.rarity === 5), ...sorted.filter((p) => p.rarity === 4)],
+        fiveStars: fives.length,
+        fourStars: fours.length,
+        pulls: [...fives, ...fours],
       };
     }
   }
