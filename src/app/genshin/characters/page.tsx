@@ -7,7 +7,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { useGenshinData } from "@/hooks/useGenshinData";
 import { useRememberedState } from "@/hooks/useRememberedState";
-import { useOwnedSince, type OwnedSince as OwnedSinceValue } from "@/hooks/useOwnedSince";
+import { useOwnedSince } from "@/hooks/useOwnedSince";
 import { formatOwnedDay } from "@/lib/genshin/ownedDates";
 import { useAuth } from "@/contexts/AuthContext";
 import SignedOutBanner from "@/components/SignedOutBanner";
@@ -40,10 +40,7 @@ import {
   type OwnedFilter,
   type SortField,
 } from "@/lib/genshin/roster";
-import {
-  GENSHIN_CHARACTERS,
-  rarityEdge,
-} from "@/lib/genshinCharacters";
+import { characterHref, GENSHIN_CHARACTERS, rarityEdge } from "@/lib/genshinCharacters";
 import { getCharacterDetails } from "@/lib/genshin/characterDetails";
 import { ELEMENT_CLASS } from "@/components/CharacterGameInfo";
 import { COMING_SOON, upcomingCharacters } from "@/lib/genshin/comingSoon";
@@ -135,13 +132,7 @@ function ComingSoonStrip() {
   );
 }
 
-/** The date under a name in the Date owned sort. */
-function OwnedDate({ since }: { since: OwnedSinceValue }) {
-  const day = formatOwnedDay(since.day);
-  return <SortedValue text={day} spoken={`owned since ${day}`} />;
-}
-
-/** The value behind a release or date owned sort, in the same gold as the sorted build value. */
+/** The value under a name in a release or date owned sort, in the same gold as the sorted build value. */
 function SortedValue({ text, spoken }: { text: string; spoken: string }) {
   return (
     <>
@@ -156,6 +147,9 @@ function SortedValue({ text, spoken }: { text: string; spoken: string }) {
   );
 }
 
+const TILE =
+  "press group flex flex-col items-center w-full max-w-[7.5rem] rounded-md p-2 hover:bg-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring";
+
 export default function CharactersPage() {
   const { data: genshinData, loading, characterNotes, favorites } = useGenshinData();
   useFadeAfterLoading(loading);
@@ -166,8 +160,9 @@ export default function CharactersPage() {
     ROSTER_MEMORY_KEYS.ownedFilter,
     DEFAULT_ROSTER_CHOICES.ownedFilter
   );
+  const hasOwned = (genshinData?.characters.length ?? 0) > 0;
   // Favorites are on owned characters, so without an upload (or signed out) a remembered "Favorites" shows everyone.
-  const canFavorite = !!user && (genshinData?.characters.length ?? 0) > 0;
+  const canFavorite = !!user && hasOwned;
   const ownedFilter: OwnedFilter = !canFavorite && rememberedShow === "favorites" ? "all" : rememberedShow;
   const [favoritesFirst, setFavoritesFirst] = useRememberedState(
     ROSTER_MEMORY_KEYS.favoritesFirst,
@@ -192,24 +187,24 @@ export default function CharactersPage() {
   const quickViewTile = useRef<HTMLElement | null>(null);
   const rosterGrid = useRef<HTMLDivElement>(null);
 
-  const hasOwned = (genshinData?.characters.length ?? 0) > 0;
   // Date owned needs an upload; without one a remembered Date owned sort falls back to the default.
   const usableSort = usableSortOrder(rememberedSort);
   const sortOrder = usableSort.startsWith("owned-") && !hasOwned ? DEFAULT_ROSTER_CHOICES.sortOrder : usableSort;
   const { since } = useOwnedSince();
-  const ownedSince = useMemo(() => new Map([...since].map(([key, s]) => [key, s.t])), [since]);
 
   const roster = useMemo(
     () =>
       buildRoster(
         genshinData,
         { sortOrder, ownedFilter, search, filters, favoritesFirst },
-        { notes: characterNotes, favorites, ownedSince }
+        { notes: characterNotes, favorites, ownedSince: since }
       ),
-    [genshinData, sortOrder, ownedFilter, search, filters, favoritesFirst, characterNotes, favorites, ownedSince]
+    [genshinData, sortOrder, ownedFilter, search, filters, favoritesFirst, characterNotes, favorites, since]
   );
 
   const sortField = sortOrder.split("-")[0];
+  const filtered = activeFilterCount(filters) > 0 || ownedFilter !== "all";
+  const searching = search.trim() !== "";
 
   if (loading) {
     return <PageSkeleton kind="grid" />;
@@ -300,10 +295,10 @@ export default function CharactersPage() {
       <CharacterFilters filters={filters} onChange={setFilters} tags={tags} />
       <p className="text-sm text-muted-foreground mb-4" aria-live="polite">
         {[
-          activeFilterCount(filters) > 0 || ownedFilter !== "all" || search.trim()
+          filtered || searching
             ? `Showing ${roster.length} of ${GENSHIN_CHARACTERS.length} characters.`
             : user && "Grayed-out portraits are characters you don't own yet.",
-          genshinData?.characters.length &&
+          hasOwned &&
             "Under each name: level, constellation, then Normal Attack / Skill / Burst.",
           sortField === "owned" &&
             "Dates come from the Character Archive, your wishes and uploads; characters without one come last.",
@@ -312,7 +307,7 @@ export default function CharactersPage() {
           .join(" ")}
       </p>
       {/* They have no element, weapon or build to match, so they step aside while anything narrows the roster. */}
-      {activeFilterCount(filters) === 0 && ownedFilter === "all" && !search.trim() && <ComingSoonStrip />}
+      {!filtered && !searching && <ComingSoonStrip />}
       {roster.length === 0 ? (
         <p className="text-sm text-muted-foreground mb-6">
           <NoMatches
@@ -321,8 +316,8 @@ export default function CharactersPage() {
                 ? "No favorites yet. Press the star beside a character's name on their page."
                 : "No characters match these filters."
             }
-            filters={activeFilterCount(filters) > 0 || ownedFilter !== "all"}
-            search={search.trim() !== ""}
+            filters={filtered}
+            search={searching}
             onClear={() => {
               setFilters(DEFAULT_ROSTER_CHOICES.filters);
               setOwnedFilter(DEFAULT_ROSTER_CHOICES.ownedFilter);
@@ -331,128 +326,127 @@ export default function CharactersPage() {
           />
         </p>
       ) : (
-      <div ref={rosterGrid} id="roster" className="grid grid-cols-3 sm:grid-cols-4 md:grid-cols-6 lg:grid-cols-7 gap-4 justify-items-center">
-        {roster.map((character) => {
-          const displayName = formatCharacterDisplayName(character.key);
-          // Only owned characters have notes and tags (design "3B" from `.mockups/notes-tags.html`).
-          const mine = character.owned ? characterNotes[character.owned.key] : undefined;
-          const favorite = !!character.owned && favoriteKeys.has(character.owned.key);
-          const element = getCharacterDetails(character.key)?.element;
-          const elementClass = (element && ELEMENT_CLASS[element]) || "";
-          const portrait = (
-            <>
-              <div
-                className={cn(
-                  // Codex tiles (B2): the element's glow at night or edge on parchment, a 5★ gold edge.
-                  "relative h-20 w-20 overflow-hidden rounded-br-[14px] border sm:h-24 sm:w-24",
-                  elementClass,
-                  character.owned
-                    ? cn(rarityEdge(character.rarity === 5 ? 5 : undefined), elementClass ? "el-glow" : "bg-art", "group-hover:border-gold")
-                    : "border-dashed border-input bg-art opacity-40 grayscale"
-                )}
-              >
-                <Image
-                  src={
-                    imageErrors.has(character.key)
-                      ? "/placeholder.svg"
-                      : `/character-portraits/${character.iconFile}`
-                  }
-                  alt=""
-                  fill
-                  sizes="(min-width: 640px) 96px, 80px"
-                  className="object-cover"
-                  title={displayName}
-                  onError={() =>
-                    setImageErrors((prev) => new Set(prev).add(character.key))
-                  }
-                />
-                {character.owned && elementClass && (
-                  <span aria-hidden className="ornament el-pip absolute left-1.5 top-1.5" />
-                )}
-                {favorite && (
-                  // Design "2A" from `.mockups/favorites.html`: on a light or dark circle, so it shows on any portrait.
-                  <span
-                    aria-hidden
-                    className="absolute right-1 top-1 flex h-5 w-5 items-center justify-center rounded-full border border-line bg-card text-gold"
-                  >
-                    <Star className="h-3.5 w-3.5 fill-current" />
-                  </span>
-                )}
-                {mine && (
-                  <span
-                    aria-hidden
-                    className="absolute bottom-1 left-1 flex h-4 w-4 items-center justify-center rounded-sm bg-primary text-primary-foreground"
-                  >
-                    {/* A tag for tags, a note for a note alone, so the mark never promises tags that aren't there. */}
-                    {mine.tags.length > 0 ? (
-                      <Tag className="h-2.5 w-2.5" strokeWidth={2.5} />
-                    ) : (
-                      <NotebookPen className="h-2.5 w-2.5" strokeWidth={2.5} />
-                    )}
-                  </span>
-                )}
-              </div>
-              <span
-                className={cn(
-                  "mt-2 w-full text-center text-xs sm:text-sm font-bold leading-tight line-clamp-2",
-                  character.owned ? "text-foreground" : "text-muted-foreground"
-                )}
-              >
-                {displayName}
-              </span>
-              {sortField === "release" && (
-                <SortedValue
-                  text={`Version ${releaseVersion(character.key)}`}
-                  spoken={`released in version ${releaseVersion(character.key)}`}
-                />
-              )}
-              {sortField === "owned" && character.owned && since.get(character.owned.key) && (
-                <OwnedDate since={since.get(character.owned.key)!} />
-              )}
-              {character.owned && <BuildLines character={character.owned} sortField={sortField} />}
-              {(mine || favorite) && (
-                <span className="sr-only">
-                  {favorite && ", favorite"}
-                  {mine && mine.tags.length > 0 && `, tags: ${mine.tags.join(", ")}`}
-                  {mine?.note && ", has a note"}
+        <div ref={rosterGrid} id="roster" className="grid grid-cols-3 sm:grid-cols-4 md:grid-cols-6 lg:grid-cols-7 gap-4 justify-items-center">
+          {roster.map((character) => {
+            const displayName = formatCharacterDisplayName(character.key);
+            // Only owned characters have notes and tags (design "3B" from `.mockups/notes-tags.html`).
+            const mine = character.owned ? characterNotes[character.owned.key] : undefined;
+            const favorite = !!character.owned && favoriteKeys.has(character.owned.key);
+            const element = getCharacterDetails(character.key)?.element;
+            const elementClass = (element && ELEMENT_CLASS[element]) || "";
+            const version = releaseVersion(character.key);
+            const ownedDay = character.owned && since.get(character.owned.key)?.day;
+            const portrait = (
+              <>
+                <div
+                  className={cn(
+                    // Codex tiles (B2): the element's glow at night or edge on parchment, a 5★ gold edge.
+                    "relative h-20 w-20 overflow-hidden rounded-br-[14px] border sm:h-24 sm:w-24",
+                    elementClass,
+                    character.owned
+                      ? cn(rarityEdge(character.rarity === 5 ? 5 : undefined), elementClass ? "el-glow" : "bg-art", "group-hover:border-gold")
+                      : "border-dashed border-input bg-art opacity-40 grayscale"
+                  )}
+                >
+                  <Image
+                    src={
+                      imageErrors.has(character.key)
+                        ? "/placeholder.svg"
+                        : `/character-portraits/${character.iconFile}`
+                    }
+                    alt=""
+                    fill
+                    sizes="(min-width: 640px) 96px, 80px"
+                    className="object-cover"
+                    title={displayName}
+                    onError={() =>
+                      setImageErrors((prev) => new Set(prev).add(character.key))
+                    }
+                  />
+                  {character.owned && elementClass && (
+                    <span aria-hidden className="ornament el-pip absolute left-1.5 top-1.5" />
+                  )}
+                  {favorite && (
+                    // Design "2A" from `.mockups/favorites.html`: on a light or dark circle, so it shows on any portrait.
+                    <span
+                      aria-hidden
+                      className="absolute right-1 top-1 flex h-5 w-5 items-center justify-center rounded-full border border-line bg-card text-gold"
+                    >
+                      <Star className="h-3.5 w-3.5 fill-current" />
+                    </span>
+                  )}
+                  {mine && (
+                    <span
+                      aria-hidden
+                      className="absolute bottom-1 left-1 flex h-4 w-4 items-center justify-center rounded-sm bg-primary text-primary-foreground"
+                    >
+                      {/* A tag for tags, a note for a note alone, so the mark never promises tags that aren't there. */}
+                      {mine.tags.length > 0 ? (
+                        <Tag className="h-2.5 w-2.5" strokeWidth={2.5} />
+                      ) : (
+                        <NotebookPen className="h-2.5 w-2.5" strokeWidth={2.5} />
+                      )}
+                    </span>
+                  )}
+                </div>
+                <span
+                  className={cn(
+                    "mt-2 w-full text-center text-xs sm:text-sm font-bold leading-tight line-clamp-2",
+                    character.owned ? "text-foreground" : "text-muted-foreground"
+                  )}
+                >
+                  {displayName}
                 </span>
-              )}
-            </>
-          );
+                {sortField === "release" && (
+                  <SortedValue text={`Version ${version}`} spoken={`released in version ${version}`} />
+                )}
+                {sortField === "owned" && ownedDay && (
+                  <SortedValue text={formatOwnedDay(ownedDay)} spoken={`owned since ${formatOwnedDay(ownedDay)}`} />
+                )}
+                {character.owned && <BuildLines character={character.owned} sortField={sortField} />}
+                {(mine || favorite) && (
+                  <span className="sr-only">
+                    {favorite && ", favorite"}
+                    {mine && mine.tags.length > 0 && `, tags: ${mine.tags.join(", ")}`}
+                    {mine?.note && ", has a note"}
+                  </span>
+                )}
+              </>
+            );
 
-          if (!character.owned) {
+            if (!character.owned) {
+              return (
+                <button
+                  key={character.key}
+                  type="button"
+                  title={`${displayName} (not owned)`}
+                  onClick={(event) => {
+                    quickViewTile.current = event.currentTarget;
+                    setQuickView(character.key);
+                  }}
+                  className={TILE}
+                >
+                  {portrait}
+                </button>
+              );
+            }
+
             return (
-              <button
+              <Link
                 key={character.key}
-                type="button"
-                title={`${displayName} (not owned)`}
-                onClick={(event) => {
-                  quickViewTile.current = event.currentTarget;
-                  setQuickView(character.key);
-                }}
-                className="press group flex flex-col items-center w-full max-w-[7.5rem] rounded-md p-2 hover:bg-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                href={characterHref(character.ownedKey)}
+                title={
+                  [displayName, favorite && "★ Favorite", mine?.tags.join(", "), mine?.note && "has a note"]
+                    .filter(Boolean)
+                    .join(" · ")
+                }
+                className={TILE}
               >
                 {portrait}
-              </button>
+              </Link>
             );
-          }
-
-          return (
-            <Link
-              key={character.key}
-              href={`/genshin/characters/${encodeURIComponent(character.ownedKey)}`}
-              title={
-                [displayName, favorite && "★ Favorite", mine?.tags.join(", "), mine?.note && "has a note"]
-                  .filter(Boolean)
-                  .join(" · ")
-              }
-              className="press group flex flex-col items-center w-full max-w-[7.5rem] rounded-md p-2 hover:bg-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-            >
-              {portrait}
-            </Link>
-          );
-        })}
-      </div>
+          })}
+        </div>
       )}
       <CharacterQuickView
         characterKey={quickView}

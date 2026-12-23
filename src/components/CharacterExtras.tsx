@@ -9,7 +9,7 @@ import { cn } from "@/lib/utils";
 
 const LABEL = "text-xs font-semibold text-muted-foreground";
 
-/** Base stats before gear: a short list under the portrait, a row of tiles, or one line (the character page, under the strip). */
+/** Base stats before gear: a row of tiles (the quick view), or one line (the character page, under the strip). */
 export function BaseStats({
   stats,
   level,
@@ -19,7 +19,7 @@ export function BaseStats({
   stats: BaseStat[] | null;
   level: number;
   loading: boolean;
-  variant: "list" | "tiles" | "inline";
+  variant: "tiles" | "inline";
 }) {
   if (!loading && !stats) return null;
   if (variant === "inline") {
@@ -44,43 +44,20 @@ export function BaseStats({
       </p>
     );
   }
-  const heading = <p className={cn(LABEL, "mb-1.5")}>Base stats at Lv. {level}, before gear</p>;
-  if (variant === "tiles") {
-    return (
-      <div>
-        {heading}
-        {stats ? (
-          <dl className="grid grid-cols-2 gap-2 sm:grid-cols-4">
-            {stats.map((stat) => (
-              <div
-                key={stat.label}
-                className="flex flex-col-reverse justify-end border border-line px-3 py-2"
-              >
-                <dd className="text-lg font-semibold tabular-nums text-foreground">{stat.value}</dd>
-                <dt className="text-xs text-muted-foreground">{stat.label}</dt>
-              </div>
-            ))}
-          </dl>
-        ) : (
-          <Skeleton className="h-16" />
-        )}
-      </div>
-    );
-  }
   return (
     <div>
-      {heading}
+      <p className={cn(LABEL, "mb-1.5")}>Base stats at Lv. {level}, before gear</p>
       {stats ? (
-        <dl className="divide-y divide-line/45 text-sm">
+        <dl className="grid grid-cols-2 gap-2 sm:grid-cols-4">
           {stats.map((stat) => (
-            <div key={stat.label} className="flex justify-between gap-2 py-1">
-              <dt className="text-muted-foreground">{stat.label}</dt>
-              <dd className="font-semibold tabular-nums text-foreground">{stat.value}</dd>
+            <div key={stat.label} className="flex flex-col-reverse justify-end border border-line px-3 py-2">
+              <dd className="text-lg font-semibold tabular-nums text-foreground">{stat.value}</dd>
+              <dt className="text-xs text-muted-foreground">{stat.label}</dt>
             </div>
           ))}
         </dl>
       ) : (
-        <Skeleton className="h-28" />
+        <Skeleton className="h-16" />
       )}
     </div>
   );
@@ -181,7 +158,7 @@ export function TalentButtons({ talents }: { talents: GameText[] }) {
 
 /**
  * C1 to C6 with the chosen one's effect below. Given `owned` (how many the
- * player has), unlocked ones get a star and it opens on the next to unlock;
+ * player has), unlocked ones are marked and it opens on their current one (C0 to C6);
  * without it, for a character they don't have, it opens on C1 with no marks.
  */
 export function ConstellationPicker({
@@ -232,19 +209,19 @@ export function ConstellationPicker({
               : ` · The character without constellations. ${owned} of 6 are unlocked.`}
           </p>
         ) : (
-        <>
-        <p className="mt-2 text-sm font-semibold text-foreground">
-          {current.name}
-          {status && (
-            <span className="ml-2 whitespace-nowrap rounded bg-accent px-1.5 py-0.5 text-xs text-gold">
-              C{selected} · {status}
-            </span>
-          )}
-        </p>
-        <p key={current.name} className="fade-up mt-1 max-w-4xl whitespace-pre-line text-sm text-muted-foreground">
-          <MarkedText text={current.text} />
-        </p>
-        </>
+          <>
+            <p className="mt-2 text-sm font-semibold text-foreground">
+              {current.name}
+              {status && (
+                <span className="ml-2 whitespace-nowrap rounded bg-accent px-1.5 py-0.5 text-xs text-gold">
+                  C{selected} · {status}
+                </span>
+              )}
+            </p>
+            <p key={current.name} className="fade-up mt-1 max-w-4xl whitespace-pre-line text-sm text-muted-foreground">
+              <MarkedText text={current.text} />
+            </p>
+          </>
         )}
       </div>
     </div>

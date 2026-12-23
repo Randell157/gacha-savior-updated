@@ -79,21 +79,20 @@ export function alignTravelerNote(notes: CharacterNotes, ownedKeys: readonly str
 function travelerMove(saved: readonly string[], ownedKeys: readonly string[]): { from: string; to: string } | null {
   const traveler = ownedKeys.find(isTraveler);
   if (!traveler || saved.includes(traveler)) return null;
-  const old = saved.find((key) => isTraveler(key) && key !== traveler);
+  const old = saved.find(isTraveler);
   return old ? { from: old, to: traveler } : null;
 }
 
 // ----- Favorites (the star beside a character's name) -----
 
 /** More than the game has characters, so it only guards against a broken document. */
-export const MAX_FAVORITES = 300;
+const MAX_FAVORITES = 300;
 
 /** The starred characters' export keys, read back: strings only, no repeats. */
 export function readFavorites(raw: unknown): string[] {
   if (!Array.isArray(raw)) return [];
-  const out: string[] = [];
-  for (const key of raw) if (typeof key === "string" && key && !out.includes(key)) out.push(key);
-  return out.slice(0, MAX_FAVORITES);
+  const keys = raw.filter((key): key is string => typeof key === "string" && key !== "");
+  return [...new Set(keys)].slice(0, MAX_FAVORITES);
 }
 
 /** The list with this character starred or unstarred. */
@@ -203,7 +202,7 @@ export const PRESET_TAGS = [
   "Abyss 2",
   "Imaginarium Theater",
   "Stygian Onslaught",
-  // No "Favorites": favorites have their own star (`favorites` below).
+  // No "Favorites": favorites have their own star (see Favorites above).
   "Needs artifacts",
   "Needs talents",
   "Needs leveling",

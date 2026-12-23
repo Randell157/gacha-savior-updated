@@ -1,7 +1,7 @@
 import { getCharacterDetails, getCharacterRoles } from "@/lib/genshin/characterDetails";
 import type { GenshinData, GoodCharacter } from "@/lib/genshin/types";
 import { favoritesFirst, tagCounts, type CharacterNotes } from "@/lib/genshin/characterNotes";
-import { GENSHIN_CHARACTERS, normalizeCharacterKey } from "@/lib/genshinCharacters";
+import { GENSHIN_CHARACTERS, rosterKey } from "@/lib/genshinCharacters";
 import { compareVersions, formatCharacterDisplayName } from "@/lib/utils";
 
 /** The chosen values in each group; an empty group means any. */
@@ -41,7 +41,7 @@ export function ownedTags(data: GenshinData | null | undefined, notes: Character
  * (Support or Healer), and every group with a choice (Pyro and Sword).
  * `tags` are the character's own tags.
  */
-export function matchesCharacterFilters(
+function matchesCharacterFilters(
   character: { key: string; rarity: number },
   filters: CharacterFilterState,
   tags: readonly string[] = []
@@ -93,8 +93,8 @@ export const ROSTER_MEMORY_KEYS = {
 export interface RosterMarks {
   notes: CharacterNotes;
   favorites: readonly string[];
-  /** When each owned character was got (a moment, for sorting), from `useOwnedSince` */
-  ownedSince?: ReadonlyMap<string, number>;
+  /** When each owned character was got (`t`, a moment for sorting), from `useOwnedSince` */
+  ownedSince?: ReadonlyMap<string, { t: number }>;
 }
 
 const NO_MARKS: RosterMarks = { notes: {}, favorites: [] };
@@ -121,16 +121,6 @@ export function hasObtainedOrder(data: GenshinData | null | undefined): boolean 
   return data?.source === "Irminsul";
 }
 
-/** Each owned character's position in the upload, from 1, by normalized key. */
-export function obtainedPositions(data: GenshinData | null | undefined): Map<string, number> {
-  const map = new Map<string, number>();
-  data?.characters.forEach((char, index) => {
-    const normalized = normalizeCharacterKey(char.key);
-    map.set(normalized.startsWith("traveler") ? "traveler" : normalized, index + 1);
-  });
-  return map;
-}
-
 /** The roster's characters for these choices, in order, each with its build if owned. */
 export function buildRoster(
   data: GenshinData | null | undefined,
@@ -150,19 +140,13 @@ function sortRoster(
   choices: RosterChoices,
   notes: CharacterNotes,
   isFavorite: (character: { owned: GoodCharacter | null }) => boolean,
-  ownedSince: ReadonlyMap<string, number> = new Map()
+  ownedSince: ReadonlyMap<string, { t: number }> = new Map()
 ) {
-  const ownedByNormalizedKey = new Map<string, GoodCharacter>();
-  for (const char of data?.characters ?? []) {
-    const normalized = normalizeCharacterKey(char.key);
-    ownedByNormalizedKey.set(normalized, char);
-    if (normalized.startsWith("traveler")) ownedByNormalizedKey.set("traveler", char);
-  }
-  const positions = obtainedPositions(data);
+  const ownedByKey = new Map((data?.characters ?? []).map((char) => [rosterKey(char.key), char]));
   const query = choices.search.trim().toLowerCase();
 
   const list = GENSHIN_CHARACTERS.map((entry) => {
-    const owned = ownedByNormalizedKey.get(normalizeCharacterKey(entry.key));
+    const owned = ownedByKey.get(rosterKey(entry.key));
     return {
       ...entry,
       owned: owned ?? null,
@@ -179,23 +163,23 @@ function sortRoster(
   const byName = (a: { key: string }, b: { key: string }) =>
     formatCharacterDisplayName(a.key).localeCompare(formatCharacterDisplayName(b.key));
   const [field, direction] = usableSortOrder(choices.sortOrder).split("-") as [SortField, "asc" | "desc"];
+  const sign = direction === "asc" ? 1 : -1;
   if (field === "name") {
-    return list.sort((a, b) => (direction === "asc" ? byName(a, b) : byName(b, a)));
+    return list.sort((a, b) => sign * byName(a, b));
   }
   if (field === "release") {
     // A fact about the game, so owned and unowned characters mix.
-    return list.sort((a, b) => {
-      const difference = compareVersions(releaseVersion(a.key), releaseVersion(b.key));
-      return (direction === "asc" ? difference : -difference) || byName(a, b);
-    });
+    return list.sort(
+      (a, b) => sign * compareVersions(releaseVersion(a.key), releaseVersion(b.key)) || byName(a, b)
+    );
   }
   if (field === "owned") {
     // Dated characters by their date; then undated ones in an Irminsul upload's
     // order (the order they were got); then the rest, and everyone not owned, by name.
-    const sign = direction === "asc" ? 1 : -1;
-    const when = (c: (typeof list)[number]) => (c.owned ? ownedSince.get(c.owned.key) : undefined);
-    const position = (c: (typeof list)[number]) =>
-      c.owned && hasObtainedOrder(data) ? positions.get(normalizeCharacterKey(c.key)) : undefined;
+    const uploadOrder = hasObtainedOrder(data) ? (data?.characters ?? []) : [];
+    const positions = new Map(uploadOrder.map((char, index) => [rosterKey(char.key), index]));
+    const when = (c: (typeof list)[number]) => (c.owned ? ownedSince.get(c.owned.key)?.t : undefined);
+    const position = (c: (typeof list)[number]) => positions.get(rosterKey(c.key));
     const rank = (c: (typeof list)[number]) => (when(c) !== undefined ? 0 : position(c) !== undefined ? 1 : 2);
     return list.sort((a, b) => {
       const ra = rank(a);
@@ -210,8 +194,7 @@ function sortRoster(
   // least-built character rather than on everyone you don't own.
   return list.sort((a, b) => {
     if (!a.owned || !b.owned) return Number(!a.owned) - Number(!b.owned) || byName(a, b);
-    const difference = sortValue(a.owned, field) - sortValue(b.owned, field);
-    return (direction === "asc" ? difference : -difference) || byName(a, b);
+    return sign * (sortValue(a.owned, field) - sortValue(b.owned, field)) || byName(a, b);
   });
 }
 

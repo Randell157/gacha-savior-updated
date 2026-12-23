@@ -12,7 +12,7 @@ export const REGIONS = ["Mondstadt", "Liyue", "Inazuma", "Sumeru", "Fontaine", "
 export interface CollectionCharacter {
   key: string;
   rarity: number;
-  /** null for the Traveler and the Manekin, whose element changes */
+  /** null for the Traveler, whose element changes; the Manekin's "None" is in no element group either */
   element: string | null;
   /** null when the game data gives none (shown as "Other") */
   region: string | null;
@@ -71,24 +71,26 @@ export function percentOwned(owned: number, total: number): number {
   return total > 0 ? Math.floor((owned / total) * 100) : 0;
 }
 
-export function regionOf(character: Pick<CollectionCharacter, "region">): string {
-  return character.region ?? "Other";
-}
-
-function group(
+/** One group per value, leaving out groups with no characters. */
+function groupsOf(
   characters: CollectionCharacter[],
-  label: string,
-  filter: CollectionFilter,
-  test: (character: CollectionCharacter) => boolean
-): CollectionGroup {
-  const members = characters.filter(test);
-  return {
-    label,
-    owned: members.filter((c) => c.owned).length,
-    total: members.length,
-    missing: members.filter((c) => !c.owned).map((c) => c.key),
-    filter,
-  };
+  group: CollectionFilter["group"],
+  values: string[],
+  valueOf: (character: CollectionCharacter) => string | null,
+  labelOf = (value: string) => value
+): CollectionGroup[] {
+  return values
+    .map((value) => {
+      const members = characters.filter((c) => valueOf(c) === value);
+      return {
+        label: labelOf(value),
+        owned: members.filter((c) => c.owned).length,
+        total: members.length,
+        missing: members.filter((c) => !c.owned).map((c) => c.key),
+        filter: { group, value },
+      };
+    })
+    .filter((g) => g.total > 0);
 }
 
 function milestoneOf(id: string, title: string, g: CollectionGroup): Milestone {
@@ -101,17 +103,9 @@ function milestoneOf(id: string, title: string, g: CollectionGroup): Milestone {
  * faces should show. Groups with no characters are left out.
  */
 export function collectionProgress(characters: CollectionCharacter[]): CollectionProgress {
-  const elements = ELEMENTS.map((element) =>
-    group(characters, element, { group: "element", value: element }, (c) => c.element === element)
-  ).filter((g) => g.total > 0);
-  const regions = REGIONS.map((region) =>
-    group(characters, region, { group: "region", value: region }, (c) => regionOf(c) === region)
-  ).filter((g) => g.total > 0);
-  const rarities = [5, 4]
-    .map((rarity) =>
-      group(characters, `${rarity}★`, { group: "rarity", value: String(rarity) }, (c) => c.rarity === rarity)
-    )
-    .filter((g) => g.total > 0);
+  const elements = groupsOf(characters, "element", ELEMENTS, (c) => c.element);
+  const regions = groupsOf(characters, "region", REGIONS, (c) => c.region ?? "Other");
+  const rarities = groupsOf(characters, "rarity", ["5", "4"], (c) => String(c.rarity), (rarity) => `${rarity}★`);
 
   const milestones: Milestone[] = [
     // "Other" isn't a place, so it gets a bar but no milestone.

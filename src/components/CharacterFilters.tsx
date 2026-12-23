@@ -15,15 +15,13 @@ import {
 import { cn } from "@/lib/utils";
 import { ELEMENTS, REGIONS } from "@/lib/genshin/collection";
 
-export { ELEMENTS, REGIONS };
-export const RARITIES = ["5", "4"];
-export const ROLES = ["Main DPS", "Sub-DPS", "Support", "Healer", "Shielder"];
-
-
-/** Groups where choosing a chip replaces the current one, since a character only has one of each. */
-const SINGLE_CHOICE: (keyof CharacterFilterState)[] = ["element", "weapon", "rarity"];
+const RARITIES = ["5", "4"];
+const ROLES = ["Main DPS", "Sub-DPS", "Support", "Healer", "Shielder"];
 
 type Group = keyof CharacterFilterState;
+
+/** Groups where choosing a chip replaces the current one, since a character only has one of each. */
+const SINGLE_CHOICE: Group[] = ["element", "weapon", "rarity"];
 
 const GROUPS: { group: Group; label: string; values: string[]; rarity?: boolean; colors?: Record<string, string> }[] = [
   { group: "element", label: "Element", values: ELEMENTS, colors: ELEMENT_CHIP },
@@ -94,12 +92,12 @@ function FilterMenu({
 export default function CharacterFilters({
   filters,
   onChange,
-  tags = [],
+  tags,
 }: {
   filters: CharacterFilterState;
   onChange: (filters: CharacterFilterState) => void;
   /** The player's tags on owned characters, with counts; the Tags filter shows only when there are some */
-  tags?: { tag: string; count: number }[];
+  tags: { tag: string; count: number }[];
 }) {
   const tagValues = tags.map(({ tag }) => tag);
   const tagCounts = new Map(tags.map(({ tag, count }) => [tag, count]));

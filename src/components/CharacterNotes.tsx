@@ -34,7 +34,7 @@ function TagChip({ children }: { children: React.ReactNode }) {
 
 /**
  * The player's own note and tags on an owned character (design "1B" and "2A"
- * from `.mockups/notes-tags.html`): a panel between the profile and Weapon,
+ * from `.mockups/notes-tags.html`): a panel under the artifacts,
  * which turns into a note box and a tag box when edited.
  */
 export default function CharacterNotes({ characterKey, name }: { characterKey: string; name: string }) {
@@ -86,10 +86,11 @@ export default function CharacterNotes({ characterKey, name }: { characterKey: s
 
   /** The tags with what's typed (or pasted, split at commas) added, in the spelling already in use. */
   const withTyped = (raw: string) => {
+    const known = allTags(characterNotes);
     const next = [...tags];
     for (const tag of splitTags(raw)) {
       if (next.some((t) => sameTag(t, tag))) continue;
-      next.push(allTags(characterNotes).find((t) => sameTag(t, tag)) ?? tag);
+      next.push(known.find((t) => sameTag(t, tag)) ?? tag);
     }
     return next;
   };
@@ -141,6 +142,7 @@ export default function CharacterNotes({ characterKey, name }: { characterKey: s
     stop();
   };
 
+  const busy = saving && !lock.offline;
   const full = tags.length >= TAGS_PER_CHARACTER;
   const inUse = allTags(characterNotes, owned);
   const suggestions = editing ? tagSuggestions(inUse, tags, typed).slice(0, SUGGESTIONS_SHOWN) : [];
@@ -323,10 +325,10 @@ export default function CharacterNotes({ characterKey, name }: { characterKey: s
           )}
 
           <div className="flex gap-2">
-            <Button type="button" onClick={save} disabled={saving && !lock.offline} {...lock.control}>
-              {saving && !lock.offline ? "Saving…" : "Save"}
+            <Button type="button" onClick={save} disabled={busy} {...lock.control}>
+              {busy ? "Saving…" : "Save"}
             </Button>
-            <Button type="button" variant="outline" onClick={stop} disabled={saving && !lock.offline}>
+            <Button type="button" variant="outline" onClick={stop} disabled={busy}>
               Cancel
             </Button>
           </div>

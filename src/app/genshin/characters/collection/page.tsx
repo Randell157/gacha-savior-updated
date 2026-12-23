@@ -14,7 +14,7 @@ import ToggleSwitch from "@/components/ToggleSwitch";
 import CharactersViewSwitch from "@/components/CharactersViewSwitch";
 import { ELEMENT_CLASS } from "@/components/CharacterGameInfo";
 import { getCharacterDetails } from "@/lib/genshin/characterDetails";
-import { NO_FILTERS, ROSTER_MEMORY_KEYS } from "@/lib/genshin/roster";
+import { buildRoster, DEFAULT_ROSTER_CHOICES, NO_FILTERS, ROSTER_MEMORY_KEYS } from "@/lib/genshin/roster";
 import { SAMPLE_GENSHIN_DATA } from "@/lib/genshin/sampleData";
 import {
   collectionProgress,
@@ -24,7 +24,7 @@ import {
   type CollectionGroup,
   type Milestone,
 } from "@/lib/genshin/collection";
-import { GENSHIN_CHARACTERS, getCharacterPortrait, rosterKey } from "@/lib/genshinCharacters";
+import { getCharacterPortrait } from "@/lib/genshinCharacters";
 import { cn, formatCharacterDisplayName } from "@/lib/utils";
 import type { GenshinData } from "@/lib/genshin/types";
 
@@ -47,20 +47,17 @@ function showOnRoster(filter: CollectionFilter) {
 
 /** The playable roster joined with the upload, A–Z, so the missing faces read in name order. */
 function collectionCharacters(data: GenshinData | null | undefined): CollectionCharacter[] {
-  const constellations = new Map((data?.characters ?? []).map((c) => [rosterKey(c.key), c.constellation]));
-  return GENSHIN_CHARACTERS.map((c) => {
-    const details = getCharacterDetails(c.key);
-    const constellation = constellations.get(rosterKey(c.key));
+  return buildRoster(data, DEFAULT_ROSTER_CHOICES).map(({ key, rarity, owned }) => {
+    const details = getCharacterDetails(key);
     return {
-      key: c.key,
-      rarity: c.rarity,
-      // The Manekin's "None" and the Traveler's missing element both mean no element group.
-      element: details?.element && ELEMENT_CLASS[details.element] ? details.element : null,
+      key,
+      rarity,
+      element: details?.element ?? null,
       region: details?.region ?? null,
-      owned: constellation !== undefined,
-      constellation: constellation ?? null,
+      owned: owned?.constellation !== undefined,
+      constellation: owned?.constellation ?? null,
     };
-  }).sort((a, b) => formatCharacterDisplayName(a.key).localeCompare(formatCharacterDisplayName(b.key)));
+  });
 }
 
 export default function CollectionPage() {

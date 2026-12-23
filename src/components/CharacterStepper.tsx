@@ -16,6 +16,7 @@ import {
   withKnownTags,
   type RosterChoices,
 } from "@/lib/genshin/roster";
+import { characterHref } from "@/lib/genshinCharacters";
 import { formatCharacterDisplayName } from "@/lib/utils";
 
 function rememberedRosterChoices(): RosterChoices {
@@ -53,8 +54,7 @@ export default function CharacterStepper({
   const neighbours = useMemo(() => {
     const known = ownedTags(data, characterNotes).map(({ tag }) => tag);
     const choices = { ...remembered, filters: withKnownTags(remembered.filters, known) };
-    const ownedSince = new Map([...since].map(([key, s]) => [key, s.t]));
-    return characterNeighbours(data, characterKey, choices, { notes: characterNotes, favorites, ownedSince });
+    return characterNeighbours(data, characterKey, choices, { notes: characterNotes, favorites, ownedSince: since });
   }, [data, characterKey, remembered, characterNotes, favorites, since]);
   const previousLink = useRef<HTMLAnchorElement>(null);
   const nextLink = useRef<HTMLAnchorElement>(null);
@@ -70,13 +70,12 @@ export default function CharacterStepper({
   if (!neighbours) return null;
 
   const { previous, next, position, total } = neighbours;
-  const href = (key: string) => `/genshin/characters/${encodeURIComponent(key)}`;
   return (
     <nav aria-label={label} className="flex flex-wrap items-center gap-2">
       <Button asChild variant="outline" size="sm" className="h-11 sm:h-9">
         <Link
           ref={previousLink}
-          href={href(previous)}
+          href={characterHref(previous)}
           onClick={() => {
             focusAfterStep = "previous";
           }}
@@ -91,7 +90,7 @@ export default function CharacterStepper({
       <Button asChild variant="outline" size="sm" className="h-11 sm:h-9">
         <Link
           ref={nextLink}
-          href={href(next)}
+          href={characterHref(next)}
           onClick={() => {
             focusAfterStep = "next";
           }}

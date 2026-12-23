@@ -6,11 +6,14 @@
 // The dates are saved with the account as one map, kept through uploads that
 // have none, and a newer date for a character replaces the old one.
 
+import { MONTHS } from "../months.ts";
+import { isTravelerKey } from "./equipment.ts";
+
 /** Character key → the day they were got, "YYYY-MM-DD". The Traveler is always under `TRAVELER`. */
 export type OwnedDates = Record<string, string>;
 
 /** One key for the Traveler, whatever element the export names them by. */
-export const TRAVELER = "Traveler";
+const TRAVELER = "Traveler";
 
 /** The game opened on Sep 28, 2020 in Asia's time, which was still Sep 27 in the Americas. */
 export const FIRST_DAY = "2020-09-27";
@@ -40,10 +43,8 @@ export function isOwnedDay(value: unknown, now: Date = new Date()): value is str
   return value >= FIRST_DAY && value <= latestDay(now);
 }
 
-const isTravelerKey = (key: string) => key.toLowerCase().startsWith("traveler");
-
 /** The key a date is saved under: the Traveler's one, or the export's. */
-export const datesKey = (key: string) => (isTravelerKey(key) ? TRAVELER : key);
+const datesKey = (key: string) => (isTravelerKey(key) ? TRAVELER : key);
 
 /** Saved dates, with anything malformed left out. */
 export function readOwnedDates(value: unknown): OwnedDates {
@@ -114,8 +115,6 @@ export function readDatesFile(json: unknown, isKnown: (key: string) => boolean, 
   return file;
 }
 
-const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
-
 /** "Oct 12, 2026" */
 export function formatOwnedDay(day: string): string {
   const [y, m, d] = day.split("-").map(Number);
@@ -129,7 +128,7 @@ export function formatOwnedDay(day: string): string {
  * Americas). Only the archive date counts: Amber is never wished for, and
  * uploads start years later.
  */
-export const DAY_ONE_DAYS: readonly string[] = [FIRST_DAY, "2020-09-28"];
+const DAY_ONE_DAYS: readonly string[] = [FIRST_DAY, "2020-09-28"];
 
 /** Amber's archive day when it makes the account a Day One Player, else null. */
 export function dayOneDay(dates: OwnedDates | null | undefined): string | null {

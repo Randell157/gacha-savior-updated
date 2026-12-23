@@ -3,6 +3,7 @@
  * `npm run data:genshin`). The file is large, so it's loaded on demand by
  * useCharacterExtras and passed in here rather than imported.
  */
+import { ownEntry } from "../utils.ts";
 
 export interface GameText {
   name: string;
@@ -65,7 +66,7 @@ export function getCharacterBaseStats(
   ascension: number
 ): BaseStat[] | null {
   // Own entries only: the id can come from a URL (security audit run 4).
-  const extra = Object.hasOwn(file.characters, id) ? file.characters[id] : undefined;
+  const extra = ownEntry(file.characters, id);
   const stats = extra?.stats;
   if (!stats || level < 1 || level > 100) return null;
   // The phase is the number of caps below the level, or at it once ascended past it.
@@ -98,6 +99,6 @@ export function getCharacterTexts(
     return (travelerElement && file.travelerElements[travelerElement]) || { talents: null, constellations: null };
   }
   // Own entries only: the id can come from a URL (security audit run 4).
-  const extra = Object.hasOwn(file.characters, id) ? file.characters[id] : undefined;
+  const extra = ownEntry(file.characters, id);
   return { talents: extra?.talents ?? null, constellations: extra?.constellations ?? null };
 }

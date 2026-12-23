@@ -1,4 +1,4 @@
-import { formatCharacterIconFilename } from "@/lib/utils";
+import { formatCharacterIconFilename } from "./utils.ts";
 
 /**
  * Playable Genshin roster derived from portrait files (skins, Paimon,
@@ -138,17 +138,17 @@ export function normalizeCharacterKey(key: string): string {
   return key.toLowerCase().replace(/[\s_'-]/g, "");
 }
 
-const RARITY_BY_KEY = new Map(
-  GENSHIN_CHARACTERS.map((c) => [normalizeCharacterKey(c.key), c.rarity])
-);
-const ICON_BY_KEY = new Map(
-  GENSHIN_CHARACTERS.map((c) => [normalizeCharacterKey(c.key), c.iconFile])
-);
+const ROSTER_BY_KEY = new Map(GENSHIN_CHARACTERS.map((c) => [normalizeCharacterKey(c.key), c]));
 
 /** Matches a roster or GOOD key to its roster entry key; any Traveler variant is the Traveler. */
 export function rosterKey(key: string): string {
   const normalized = normalizeCharacterKey(key);
   return normalized.startsWith("traveler") ? "traveler" : normalized;
+}
+
+/** The address of a character's page. */
+export function characterHref(key: string): string {
+  return `/genshin/characters/${encodeURIComponent(key)}`;
 }
 
 /**
@@ -157,12 +157,12 @@ export function rosterKey(key: string): string {
  * formatCharacterIconFilename for characters missing from the roster.
  */
 export function getCharacterPortrait(key: string): string {
-  return `/character-portraits/${ICON_BY_KEY.get(rosterKey(key)) ?? formatCharacterIconFilename(key)}`;
+  return `/character-portraits/${ROSTER_BY_KEY.get(rosterKey(key))?.iconFile ?? formatCharacterIconFilename(key)}`;
 }
 
 /** Rarity of a roster or GOOD character key; any Traveler variant counts as the Traveler. */
 export function getCharacterRarity(key: string): 4 | 5 | undefined {
-  return RARITY_BY_KEY.get(rosterKey(key));
+  return ROSTER_BY_KEY.get(rosterKey(key))?.rarity;
 }
 
 /** The rarity's edge color (Codex): gold 5★, purple 4★, blue 3★, the gold rule otherwise. */

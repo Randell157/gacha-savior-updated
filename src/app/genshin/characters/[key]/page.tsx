@@ -34,6 +34,7 @@ import { buildEquipmentIndex, ownedCharacterKey } from "@/lib/genshin/equipment"
 import { getWeaponRarity, weaponHref, weaponName } from "@/lib/genshin/weapons";
 import { getWeaponStats } from "@/lib/genshin/weaponDetails";
 import { getCharacterDetails, isTraveler } from "@/lib/genshin/characterDetails";
+import { SLOT_ORDER } from "@/lib/genshin/showcaseBuild";
 import { getSplashArt } from "@/lib/genshin/splashArt";
 import { scoreBuild, type ScoreMode } from "@/lib/genshin/characterScore";
 import { getSubstatWeights } from "@/lib/genshin/substatWeights";
@@ -41,7 +42,8 @@ import { TALENT_KINDS, type GameText } from "@/lib/genshin/characterExtras";
 import { getCharacterPortrait, getCharacterRarity, rarityEdge } from "@/lib/genshinCharacters";
 import type { GoodArtifact, GoodCharacter, GoodWeapon } from "@/lib/genshin/types";
 
-const SLOT_ORDER = ["flower", "plume", "sands", "goblet", "circlet"];
+/** A piece's place in the game's slot order. */
+const slotIndex = (piece: GoodArtifact) => (SLOT_ORDER as readonly string[]).indexOf(piece.slotKey);
 
 const PANEL = "border border-line bg-card p-5 sm:p-6";
 
@@ -175,9 +177,44 @@ function PanelHeading({ children }: { children: React.ReactNode }) {
   return <h2 className="mb-3 section-title">{children}</h2>;
 }
 
+/** "Show splash art", "Hide the passive": a button for something that waits behind it on phones only. */
+function PhoneToggle({
+  what,
+  open,
+  onToggle,
+  controls,
+  className,
+}: {
+  what: string;
+  open: boolean;
+  onToggle: (open: boolean) => void;
+  /** The id of what it shows */
+  controls: string;
+  className?: string;
+}) {
+  return (
+    <button
+      type="button"
+      aria-expanded={open}
+      aria-controls={controls}
+      onClick={() => onToggle(!open)}
+      className={cn(
+        className,
+        "inline-flex items-center gap-1 rounded-sm text-sm font-semibold text-gold hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring sm:hidden"
+      )}
+    >
+      <ChevronRight
+        aria-hidden="true"
+        className={cn("h-4 w-4 transition-transform duration-150 ease-out-strong motion-reduce:transition-none", open && "rotate-90")}
+      />
+      {open ? `Hide ${what}` : `Show ${what}`}
+    </button>
+  );
+}
+
 /**
- * Portrait with base stats, the character's game info, then their build:
- * the strip of big numbers. On phones the splash art waits behind a button, so the gear comes sooner.
+ * Portrait with the character's game info, then their build: the strip of big
+ * numbers and the base stats. On phones the splash art waits behind a button, so the gear comes sooner.
  */
 function ProfileCard({ character, name }: { character: GoodCharacter; name: string }) {
   const [imageError, setImageError] = useState(false);
@@ -188,7 +225,8 @@ function ProfileCard({ character, name }: { character: GoodCharacter; name: stri
   const extras = useCharacterExtras(character.key, travelerElement, character.level, character.ascension ?? 0);
   const splash = getSplashArt(character.key);
   // The element behind the art: a glow at night, an edge on parchment. The Traveler's is the one chosen.
-  const element = isTraveler(character.key) ? travelerElement : getCharacterDetails(character.key)?.element;
+  const traveler = isTraveler(character.key);
+  const element = traveler ? travelerElement : getCharacterDetails(character.key)?.element;
   const elementClass = (element && ELEMENT_CLASS[element]) || "";
   return (
     <section aria-label={`About ${name}`} className={cn("frame", elementClass)}>
@@ -204,86 +242,74 @@ function ProfileCard({ character, name }: { character: GoodCharacter; name: stri
           splash && "lg:grid-cols-[minmax(0,1fr)_38%] lg:grid-rows-[auto_1fr]"
         )}
       >
-      <div className="flex min-w-0 flex-row items-start gap-4 sm:gap-6 lg:col-start-1 lg:row-start-1">
-        <div className="shrink-0">
+        <div className="flex min-w-0 flex-row items-start gap-4 sm:gap-6 lg:col-start-1 lg:row-start-1">
+          <div className="shrink-0">
+            <div
+              className={cn(
+                "relative h-20 w-20 overflow-hidden rounded-br-[14px] border sm:h-44 sm:w-44",
+                rarityEdge(rarity),
+                elementClass ? "el-glow" : "bg-art"
+              )}
+            >
+              <Image
+                src={imageError ? "/placeholder.svg" : getCharacterPortrait(character.key)}
+                alt=""
+                fill
+                sizes="(min-width: 640px) 176px, 80px"
+                className="object-cover"
+                priority
+                onError={() => setImageError(true)}
+              />
+            </div>
+          </div>
+          <div className="min-w-0 flex-1 space-y-3">
+            <CharacterGameInfo
+              characterKey={character.key}
+              travelerElement={travelerElement}
+              onTravelerElement={setTravelerElement}
+              ownedSince={<OwnedSince characterKey={character.key} />}
+              lore={false}
+              lock={lock}
+            />
+            {traveler && <OfflineNote lock={lock} />}
+            {traveler && shownSaveFailed && (
+              <p role="alert" className="text-sm text-danger-text">
+                Couldn&apos;t save that change, so it was put back. Check your connection and try again.
+              </p>
+            )}
+          </div>
+        </div>
+        {splash && (
+          // A fixed height, so the page doesn't jump when it loads; any shape fits inside.
+          // Phones show it once "Show splash art" is pressed (under the strip).
           <div
+            id="character-splash"
             className={cn(
-              "relative h-20 w-20 overflow-hidden rounded-br-[14px] border sm:h-44 sm:w-44",
-              rarityEdge(rarity),
+              "relative h-[270px] w-full overflow-hidden border border-line sm:block sm:h-[440px] lg:col-start-2 lg:row-span-2 lg:row-start-1 lg:h-[420px]",
+              showArt ? "block" : "hidden",
               elementClass ? "el-glow" : "bg-art"
             )}
           >
             <Image
-              src={imageError ? "/placeholder.svg" : getCharacterPortrait(character.key)}
+              src={splash}
               alt=""
               fill
-              sizes="(min-width: 640px) 176px, 80px"
-              className="object-cover"
-              priority
-              onError={() => setImageError(true)}
+              sizes="(min-width: 1024px) 480px, 100vw"
+              className="object-contain"
             />
           </div>
-        </div>
-        <div className="min-w-0 flex-1 space-y-3">
-          <CharacterGameInfo
-            characterKey={character.key}
-            travelerElement={travelerElement}
-            onTravelerElement={setTravelerElement}
-            ownedSince={<OwnedSince characterKey={character.key} />}
-            lore={false}
-            lock={lock}
-          />
-          {isTraveler(character.key) && <OfflineNote lock={lock} />}
-          {isTraveler(character.key) && shownSaveFailed && (
-            <p role="alert" className="text-sm text-danger-text">
-              Couldn&apos;t save that change, so it was put back. Check your connection and try again.
-            </p>
-          )}
-        </div>
-      </div>
-      {splash && (
-        // A fixed height, so the page doesn't jump when it loads; any shape fits inside.
-        // Phones show it once "Show splash art" is pressed (under the strip).
-        <div
-          id="character-splash"
-          className={cn(
-            "relative h-[270px] w-full overflow-hidden border border-line sm:block sm:h-[440px] lg:col-start-2 lg:row-span-2 lg:row-start-1 lg:h-[420px]",
-            showArt ? "block" : "hidden",
-            elementClass ? "el-glow" : "bg-art"
-          )}
-        >
-          <Image
-            src={splash}
-            alt=""
-            fill
-            sizes="(min-width: 1024px) 480px, 100vw"
-            className="object-contain"
-          />
-        </div>
-      )}
-      <div className="min-w-0 lg:col-start-1 lg:row-start-2">
-        <BuildStrip character={character} talents={extras.talents} />
-        <div className="mt-3">
-          <BaseStats stats={extras.stats} level={character.level} loading={extras.loading} variant="inline" />
-        </div>
-        {splash && (
-          <button
-            type="button"
-            aria-expanded={showArt}
-            aria-controls="character-splash"
-            onClick={() => setShowArt(!showArt)}
-            className="mt-3 inline-flex items-center gap-1 rounded-sm text-sm font-semibold text-gold hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring sm:hidden"
-          >
-            <ChevronRight
-              aria-hidden="true"
-              className={cn("h-4 w-4 transition-transform duration-150 ease-out-strong motion-reduce:transition-none", showArt && "rotate-90")}
-            />
-            {showArt ? "Hide splash art" : "Show splash art"}
-          </button>
         )}
+        <div className="min-w-0 lg:col-start-1 lg:row-start-2">
+          <BuildStrip character={character} talents={extras.talents} />
+          <div className="mt-3">
+            <BaseStats stats={extras.stats} level={character.level} loading={extras.loading} variant="inline" />
+          </div>
+          {splash && (
+            <PhoneToggle what="splash art" open={showArt} onToggle={setShowArt} controls="character-splash" className="mt-3" />
+          )}
+        </div>
       </div>
-      </div>
-      {isTraveler(character.key) && !travelerElement && (
+      {traveler && !travelerElement && (
         <div className="mt-3">
           <ChooseElementHint />
         </div>
@@ -386,11 +412,10 @@ function BuildStrip({ character, talents }: { character: GoodCharacter; talents:
   const names = getCharacterDetails(character.key)?.talents;
   const levels = character.talent;
   const row = levels
-    ? [
-        { level: levels.auto, name: talents?.[0].name ?? names?.auto },
-        { level: levels.skill, name: talents?.[1].name ?? names?.skill },
-        { level: levels.burst, name: talents?.[2].name ?? names?.burst },
-      ]
+    ? (["auto", "skill", "burst"] as const).map((kind, i) => ({
+        level: levels[kind],
+        name: talents?.[i].name ?? names?.[kind],
+      }))
     : [];
   const stats = [
     { label: "Level", value: character.level },
@@ -400,9 +425,7 @@ function BuildStrip({ character, talents }: { character: GoodCharacter; talents:
   const openTalent = open !== null ? talents?.[open] : null;
   return (
     <>
-      <div
-        className="grid grid-cols-3 overflow-hidden border border-line bg-background lg:grid-cols-[repeat(3,minmax(0,0.7fr))_repeat(3,minmax(0,1.2fr))]"
-      >
+      <div className="grid grid-cols-3 overflow-hidden border border-line bg-background lg:grid-cols-[repeat(3,minmax(0,0.7fr))_repeat(3,minmax(0,1.2fr))]">
         {stats.map((stat, i) => (
           <div
             key={stat.label}
@@ -537,19 +560,7 @@ function WeaponPanel({ weapon }: { weapon: GoodWeapon | null }) {
         </div>
         {/* Phones: the passive waits behind a button, so the artifacts come sooner. */}
         <div>
-          <button
-            type="button"
-            aria-expanded={showPassive}
-            aria-controls="character-weapon-passive"
-            onClick={() => setShowPassive(!showPassive)}
-            className="inline-flex items-center gap-1 rounded-sm text-sm font-semibold text-gold hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring sm:hidden"
-          >
-            <ChevronRight
-              aria-hidden="true"
-              className={cn("h-4 w-4 transition-transform duration-150 ease-out-strong motion-reduce:transition-none", showPassive && "rotate-90")}
-            />
-            {showPassive ? "Hide the passive" : "Show the passive"}
-          </button>
+          <PhoneToggle what="the passive" open={showPassive} onToggle={setShowPassive} controls="character-weapon-passive" />
           <div id="character-weapon-passive" className={cn("sm:block", showPassive ? "mt-3 block" : "hidden")}>
             <WeaponPassive weaponKey={weapon.key} owned={[weapon.refinement]} />
           </div>
@@ -568,9 +579,8 @@ function ArtifactsPanel({ artifacts, characterKey, name }: { artifacts: GoodArti
   const { travelerElement } = useGenshinData();
   const [savedMode, setMode] = useRememberedState<ScoreMode>("characterScore:mode", "rolls", "device");
   const mode = usableScoreMode(savedMode);
-  const pieces = [...artifacts].sort(
-    (a, b) => SLOT_ORDER.indexOf(a.slotKey) - SLOT_ORDER.indexOf(b.slotKey)
-  );
+  const pieces = [...artifacts].sort((a, b) => slotIndex(a) - slotIndex(b));
+  const traveler = isTraveler(characterKey);
   const entry = getSubstatWeights(characterKey, travelerElement);
   const score = entry ? { weights: entry.weights, mode, name } : undefined;
   return (
@@ -595,8 +605,8 @@ function ArtifactsPanel({ artifacts, characterKey, name }: { artifacts: GoodArti
               pieces={pieces}
               mode={mode}
               onModeChange={setMode}
-              needsElement={isTraveler(characterKey) && !travelerElement}
-              guideName={isTraveler(characterKey) && travelerElement ? `${travelerElement} Traveler` : name}
+              needsElement={traveler && !travelerElement}
+              guideName={traveler && travelerElement ? `${travelerElement} Traveler` : name}
             />
           </div>
           {/* Phones: one row per piece (icon beside its stats), divided by rules. */}
