@@ -28,7 +28,7 @@ test("one copy, or a 3★ weapon, has nothing to show", () => {
 });
 
 test("equipped and spare copies, and the refinement the spares reach", () => {
-  // The DESIGN.md example: 3 Favonius Swords, 1 on Bennett, 2 spare.
+  // The DESIGN_ARCHIVE.md example: 3 Favonius Swords, 1 on Bennett, 2 spare.
   assert.deepEqual(summary(weaponSpares([copy(1, 90, "Bennett"), copy(1), copy(1)], 4)), {
     equipped: ["Bennett"],
     kept: null,

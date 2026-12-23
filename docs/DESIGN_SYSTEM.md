@@ -1,6 +1,6 @@
 # Codex design system
 
-The look of version 1.3 (Phase 8 in [DESIGN.md](DESIGN.md)): **B2 Codex**, picked by the user on 2026-11-27 from `.mockups/redesign.html`. Your account kept like a record book from the game's world: ivory parchment and brown ink in light mode, a warm night in dark mode, gold rules, and small diamonds as the only ornament. Every page uses it since 1.3; it replaced the old indigo gradient and white panels.
+The look of version 1.3 (Phase 8 in [DESIGN_ARCHIVE.md](DESIGN_ARCHIVE.md)): **B2 Codex**, picked by the user on 2026-11-27 from `.mockups/redesign.html`. Your account kept like a record book from the game's world: ivory parchment and brown ink in light mode, a warm night in dark mode, gold rules, and small diamonds as the only ornament. Every page uses it since 1.3; it replaced the old indigo gradient and white panels.
 
 The tokens live in [`src/app/globals.css`](../src/app/globals.css) (CSS variables and the Codex classes) and [`tailwind.config.ts`](../tailwind.config.ts) (the Tailwind names for them). The fonts load in [`src/app/layout.tsx`](../src/app/layout.tsx). Every token and restyled component is on the hidden page **`/dev/design`**, which exists only under `npm run dev` / `dev:emu` and is a 404 in production.
 

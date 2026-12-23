@@ -143,7 +143,7 @@ With no connection, pages the player already opened still open with their last-l
 
 ### UI conventions
 
-The site uses the **Codex design system** (version 1.3, Phase 8 in `docs/DESIGN.md`), written up in `docs/DESIGN_SYSTEM.md`: the CSS variables and Codex classes (`.frame`, `.section-title`, `.ledger`, `.diamond`, `.constellation`, `.el-*`) in `src/app/globals.css`, their Tailwind names (`bg-rail`, `text-gold`, `border-line`, `text-ink-2`, `max-w-page`, `font-display`, `text-title`, `shadow-pop`, the `rarity-*` colors) in `tailwind.config.ts`, and Cinzel and Nunito Sans from `next/font` in `src/app/layout.tsx`. The shadcn components follow them. Use the tokens, not raw colors.
+The site uses the **Codex design system** (version 1.3, Phase 8 in `docs/DESIGN_ARCHIVE.md`), written up in `docs/DESIGN_SYSTEM.md`: the CSS variables and Codex classes (`.frame`, `.section-title`, `.ledger`, `.diamond`, `.constellation`, `.el-*`) in `src/app/globals.css`, their Tailwind names (`bg-rail`, `text-gold`, `border-line`, `text-ink-2`, `max-w-page`, `font-display`, `text-title`, `shadow-pop`, the `rarity-*` colors) in `tailwind.config.ts`, and Cinzel and Nunito Sans from `next/font` in `src/app/layout.tsx`. The shadcn components follow them. Use the tokens, not raw colors.
 
 - **`/dev/design`** (`src/app/dev/design/`): every token and restyled component in both themes side by side, for checking the design system. It isn't linked, isn't indexed, and calls `notFound()` unless `NODE_ENV` is `development`, so a production build serves the 404 page there. It doesn't use `PageShell`, on purpose: it shows the parts, not a page. Open it on `npm run dev` or `dev:emu`.
 

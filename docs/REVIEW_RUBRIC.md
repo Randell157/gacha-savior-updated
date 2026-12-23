@@ -41,7 +41,7 @@ The reviewer never runs `npm run test:e2e`, since e2e runs are user-approved onl
 
 **UI and copy (from the code)**
 - Every hard-coded colour class has a `dark:` partner.
-- Small text is at least `text-gray-500 dark:text-slate-400`.
+- Small text is at least `text-muted-foreground` (a theme token, so it needs no `dark:` partner).
 - Controls without visible text have an `aria-label`.
 - Copy uses sentence case, "Log in" as two words, American spelling, and "owned", not "obtained".
 - The e2e specs are updated for changed features and copy.
