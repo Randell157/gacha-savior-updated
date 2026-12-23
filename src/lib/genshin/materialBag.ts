@@ -6,7 +6,7 @@
 // `materialCosts.json` (both written by `npm run data:genshin`); they're passed
 // in, so this file stays free of `@/` imports and runs under the unit tests.
 
-import { costKey, normalizeMaterialKey, type MaterialCosts } from "./materialPlanner.ts";
+import { characterSteps, normalizeMaterialKey, type MaterialCosts } from "./materialPlanner.ts";
 import { ownEntry } from "./weightsLookup.ts";
 
 /** The groups in the bag's order. Keep the keys in step with `bagGroup` in scripts/build-game-data.mjs. */
@@ -145,11 +145,9 @@ export function materialUsers(
   };
 
   for (const character of characters) {
-    const ck = costKey(character.key);
-    const entry = ownEntry(costs.characters, ck);
-    if (!entry) continue;
-    const talent = ck === "traveler" ? (travelerElement ? ownEntry(costs.travelerTalents, travelerElement) : null) : entry.talent;
-    for (const step of [...entry.ascend, ...(talent ?? [])]) for (const [index] of step) add(index, "characters", character.key);
+    const steps = characterSteps(costs, character.key, travelerElement);
+    if (!steps) continue;
+    for (const step of [...steps.ascend, ...(steps.talent ?? [])]) for (const [index] of step) add(index, "characters", character.key);
   }
   const seen = new Set<string>();
   for (const weapon of weapons) {

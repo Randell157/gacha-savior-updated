@@ -4,9 +4,9 @@ import { useRef, useState } from "react";
 import Link from "next/link";
 import { Plus } from "lucide-react";
 import CharacterPicker from "@/components/CharacterPicker";
-import { characterNow, craftCount, CRAFTING_NOTE, shortCount, targetFrom } from "@/components/CharacterPlan";
+import { CRAFTING_NOTE } from "@/components/CharacterPlan";
 import FarmingToday from "@/components/FarmingToday";
-import { planName, rowsFor, type PlanRow as Row } from "@/components/plannerRows";
+import { planLabel, planName, planPicture, rowsFor, type PlanRow as Row } from "@/components/plannerRows";
 import GenshinShell from "@/components/GenshinShell";
 import MaterialList, { MaterialViewToggle, useMaterialView, type ExpRow } from "@/components/MaterialList";
 import OfflineNote from "@/components/OfflineNote";
@@ -26,14 +26,18 @@ import { NOT_CONFIRMED } from "@/lib/offline";
 import {
   CHARACTER_EXP_ITEMS,
   WEAPON_EXP_ITEMS,
+  characterNow,
   combinePlans,
+  craftCount,
   findPlannedWeapon,
   maxLevel,
-  planId,
   isPlanOn,
+  planId,
   removePlan,
   setKindOn,
   setPlanOn,
+  shortCount,
+  targetFrom,
   upsertPlan,
   MAX_PLANS,
   type CharacterTarget,
@@ -41,9 +45,9 @@ import {
   type SavedPlan,
 } from "@/lib/genshin/materialPlanner";
 import type { GenshinData, GoodWeapon } from "@/lib/genshin/types";
-import { getWeapon, weaponHref, weaponIcon } from "@/lib/genshin/weapons";
-import { getCharacterPortrait, getCharacterRarity } from "@/lib/genshinCharacters";
-import { cn, formatCharacterDisplayName } from "@/lib/utils";
+import { getWeaponRarity, weaponHref } from "@/lib/genshin/weapons";
+import { characterHref } from "@/lib/genshinCharacters";
+import { cn } from "@/lib/utils";
 
 export default function PlannerPage() {
   return (
@@ -105,6 +109,7 @@ function Planner() {
     ...(total.weaponExp ? [{ label: "Weapon EXP", line: total.weaponExp, covers: "ore", icon: WEAPON_EXP_ITEMS[0] }] : []),
   ];
   const full = plans.length >= MAX_PLANS;
+  const isNew = editing !== null && !plans.some((p) => planId(p) === planId(editing));
 
   const save = async (next: SavedPlan[], message: string) => {
     const ok = await setPlans(next);
@@ -125,7 +130,7 @@ function Planner() {
       kind: "weapon",
       key: weapon.key,
       location: weapon.location ?? null,
-      level: maxLevel("weapon", getWeapon(weapon.key)?.rarity ?? 5),
+      level: maxLevel("weapon", getWeaponRarity(weapon.key) ?? 5),
     });
   };
 
@@ -170,17 +175,17 @@ function Planner() {
         ) : (
           <>
             <div>
-            <KindSwitches
-              plans={plans}
-              lock={planLock}
-              onChange={(kind, on) =>
-                save(
-                  setKindOn(plans, kind, on),
-                  `${kind === "character" ? "Character" : "Weapon"} plans ${on ? "count again" : "are switched off"}.`
-                )
-              }
-            />
-            <OfflineNote lock={planLock} />
+              <KindSwitches
+                plans={plans}
+                lock={planLock}
+                onChange={(kind, on) =>
+                  save(
+                    setKindOn(plans, kind, on),
+                    `${kind === "character" ? "Character" : "Weapon"} plans ${on ? "count again" : "are switched off"}.`
+                  )
+                }
+              />
+              <OfflineNote lock={planLock} />
             </div>
             <ul className="grid gap-3 lg:grid-cols-2">
               {rows.map((row) => (
@@ -191,7 +196,7 @@ function Planner() {
                   onToggle={(on) =>
                     save(
                       setPlanOn(plans, row.saved, on),
-                      on ? `${planLabel(row.saved)} counts again.` : `${planLabel(row.saved)} is switched off.`
+                      `${planLabel(row.saved)} ${on ? "counts again" : "is switched off"}.`
                     )
                   }
                   onEdit={(event) => {
@@ -242,11 +247,10 @@ function Planner() {
           key={planId(editing)}
           saved={editing}
           data={data}
-          isNew={!plans.some((p) => planId(p) === planId(editing))}
+          isNew={isNew}
           onClose={() => setEditing(null)}
           onCloseFocus={restoreFocus}
           onSave={async (plan) => {
-            const isNew = !plans.some((p) => planId(p) === planId(plan));
             const ok = await save(
               upsertPlan(plans, plan),
               isNew ? `Added ${planName(plan)} to your planner.` : `Updated ${planName(plan)}'s plan.`
@@ -277,12 +281,6 @@ function describe(row: Row): string {
   const target = Math.max(row.saved.level, row.weapon.level);
   const holder = copyLabel(row.saved.location).replace("Held by", "held by").replace("Unequipped", "unequipped");
   return target > row.weapon.level ? `Lv ${row.weapon.level} → ${target} · ${holder}` : `Already there · ${holder}`;
-}
-
-/** "Furina", or "Favonius Lance (Iansan)" so two copies of a weapon read apart. */
-function planLabel(plan: SavedPlan) {
-  if (plan.kind === "character") return planName(plan);
-  return `${planName(plan)} (${plan.location ? formatCharacterDisplayName(plan.location) : "unequipped"})`;
 }
 
 /**
@@ -335,7 +333,7 @@ function PlanCard({
   const name = planName(row.saved);
   const on = isPlanOn(row.saved);
   const isCharacter = row.saved.kind === "character";
-  const href = isCharacter ? `/genshin/characters/${encodeURIComponent(row.saved.key)}` : weaponHref(row.saved.key);
+  const href = isCharacter ? characterHref(row.saved.key) : weaponHref(row.saved.key);
   const short = row.plan ? shortCount(row.plan) : null;
   const craft = row.plan ? craftCount(row.plan) : 0;
   const missingFromUpload = isCharacter ? !row.character : !row.weapon;
@@ -345,17 +343,11 @@ function PlanCard({
     <li
       className={cn(
         "flex min-w-0 flex-wrap items-center gap-3 border px-3.5 py-3",
-        on
-          ? "border-line bg-card"
-          : "border-dashed border-input bg-muted"
+        on ? "border-line bg-card" : "border-dashed border-input bg-muted"
       )}
     >
       <div className={cn(!on && "opacity-50 grayscale")}>
-        {isCharacter ? (
-          <RarityIcon src={getCharacterPortrait(row.saved.key)} rarity={getCharacterRarity(row.saved.key)} size={44} />
-        ) : (
-          <RarityIcon src={weaponIcon(row.saved.key)} rarity={getWeapon(row.saved.key)?.rarity} size={44} />
-        )}
+        <RarityIcon {...planPicture(row.saved)} size={44} />
       </div>
       <div className={cn("min-w-[9rem] flex-1", !on && "opacity-70")}>
         <Link href={href} className="block truncate font-bold text-foreground hover:text-gold">
@@ -428,7 +420,7 @@ function EditPlanDialog({
   const weapon = saved.kind === "weapon" ? findPlannedWeapon(data.weapons, saved.key, saved.location) : undefined;
   const now = character ? characterNow(character) : null;
   const [target, setTarget] = useState<CharacterTarget | null>(() => (now ? targetFrom(saved, now) : null));
-  const max = maxLevel("weapon", getWeapon(saved.key)?.rarity ?? 5);
+  const max = maxLevel("weapon", getWeaponRarity(saved.key) ?? 5);
   const [level, setLevel] = useState(() => Math.max(saved.level, weapon?.level ?? 1));
   const [saving, setSaving] = useState(false);
   const lock = useOfflineLock();

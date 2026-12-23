@@ -37,7 +37,7 @@ export function Label({ as: Tag = "h3", children, className }: { as?: "h3" | "h4
 }
 
 /** One enemy: its icon (or a diamond when the site has none) and name, with a count above one. */
-export function EnemyLine({ enemy }: { enemy: Enemy }) {
+function EnemyLine({ enemy }: { enemy: Enemy }) {
   const id = keyOf(enemy.name);
   return (
     <li className="flex items-center gap-2 py-0.5">
@@ -54,27 +54,25 @@ export function EnemyLine({ enemy }: { enemy: Enemy }) {
   );
 }
 
+function EnemyList({ enemies }: { enemies: Enemy[] }) {
+  return (
+    <ul>
+      {enemies.map((e) => (
+        <EnemyLine key={e.name} enemy={e} />
+      ))}
+    </ul>
+  );
+}
+
 /** A half's waves; a half with one wave is just its enemies. */
 export function Waves({ waves }: { waves: Enemy[][] }) {
-  if (waves.length === 1) {
-    return (
-      <ul>
-        {waves[0].map((e) => (
-          <EnemyLine key={e.name} enemy={e} />
-        ))}
-      </ul>
-    );
-  }
+  if (waves.length === 1) return <EnemyList enemies={waves[0]} />;
   return (
     <ol className="space-y-2">
       {waves.map((wave, i) => (
         <li key={i}>
-          <span className="text-xs font-bold uppercase tracking-[0.07em] text-muted-foreground">Wave {i + 1}</span>
-          <ul>
-            {wave.map((e) => (
-              <EnemyLine key={e.name} enemy={e} />
-            ))}
-          </ul>
+          <Label as="span">Wave {i + 1}</Label>
+          <EnemyList enemies={wave} />
         </li>
       ))}
     </ol>
@@ -147,7 +145,7 @@ export function CharacterTile({
   );
 }
 
-export const TILE_GRID = "grid grid-cols-[repeat(auto-fill,minmax(64px,1fr))] gap-x-1.5 gap-y-2.5";
+const TILE_GRID = "grid grid-cols-[repeat(auto-fill,minmax(64px,1fr))] gap-x-1.5 gap-y-2.5";
 
 /**
  * One element's characters: every ready one, then a link that shows the ones
@@ -199,7 +197,7 @@ export function ElementGroup({
               onClick={() => setOpen(!open)}
               className="mt-1.5 inline-flex min-h-6 items-center text-[13px] font-bold text-gold underline underline-offset-2"
             >
-              {open ? `Hide the ${notReady.length} under level ${level}` : `Show the ${notReady.length} under level ${level}`}
+              {`${open ? "Hide" : "Show"} the ${notReady.length} under level ${level}`}
             </button>
           )}
         </>

@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { Clock } from "lucide-react";
-import { rowsFor } from "@/components/plannerRows";
+import { planLabel, planPicture, rowsFor } from "@/components/plannerRows";
 import OfflineNote from "@/components/OfflineNote";
 import RarityIcon from "@/components/RarityIcon";
 import { useGenshinData } from "@/hooks/useGenshinData";
@@ -15,6 +15,7 @@ import {
   currentTicks,
   farmingDay,
   farmingList,
+  listWords,
   localResetTime,
   timeLeft,
   toggleTick,
@@ -22,31 +23,12 @@ import {
   type FarmingGroup,
   type FarmingPlan,
 } from "@/lib/genshin/farming";
-import { isPlanOn, type SavedPlan } from "@/lib/genshin/materialPlanner";
+import { isPlanOn } from "@/lib/genshin/materialPlanner";
 import { uigfTimezone } from "@/lib/genshin/wishes";
-import { getWeapon, weaponIcon, weaponName } from "@/lib/genshin/weapons";
-import { getCharacterPortrait, getCharacterRarity } from "@/lib/genshinCharacters";
-import { cn, formatCharacterDisplayName } from "@/lib/utils";
+import { cn } from "@/lib/utils";
 
 /** How many domains the overview's short list shows before "and N more". */
 const COMPACT_ROWS = 4;
-
-function planLabel(plan: SavedPlan) {
-  if (plan.kind === "character") return formatCharacterDisplayName(plan.key);
-  const holder = plan.location ? formatCharacterDisplayName(plan.location) : "unequipped";
-  return `${weaponName(plan.key)} (${holder})`;
-}
-
-function planPicture(plan: SavedPlan) {
-  return plan.kind === "character"
-    ? { src: getCharacterPortrait(plan.key), rarity: getCharacterRarity(plan.key) }
-    : { src: weaponIcon(plan.key), rarity: getWeapon(plan.key)?.rarity };
-}
-
-/** "Furina", "Furina and Kazuha", "Furina, Kazuha and Xianyun" */
-function names(list: string[]) {
-  return list.length <= 2 ? list.join(" and ") : `${list.slice(0, -1).join(", ")} and ${list[list.length - 1]}`;
-}
 
 /** "Wednesday and Saturday (and Sunday)" */
 function openDays(group: FarmingGroup) {
@@ -73,7 +55,7 @@ export default function FarmingToday({ compact = false }: { compact?: boolean })
   const gameUid = wishes?.gameUid || null;
   const offset = gameUid ? uigfTimezone(gameUid) : null;
   const day = farmingDay(now, offset);
-  const pictures = new Map<string, { src: string | null; rarity: number | undefined }>();
+  const pictures = new Map<string, ReturnType<typeof planPicture>>();
   const farmingPlans: FarmingPlan[] = [];
   // Plans switched off on the Planner tab don't count here either.
   const onPlans = plans.filter(isPlanOn);
@@ -96,9 +78,14 @@ export default function FarmingToday({ compact = false }: { compact?: boolean })
       : `Resets at ${localResetTime(day.endsAt)} your time (4 AM server time)`;
   const left = timeLeft(day.endsAt, now);
   const today = WEEKDAYS[day.weekday];
+  const subtitle =
+    list.today.length === 0
+      ? resets
+      : `${open} of ${list.today.length} ${list.today.length === 1 ? "domain" : "domains"} left · ${resets}${
+          !compact && day.weekday === 0 ? " · Every domain is open on Sunday" : ""
+        }`;
 
   let body: React.ReactNode;
-  let subtitle = resets;
   if (plans.length === 0) {
     body = (
       <p className="border border-dashed border-input p-4 text-sm text-muted-foreground">
@@ -113,7 +100,7 @@ export default function FarmingToday({ compact = false }: { compact?: boolean })
         {list.next && next ? (
           <>
             Nothing on your plans drops today. Next: <strong>{WEEKDAYS[list.next.weekday]}</strong>, {next.domain} for{" "}
-            {names(next.for)}.
+            {listWords(next.for)}.
           </>
         ) : onPlans.length === 0 ? (
           "Every plan in your planner is switched off."
@@ -123,7 +110,6 @@ export default function FarmingToday({ compact = false }: { compact?: boolean })
       </p>
     );
   } else if (compact) {
-    subtitle = `${open} of ${list.today.length} ${list.today.length === 1 ? "domain" : "domains"} left · ${resets}`;
     body = (
       <>
         <ul>
@@ -139,9 +125,6 @@ export default function FarmingToday({ compact = false }: { compact?: boolean })
       </>
     );
   } else {
-    subtitle = `${open} of ${list.today.length} ${list.today.length === 1 ? "domain" : "domains"} left · ${resets}${
-      day.weekday === 0 ? " · Every domain is open on Sunday" : ""
-    }`;
     body = (
       <ul className="grid gap-3 lg:grid-cols-2">
         {list.today.map((group) => (
@@ -160,7 +143,7 @@ export default function FarmingToday({ compact = false }: { compact?: boolean })
 
   // The overview's cards are h3 under its h2; the Planner tab's sections are h2.
   const Heading = compact ? "h3" : "h2";
-  const showLater = !compact && plans.length > 0 && list.later.length > 0;
+  const showLater = !compact && list.later.length > 0;
   return (
     <section
       aria-labelledby={compact ? "farming-compact-heading" : "farming-heading"}
@@ -202,7 +185,7 @@ export default function FarmingToday({ compact = false }: { compact?: boolean })
                 </span>
                 <span className="min-w-0 flex-1">
                   <span className="block truncate">
-                    {group.domain} · <span className="text-muted-foreground">for {names(group.for)}</span>
+                    {group.domain} · <span className="text-muted-foreground">for {listWords(group.for)}</span>
                   </span>
                   <span className="block text-xs text-muted-foreground">{openDays(group)}</span>
                 </span>
@@ -271,7 +254,7 @@ function FarmingCard({
   lock,
 }: {
   group: FarmingGroup;
-  pictures: Map<string, { src: string | null; rarity: number | undefined }>;
+  pictures: Map<string, ReturnType<typeof planPicture>>;
   done: boolean;
   onToggle: () => void;
   lock: OfflineLock;
@@ -314,7 +297,7 @@ function FarmingCard({
                 );
               })}
             </span>
-            <span className="min-w-0">For {names(group.for)}</span>
+            <span className="min-w-0">For {listWords(group.for)}</span>
           </div>
         </div>
       </div>
@@ -346,7 +329,7 @@ function FarmingRow({
           {group.materials.map((m) => `${m.name} ×${m.missing.toLocaleString()}`).join(", ")}
         </p>
         <p className="truncate text-xs text-muted-foreground">
-          {group.domain}, {group.region} · for {names(group.for)}
+          {group.domain}, {group.region} · for {listWords(group.for)}
         </p>
       </div>
     </li>

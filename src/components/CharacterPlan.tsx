@@ -14,47 +14,17 @@ import { NOT_CONFIRMED } from "@/lib/offline";
 import { isTraveler } from "@/lib/genshin/characterDetails";
 import {
   CHARACTER_EXP_ITEMS,
+  characterNow,
+  craftCount,
   planCharacter,
+  shortCount,
+  targetFrom,
   upsertPlan,
   MAX_PLANS,
   type CharacterTarget,
   type Plan,
-  type SavedPlan,
 } from "@/lib/genshin/materialPlanner";
 import type { GoodCharacter } from "@/lib/genshin/types";
-
-const ONE = { auto: 1, skill: 1, burst: 1 };
-
-/** Where a character is now, as a target the planner can start from. */
-export function characterNow(character: GoodCharacter): CharacterTarget {
-  return { level: character.level, talent: character.talent ?? ONE };
-}
-
-/** A saved target, raised to where the character is now if an upload passed it. */
-export function targetFrom(saved: SavedPlan | undefined, now: CharacterTarget): CharacterTarget {
-  if (!saved || saved.kind !== "character") return { level: 90, talent: { ...now.talent } };
-  return {
-    level: Math.max(saved.level, now.level),
-    talent: {
-      auto: Math.max(saved.talent.auto, now.talent.auto),
-      skill: Math.max(saved.talent.skill, now.talent.skill),
-      burst: Math.max(saved.talent.burst, now.talent.burst),
-    },
-  };
-}
-
-/**
- * How many materials (and EXP) a plan is still short of once crafting from
- * lower tiers is counted, leaving out any the export doesn't list (Irminsul's Mora).
- */
-export function shortCount(plan: Plan): number {
-  return plan.materials.filter((line) => line.have !== null && line.missing > 0).length + (plan.exp?.missing ? 1 : 0);
-}
-
-/** How many materials crafting from lower tiers fully covers. */
-export function craftCount(plan: Plan): number {
-  return plan.materials.filter((line) => line.have !== null && line.missing === 0 && line.craft > 0).length;
-}
 
 /** The sentence above a plan's materials: what's still short, and what crafting covers. */
 export function PlanSummary({ plan }: { plan: Plan }) {
@@ -105,7 +75,7 @@ export default function CharacterPlan({ character, name }: { character: GoodChar
   const [saving, setSaving] = useState(false);
   const lock = useOfflineLock();
 
-  const plan = costs ? planCharacter(costs, { ...character }, target, data?.materials ?? {}, travelerElement) : null;
+  const plan = costs ? planCharacter(costs, character, target, data?.materials ?? {}, travelerElement) : null;
   const savedTarget = saved?.kind === "character" ? targetFrom(saved, now) : null;
   const inPlanner = !!savedTarget && sameTarget(savedTarget, target);
   const full = !saved && plans.length >= MAX_PLANS;

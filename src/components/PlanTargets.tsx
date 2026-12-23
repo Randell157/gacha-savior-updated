@@ -2,12 +2,11 @@
 
 import { Button } from "@/components/ui/button";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import type { CharacterTarget } from "@/lib/genshin/materialPlanner";
+import { LEVEL_CAPS, type CharacterTarget } from "@/lib/genshin/materialPlanner";
 
 /** The levels worth aiming for: where you are, then each level cap above it. */
 function levelChoices(current: number, max: number): number[] {
-  const caps = [20, 40, 50, 60, 70, 80, 90].filter((cap) => cap > current && cap <= max);
-  return [current, ...caps];
+  return [current, ...LEVEL_CAPS.filter((cap) => cap > current && cap <= max)];
 }
 
 const LABEL = "mb-1 block text-xs font-semibold text-muted-foreground";

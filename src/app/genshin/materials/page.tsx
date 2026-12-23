@@ -1,6 +1,6 @@
 "use client";
 
-import { Suspense, useEffect, useMemo, useRef, useState } from "react";
+import { Fragment, Suspense, useEffect, useMemo, useRef, useState } from "react";
 import Image from "next/image";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
@@ -17,11 +17,11 @@ import { Button } from "@/components/ui/button";
 import { useGenshinData } from "@/hooks/useGenshinData";
 import { useMaterialBag } from "@/hooks/useMaterialBag";
 import { useMaterialCosts } from "@/hooks/useMaterialCosts";
-import { cachedCraftChains, craftableUp } from "@/lib/genshin/crafting";
 import { useNow } from "@/hooks/useNow";
 import { useRememberedState } from "@/hooks/useRememberedState";
 import { useWishData } from "@/hooks/useWishData";
-import { WEEKDAYS, farmingDay } from "@/lib/genshin/farming";
+import { craftableUp, craftingFor } from "@/lib/genshin/crafting";
+import { WEEK, WEEKDAYS, farmingDay, listWords } from "@/lib/genshin/farming";
 import {
   byRegion,
   farmingPlace,
@@ -36,37 +36,28 @@ import {
 } from "@/lib/genshin/materialBag";
 import { materialName } from "@/lib/genshin/materials";
 import iconGaps from "@/data/genshin/materialIconGaps.json";
-import type { MaterialCosts } from "@/lib/genshin/materialPlanner";
+import { CHARACTER_EXP_ITEMS, WEAPON_EXP_ITEMS, type MaterialCosts } from "@/lib/genshin/materialPlanner";
 import { uigfTimezone } from "@/lib/genshin/wishes";
-import { getWeapon, weaponHref, weaponIcon, weaponName } from "@/lib/genshin/weapons";
-import { rarityBackground } from "@/lib/genshinCharacters";
+import { getWeaponRarity, weaponHref, weaponIcon, weaponName } from "@/lib/genshin/weapons";
+import { characterHref, rarityBackground } from "@/lib/genshinCharacters";
 import { cn, formatCharacterDisplayName } from "@/lib/utils";
 
 /** Tiles drawn per group before "Show more". */
 const PAGE_SIZE = 24;
 /** People listed under "Who uses it" before "Show all". */
 const USERS_SHOWN = 12;
-/** Monday first, as the game's domain list reads; 0 is Sunday. */
-const WEEK = [1, 2, 3, 4, 5, 6, 0];
 
 /** What the EXP group's items level up, since everything uses them. */
 const LEVELING: Record<string, string> = {
   mora: "Every character and weapon levels up with Mora.",
-  heroswit: "Every character levels up with EXP books.",
-  adventurersexperience: "Every character levels up with EXP books.",
-  wanderersadvice: "Every character levels up with EXP books.",
-  mysticenhancementore: "Every weapon levels up with enhancement ore.",
-  fineenhancementore: "Every weapon levels up with enhancement ore.",
-  enhancementore: "Every weapon levels up with enhancement ore.",
+  ...Object.fromEntries(CHARACTER_EXP_ITEMS.map(({ key }) => [key, "Every character levels up with EXP books."])),
+  ...Object.fromEntries(WEAPON_EXP_ITEMS.map(({ key }) => [key, "Every weapon levels up with enhancement ore."])),
 };
-
-/** "Monday, Thursday and Sunday" */
-const listWords = (words: string[]) => (words.length < 2 ? words.join("") : `${words.slice(0, -1).join(", ")} and ${words.at(-1)}`);
 
 /** Materials `npm run icons:materials` found no icon for; they show a letter instead. */
 const NO_ICON = new Set(iconGaps.ids);
 
-const characterHref = (key: string) => `/genshin/characters/${encodeURIComponent(key)}`;
+const countItems = (groups: BagGroup[]) => groups.reduce((n, g) => n + g.items.length, 0);
 
 export default function MaterialsPage() {
   return (
@@ -146,10 +137,10 @@ function Materials({ initialItem }: { initialItem: string | null }) {
     );
   }
 
-  const total = groups.reduce((n, g) => n + g.items.length, 0);
+  const total = countItems(groups);
   const searching = query.trim() !== "";
   const shown = searching ? searchBag(groups, query) : groups.filter((g) => g.key === group);
-  const matches = shown.reduce((n, g) => n + g.items.length, 0);
+  const matches = countItems(shown);
   const pick = (key: MaterialGroupKey) => {
     setGroup(key);
     setLinkedId(null);
@@ -182,7 +173,6 @@ function Materials({ initialItem }: { initialItem: string | null }) {
           costs={costs}
           costsFailed={costsFailed}
           users={users?.get(item.id) ?? null}
-          usersLoading={!users && !costsFailed}
           today={today}
           onClose={() => {
             setSelected(null);
@@ -328,7 +318,7 @@ function TileGrid({
           const place = costs ? farmingPlace(costs, item.id) : null;
           const openToday = place?.weekdays.includes(today) ?? false;
           return (
-            <MaybeWithDetail key={item.id} detail={index === detailAfter ? renderDetail(items[openIndex]) : null}>
+            <Fragment key={item.id}>
               <li>
                 <button
                   id={`tile-${item.id}`}
@@ -356,7 +346,8 @@ function TileGrid({
                   )}
                 </button>
               </li>
-            </MaybeWithDetail>
+              {index === detailAfter && <li className="col-span-full">{renderDetail(items[openIndex])}</li>}
+            </Fragment>
           );
         })}
       </ul>
@@ -372,15 +363,6 @@ function TileGrid({
           )}
         </div>
       )}
-    </>
-  );
-}
-
-function MaybeWithDetail({ detail, children }: { detail: React.ReactNode; children: React.ReactNode }) {
-  return (
-    <>
-      {children}
-      {detail && <li className="col-span-full">{detail}</li>}
     </>
   );
 }
@@ -422,7 +404,6 @@ function MaterialDetail({
   costs,
   costsFailed,
   users,
-  usersLoading,
   today,
   onClose,
 }: {
@@ -432,7 +413,6 @@ function MaterialDetail({
   costs: MaterialCosts | null;
   costsFailed: boolean;
   users: MaterialUsers | null;
-  usersLoading: boolean;
   today: number;
   onClose: () => void;
 }) {
@@ -486,7 +466,7 @@ function MaterialDetail({
         </DetailSection>
       ) : null}
 
-      <WhoUsesIt item={item} users={users} loading={usersLoading} failed={costsFailed} />
+      <WhoUsesIt item={item} users={users} loading={!costs} failed={costsFailed} />
     </div>
   );
 }
@@ -496,9 +476,10 @@ function MaterialDetail({
  * the bag alone (option 2, `.mockups/crafting.html`: in the details, not on the tiles).
  */
 function CraftUp({ item, costs }: { item: BagItem; costs: MaterialCosts }) {
-  const up = craftableUp({ [item.id]: item.count }, cachedCraftChains(costs)).get(item.id);
+  const { chains, names } = craftingFor(costs);
+  const up = craftableUp({ [item.id]: item.count }, chains).get(item.id);
   if (!up) return null;
-  const into = costs.materials.find(([key]) => key === up.into)?.[1] ?? up.into;
+  const into = names.get(up.into) ?? up.into;
   return (
     <div className="mt-4 border-l-[3px] border-gold bg-accent px-3 py-2 text-sm">
       <p>
@@ -590,11 +571,11 @@ function WhoUsesIt({
           <UserList
             title={`Weapons (${users.weapons.length})`}
             keys={[...users.weapons].sort(
-              (a, b) => (getWeapon(b)?.rarity ?? 0) - (getWeapon(a)?.rarity ?? 0) || weaponName(a).localeCompare(weaponName(b))
+              (a, b) => (getWeaponRarity(b) ?? 0) - (getWeaponRarity(a) ?? 0) || weaponName(a).localeCompare(weaponName(b))
             )}
             render={(key) => (
               <Link href={weaponHref(key)} className="group flex items-center gap-2 text-sm">
-                <RarityIcon src={weaponIcon(key)} rarity={getWeapon(key)?.rarity} size={28} />
+                <RarityIcon src={weaponIcon(key)} rarity={getWeaponRarity(key)} size={28} />
                 <span className="group-hover:underline">{weaponName(key)}</span>
               </Link>
             )}

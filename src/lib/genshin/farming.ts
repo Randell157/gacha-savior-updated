@@ -8,6 +8,9 @@ import { combinePlans, type MaterialCosts, type Plan } from "./materialPlanner.t
 
 export const WEEKDAYS = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"] as const;
 
+/** The weekdays from Monday, as the game's domain list reads; 0 is Sunday. */
+export const WEEK = [1, 2, 3, 4, 5, 6, 0];
+
 /** The game's day turns over at 4 AM server time. */
 const TURNOVER_HOUR = 4;
 
@@ -78,8 +81,11 @@ export function localResetTime(endsAt: Date, timeZone?: string): string {
 
 /** The weekdays a set of bits stands for, Monday first ("Monday, Thursday and Sunday"). */
 export function weekdayNames(bits: number): string[] {
-  return [1, 2, 3, 4, 5, 6, 0].filter((d) => bits & (1 << d)).map((d) => WEEKDAYS[d]);
+  return WEEK.filter((d) => bits & (1 << d)).map((d) => WEEKDAYS[d]);
 }
+
+/** "Furina", "Furina and Kazuha", "Furina, Kazuha and Xianyun" */
+export const listWords = (words: string[]) => (words.length < 2 ? words.join("") : `${words.slice(0, -1).join(", ")} and ${words.at(-1)}`);
 
 /** One plan, with what to call it on the list. */
 export interface FarmingPlan {
@@ -103,7 +109,6 @@ export interface FarmingGroup {
 }
 
 export interface FarmingList {
-  day: FarmingDay;
   /** Groups whose domain is open today (every one on Sunday) */
   today: FarmingGroup[];
   /** Groups for other days, by the next day they open */
@@ -181,7 +186,7 @@ export function farmingList(
     today.length === 0 && later.length > 0
       ? { weekday: (day.weekday + daysUntil(later[0])) % 7, inDays: daysUntil(later[0]) }
       : null;
-  return { day, today, later, next };
+  return { today, later, next };
 }
 
 /** Every material a weapon's ascension uses that also has farming days: the Domain of Forgery ones. */

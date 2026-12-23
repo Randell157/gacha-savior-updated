@@ -6,8 +6,10 @@
 // `npm run data:genshin`) and are passed in, so this file stays free of `@/`
 // imports and runs under the unit tests.
 
-import { cachedCraftChains, craftNeeds, type CraftChains } from "./crafting.ts";
+import { craftingFor, craftNeeds, normalizeMaterialKey, type CraftingData } from "./crafting.ts";
 import { ownEntry } from "./weightsLookup.ts";
+
+export { normalizeMaterialKey };
 
 /** A step's materials: [index into `materials`, count]. */
 type CostStep = [number, number][];
@@ -118,7 +120,8 @@ const MORA_PER_CHARACTER_EXP = 1 / 5;
 const MORA_PER_WEAPON_EXP = 1 / 10;
 
 /** The level cap after each ascension: 0 ascensions cap at 20, 6 at 90. */
-const LEVEL_CAPS = [20, 40, 50, 60, 70, 80, 90];
+export const LEVEL_CAPS = [20, 40, 50, 60, 70, 80, 90];
+
 /** 1★ and 2★ weapons stop at 70 after four ascensions. */
 export function maxLevel(kind: "character" | "weapon", rarity = 5): number {
   return kind === "weapon" && rarity <= 2 ? 70 : 90;
@@ -134,11 +137,9 @@ export function ascensionFor(level: number): number {
  * The ascensions already done. Exports usually include it; when they don't,
  * a character at a cap (say level 40) counts as not yet ascended past it.
  */
-export function currentAscension(level: number, ascension?: number): number {
+function currentAscension(level: number, ascension?: number): number {
   return ascension ?? ascensionFor(level);
 }
-
-export const normalizeMaterialKey = (key: string) => key.toLowerCase().replace(/[^a-z0-9]/g, "");
 
 const sumExp = (table: number[], from: number, to: number) =>
   table.slice(Math.max(from, 1) - 1, Math.max(to, 1) - 1).reduce((sum, exp) => sum + exp, 0);
@@ -151,6 +152,10 @@ export function weaponExp(rarity: number, from: number, to: number): number {
   const table = WEAPON_EXP[rarity] ?? WEAPON_EXP[5];
   return sumExp(table, from, Math.min(to, table.length + 1));
 }
+
+/** The upload's counts by normalized key. */
+const ownedCounts = (materials: Record<string, number>) =>
+  new Map(Object.entries(materials).map(([key, count]) => [normalizeMaterialKey(key), count]));
 
 /** One line of a plan. `have` is null when the export doesn't list the material at all (Irminsul leaves out Mora). */
 export interface PlanLine {
@@ -185,10 +190,7 @@ type CraftStep = NonNullable<PlanLine["craftFrom"]>["first"][number];
  * first, as `craftNeeds` counts them, so the steps of all the lines add up to
  * what's crafted at each tier.
  */
-function craftFirst(
-  crafted: ReturnType<typeof craftNeeds>,
-  craft: { chains: CraftChains; names: Map<string, string> }
-): Map<string, CraftStep[]> {
+function craftFirst(crafted: ReturnType<typeof craftNeeds>, craft: CraftingData): Map<string, CraftStep[]> {
   const result = new Map<string, CraftStep[]>();
   const spare = new Map<string, number>();
   const made = new Map<string, number>();
@@ -218,17 +220,6 @@ function craftFirst(
     result.set(line.key, steps);
   }
   return result;
-}
-
-/** The crafting families and material names, worked out once per cost file. */
-const craftingFor = new WeakMap<object, { chains: CraftChains; names: Map<string, string> }>();
-function crafting(costs: Pick<MaterialCosts, "materials" | "crafts">) {
-  let found = craftingFor.get(costs);
-  if (!found) {
-    found = { chains: cachedCraftChains(costs), names: new Map(costs.materials.map(([key, name]) => [key, name])) };
-    craftingFor.set(costs, found);
-  }
-  return found;
 }
 
 export interface ExpLine {
@@ -274,11 +265,11 @@ function lines(
   materials: Record<string, number>,
   costs?: Pick<MaterialCosts, "materials" | "crafts">
 ): PlanLine[] {
-  const owned = new Map(Object.entries(materials).map(([key, count]) => [normalizeMaterialKey(key), count]));
+  const owned = ownedCounts(materials);
   const entries = needs.entries();
   // Crafting from lower tiers (3 → 1 at the Alchemy bench), counted across the
   // whole plan, so lower tiers spent on one material aren't counted for another.
-  const craft = costs ? crafting(costs) : null;
+  const craft = costs ? craftingFor(costs) : null;
   const crafted = craft
     ? craftNeeds(Object.fromEntries(entries.map(([key, { need }]) => [key, need])), materials, craft.chains)
     : null;
@@ -287,8 +278,8 @@ function lines(
     const have = owned.has(key) ? owned.get(key)! : key === "mora" ? null : 0;
     const line = have === null ? undefined : crafted?.get(key);
     const place = craft?.chains.get(key);
-    const own = line && line.from && line.craft > 0 && place ? line.craft : 0;
-    const first = firsts.get(key) ?? [];
+    // Set whenever crafting covers some of this need.
+    const from = line?.craft ? line.from : null;
     return {
       key,
       name,
@@ -296,31 +287,25 @@ function lines(
       need,
       have,
       missing: line ? line.short : Math.max(0, need - (have ?? 0)),
-      craft: own,
+      craft: line?.craft ?? 0,
       // Only what this need's own crafting uses; any more of the tier below goes into the tier above.
       craftFrom:
-        own && line!.from && place
+        line && from && place
           ? {
-              key: line!.from.key,
-              name: craft!.names.get(line!.from.key) ?? line!.from.key,
-              count: own * place.chain.per[place.tier - 1],
-              first,
+              key: from.key,
+              name: craft?.names.get(from.key) ?? from.key,
+              count: line.craft * place.chain.per[place.tier - 1],
+              first: firsts.get(key) ?? [],
             }
           : null,
     };
   });
   // Mora first, then what's missing most, as a share of what's needed, then what
   // has to be crafted; ties keep the cost order.
-  return result
-    .map((line, i) => ({ line, i }))
-    .sort(
-      (a, b) =>
-        Number(b.line.key === "mora") - Number(a.line.key === "mora") ||
-        b.line.missing / b.line.need - a.line.missing / a.line.need ||
-        b.line.craft / b.line.need - a.line.craft / a.line.need ||
-        a.i - b.i
-    )
-    .map(({ line }) => line);
+  return result.sort(
+    (a, b) =>
+      Number(b.key === "mora") - Number(a.key === "mora") || b.missing / b.need - a.missing / a.need || b.craft / b.need - a.craft / a.need
+  );
 }
 
 function expLine(
@@ -329,7 +314,7 @@ function expLine(
   materials: Record<string, number>
 ): ExpLine | null {
   if (need <= 0) return null;
-  const owned = new Map(Object.entries(materials).map(([key, count]) => [normalizeMaterialKey(key), count]));
+  const owned = ownedCounts(materials);
   const have = items.reduce((sum, item) => sum + (owned.get(item.key) ?? 0) * item.exp, 0);
   const missing = Math.max(0, need - have);
   return { need, have, missing, missingItems: { name: items[0].name, count: Math.ceil(missing / items[0].exp) } };
@@ -354,6 +339,22 @@ export function costKey(characterKey: string): string {
 }
 
 /**
+ * The materials of a character's ascensions and talent levels, a step per
+ * level; null for a character the costs don't have. The Traveler's talents
+ * follow the element picked for them, and are missing until one is.
+ */
+export function characterSteps(
+  costs: MaterialCosts,
+  characterKey: string,
+  travelerElement?: string | null
+): { ascend: CostStep[]; talent: CostStep[] | null } | null {
+  const key = costKey(characterKey);
+  const entry = ownEntry(costs.characters, key);
+  if (!entry || key !== "traveler") return entry ?? null;
+  return { ascend: entry.ascend, talent: travelerElement ? (ownEntry(costs.travelerTalents, travelerElement) ?? null) : null };
+}
+
+/**
  * What a character needs from where they are to the target: ascensions,
  * talent levels and EXP, against the upload's materials. Targets below the
  * current levels count nothing. `travelerElement` picks the Traveler's talent costs.
@@ -365,20 +366,19 @@ export function planCharacter(
   materials: Record<string, number>,
   travelerElement?: string | null
 ): Plan | null {
-  const entry = ownEntry(costs.characters, costKey(now.key));
-  if (!entry) return null;
+  const steps = characterSteps(costs, now.key, travelerElement);
+  if (!steps) return null;
   const needs = new Needs();
   const toLevel = Math.min(Math.max(target.level, now.level), 90);
   const ascended = currentAscension(now.level, now.ascension);
-  needs.addSteps(costs, entry.ascend.slice(ascended, Math.max(ascended, ascensionFor(toLevel))));
+  needs.addSteps(costs, steps.ascend.slice(ascended, Math.max(ascended, ascensionFor(toLevel))));
 
-  const talentSteps = costKey(now.key) === "traveler" ? (travelerElement ? ownEntry(costs.travelerTalents, travelerElement) : null) : entry.talent;
-  if (talentSteps) {
+  if (steps.talent) {
     for (const part of ["auto", "skill", "burst"] as const) {
       const from = now.talent?.[part] ?? 1;
       const to = Math.min(target.talent[part], 10);
-      // talentSteps[0] is level 1 → 2.
-      if (to > from) needs.addSteps(costs, talentSteps.slice(from - 1, to - 1));
+      // steps.talent[0] is level 1 → 2.
+      if (to > from) needs.addSteps(costs, steps.talent.slice(from - 1, to - 1));
     }
   }
 
@@ -424,6 +424,37 @@ export type SavedPlan =
   | { kind: "weapon"; key: string; location: string | null; level: number; off?: true };
 
 export const MAX_PLANS = 20;
+
+/** Where a character is now, as a target the planner can start from. */
+export function characterNow(character: CharacterNow): CharacterTarget {
+  return { level: character.level, talent: character.talent ?? { auto: 1, skill: 1, burst: 1 } };
+}
+
+/** A saved target, raised to where the character is now if an upload passed it. */
+export function targetFrom(saved: SavedPlan | undefined, now: CharacterTarget): CharacterTarget {
+  if (!saved || saved.kind !== "character") return { level: 90, talent: { ...now.talent } };
+  return {
+    level: Math.max(saved.level, now.level),
+    talent: {
+      auto: Math.max(saved.talent.auto, now.talent.auto),
+      skill: Math.max(saved.talent.skill, now.talent.skill),
+      burst: Math.max(saved.talent.burst, now.talent.burst),
+    },
+  };
+}
+
+/**
+ * How many materials (and EXP) a plan is still short of once crafting from
+ * lower tiers is counted, leaving out any the export doesn't list (Irminsul's Mora).
+ */
+export function shortCount(plan: Plan): number {
+  return plan.materials.filter((line) => line.have !== null && line.missing > 0).length + (plan.exp?.missing ? 1 : 0);
+}
+
+/** How many materials crafting from lower tiers fully covers. */
+export function craftCount(plan: Plan): number {
+  return plan.materials.filter((line) => line.have !== null && line.missing === 0 && line.craft > 0).length;
+}
 
 const clampLevel = (value: unknown, max = 90) =>
   typeof value === "number" && Number.isFinite(value) ? Math.min(max, Math.max(1, Math.round(value))) : null;

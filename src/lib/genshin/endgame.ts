@@ -160,15 +160,13 @@ function floorReadiness(floor: AbyssFloor, all: EndgameCharacter[]): AbyssFloorR
   const first = halves.first.ready.length;
   const second = halves.second.ready.length;
   const readyCount = new Set([...halves.first.ready, ...halves.second.ready].map((c) => keyOf(c.key))).size;
-  // With two teams to fill, four each is possible exactly when each half has four and there are eight in all.
-  const eightReady = first >= ABYSS_TEAM_SIZE && second >= ABYSS_TEAM_SIZE && readyCount >= 2 * ABYSS_TEAM_SIZE;
   // Each half takes at most four, and nobody plays both, so no more than the different characters ready.
   const placeable = Math.min(Math.min(first, ABYSS_TEAM_SIZE) + Math.min(second, ABYSS_TEAM_SIZE), readyCount);
-  return { floor: floor.floor, halves, readyCount, placeable, eightReady };
+  return { floor: floor.floor, halves, readyCount, placeable, eightReady: placeable === 2 * ABYSS_TEAM_SIZE };
 }
 
 /** Fewer ready than this of a suggested element and the summary names it. */
-export const THIN_BELOW = 2;
+const THIN_BELOW = 2;
 
 export interface ThinSpot {
   half: AbyssHalfName;

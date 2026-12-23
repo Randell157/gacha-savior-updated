@@ -45,6 +45,16 @@ function SourceLine({ uploadedAt }: { uploadedAt: Date | null }) {
   );
 }
 
+/** A gold "✓ 8 ready"; the tick is left out for screen readers. */
+function Ticked({ children }: { children: React.ReactNode }) {
+  return (
+    <span className="font-extrabold text-gold">
+      <span aria-hidden="true">✓ </span>
+      {children}
+    </span>
+  );
+}
+
 const sameHalves = (floor: AbyssFloor) =>
   JSON.stringify([floor.halves.first.disorder, floor.halves.first.elements]) ===
   JSON.stringify([floor.halves.second.disorder, floor.halves.second.elements]);
@@ -123,9 +133,7 @@ function FloorSummary({ floor, readiness }: { floor: AbyssFloor; readiness: Abys
           Floor {floor.floor}
         </a>
         {readiness.eightReady ? (
-          <span className="font-extrabold text-gold">
-            <span aria-hidden="true">✓ </span>8 ready
-          </span>
+          <Ticked>8 ready</Ticked>
         ) : (
           <span className="font-extrabold text-foreground">{readiness.placeable} of 8 ready</span>
         )}
@@ -156,9 +164,7 @@ function FloorSection({ floor, readiness }: { floor: AbyssFloor; readiness: Abys
       {readiness &&
         (readiness.eightReady ? (
           <p className="text-pretty text-[15px] text-ink-2">
-            <span className="font-extrabold text-gold">
-              <span aria-hidden="true">✓ </span>8 ready
-            </span>{" "}
+            <Ticked>8 ready</Ticked>{" "}
             for the two teams, with {readiness.readyCount} to choose from
           </p>
         ) : (
@@ -282,9 +288,10 @@ export function TheaterView({
 }) {
   if (!season) return <NothingOnFile title="Imaginarium Theater" what="Imaginarium Theater season" last={last} />;
   const r = characters ? theaterReadiness(season, characters) : null;
-  const ownedKeys = new Set((characters ?? []).map((c) => keyOf(c.key)));
   const guests = new Set(season.specialGuests.map(keyOf));
   const allCovered = r ? r.modes.every((m) => m.enough) : false;
+  // The "You" column, until every mode is covered.
+  const counts = r && !allCovered ? r.modes : null;
   const top = Math.max(...season.modes.map((m) => m.minLevel));
   const atTop = r ? r.cast.ready.concat(r.cast.notReady).filter((c) => c.level >= top).length : 0;
   return (
@@ -322,33 +329,24 @@ export function TheaterView({
                   <th scope="col">Mode</th>
                   <th scope="col">Needs</th>
                   <th scope="col">From level</th>
-                  {r && !allCovered && <th scope="col">You</th>}
+                  {counts && <th scope="col">You</th>}
                 </tr>
               </thead>
               <tbody>
-                {(
-                  r?.modes ??
-                  season.modes.map((m) => ({
-                    ...m,
-                    have: undefined,
-                    enough: false,
-                  }))
-                ).map((m) => (
+                {season.modes.map((m, i) => (
                   <tr key={m.name}>
                     <th scope="row" className="font-bold text-foreground">
                       {m.name}
                     </th>
                     <td>{m.characters}</td>
                     <td>{m.minLevel}</td>
-                    {r && !allCovered && m.have !== undefined && (
+                    {counts && (
                       <td>
-                        {m.enough ? (
-                          <span className="font-extrabold text-gold">
-                            <span aria-hidden="true">✓ </span>Covered
-                          </span>
+                        {counts[i].enough ? (
+                          <Ticked>Covered</Ticked>
                         ) : (
                           <span className="font-extrabold text-foreground">
-                            {m.have} of {m.characters}
+                            {counts[i].have} of {m.characters}
                           </span>
                         )}
                       </td>
@@ -359,9 +357,7 @@ export function TheaterView({
             </table>
             {allCovered && (
               <p className="mt-2 text-sm text-ink-2">
-                <span className="font-extrabold text-gold">
-                  <span aria-hidden="true">✓ </span>Every mode covered
-                </span>
+                <Ticked>Every mode covered</Ticked>
                 , with {atTop} of your characters at level {top} or higher.
               </p>
             )}
@@ -376,7 +372,7 @@ export function TheaterView({
           </p>
           <ul className="flex flex-wrap gap-2.5">
             {season.openingCharacters.map((k) => (
-              <SeasonTile key={k} characterKey={k} owned={r ? ownedKeys.has(keyOf(k)) : null} yes="Yours" no="Trial" />
+              <SeasonTile key={k} characterKey={k} owned={r && r.openingOwned.includes(k)} no="Trial" />
             ))}
           </ul>
         </div>
@@ -388,7 +384,7 @@ export function TheaterView({
             </p>
             <ul className="flex flex-wrap gap-2.5">
               {season.specialGuests.map((k) => (
-                <SeasonTile key={k} characterKey={k} owned={r ? ownedKeys.has(keyOf(k)) : null} yes="Yours" no="Not owned" />
+                <SeasonTile key={k} characterKey={k} owned={r && !r.missingGuests.includes(k)} no="Not owned" />
               ))}
             </ul>
           </div>
@@ -432,13 +428,14 @@ export function TheaterView({
   );
 }
 
-function SeasonTile({ characterKey, owned, yes, no }: { characterKey: string; owned: boolean | null; yes: string; no: string }) {
+/** A character the season names, tagged "Yours" or with `no`; without a tag when `owned` is null. */
+function SeasonTile({ characterKey, owned, no }: { characterKey: string; owned: boolean | null; no: string }) {
   return (
     <CharacterTile
       className="w-[76px]"
       characterKey={characterKey}
       dim={owned === false}
-      tag={owned === null ? undefined : owned ? yes : no}
+      tag={owned === null ? undefined : owned ? "Yours" : no}
       tagGold={owned === true}
     />
   );

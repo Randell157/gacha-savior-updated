@@ -8,11 +8,8 @@
 // Only a type from the planner, which itself imports this file.
 import type { MaterialCosts } from "./materialPlanner.ts";
 
-/** The export's key as the cost data keeps it (same as `normalizeMaterialKey` in the planner) */
-const normalizeMaterialKey = (key: string) => key.toLowerCase().replace(/[^a-z0-9]/g, "");
-
-/** [result, source, how many of the source make one result], places in `MaterialCosts.materials` */
-export type CraftRecipe = [number, number, number];
+/** An export key as the cost data, icons and names are keyed: lowercase letters and digits. */
+export const normalizeMaterialKey = (key: string) => key.toLowerCase().replace(/[^a-z0-9]/g, "");
 
 /** One family's tiers, lowest first, e.g. Teachings → Guide → Philosophies of Freedom. */
 export interface CraftChain {
@@ -52,15 +49,21 @@ export function craftChains(costs: Pick<MaterialCosts, "materials" | "crafts">):
   return chains;
 }
 
-const chainsCache = new WeakMap<object, CraftChains>();
-/** `craftChains`, worked out once per cost file (the pages hold one for the session). */
-export function cachedCraftChains(costs: Pick<MaterialCosts, "materials" | "crafts">): CraftChains {
-  let chains = chainsCache.get(costs);
-  if (!chains) {
-    chains = craftChains(costs);
-    chainsCache.set(costs, chains);
+/** What crafting needs from a cost file: its families, and each material's in-game name by key. */
+export interface CraftingData {
+  chains: CraftChains;
+  names: Map<string, string>;
+}
+
+const craftingCache = new WeakMap<object, CraftingData>();
+/** A cost file's `CraftingData`, worked out once per file (the pages hold one for the session). */
+export function craftingFor(costs: Pick<MaterialCosts, "materials" | "crafts">): CraftingData {
+  let found = craftingCache.get(costs);
+  if (!found) {
+    found = { chains: craftChains(costs), names: new Map(costs.materials.map(([key, name]) => [key, name])) };
+    craftingCache.set(costs, found);
   }
-  return chains;
+  return found;
 }
 
 /**
