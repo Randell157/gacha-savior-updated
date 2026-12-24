@@ -6,6 +6,8 @@
  * element (the Traveler's is the one the player picked).
  */
 
+import { itemKey } from "./itemKey.ts";
+
 /** "YYYY-MM-DD HH:MM:SS" on each server's own clock (both modes reset at 04:00 server time). */
 interface Window {
   start: string;
@@ -90,8 +92,6 @@ export const THEATER_READY_LEVEL = 70;
 /** Each floor takes two teams of four, and no character can be on both. */
 export const ABYSS_TEAM_SIZE = 4;
 
-export const keyOf = (key: string) => key.toLowerCase().replace(/[^a-z0-9]/g, "");
-
 /**
  * The time on the account's server clock, as the files write it. With no
  * known server (`serverOffset` null) the viewer's own clock stands in.
@@ -114,11 +114,11 @@ export function coveringNow<T extends Window>(entries: T[], now: Date, serverOff
 function sorted(characters: EndgameCharacter[]): EndgameCharacter[] {
   const best = new Map<string, EndgameCharacter>();
   for (const c of characters) {
-    const k = keyOf(c.key);
+    const k = itemKey(c.key);
     const seen = best.get(k);
     if (!seen || c.level > seen.level) best.set(k, c);
   }
-  return [...best.values()].sort((a, b) => b.level - a.level || keyOf(a.key).localeCompare(keyOf(b.key)));
+  return [...best.values()].sort((a, b) => b.level - a.level || itemKey(a.key).localeCompare(itemKey(b.key)));
 }
 
 export interface ReadySplit {
@@ -159,7 +159,7 @@ function floorReadiness(floor: AbyssFloor, all: EndgameCharacter[]): AbyssFloorR
   const halves = { first: ofHalf("first"), second: ofHalf("second") };
   const first = halves.first.ready.length;
   const second = halves.second.ready.length;
-  const readyCount = new Set([...halves.first.ready, ...halves.second.ready].map((c) => keyOf(c.key))).size;
+  const readyCount = new Set([...halves.first.ready, ...halves.second.ready].map((c) => itemKey(c.key))).size;
   // Each half takes at most four, and nobody plays both, so no more than the different characters ready.
   const placeable = Math.min(Math.min(first, ABYSS_TEAM_SIZE) + Math.min(second, ABYSS_TEAM_SIZE), readyCount);
   return { floor: floor.floor, halves, readyCount, placeable, eightReady: placeable === 2 * ABYSS_TEAM_SIZE };
@@ -205,17 +205,17 @@ export interface TheaterReadiness {
 
 export function theaterReadiness(season: TheaterSeason, characters: EndgameCharacter[]): TheaterReadiness {
   const all = sorted(characters);
-  const owned = new Set(all.map((c) => keyOf(c.key)));
+  const owned = new Set(all.map((c) => itemKey(c.key)));
   const elements = new Set(season.elements);
-  const opening = new Set(season.openingCharacters.map(keyOf));
-  const guests = new Set(season.specialGuests.map(keyOf));
+  const opening = new Set(season.openingCharacters.map(itemKey));
+  const guests = new Set(season.specialGuests.map(itemKey));
   const cast = all.filter(
-    (c) => !opening.has(keyOf(c.key)) && ((c.element !== null && elements.has(c.element)) || guests.has(keyOf(c.key))),
+    (c) => !opening.has(itemKey(c.key)) && ((c.element !== null && elements.has(c.element)) || guests.has(itemKey(c.key))),
   );
   return {
     cast: split(cast, THEATER_READY_LEVEL),
-    openingOwned: season.openingCharacters.filter((k) => owned.has(keyOf(k))),
-    missingGuests: season.specialGuests.filter((k) => !owned.has(keyOf(k))),
+    openingOwned: season.openingCharacters.filter((k) => owned.has(itemKey(k))),
+    missingGuests: season.specialGuests.filter((k) => !owned.has(itemKey(k))),
     modes: season.modes.map((m) => {
       const have = cast.filter((c) => c.level >= m.minLevel).length;
       return { ...m, have, enough: have >= m.characters };

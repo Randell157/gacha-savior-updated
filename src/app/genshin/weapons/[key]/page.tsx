@@ -7,6 +7,7 @@ import { useGenshinData } from "@/hooks/useGenshinData";
 import { Button } from "@/components/ui/button";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import CharacterAvatar from "@/components/CharacterAvatar";
+import Chip from "@/components/Chip";
 import { Stars } from "@/components/CharacterGameInfo";
 import GenshinShell from "@/components/GenshinShell";
 import RequireAuth from "@/components/RequireAuth";
@@ -15,6 +16,7 @@ import WeaponIcon from "@/components/WeaponIcon";
 import WeaponPlan from "@/components/WeaponPlan";
 import WeaponPassive from "@/components/WeaponPassive";
 import { SpareCopiesPanel, sparesOf } from "@/components/WeaponSpares";
+import { characterHref } from "@/lib/genshinCharacters";
 import { formatCharacterDisplayName, safeDecode } from "@/lib/utils";
 import { getWeaponStats } from "@/lib/genshin/weaponDetails";
 import { getWeapon, weaponId, weaponName } from "@/lib/genshin/weapons";
@@ -149,14 +151,6 @@ function WeaponAbout({ weaponKey, name, copies }: { weaponKey: string; name: str
   );
 }
 
-function Chip({ children }: { children: React.ReactNode }) {
-  return (
-    <span className="rounded-sm border border-line px-2 py-px text-[13px] text-ink-2">
-      {children}
-    </span>
-  );
-}
-
 /** The holder's face, or how many spare copies the row stands for. */
 function CopyFace({ row }: { row: CopyRow }) {
   if (row.weapon.location) return <CharacterAvatar characterKey={row.weapon.location} size={30} className="ring-0" />;
@@ -172,7 +166,7 @@ function CopyHolder({ weapon }: { weapon: GoodWeapon }) {
   if (!weapon.location) return <>Not equipped</>;
   return (
     <Link
-      href={`/genshin/characters/${encodeURIComponent(weapon.location)}`}
+      href={characterHref(weapon.location)}
       className="font-semibold text-gold hover:underline"
     >
       {formatCharacterDisplayName(weapon.location)}

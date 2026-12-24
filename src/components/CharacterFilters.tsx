@@ -3,7 +3,7 @@
 import { useState } from "react";
 import { ChevronDown } from "lucide-react";
 import { activeFilterCount, NO_FILTERS, type CharacterFilterState } from "@/lib/genshin/roster";
-import { ClearFilters, FilterChip, FilterRow, WEAPON_TYPES } from "@/components/FilterChip";
+import { ClearFilters, FilterChip, FilterRow, FiltersButton, WEAPON_TYPES } from "@/components/FilterChip";
 import { Button } from "@/components/ui/button";
 import { ELEMENT_CHIP } from "@/components/CharacterGameInfo";
 import {
@@ -156,15 +156,7 @@ export default function CharacterFilters({
 
       <div className="sm:hidden">
         <div className="flex flex-wrap items-center gap-3">
-          <Button
-            variant="outline"
-            aria-expanded={phoneOpen}
-            onClick={() => setPhoneOpen((open) => !open)}
-            className={cn(count > 0 && "border-gold text-gold")}
-          >
-            Filters{count > 0 && ` (${count})`}
-            <ChevronDown className={cn("ml-2 h-4 w-4 transition-transform duration-150 ease-out-strong motion-reduce:transition-none", phoneOpen && "rotate-180")} aria-hidden />
-          </Button>
+          <FiltersButton open={phoneOpen} onToggle={() => setPhoneOpen((open) => !open)} count={count} />
           <ClearFilters count={count} onClick={clear} />
         </div>
         {phoneOpen && (

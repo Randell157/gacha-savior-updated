@@ -1,6 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { addDays, clampCount, dayNumber, monthlyResets, pullSavings, readSavings, type SavingsInput } from "./pullSavings.ts";
+import { dayNumber } from "../dates.ts";
+import { addDays, clampCount, monthlyResets, pullSavings, readSavings, type SavingsInput } from "./pullSavings.ts";
 
 const input = (over: Partial<SavingsInput> = {}): SavingsInput => ({
   primogems: 12_480,

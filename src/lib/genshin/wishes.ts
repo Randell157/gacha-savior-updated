@@ -7,6 +7,7 @@
  * account, with `info.uid` and a top-level `list`.
  */
 import { MONTHS } from "../months.ts";
+import { itemKey } from "./itemKey.ts";
 
 export type WishPool = "character" | "weapon" | "standard" | "chronicled" | "beginner";
 
@@ -236,9 +237,6 @@ export function parseUigfText(text: string, lookup: ItemLookup): ParseUigfResult
 
 /** paimon.moe's made-up ids are 13 digits; the game's are 18 or 19. */
 export const isPaimonId = (id: string) => id.length === 13;
-
-/** An item's key from its English name, as banners.json writes it: lowercase letters and digits. */
-export const itemKey = (name: string) => name.toLowerCase().replace(/[^a-z0-9]/g, "");
 
 /**
  * A key that finds the same pull in two exports without ids: pool, time, name,
@@ -602,6 +600,9 @@ export function uigfTimezone(uid: string): number {
   const first = uid.replace(/^0+/, "")[0];
   return first === "6" ? -5 : first === "7" ? 1 : 8;
 }
+
+/** The same for a wish history's UID, or null when there's none (paimon.moe files), so the viewer's own clock is used. */
+export const serverOffsetOf = (uid: string | null | undefined) => (uid ? uigfTimezone(uid) : null);
 
 export const UIGF_VERSION = "v4.2";
 

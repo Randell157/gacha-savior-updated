@@ -10,7 +10,7 @@ import { useFromScreen } from "@/hooks/useFromScreen";
 import { rarityBackground } from "@/lib/genshinCharacters";
 import { poolLabel, wishDay, type Pull } from "@/lib/genshin/wishes";
 import type { YearInReview } from "@/lib/genshin/yearInReview";
-import { MONTHS } from "@/lib/months";
+import { MONTH_NAMES, MONTHS } from "@/lib/months";
 import { downloadPicture } from "@/lib/downloadPicture";
 import { cn } from "@/lib/utils";
 
@@ -41,7 +41,6 @@ function screenShape(): CardShape {
 /** Past this many 5★s, the strip shows one fewer and "+N more". */
 const STRIP_MAX = 18;
 
-const FULL_MONTHS = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
 const n = (value: number) => value.toLocaleString("en-US");
 const plural = (count: number, one: string, many: string) => `${n(count)} ${count === 1 ? one : many}`;
 
@@ -159,7 +158,7 @@ function CardFace({ review: r, shape, soFar, fixed, cardRef }: CardProps & { fix
       />
       <Stat
         big={grow}
-        value={r.busiestMonth ? FULL_MONTHS[Number(r.busiestMonth.month.slice(5)) - 1] : "—"}
+        value={r.busiestMonth ? MONTH_NAMES[Number(r.busiestMonth.month.slice(5)) - 1] : "—"}
         label="Busiest month"
         detail={r.busiestMonth ? plural(r.busiestMonth.wishes, "wish", "wishes") : undefined}
       />

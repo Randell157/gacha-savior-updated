@@ -22,7 +22,7 @@ function read<T>(key: string, initial: T, scope: Scope): T {
     // A list stays a list (`typeof` alone would let an edited object through).
     if (Array.isArray(initial)) return Array.isArray(value) ? (value as T) : initial;
     // A plain object keeps any field added since it was saved.
-    if (initial && typeof initial === "object" && !Array.isArray(initial)) {
+    if (initial && typeof initial === "object") {
       return value && typeof value === "object" ? { ...initial, ...value } : initial;
     }
     // `null` means "no choice", so a filter that starts as null can hold any value.
@@ -86,8 +86,10 @@ export function readRememberedTabState<T>(key: string, initial: T): T {
   return read(key, initial, "tab");
 }
 
-/** Saved on the device but belonging to whoever was logged in, so logging out forgets them too. */
-// The build card's fitted layouts name the characters someone arranged, so they go too.
+/**
+ * Saved on the device but belonging to whoever was logged in, so logging out forgets them too
+ * (the build card's fitted layouts name the characters someone arranged).
+ */
 const ACCOUNT_DEVICE_KEYS = ["search:recent", "buildCard:fits"];
 
 /**

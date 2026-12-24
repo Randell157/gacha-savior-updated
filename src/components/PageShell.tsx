@@ -5,7 +5,7 @@ import Footer from "@/components/footer";
 import OfflineBanner from "@/components/OfflineBanner";
 import { cn } from "@/lib/utils";
 
-export interface Crumb {
+interface Crumb {
   label: string;
   href: string;
 }
@@ -21,12 +21,11 @@ export interface PageShellProps {
   titleAside?: React.ReactNode;
   /**
    * "padded" (default) wraps the content in a panel with padding,
-   * "flush" in the panel without padding (for row layouts like About),
    * "ground" puts it in the 1,180 px column straight on the parchment (lists of
    * cards and tiles, and pages made of several panels), and
    * "none" renders the content as is, for pages that lay out their own panels.
    */
-  panel?: "padded" | "flush" | "ground" | "none";
+  panel?: "padded" | "ground" | "none";
   /** Decoration behind the page, filling the main area (the Genshin pages' side art) */
   backdrop?: React.ReactNode;
   children: React.ReactNode;
@@ -87,13 +86,8 @@ export default function PageShell({
         </div>
       ) : (
         <div data-page-content="" className="mx-auto w-full max-w-page py-4 sm:px-5 sm:py-6 sm:pb-12 lg:px-[30px]">
-          <div
-            className={cn(
-              // overflow-clip, not -hidden: it keeps `sticky` inside the panel working.
-              "overflow-clip border-y border-line bg-card text-card-foreground sm:border",
-              panel === "padded" && "p-6 sm:p-8"
-            )}
-          >
+          {/* overflow-clip, not -hidden: it keeps `sticky` inside the panel working. */}
+          <div className="overflow-clip border-y border-line bg-card text-card-foreground sm:border p-6 sm:p-8">
             {children}
           </div>
         </div>

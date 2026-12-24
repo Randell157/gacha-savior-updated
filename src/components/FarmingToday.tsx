@@ -15,7 +15,6 @@ import {
   currentTicks,
   farmingDay,
   farmingList,
-  listWords,
   localResetTime,
   timeLeft,
   toggleTick,
@@ -24,7 +23,8 @@ import {
   type FarmingPlan,
 } from "@/lib/genshin/farming";
 import { isPlanOn } from "@/lib/genshin/materialPlanner";
-import { uigfTimezone } from "@/lib/genshin/wishes";
+import { serverOffsetOf } from "@/lib/genshin/wishes";
+import { listWords } from "@/lib/listWords";
 import { cn } from "@/lib/utils";
 
 /** How many domains the overview's short list shows before "and N more". */
@@ -52,8 +52,7 @@ export default function FarmingToday({ compact = false }: { compact?: boolean })
   const lock = useOfflineLock();
   if (!data || (plans.length > 0 && !costs)) return null;
 
-  const gameUid = wishes?.gameUid || null;
-  const offset = gameUid ? uigfTimezone(gameUid) : null;
+  const offset = serverOffsetOf(wishes?.gameUid);
   const day = farmingDay(now, offset);
   const pictures = new Map<string, ReturnType<typeof planPicture>>();
   const farmingPlans: FarmingPlan[] = [];

@@ -1,7 +1,8 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { currentTicks, farmingDay, farmingList, listWords, localResetTime, timeLeft, toggleTick, weekdayNames, type FarmingPlan } from "./farming.ts";
+import { currentTicks, farmingDay, farmingList, localResetTime, timeLeft, toggleTick, weekdayNames, type FarmingPlan } from "./farming.ts";
+import { listWords } from "../listWords.ts";
 import { planCharacter, planWeapon, type MaterialCosts } from "./materialPlanner.ts";
 
 const costs: MaterialCosts = JSON.parse(readFileSync("src/data/genshin/materialCosts.json", "utf8"));

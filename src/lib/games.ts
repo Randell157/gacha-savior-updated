@@ -1,12 +1,10 @@
-export type GameId = "genshin" | "hsr" | "zzz";
-
 export interface NavLink {
   href: string;
   label: string;
 }
 
 export interface Game {
-  id: GameId;
+  id: "genshin" | "hsr" | "zzz";
   name: string;
   /** Short line under the name in the game picker */
   description: string;

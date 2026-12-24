@@ -10,7 +10,6 @@ import Segmented from "@/components/Segmented";
 import {
   addDays,
   CHARACTER_HARD_PITY,
-  localDay,
   PATCH_DAYS,
   pullSavings,
   readSavings,
@@ -23,6 +22,8 @@ import {
   type SavingsInput,
   type SavingsResult,
 } from "@/lib/genshin/pullSavings";
+import { localDay } from "@/lib/dates";
+import { listWords } from "@/lib/listWords";
 import { CURRENCY_FILE_MAX_BYTES, readCurrencyFile } from "@/lib/genshin/currencyFile";
 import { poolPulls, poolStats, PRIMOGEMS_PER_WISH, wishDate, wishDay, type Pull } from "@/lib/genshin/wishes";
 import { useOfflineLock } from "@/hooks/useOfflineLock";
@@ -378,10 +379,6 @@ const COUNT_NAMES: Record<CountKey, string> = {
   starglitter: "Masterless Starglitter",
   stardust: "Masterless Stardust",
 };
-
-/** "A", "A and B", "A, B and C". */
-const listWords = (words: string[]) =>
-  words.length < 2 ? words.join("") : `${words.slice(0, -1).join(", ")} and ${words[words.length - 1]}`;
 
 /** `acquaint` is null when the scan couldn't read it; `unread` lists the counts it couldn't read, until typed in. */
 type FilledScan = { id: number; scannedOn: string | null; acquaint: number | null; edited: boolean; unread: CountKey[] };

@@ -1,15 +1,12 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { lazyFile, useLazyFile } from "@/hooks/useLazyFile";
 import type { MaterialCosts } from "@/lib/genshin/materialPlanner";
 
-let cached: MaterialCosts | null = null;
-
-async function loadCosts(): Promise<MaterialCosts> {
-  const data = await import("@/data/genshin/materialCosts.json");
-  cached = data.default as unknown as MaterialCosts;
-  return cached;
-}
+const COSTS = lazyFile(
+  async () => (await import("@/data/genshin/materialCosts.json")).default as unknown as MaterialCosts,
+  "Couldn't load material costs:"
+);
 
 /**
  * The planner's material costs (`materialCosts.json`, about 157 KB), fetched the
@@ -18,24 +15,6 @@ async function loadCosts(): Promise<MaterialCosts> {
  * farming list, until there are plans).
  */
 export function useMaterialCosts(enabled = true): { costs: MaterialCosts | null; failed: boolean } {
-  const [costs, setCosts] = useState(cached);
-  const [failed, setFailed] = useState(false);
-
-  useEffect(() => {
-    if (costs || !enabled) return;
-    let current = true;
-    loadCosts()
-      .then((loaded) => {
-        if (current) setCosts(loaded);
-      })
-      .catch((error) => {
-        console.error("Couldn't load material costs:", error);
-        if (current) setFailed(true);
-      });
-    return () => {
-      current = false;
-    };
-  }, [costs, enabled]);
-
-  return { costs, failed };
+  const { file, failed } = useLazyFile(COSTS, enabled);
+  return { costs: file, failed };
 }

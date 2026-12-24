@@ -2,7 +2,8 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { bannerHistory, bannerWindow, chapters, contents, majorOf, newestVersion, phaseHasWishes, phasesThrough, phasesThroughVersion, shiftTime, type Banner, type BannerPhase } from "./bannerHistory.ts";
-import { itemKey, mergePulls, parseUigfText, type Pull } from "./wishes.ts";
+import { itemKey } from "./itemKey.ts";
+import { mergePulls, parseUigfText, type Pull } from "./wishes.ts";
 
 const banner = (b: Partial<Banner> & Pick<Banner, "version" | "phase" | "type" | "start" | "end">): Banner => ({
   startLocal: b.start.endsWith("18:00:00"),

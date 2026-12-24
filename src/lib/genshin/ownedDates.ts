@@ -6,6 +6,7 @@
 // The dates are saved with the account as one map, kept through uploads that
 // have none, and a newer date for a character replaces the old one.
 
+import { DAY_PATTERN, dayNumber, localDay } from "../dates.ts";
 import { MONTHS } from "../months.ts";
 import { isTravelerKey } from "./equipment.ts";
 
@@ -21,25 +22,14 @@ export const FIRST_DAY = "2020-09-27";
 /** More than the game has characters, so it only guards against a broken document. */
 const MAX_DATES = 300;
 
-const DAY = /^(\d{4})-(\d{2})-(\d{2})$/;
 const KEY = /^[A-Za-z0-9]+$/;
 
-const pad = (n: number) => String(n).padStart(2, "0");
-
 /** Tomorrow on this device, so a date read in a time zone ahead of it still counts. */
-function latestDay(now: Date): string {
-  const d = new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1);
-  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
-}
+const latestDay = (now: Date) => localDay(new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1));
 
 /** A real calendar day from the game's first day to tomorrow. */
 export function isOwnedDay(value: unknown, now: Date = new Date()): value is string {
-  if (typeof value !== "string") return false;
-  const m = DAY.exec(value);
-  if (!m) return false;
-  const [y, mo, d] = [Number(m[1]), Number(m[2]), Number(m[3])];
-  const date = new Date(Date.UTC(y, mo - 1, d));
-  if (date.getUTCFullYear() !== y || date.getUTCMonth() !== mo - 1 || date.getUTCDate() !== d) return false;
+  if (typeof value !== "string" || Number.isNaN(dayNumber(value))) return false;
   return value >= FIRST_DAY && value <= latestDay(now);
 }
 
@@ -52,7 +42,7 @@ export function readOwnedDates(value: unknown): OwnedDates {
   const out: OwnedDates = {};
   for (const [key, day] of Object.entries(value).slice(0, MAX_DATES)) {
     // Read back as saved, without the future check: a date that was fine stays fine.
-    if (KEY.test(key) && typeof day === "string" && DAY.test(day)) out[datesKey(key)] = day;
+    if (KEY.test(key) && typeof day === "string" && DAY_PATTERN.test(day)) out[datesKey(key)] = day;
   }
   return out;
 }
@@ -105,7 +95,7 @@ export function readDatesFile(json: unknown, isKnown: (key: string) => boolean, 
   if (!json || typeof json !== "object" || Array.isArray(json) || "format" in json) return null;
   const entries = Object.entries(json);
   if (!entries.length || entries.length > MAX_DATES) return null;
-  if (!entries.every(([key, day]) => KEY.test(key) && typeof day === "string" && DAY.test(day))) return null;
+  if (!entries.every(([key, day]) => KEY.test(key) && typeof day === "string" && DAY_PATTERN.test(day))) return null;
   const file: DatesFile = { dates: {}, unknown: [], badDays: 0 };
   for (const [key, day] of entries) {
     if (!isKnown(key)) file.unknown.push(key);

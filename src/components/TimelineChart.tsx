@@ -3,6 +3,7 @@
 import { useRef, useState } from "react";
 import ChartAxes, { formatChange, formatValue } from "@/components/ChartAxes";
 import { useBoxWidth } from "@/hooks/useBoxWidth";
+import { dateLabel } from "@/lib/dates";
 import { axisTicks, laneRows, timelineSpan, type TimelineMetric, type TimelinePoint } from "@/lib/genshin/timeline";
 import { cn } from "@/lib/utils";
 
@@ -34,8 +35,6 @@ type Props = {
 };
 
 type Tip = { x: number; y: number; body: React.ReactNode };
-
-export const dateLabel = (d: Date) => d.toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" });
 
 export default function TimelineChart({ points, metric, fiveStars, now }: Props) {
   const { box, width } = useBoxWidth();

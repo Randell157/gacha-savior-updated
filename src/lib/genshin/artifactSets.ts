@@ -1,5 +1,6 @@
 import data from "@/data/genshin/artifactSets.json";
 import type { GoodArtifact } from "@/lib/genshin/types";
+import { itemKey } from "@/lib/genshin/itemKey";
 import { compareVersions, formatArtifactSetDisplayName, ownEntry } from "@/lib/utils";
 
 /** An artifact set's bonuses, from genshin-db via `npm run data:genshin`. */
@@ -13,14 +14,8 @@ export interface ArtifactSetInfo {
 
 const SETS: Record<string, ArtifactSetInfo> = data.sets;
 
-/**
- * A set's id: its name lowercased with everything but letters and digits
- * removed, so a GOOD set key ("WanderersTroupe") matches the data
- * ("Wanderer's Troupe").
- */
-export function artifactSetId(setKeyOrName: string): string {
-  return setKeyOrName.toLowerCase().replace(/[^a-z0-9]/g, "");
-}
+/** A set's id, from its name or a GOOD set key. */
+export const artifactSetId = itemKey;
 
 export function getArtifactSet(setKey: string): ArtifactSetInfo | undefined {
   return ownEntry(SETS, artifactSetId(setKey));

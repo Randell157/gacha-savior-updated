@@ -21,7 +21,7 @@ import { useNow } from "@/hooks/useNow";
 import { useRememberedState } from "@/hooks/useRememberedState";
 import { useWishData } from "@/hooks/useWishData";
 import { craftableUp, craftingFor } from "@/lib/genshin/crafting";
-import { WEEK, WEEKDAYS, farmingDay, listWords } from "@/lib/genshin/farming";
+import { WEEK, WEEKDAYS, farmingDay } from "@/lib/genshin/farming";
 import {
   byRegion,
   farmingPlace,
@@ -37,8 +37,9 @@ import {
 import { materialName } from "@/lib/genshin/materials";
 import iconGaps from "@/data/genshin/materialIconGaps.json";
 import { CHARACTER_EXP_ITEMS, WEAPON_EXP_ITEMS, type MaterialCosts } from "@/lib/genshin/materialPlanner";
-import { uigfTimezone } from "@/lib/genshin/wishes";
+import { serverOffsetOf } from "@/lib/genshin/wishes";
 import { getWeaponRarity, weaponHref, weaponIcon, weaponName } from "@/lib/genshin/weapons";
+import { listWords } from "@/lib/listWords";
 import { characterHref, rarityBackground } from "@/lib/genshinCharacters";
 import { cn, formatCharacterDisplayName } from "@/lib/utils";
 
@@ -92,7 +93,7 @@ function Materials({ initialItem }: { initialItem: string | null }) {
   const { costs, failed: costsFailed } = useMaterialCosts();
   const { wishes } = useWishData();
   const now = useNow();
-  const offset = wishes?.gameUid ? uigfTimezone(wishes.gameUid) : null;
+  const offset = serverOffsetOf(wishes?.gameUid);
   const today = farmingDay(now, offset).weekday;
 
   const [query, setQuery] = useState("");

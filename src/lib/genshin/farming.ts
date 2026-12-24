@@ -4,6 +4,7 @@
 // written by `npm run data:genshin`), passed in so this file stays free of `@/`
 // imports and runs under the unit tests.
 
+import { localDay, utcDay } from "../dates.ts";
 import { combinePlans, type MaterialCosts, type Plan } from "./materialPlanner.ts";
 
 export const WEEKDAYS = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"] as const;
@@ -23,8 +24,6 @@ export interface FarmingDay {
   endsAt: Date;
 }
 
-const pad = (n: number) => String(n).padStart(2, "0");
-
 /**
  * The game day at `now`. With a server's UTC offset (from `uigfTimezone`) it's
  * that server's day, which turns over at 4 AM there; with null it's the
@@ -37,7 +36,7 @@ export function farmingDay(now: Date, utcOffset: number | null): FarmingDay {
     const start = Date.UTC(shifted.getUTCFullYear(), shifted.getUTCMonth(), shifted.getUTCDate());
     return {
       weekday: shifted.getUTCDay(),
-      key: `${shifted.getUTCFullYear()}-${pad(shifted.getUTCMonth() + 1)}-${pad(shifted.getUTCDate())}`,
+      key: utcDay(shifted),
       endsAt: new Date(start + 86_400_000 - (utcOffset - TURNOVER_HOUR) * 3600_000),
     };
   }
@@ -46,7 +45,7 @@ export function farmingDay(now: Date, utcOffset: number | null): FarmingDay {
   const day = new Date(now.getFullYear(), now.getMonth(), now.getDate() - (now.getHours() < TURNOVER_HOUR ? 1 : 0));
   return {
     weekday: day.getDay(),
-    key: `${day.getFullYear()}-${pad(day.getMonth() + 1)}-${pad(day.getDate())}`,
+    key: localDay(day),
     endsAt: new Date(day.getFullYear(), day.getMonth(), day.getDate() + 1, TURNOVER_HOUR),
   };
 }
@@ -83,9 +82,6 @@ export function localResetTime(endsAt: Date, timeZone?: string): string {
 export function weekdayNames(bits: number): string[] {
   return WEEK.filter((d) => bits & (1 << d)).map((d) => WEEKDAYS[d]);
 }
-
-/** "Furina", "Furina and Kazuha", "Furina, Kazuha and Xianyun" */
-export const listWords = (words: string[]) => (words.length < 2 ? words.join("") : `${words.slice(0, -1).join(", ")} and ${words.at(-1)}`);
 
 /** One plan, with what to call it on the list. */
 export interface FarmingPlan {

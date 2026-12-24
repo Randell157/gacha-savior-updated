@@ -3,6 +3,7 @@
 // wishes only, never odds (Principle 1: answer a question, not a calculator).
 // Pure functions, so they run under `npm test` too.
 
+import { DAY_PATTERN, dayNumber } from "../dates.ts";
 import { PRIMOGEMS_PER_WISH } from "./wishes.ts";
 
 /** A patch runs six weeks; "per patch" income is spread over these days. */
@@ -87,25 +88,6 @@ export type SavingsResult =
       answer: SavingsAnswer;
     };
 
-const DAY = /^(\d{4})-(\d{2})-(\d{2})$/;
-
-/** Days since 1970 for a `YYYY-MM-DD` date, or NaN if it isn't a real date. */
-export function dayNumber(date: string): number {
-  const match = DAY.exec(date);
-  if (!match) return NaN;
-  const [y, m, d] = [Number(match[1]), Number(match[2]), Number(match[3])];
-  const time = Date.UTC(y, m - 1, d);
-  const back = new Date(time);
-  if (back.getUTCFullYear() !== y || back.getUTCMonth() !== m - 1 || back.getUTCDate() !== d) return NaN;
-  return time / 86_400_000;
-}
-
-/** A date's `YYYY-MM-DD` in the local calendar. */
-export function localDay(date: Date): string {
-  const pad = (n: number) => String(n).padStart(2, "0");
-  return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}`;
-}
-
 /** `YYYY-MM-DD` the given number of days after another. */
 export function addDays(date: string, days: number): string {
   const start = dayNumber(date);
@@ -115,7 +97,7 @@ export function addDays(date: string, days: number): string {
 
 /** How many 1sts of a month fall after `today` and on or before `date` (both valid `YYYY-MM-DD`). */
 export function monthlyResets(today: string, date: string): number {
-  const from = DAY.exec(today);
+  const from = DAY_PATTERN.exec(today);
   const end = dayNumber(date);
   if (!from || Number.isNaN(end)) return 0;
   let year = Number(from[1]);

@@ -15,11 +15,9 @@ import { cn } from "@/lib/utils";
 
 const WALL_SIZE = 60;
 
-// The portrait wall: characters with a known rarity, in a fixed scrambled
-// order so neighbours aren't alphabetical. Every fifth one is greyed out,
+// The portrait wall: characters in a fixed scrambled order so neighbours aren't alphabetical. Every fifth one is greyed out,
 // like an unowned character on the Characters page.
-const WALL = GENSHIN_CHARACTERS.filter((c) => c.rarity)
-  .map((c, i) => ({ ...c, order: (i * 37) % 101 }))
+const WALL = GENSHIN_CHARACTERS.map((c, i) => ({ ...c, order: (i * 37) % 101 }))
   .sort((a, b) => a.order - b.order)
   .slice(0, WALL_SIZE)
   .map((c, i) => ({ ...c, owned: i % 5 !== 3 }));
@@ -38,6 +36,15 @@ const STEPS = [
     text: "Browse the roster, open any character, and pin your favorite team to your Genshin overview.",
   },
 ];
+
+/** The gold button on the home page's two dark bands. */
+function CreateAccountButton() {
+  return (
+    <Button asChild className={cn("bg-rail-gold text-rail hover:bg-rail-gold/90", RAIL_FOCUS)}>
+      <Link href="/create-account">Create an account</Link>
+    </Button>
+  );
+}
 
 export default function Home() {
   const { user, loading } = useAuth();
@@ -86,9 +93,7 @@ export default function Home() {
               Upload your Genshin export to see your whole roster, with levels, talents, weapons and artifacts.
             </p>
             <div className="mt-6 flex flex-wrap gap-3">
-              <Button asChild className={cn("bg-rail-gold text-rail hover:bg-rail-gold/90", RAIL_FOCUS)}>
-                <Link href="/create-account">Create an account</Link>
-              </Button>
+              <CreateAccountButton />
               <Button
                 asChild
                 variant="outline"
@@ -151,9 +156,7 @@ export default function Home() {
             </h2>
             <p className="mt-1 text-sm text-rail-muted">It takes one export file and about a minute.</p>
           </div>
-          <Button asChild className={cn("bg-rail-gold text-rail hover:bg-rail-gold/90", RAIL_FOCUS)}>
-            <Link href="/create-account">Create an account</Link>
-          </Button>
+          <CreateAccountButton />
         </div>
       </section>
     </PageFrame>

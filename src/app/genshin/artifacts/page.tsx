@@ -5,13 +5,12 @@ import Link from "next/link";
 import { ArrowRight, ChevronDown } from "lucide-react";
 import { useGenshinData } from "@/hooks/useGenshinData";
 import { useRememberedState } from "@/hooks/useRememberedState";
-import { Button } from "@/components/ui/button";
 import GenshinShell from "@/components/GenshinShell";
 import { ownedCharacterKey } from "@/lib/genshin/equipment";
 import RequireAuth from "@/components/RequireAuth";
 import Segmented from "@/components/Segmented";
 import SearchInput from "@/components/SearchInput";
-import { ClearFilters, FilterChip, FilterRow, NoMatches } from "@/components/FilterChip";
+import { ClearFilters, FilterChip, FilterRow, FiltersButton, NoMatches } from "@/components/FilterChip";
 import CharacterAvatar from "@/components/CharacterAvatar";
 import ArtifactIcon from "@/components/ArtifactIcon";
 import ArtifactCard from "@/components/ArtifactCard";
@@ -19,6 +18,7 @@ import ArtifactCleanup, { PAGE_SIZE, ShowMore } from "@/components/ArtifactClean
 import ArtifactSetBonuses from "@/components/ArtifactSetBonuses";
 import ArtifactSlotCard from "@/components/ArtifactSlotCard";
 import SignedOutBanner, { EmptyList } from "@/components/SignedOutBanner";
+import { characterHref } from "@/lib/genshinCharacters";
 import { cn, formatCharacterDisplayName, ownEntry } from "@/lib/utils";
 import { formatSlotName, formatStatName, shortSlotName } from "@/lib/genshin/stats";
 import {
@@ -409,15 +409,7 @@ function Artifacts({ signedOut = false }: { signedOut?: boolean }) {
             </div>
           )}
           {flatView && (
-            <Button
-              variant="outline"
-              aria-expanded={filtersOpen}
-              onClick={() => setFiltersOpen((open) => !open)}
-              className={cn("sm:hidden", filterCount > 0 && "border-gold text-gold")}
-            >
-              Filters{filterCount > 0 && ` (${filterCount})`}
-              <ChevronDown className={cn("ml-2 h-4 w-4 transition-transform duration-150 ease-out-strong motion-reduce:transition-none", filtersOpen && "rotate-180")} aria-hidden />
-            </Button>
+            <FiltersButton open={filtersOpen} onToggle={() => setFiltersOpen((open) => !open)} count={filterCount} className="sm:hidden" />
           )}
         </div>
         {flatView && (
@@ -741,7 +733,7 @@ function EquippedRow({
     if (pressed.current && isOpen) row.current?.scrollIntoView({ block: "start" });
     pressed.current = false;
   }, [isOpen]);
-  const href = `/genshin/characters/${encodeURIComponent(characterKey)}`;
+  const href = characterHref(characterKey);
   const count = (
     <span className="text-xs text-muted-foreground">{pieces.length} of 5 equipped</span>
   );

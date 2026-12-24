@@ -7,7 +7,6 @@ import {
   ABYSS_READY_LEVEL,
   ABYSS_TEAM_SIZE,
   abyssReadiness,
-  keyOf,
   THEATER_READY_LEVEL,
   theaterReadiness,
   thinSpots,
@@ -18,6 +17,8 @@ import {
   type EndgameCharacter,
   type TheaterSeason,
 } from "@/lib/genshin/endgame";
+import { itemKey } from "@/lib/genshin/itemKey";
+import { dateLabel } from "@/lib/dates";
 import { cn } from "@/lib/utils";
 
 // The Endgame tab's two views (Phase 11 step 5; picks A, A and 1 from
@@ -35,11 +36,7 @@ function SourceLine({ uploadedAt }: { uploadedAt: Date | null }) {
   return (
     <p className="mt-1 text-xs text-muted-foreground">
       From your upload on{" "}
-      {uploadedAt.toLocaleDateString("en-US", {
-        month: "short",
-        day: "numeric",
-        year: "numeric",
-      })}
+      {dateLabel(uploadedAt)}
       .
     </p>
   );
@@ -288,7 +285,7 @@ export function TheaterView({
 }) {
   if (!season) return <NothingOnFile title="Imaginarium Theater" what="Imaginarium Theater season" last={last} />;
   const r = characters ? theaterReadiness(season, characters) : null;
-  const guests = new Set(season.specialGuests.map(keyOf));
+  const guests = new Set(season.specialGuests.map(itemKey));
   const allCovered = r ? r.modes.every((m) => m.enough) : false;
   // The "You" column, until every mode is covered.
   const counts = r && !allCovered ? r.modes : null;
@@ -405,8 +402,8 @@ export function TheaterView({
                 key={e}
                 element={e}
                 label={e}
-                ready={r.cast.ready.filter((c) => c.element === e && !guests.has(keyOf(c.key)))}
-                notReady={r.cast.notReady.filter((c) => c.element === e && !guests.has(keyOf(c.key)))}
+                ready={r.cast.ready.filter((c) => c.element === e && !guests.has(itemKey(c.key)))}
+                notReady={r.cast.notReady.filter((c) => c.element === e && !guests.has(itemKey(c.key)))}
                 level={THEATER_READY_LEVEL}
                 heading="h3"
               />
@@ -415,8 +412,8 @@ export function TheaterView({
               <ElementGroup
                 element={null}
                 label="Special guests"
-                ready={r.cast.ready.filter((c) => guests.has(keyOf(c.key)))}
-                notReady={r.cast.notReady.filter((c) => guests.has(keyOf(c.key)))}
+                ready={r.cast.ready.filter((c) => guests.has(itemKey(c.key)))}
+                notReady={r.cast.notReady.filter((c) => guests.has(itemKey(c.key)))}
                 level={THEATER_READY_LEVEL}
                 heading="h3"
               />

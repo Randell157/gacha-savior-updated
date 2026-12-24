@@ -3,6 +3,7 @@
 // rows, never GOOD keys. Names come in through `SpreadsheetNames`, so this file
 // stays free of `@/` imports and runs under the unit tests.
 
+import { localDay } from "../dates.ts";
 import { critValue, roundCv } from "./artifactScore.ts";
 import { cleanupList, matchKeepMarks, type CleanupReason, type KeepMark } from "./artifactCleanup.ts";
 import type { CharacterNotes } from "./characterNotes.ts";
@@ -166,6 +167,5 @@ export function spreadsheetSheets(input: SpreadsheetInput): SheetToWrite[] {
 
 /** "gacha-savior-genshin-2026-11-29.xlsx", dated on the player's own calendar, like the wish download's file. */
 export function spreadsheetFileName(day: Date): string {
-  const pad = (n: number) => String(n).padStart(2, "0");
-  return `gacha-savior-genshin-${day.getFullYear()}-${pad(day.getMonth() + 1)}-${pad(day.getDate())}.xlsx`;
+  return `gacha-savior-genshin-${localDay(day)}.xlsx`;
 }

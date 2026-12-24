@@ -7,10 +7,11 @@
 
 // Only a type from the planner, which itself imports this file.
 import type { MaterialCosts } from "./materialPlanner.ts";
+import { itemKey } from "./itemKey.ts";
 import { ownEntry } from "./weightsLookup.ts";
 
 /** An export key as the cost data, icons and names are keyed: lowercase letters and digits. */
-export const normalizeMaterialKey = (key: string) => key.toLowerCase().replace(/[^a-z0-9]/g, "");
+export const normalizeMaterialKey = itemKey;
 
 /**
  * The name `names` lists for an export key, or null. Food variants aren't listed, so

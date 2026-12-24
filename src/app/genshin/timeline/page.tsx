@@ -9,14 +9,15 @@ import NumberTile from "@/components/NumberTile";
 import Segmented from "@/components/Segmented";
 import RequireAuth from "@/components/RequireAuth";
 import SignedOutBanner, { EmptyList } from "@/components/SignedOutBanner";
-import TimelineChart, { dateLabel, type TimelineFiveStar } from "@/components/TimelineChart";
+import TimelineChart, { type TimelineFiveStar } from "@/components/TimelineChart";
 import { itemIcon } from "@/components/WishStats";
 import { useGenshinData } from "@/hooks/useGenshinData";
 import { useNow } from "@/hooks/useNow";
 import { useRememberedState } from "@/hooks/useRememberedState";
 import { useWishData } from "@/hooks/useWishData";
 import { metricChange, TIMELINE_METRICS, type TimelineMetric } from "@/lib/genshin/timeline";
-import { POOLS, poolOf, pullDate, uigfTimezone, type Pull } from "@/lib/genshin/wishes";
+import { dateLabel } from "@/lib/dates";
+import { POOLS, poolOf, pullDate, serverOffsetOf, type Pull } from "@/lib/genshin/wishes";
 import { cn } from "@/lib/utils";
 
 // The Timeline tab (Phase 9 step 5, picks 1B, 2X, 3-1, 4, 5a and 6 from
@@ -54,7 +55,7 @@ function Timeline() {
 
   const fiveStars = useMemo<TimelineFiveStar[]>(() => {
     // Pull times are the server's local time; its offset comes from the game UID (none for paimon.moe files).
-    const offset = wishes?.gameUid ? uigfTimezone(wishes.gameUid) : null;
+    const offset = serverOffsetOf(wishes?.gameUid);
     const marks: TimelineFiveStar[] = [];
     for (const p of wishes?.pulls ?? []) {
       if (p.rarity !== 5) continue;

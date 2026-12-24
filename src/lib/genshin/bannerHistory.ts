@@ -3,7 +3,8 @@
  * made on, from the hand-written list in src/data/genshin/banners.json. Pure
  * functions, with the list passed in, so `npm test` covers them.
  */
-import { isGameUid, itemKey, poolPulls, poolStats, uigfTimezone, type FiveStarPull, type Pull } from "./wishes.ts";
+import { itemKey } from "./itemKey.ts";
+import { isGameUid, poolPulls, poolStats, uigfTimezone, type FiveStarPull, type Pull } from "./wishes.ts";
 
 export type BannerType = "character" | "weapon" | "chronicled";
 

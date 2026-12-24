@@ -1,7 +1,7 @@
 // The Profile page's hidden email: the first letter and the domain, with always five dots between,
 // so the name's length isn't given away. Pure and unit-tested (maskEmail.test.ts), so no `@/` imports.
 
-export const EMAIL_DOTS = "•••••";
+const EMAIL_DOTS = "•••••";
 
 /** `traveler@gmail.com` → `t•••••@gmail.com`; no email → "—". */
 export function maskEmail(email: string | null | undefined): string {

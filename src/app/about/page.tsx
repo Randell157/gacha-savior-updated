@@ -4,8 +4,9 @@ import { Award, CodeXml, Gamepad2, GraduationCap, Sparkles } from "lucide-react"
 import PageShell from "@/components/PageShell";
 import SocialLinks from "@/components/SocialLinks";
 import GameIcon from "@/components/GameIcon";
+import IconCardHeader, { type CardIcon } from "@/components/IconCardHeader";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Card, CardContent } from "@/components/ui/card";
 import { GAMES } from "@/lib/games";
 import { cn } from "@/lib/utils";
 
@@ -201,10 +202,7 @@ export default function AboutPage() {
         <AboutCard icon={Sparkles} title="Get in touch">
           <p>
             Ideas, bugs or just want to say hi? The{" "}
-            <Link
-              href="/contact"
-              className="font-bold text-gold underline underline-offset-2"
-            >
+            <Link href="/contact" className="font-bold text-gold underline underline-offset-2">
               Contact
             </Link>{" "}
             page has a form, my email and a place to report issues.
@@ -234,10 +232,7 @@ export default function AboutPage() {
 function Credits() {
   return (
     <Card id="credits" className="scroll-mt-4 md:col-span-2">
-      <CardHeader className="pb-2">
-        <Award className="h-6 w-6 text-gold" aria-hidden />
-        <CardTitle className="pt-2 font-display text-base tracking-[0.03em]">Credits</CardTitle>
-      </CardHeader>
+      <IconCardHeader icon={Award} title="Credits" />
       <CardContent className="text-sm leading-relaxed text-ink-2">
         <p>
           Gacha Savior is an unofficial fan project, not affiliated with or endorsed by HoYoverse. It&apos;s built on
@@ -294,20 +289,17 @@ function ExternalLink({ href, children }: { href: string; children: React.ReactN
 }
 
 function AboutCard({
-  icon: Icon,
+  icon,
   title,
   children,
 }: {
-  icon: React.ComponentType<{ className?: string; "aria-hidden"?: boolean }>;
+  icon: CardIcon;
   title: string;
   children: React.ReactNode;
 }) {
   return (
     <Card>
-      <CardHeader className="pb-2">
-        <Icon className="h-6 w-6 text-gold" aria-hidden />
-        <CardTitle className="pt-2 font-display text-base tracking-[0.03em]">{title}</CardTitle>
-      </CardHeader>
+      <IconCardHeader icon={icon} title={title} />
       <CardContent className="space-y-2 text-sm leading-relaxed text-ink-2">{children}</CardContent>
     </Card>
   );

@@ -6,7 +6,7 @@ import { useWishData } from "@/hooks/useWishData";
 import { accountHistory, type HistoryHow } from "@/lib/genshin/accountHistory";
 import { datesForOwned } from "@/lib/genshin/ownedDates";
 import { hasObtainedOrder } from "@/lib/genshin/roster";
-import { uigfTimezone } from "@/lib/genshin/wishes";
+import { serverOffsetOf } from "@/lib/genshin/wishes";
 import { getCharacterRarity } from "@/lib/genshinCharacters";
 
 export interface OwnedSince {
@@ -31,7 +31,7 @@ export function useOwnedSince(): { loading: boolean; since: Map<string, OwnedSin
     if (!data) return map;
     const history = accountHistory({
       pulls: wishes?.pulls ?? [],
-      serverOffset: wishes?.gameUid ? uigfTimezone(wishes.gameUid) : null,
+      serverOffset: serverOffsetOf(wishes?.gameUid),
       characters: data.characters.map((c) => ({ key: c.key, constellation: c.constellation })),
       weapons: [],
       placeByOrder: hasObtainedOrder(data),

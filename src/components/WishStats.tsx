@@ -7,6 +7,7 @@ import WishesPerMonth from "@/components/WishesPerMonth";
 import RarityIcon from "@/components/RarityIcon";
 import { getCharacterPortrait } from "@/lib/genshinCharacters";
 import { weaponIcon } from "@/lib/genshin/weapons";
+import { keyFromName } from "@/lib/genshin/itemKey";
 import { POOLS, fiftyFiftyRecord, pityBand, poolOf, poolStats, softPityStart, wishDate, wishSpending, type FiftyFifty, type PityBand, type Pull, type WishPool } from "@/lib/genshin/wishes";
 import { cn } from "@/lib/utils";
 
@@ -47,7 +48,7 @@ export function FiftyFiftyChip({ result }: { result: FiftyFifty }) {
 
 /** A 5★'s portrait or weapon icon, from its name with punctuation removed. */
 export function itemIcon(pull: Pull): string | null {
-  const key = pull.name.replace(/[^A-Za-z0-9]/g, "");
+  const key = keyFromName(pull.name);
   return pull.type === "Character" ? getCharacterPortrait(key) : weaponIcon(key);
 }
 

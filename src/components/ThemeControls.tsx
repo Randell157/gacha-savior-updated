@@ -113,12 +113,12 @@ export function ThemeCycleButton({ className }: { className?: string }) {
  */
 export const GAME_THEME_PREVIEW = process.env.NODE_ENV === "development";
 
-export const GAME_THEMES = [
+const GAME_THEMES = [
   { value: "genshin", label: "Genshin (Codex)" },
   { value: "hsr", label: "Star Rail" },
   { value: "zzz", label: "Zenless Zone Zero" },
 ] as const;
-export type GameTheme = (typeof GAME_THEMES)[number]["value"];
+type GameTheme = (typeof GAME_THEMES)[number]["value"];
 
 const GAME_THEME_KEY = "gachasavior:gameTheme";
 const gameThemeListeners = new Set<() => void>();
@@ -159,7 +159,7 @@ function applyGameTheme(theme: GameTheme) {
   else root.dataset.gameTheme = theme;
 }
 
-export function useGameTheme(): GameTheme {
+function useGameTheme(): GameTheme {
   return useSyncExternalStore(subscribeGameTheme, readGameTheme, () => "genshin");
 }
 

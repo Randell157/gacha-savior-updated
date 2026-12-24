@@ -6,7 +6,8 @@
 // nothing was read. Pull savings (Phase 10 step 8) fills its fields from it. Pure, so it
 // runs under `npm test`.
 
-import { dayNumber, SAVINGS_LIMITS } from "./pullSavings.ts";
+import { dayNumber } from "../dates.ts";
+import { SAVINGS_LIMITS } from "./pullSavings.ts";
 
 /** Larger files can't be a counts file; they're refused before reading. */
 export const CURRENCY_FILE_MAX_BYTES = 64 * 1024;

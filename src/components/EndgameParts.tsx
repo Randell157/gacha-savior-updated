@@ -5,7 +5,8 @@ import Image from "next/image";
 import enemyIcons from "@/data/genshin/enemyIcons.json";
 import { ELEMENT_CHIP, ELEMENT_CLASS, ElementPip } from "@/components/CharacterGameInfo";
 import { getCharacterDetails } from "@/lib/genshin/characterDetails";
-import { keyOf, type Enemy, type EndgameCharacter } from "@/lib/genshin/endgame";
+import type { Enemy, EndgameCharacter } from "@/lib/genshin/endgame";
+import { itemKey } from "@/lib/genshin/itemKey";
 import { getCharacterPortrait, getCharacterRarity, rarityEdge } from "@/lib/genshinCharacters";
 import { cn, formatCharacterDisplayName, ownEntry } from "@/lib/utils";
 
@@ -38,7 +39,7 @@ export function Label({ as: Tag = "h3", children, className }: { as?: "h3" | "h4
 
 /** One enemy: its icon (or a diamond when the site has none) and name, with a count above one. */
 function EnemyLine({ enemy }: { enemy: Enemy }) {
-  const id = keyOf(enemy.name);
+  const id = itemKey(enemy.name);
   return (
     <li className="flex items-center gap-2 py-0.5">
       <span className="relative h-[34px] w-[34px] shrink-0 overflow-hidden rounded-br-[6px] border border-line bg-art">

@@ -3,6 +3,7 @@ import { Lock } from "lucide-react";
 import CharacterAvatar from "@/components/CharacterAvatar";
 import WeaponIcon from "@/components/WeaponIcon";
 import { formatCharacterDisplayName } from "@/lib/utils";
+import { characterHref } from "@/lib/genshinCharacters";
 import { getWeaponRarity, weaponHref, weaponId, weaponName } from "@/lib/genshin/weapons";
 import { spareWords, weaponSpares, type RefineLine, type WeaponSpares } from "@/lib/genshin/weaponSpares";
 import type { GoodWeapon } from "@/lib/genshin/types";
@@ -81,7 +82,7 @@ export function SpareCopiesPanel({ spares, weaponKey }: { spares: WeaponSpares; 
                 <span className="font-medium">
                   {step.holder ? (
                     <Link
-                      href={`/genshin/characters/${encodeURIComponent(step.holder)}`}
+                      href={characterHref(step.holder)}
                       className="font-semibold text-gold hover:underline"
                     >
                       {step.who}

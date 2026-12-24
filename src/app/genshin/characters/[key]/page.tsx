@@ -18,6 +18,7 @@ import { CharacterScoreBox, usableScoreMode } from "@/components/CharacterScore"
 import { BaseStats, ChooseElementHint, ConstellationPicker, MarkedText, TalentKindLabel, TalentText } from "@/components/CharacterExtras";
 import CharacterGameInfo, { CharacterLore, characterFacts, ELEMENT_CLASS, Stars } from "@/components/CharacterGameInfo";
 import CharacterStepper from "@/components/CharacterStepper";
+import Chip from "@/components/Chip";
 import CharacterPlan from "@/components/CharacterPlan";
 import CharacterNotes from "@/components/CharacterNotes";
 import FavoriteStar from "@/components/FavoriteStar";
@@ -162,14 +163,6 @@ function CharacterDetail({ signedOut = false }: { signedOut?: boolean }) {
         </div>
       </div>
     </GenshinShell>
-  );
-}
-
-function Chip({ children }: { children: React.ReactNode }) {
-  return (
-    <span className="rounded-sm border border-line px-2 py-px text-[13px] text-ink-2">
-      {children}
-    </span>
   );
 }
 

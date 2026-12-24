@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { lazyFile, useLazyFile } from "@/hooks/useLazyFile";
 import {
   getCharacterBaseStats,
   getCharacterTexts,
@@ -10,13 +10,10 @@ import {
 } from "@/lib/genshin/characterExtras";
 import { rosterKey } from "@/lib/genshinCharacters";
 
-let cached: CharacterExtrasFile | null = null;
-
-async function loadExtras(): Promise<CharacterExtrasFile> {
-  const data = await import("@/data/genshin/characterExtras.json");
-  cached = data.default as unknown as CharacterExtrasFile;
-  return cached;
-}
+const EXTRAS = lazyFile(
+  async () => (await import("@/data/genshin/characterExtras.json")).default as unknown as CharacterExtrasFile,
+  "Couldn't load character details:"
+);
 
 export interface CharacterExtras extends CharacterTexts {
   loading: boolean;
@@ -35,24 +32,7 @@ export function useCharacterExtras(
   level: number,
   ascension: number
 ): CharacterExtras {
-  const [file, setFile] = useState(cached);
-  const [failed, setFailed] = useState(false);
-
-  useEffect(() => {
-    if (file) return;
-    let current = true;
-    loadExtras()
-      .then((loaded) => {
-        if (current) setFile(loaded);
-      })
-      .catch((error) => {
-        console.error("Couldn't load character details:", error);
-        if (current) setFailed(true);
-      });
-    return () => {
-      current = false;
-    };
-  }, [file]);
+  const { file, failed } = useLazyFile(EXTRAS);
 
   if (!file) return { loading: !failed, stats: null, talents: null, constellations: null };
   const id = rosterKey(characterKey);

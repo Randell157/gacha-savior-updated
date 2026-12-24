@@ -13,22 +13,14 @@
     --background: 41.5 39.4% 87.1%; /* #ebe3d1 ground */
     --foreground: 32.7 27.5% 15.7%; /* #33291d ink */
     --card: 42 55.6% 92.9%; /* #f7f1e3 panel */
-    --card-foreground: 32.7 27.5% 15.7%;
-    --popover: 42 55.6% 92.9%;
-    --popover-foreground: 32.7 27.5% 15.7%;
     --primary: 32.7 27.5% 15.7%; /* filled buttons are ink */
     --primary-foreground: 42 55.6% 92.9%;
     --secondary: 42.2 38.9% 81.4%; /* #e2d7bd */
-    --secondary-foreground: 32.7 27.5% 15.7%;
     --muted: 42 35.7% 83.5%; /* #e4dbc6 */
     --muted-foreground: 28.9 15.4% 34.3%; /* #65574a */
-    --accent: 42.2 38.9% 81.4%; /* hover and selected rows */
-    --accent-foreground: 32.7 27.5% 15.7%;
     --destructive: 7.5 61.2% 38.4%; /* #9e3526 */
     --destructive-foreground: 0 0% 100%;
-    --border: 40.4 39.3% 54.1%; /* #b89a5c gold rule, decorative */
     --input: 39.7 33.6% 43.1%; /* #937a49 control borders, 3:1 */
-    --ring: 40 61.8% 26.7%; /* #6e521a focus ring */
     --radius: 0.3125rem; /* 5px */
 
     /* Codex extras */
@@ -66,12 +58,6 @@
     --rarity-4-text: #6d5a98;
     --rarity-3-text: #42678f;
 
-    --chart-1: 40 61.8% 26.7%;
-    --chart-2: 210 66.5% 39.6%;
-    --chart-3: 10 59% 42%;
-    --chart-4: 268 42% 51%;
-    --chart-5: 168 59% 28%;
-
     --shadow-pop: 0 10px 28px -8px rgb(42 34 24 / 0.28);
     --art-ground: 42 48.5% 87.8%; /* #efe6d1 behind character art */
     --el-glow: 0%; /* no glow on parchment */
@@ -81,22 +67,12 @@
     --background: 253.3 20.9% 8.4%; /* #13111a night */
     --foreground: 41.4 47.5% 88%; /* #efe6d2 */
     --card: 255 19.4% 12.2%; /* #1c1925 */
-    --card-foreground: 41.4 47.5% 88%;
-    --popover: 255 19.4% 12.2%;
-    --popover-foreground: 41.4 47.5% 88%;
     --primary: 41.1 58.1% 63.5%; /* filled buttons are gold at night */
     --primary-foreground: 253.3 20.9% 8.4%;
     --secondary: 260 16.9% 17.5%; /* #2a2534 */
-    --secondary-foreground: 41.4 47.5% 88%;
     --muted: 257.1 17.9% 15.3%; /* #24202e */
     --muted-foreground: 41.1 17.6% 61%; /* #ada28a */
-    --accent: 260 16.9% 17.5%;
-    --accent-foreground: 41.4 47.5% 88%;
-    --destructive: 7.5 61.2% 38.4%;
-    --destructive-foreground: 0 0% 100%;
-    --border: 38.8 36.3% 35.1%; /* #7a6339 */
     --input: 40.8 36.4% 38.8%; /* #87703f */
-    --ring: 41.1 58.1% 63.5%; /* #d8b66c */
 
     --ink-2: 41.1 28.5% 75.9%; /* #d3c8b0 */
     --gold: 41.1 58.1% 63.5%; /* #d8b66c */
@@ -117,16 +93,28 @@
     --rarity-4-text: #b7a2ec;
     --rarity-3-text: #8fb8e0;
 
-    --chart-1: 41.1 58.1% 63.5%;
-    --chart-2: 210 78% 54%;
-    --chart-3: 10 74% 56%;
-    --chart-4: 268 70% 65%;
-    --chart-5: 168 59% 45%;
-
     --shadow-pop: 0 12px 32px -8px rgb(0 0 0 / 0.6);
     --art-ground: 255 19.4% 12.2%; /* the panel */
     --el-glow: 45%;
     --el-edge: 0px;
+  }
+}
+
+/* Colors that are always the same as another one, in every theme. Each selector that sets colors is listed, so a
+   part of a page with its own theme works out its own. */
+@layer base {
+  :root,
+  .light,
+  .dark,
+  [data-game-theme] {
+    --card-foreground: var(--foreground);
+    --popover: var(--card);
+    --popover-foreground: var(--foreground);
+    --secondary-foreground: var(--foreground);
+    --accent: var(--secondary); /* hover and selected rows */
+    --accent-foreground: var(--foreground);
+    --border: var(--line);
+    --ring: var(--gold); /* focus ring */
   }
 }
 
@@ -157,10 +145,7 @@
     --secondary: 218.2 36.7% 88.2%; /* #d6deec */
     --muted: 218.8 33.3% 90%; /* #dde3ee */
     --muted-foreground: 220.5 18.6% 39%; /* #515d76 */
-    --accent: 218.2 36.7% 88.2%; /* #d6deec */
-    --border: 216.5 29.9% 69.8%; /* #9badc9 */
     --input: 219.2 22% 53.7%; /* #6f81a3 */
-    --ring: 213.9 51.1% 35.3%; /* #2c5488 */
     --ink-2: 221.3 24.2% 25.9%; /* #323c52 */
     --gold: 213.9 51.1% 35.3%; /* #2c5488 */
     --line: 216.5 29.9% 69.8%; /* #9badc9 */
@@ -170,12 +155,6 @@
     --rail-line: 222.5 28.6% 32.9%; /* #3c4a6c */
     --rail-gold: 214.5 73.7% 80.6%; /* #a9c8f2 */
     --art-ground: 218.6 43.8% 93.7%; /* #e8edf6 */
-    --danger-text: 7.5 61.2% 38.4%; /* #9e3526 */
-    --card-foreground: 222.5 31.6% 14.9%;
-    --popover: 220 42.9% 97.3%;
-    --popover-foreground: 222.5 31.6% 14.9%;
-    --secondary-foreground: 222.5 31.6% 14.9%;
-    --accent-foreground: 222.5 31.6% 14.9%;
   }
   .dark[data-game-theme="hsr"] {
     --background: 225 44.4% 7.1%; /* #0a0e1a */
@@ -186,21 +165,12 @@
     --secondary: 224.6 37.6% 18.2%; /* #1d2640 */
     --muted: 224 38.5% 15.3%; /* #182036 */
     --muted-foreground: 221.5 23.4% 67.3%; /* #98a4bf */
-    --accent: 224.6 37.6% 18.2%; /* #1d2640 */
-    --border: 222.5 28.6% 32.9%; /* #3c4a6c */
     --input: 221.5 22.4% 45.5%; /* #5a6a8e */
-    --ring: 214.5 73.7% 80.6%; /* #a9c8f2 */
     --ink-2: 221.5 31.7% 83.9%; /* #c9d1e3 */
     --gold: 214.5 73.7% 80.6%; /* #a9c8f2 */
     --line: 222.5 28.6% 32.9%; /* #3c4a6c */
     --rail: 226.7 42.9% 4.1%; /* #06080f */
     --art-ground: 223.6 37.9% 11.4%; /* #121828 */
-    --danger-text: 9.4 77.9% 66.3%; /* #ec7b66 */
-    --card-foreground: 220 45.5% 93.5%;
-    --popover: 223.6 37.9% 11.4%;
-    --popover-foreground: 220 45.5% 93.5%;
-    --secondary-foreground: 220 45.5% 93.5%;
-    --accent-foreground: 220 45.5% 93.5%;
   }
   [data-game-theme="zzz"] {
     --background: 60 12% 90.2%; /* #e9e9e3 */
@@ -211,10 +181,7 @@
     --secondary: 60 12.5% 84.3%; /* #dcdcd2 */
     --muted: 60 11.4% 86.3%; /* #e0e0d8 */
     --muted-foreground: 60 3.7% 32.2%; /* #55554f */
-    --accent: 60 12.5% 84.3%; /* #dcdcd2 */
-    --border: 60 7.8% 69.8%; /* #b8b8ac */
     --input: 60 3.8% 41.6%; /* #6e6e66 */
-    --ring: 78 100% 17.6%; /* #3f5a00 */
     --ink-2: 60 2.2% 17.6%; /* #2e2e2c */
     --gold: 78 100% 17.6%; /* #3f5a00 */
     --line: 60 7.8% 69.8%; /* #b8b8ac */
@@ -224,12 +191,6 @@
     --rail-line: 60 4.5% 21.8%; /* #3a3a35 */
     --rail-gold: 73.2 85.8% 58.4%; /* #c8f03a */
     --art-ground: 60 16.7% 92.9%; /* #f0f0ea */
-    --danger-text: 7.5 61.2% 38.4%; /* #9e3526 */
-    --card-foreground: 0 0% 7.8%;
-    --popover: 60 28.6% 97.3%;
-    --popover-foreground: 0 0% 7.8%;
-    --secondary-foreground: 0 0% 7.8%;
-    --accent-foreground: 0 0% 7.8%;
   }
   .dark[data-game-theme="zzz"] {
     --background: 0 0% 5.1%; /* #0d0d0d */
@@ -240,21 +201,12 @@
     --secondary: 0 0% 14.9%; /* #262626 */
     --muted: 0 0% 12.2%; /* #1f1f1f */
     --muted-foreground: 60 6.1% 61.6%; /* #a3a397 */
-    --accent: 0 0% 14.9%; /* #262626 */
-    --border: 60 4.3% 22.9%; /* #3d3d38 */
     --input: 60 4.4% 44.3%; /* #76766c */
-    --ring: 73.2 85.8% 58.4%; /* #c8f03a */
     --ink-2: 60 10.4% 81.2%; /* #d4d4ca */
     --gold: 73.2 85.8% 58.4%; /* #c8f03a */
     --line: 60 4.3% 22.9%; /* #3d3d38 */
     --rail: 0 0% 0%; /* #000000 */
     --art-ground: 0 0% 9%; /* #171717 */
-    --danger-text: 9.4 77.9% 66.3%; /* #ec7b66 */
-    --card-foreground: 60 23.5% 93.3%;
-    --popover: 0 0% 9%;
-    --popover-foreground: 60 23.5% 93.3%;
-    --secondary-foreground: 60 23.5% 93.3%;
-    --accent-foreground: 60 23.5% 93.3%;
   }
   /* Heading fonts: next/font sets --font-display on <body>, so the override sits on body too. */
   [data-game-theme="hsr"] body {
@@ -268,9 +220,12 @@
 @layer components {
   /* Ornaments: anything marked .ornament (diamonds in the top bar, breadcrumbs, footer, .diamond) takes
      the game's shape. Star Rail: a four-point star. ZZZ: a slanted bar. */
+  [data-game-theme="hsr"] {
+    --star: polygon(50% 0, 62% 38%, 100% 50%, 62% 62%, 50% 100%, 38% 62%, 0 50%, 38% 38%);
+  }
   [data-game-theme="hsr"] :is(.ornament, .diamond) {
     --tw-rotate: 0deg;
-    clip-path: polygon(50% 0, 62% 38%, 100% 50%, 62% 62%, 50% 100%, 38% 62%, 0 50%, 38% 38%);
+    clip-path: var(--star);
     scale: 1.5;
   }
   [data-game-theme="zzz"] :is(.ornament, .diamond) {
@@ -292,7 +247,7 @@
     --tw-rotate: 0deg;
     border: 0;
     background: hsl(var(--gold));
-    clip-path: polygon(50% 0, 62% 38%, 100% 50%, 62% 62%, 50% 100%, 38% 62%, 0 50%, 38% 38%);
+    clip-path: var(--star);
     scale: 1.4;
   }
   [data-game-theme="zzz"] .frame {
@@ -513,8 +468,8 @@ input[type="checkbox"][data-offline-lock]:checked::before {
   animation-timing-function: cubic-bezier(0.23, 1, 0.32, 1);
 }
 
-/* "Reduce motion": things still fade, but nothing moves or grows. The ☰ menu still slides, at the
-   user's request: it only moves when pressed, and sliding shows where it came from. */
+/* "Reduce motion": things still fade, but nothing moves or grows. The side sheet (ui/sheet.tsx, which no
+   page uses since 1.3) still slides, at the user's request: it only moves when pressed, and sliding shows where it came from. */
 @media (prefers-reduced-motion: reduce) {
   .press:active:not(:disabled) {
     transform: none;

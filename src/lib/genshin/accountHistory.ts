@@ -1,5 +1,7 @@
 import { DAY, type TimelinePoint } from "./timeline.ts";
-import { byOrder, itemKey, poolOf, pullDate, type Pull, type WishPool } from "./wishes.ts";
+import { localDay, utcDay } from "../dates.ts";
+import { itemKey, keyFromName } from "./itemKey.ts";
+import { byOrder, poolOf, pullDate, type Pull, type WishPool } from "./wishes.ts";
 
 // The Timeline tab's "Your account" view (Phase 9 step 6, .mockups/account-history.html):
 // when the player got each character (and each constellation) and each 4★ and
@@ -93,19 +95,9 @@ const matchKey = (s: string) => {
   return k.startsWith("traveler") ? "traveler" : k;
 };
 
-/** A key for something not in the upload, from its wish's name: "Hu Tao" to "HuTao". */
-const keyFromName = (name: string) => name.replace(/[^A-Za-z0-9]/g, "");
-
-const pad = (n: number) => String(n).padStart(2, "0");
-
 /** A moment's day, "YYYY-MM-DD", on the server's clock when its offset is known, else this device's. */
 export function dayOf(t: number, serverOffset: number | null): string {
-  if (serverOffset === null) {
-    const d = new Date(t);
-    return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
-  }
-  const d = new Date(t + serverOffset * 3600 * 1000);
-  return `${d.getUTCFullYear()}-${pad(d.getUTCMonth() + 1)}-${pad(d.getUTCDate())}`;
+  return serverOffset === null ? localDay(new Date(t)) : utcDay(new Date(t + serverOffset * 3600 * 1000));
 }
 
 /** A moment inside a day: its noon, on the server's clock when its offset is known, else this device's. */

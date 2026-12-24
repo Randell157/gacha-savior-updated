@@ -3,18 +3,18 @@
 
 export type InstallMode = "prompt" | "ios" | "hidden";
 
-export type PlatformSignals = {
+type PlatformSignals = {
   userAgent: string;
   platform?: string;
   maxTouchPoints?: number;
 };
 
-export type StandaloneSignals = {
+type StandaloneSignals = {
   displayModeStandalone: boolean;
   navigatorStandalone?: boolean;
 };
 
-export type InstallSignals = {
+type InstallSignals = {
   standalone: boolean;
   installed: boolean;
   hasDeferredPrompt: boolean;

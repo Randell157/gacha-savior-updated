@@ -70,7 +70,7 @@ function GenshinCard() {
   // The strip shows the user's own characters, or the roster before an upload.
   const strip = data
     ? data.characters.slice(0, STRIP_SIZE).map((c) => c.key)
-    : GENSHIN_CHARACTERS.filter((c) => c.rarity).slice(0, STRIP_SIZE).map((c) => c.key);
+    : GENSHIN_CHARACTERS.slice(0, STRIP_SIZE).map((c) => c.key);
   const showcaseKeys = data
     ? showcase.map((key) => (key && data.characters.some((c) => c.key === key) ? key : null))
     : [];

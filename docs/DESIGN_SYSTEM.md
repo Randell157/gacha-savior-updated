@@ -15,7 +15,7 @@ The tokens live in [`src/app/globals.css`](../src/app/globals.css) (CSS variable
 
 ## Color
 
-Theme colors are HSL triples in CSS variables, so Tailwind can add opacity (`bg-card/80`, `border-line/45`). The element and rarity colors are plain hex, so they take no opacity modifier (`border-rarity-5/50` doesn't work); mix them with `color-mix()` in CSS if needed. The `.light` class repeats the light values, so a part of a page can show the light theme inside the dark one (only `/dev/design` does this).
+Theme colors are HSL triples in CSS variables, so Tailwind can add opacity (`bg-card/80`, `border-line/45`). The element and rarity colors are plain hex, so they take no opacity modifier (`border-rarity-5/50` doesn't work); mix them with `color-mix()` in CSS if needed. The `.light` class repeats the light values, so a part of a page can show the light theme inside the dark one (only `/dev/design` does this). Eight tokens always equal another one, in every theme, and are set once from it in `globals.css`: `--border` from `--line`, `--ring` from `--gold`, `--popover` from `--card`, `--accent` from `--secondary`, and the card, popover, secondary and accent `-foreground` tokens from `--foreground`.
 
 ### Surfaces and lines
 

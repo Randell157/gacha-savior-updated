@@ -1,9 +1,10 @@
 import { Bug, Mail, MessageCircle } from "lucide-react";
 import PageShell from "@/components/PageShell";
 import CopyButton from "@/components/CopyButton";
+import IconCardHeader, { type CardIcon } from "@/components/IconCardHeader";
 import SocialLinks from "@/components/SocialLinks";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { Card, CardContent, CardDescription } from "@/components/ui/card";
 
 const FORM_URL = "https://forms.gle/7Wh2EEq3xt5XqNdW6";
 const EMAIL = "gachasaviorapp@gmail.com";
@@ -57,22 +58,19 @@ export default function ContactPage() {
 }
 
 function ContactCard({
-  icon: Icon,
+  icon,
   title,
   text,
   children,
 }: {
-  icon: React.ComponentType<{ className?: string; "aria-hidden"?: boolean }>;
+  icon: CardIcon;
   title: string;
   text: React.ReactNode;
   children: React.ReactNode;
 }) {
   return (
     <Card className="flex flex-col">
-      <CardHeader className="pb-2">
-        <Icon className="h-6 w-6 text-gold" aria-hidden />
-        <CardTitle className="pt-2 font-display text-base tracking-[0.03em]">{title}</CardTitle>
-      </CardHeader>
+      <IconCardHeader icon={icon} title={title} />
       <CardContent className="flex flex-1 flex-col items-start gap-4">
         <CardDescription className="flex-1 text-ink-2">{text}</CardDescription>
         {children}

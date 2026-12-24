@@ -1,7 +1,8 @@
 "use client";
 
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useMemo, useState } from "react";
 import Segmented from "@/components/Segmented";
+import { useBoxWidth } from "@/hooks/useBoxWidth";
 import { monthlyCounts, type Pull, type WishPool } from "@/lib/genshin/wishes";
 import { MONTHS } from "@/lib/months";
 import { cn } from "@/lib/utils";
@@ -31,17 +32,8 @@ type Props = {
 
 export default function WishesPerMonth({ pulls, pool, label, picked, onPickMonth }: Props) {
   const [range, setRange] = useState<Range>("24");
-  const [width, setWidth] = useState(0);
   const [hover, setHover] = useState<number | null>(null);
-  const box = useRef<HTMLDivElement>(null);
-
-  useEffect(() => {
-    const el = box.current;
-    if (!el) return;
-    const observer = new ResizeObserver(([entry]) => setWidth(Math.floor(entry.contentRect.width)));
-    observer.observe(el);
-    return () => observer.disconnect();
-  }, []);
+  const { box, width } = useBoxWidth();
 
   const all = useMemo(() => monthlyCounts(pulls, pool), [pulls, pool]);
   const months = range === "all" ? all : all.slice(-Number(range));

@@ -22,7 +22,7 @@ import { useOfflineLock } from "@/hooks/useOfflineLock";
 import { useSampleWishes } from "@/hooks/useSampleWishes";
 import { useRememberedState } from "@/hooks/useRememberedState";
 import { useWishData } from "@/hooks/useWishData";
-import { localDay } from "@/lib/genshin/pullSavings";
+import { localDay } from "@/lib/dates";
 import { isGameUid, nameLookup, parsePaimon, parseUigfText, toUigf, wishDate, type ParseUigfResult, type Pull, type WishAccount, type WishItem } from "@/lib/genshin/wishes";
 import { formatUploadTime, cn } from "@/lib/utils";
 import { readXlsx } from "@/lib/xlsx";

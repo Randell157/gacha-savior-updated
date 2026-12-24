@@ -1,4 +1,5 @@
 import data from "@/data/genshin/weapons.json";
+import { itemKey } from "@/lib/genshin/itemKey";
 import { formatWeaponDisplayName, ownEntry } from "@/lib/utils";
 
 /** A weapon's details, from genshin-db via `npm run data:genshin`. */
@@ -13,14 +14,8 @@ export interface WeaponInfo {
 
 const WEAPONS: Record<string, WeaponInfo> = data.weapons;
 
-/**
- * A weapon's id: its name lowercased with everything but letters and digits
- * removed, so a GOOD key ("FlameForgedInsight") matches the data
- * ("Flame-Forged Insight"). Icons are saved under the same id.
- */
-export function weaponId(keyOrName: string): string {
-  return keyOrName.toLowerCase().replace(/[^a-z0-9]/g, "");
-}
+/** A weapon's id, from its name or a GOOD key. Icons are saved under the same id. */
+export const weaponId = itemKey;
 
 export function getWeapon(key: string): WeaponInfo | undefined {
   return ownEntry(WEAPONS, weaponId(key));

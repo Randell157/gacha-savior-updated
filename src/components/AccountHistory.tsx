@@ -20,14 +20,14 @@ import {
   type HistoryMetric,
   type UndatedItem,
 } from "@/lib/genshin/accountHistory";
-import { datesForOwned, type OwnedDates } from "@/lib/genshin/ownedDates";
+import { datesForOwned, formatOwnedDay, type OwnedDates } from "@/lib/genshin/ownedDates";
 import { hasObtainedOrder } from "@/lib/genshin/roster";
 import { axisTicks, DAY, type TimelinePoint } from "@/lib/genshin/timeline";
 import type { GenshinData } from "@/lib/genshin/types";
 import { getWeapon, getWeaponRarity, weaponHref, weaponIcon, weaponName } from "@/lib/genshin/weapons";
-import { POOLS, uigfTimezone, type Pull } from "@/lib/genshin/wishes";
+import { POOLS, serverOffsetOf, type Pull } from "@/lib/genshin/wishes";
 import { characterHref, getCharacterPortrait, getCharacterRarity } from "@/lib/genshinCharacters";
-import { MONTHS } from "@/lib/months";
+import { MONTH_NAMES, MONTHS } from "@/lib/months";
 import { cn, formatCharacterDisplayName } from "@/lib/utils";
 
 // The Timeline tab's "Your account" view (Phase 9 step 6, picks A and 1 from
@@ -37,7 +37,6 @@ import { cn, formatCharacterDisplayName } from "@/lib/utils";
 // shows as a list or a grid of portraits (pick A, icon + word, X from
 // .mockups/account-history-grid.html).
 
-const MONTH_NAMES = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
 /** Months shown at a time, and rows of the "No date" list */
 const PAGE = 6;
 const UNDATED_PAGE = 24;
@@ -46,8 +45,6 @@ const link = "font-bold text-gold underline underline-offset-2";
 const parts = (day: string) => day.split("-").map(Number) as [number, number, number];
 /** "Mar 4" */
 const shortDay = (day: string) => `${MONTHS[parts(day)[1] - 1]} ${parts(day)[2]}`;
-/** "Mar 4, 2025" */
-const fullDay = (day: string) => `${shortDay(day)}, ${parts(day)[0]}`;
 /** "Mar 2025" */
 const monthOf = (day: string) => `${MONTHS[parts(day)[1] - 1]} ${parts(day)[0]}`;
 
@@ -90,7 +87,7 @@ export default function AccountHistory({
     () =>
       accountHistory({
         pulls,
-        serverOffset: gameUid ? uigfTimezone(gameUid) : null,
+        serverOffset: serverOffsetOf(gameUid),
         characters: data.characters.map((c) => ({ key: c.key, constellation: c.constellation })),
         weapons: data.weapons.map((w) => w.key),
         placeByOrder,
@@ -413,8 +410,8 @@ function whenText(entry: HistoryEntry, firstCharacterWish: string | null) {
     if (ay === by) return `between ${MONTHS[am - 1]} and ${MONTHS[bm - 1]}`;
     return `between ${monthOf(after)} and ${monthOf(before)}`;
   }
-  if (before) return before === firstCharacterWish ? "before your first wish" : `before ${fullDay(before)}`;
-  return `after ${fullDay(after!)}`;
+  if (before) return before === firstCharacterWish ? "before your first wish" : `before ${formatOwnedDay(before)}`;
+  return `after ${formatOwnedDay(after!)}`;
 }
 
 /** A character's or weapon's name, link and icon. `linked` false leaves a character without a link. */

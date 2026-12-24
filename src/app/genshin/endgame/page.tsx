@@ -16,7 +16,7 @@ import { useWishData } from "@/hooks/useWishData";
 import { getCharacterDetails, isTraveler } from "@/lib/genshin/characterDetails";
 import { coveringNow, serverClock, type EndgameCharacter } from "@/lib/genshin/endgame";
 import { ABYSS_CYCLES, THEATER_SEASONS } from "@/lib/genshin/endgameData";
-import { uigfTimezone } from "@/lib/genshin/wishes";
+import { serverOffsetOf } from "@/lib/genshin/wishes";
 
 // The Endgame modes tab (Phase 11 step 5): this cycle's Spiral Abyss and this
 // season's Imaginarium Theater from the hand-written files, and the player's
@@ -44,7 +44,7 @@ function Endgame({ signedIn }: { signedIn: boolean }) {
   const [view, setView] = useRememberedState<EndgameView>("endgame:view", "abyss");
 
   // Both modes reset at 04:00 on the account's server; the saved wish history's UID says which server, else the viewer's clock.
-  const offset = signedIn && wishes?.gameUid ? uigfTimezone(wishes.gameUid) : null;
+  const offset = signedIn ? serverOffsetOf(wishes?.gameUid) : null;
   const clock = serverClock(now, offset);
   const cycle = coveringNow(ABYSS_CYCLES, now, offset);
   const season = coveringNow(THEATER_SEASONS, now, offset);

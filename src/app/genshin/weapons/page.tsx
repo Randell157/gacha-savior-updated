@@ -2,7 +2,7 @@
 
 import { useMemo, useState } from "react";
 import Link from "next/link";
-import { ChevronDown, LayoutGrid, Rows3 } from "lucide-react";
+import { LayoutGrid, Rows3 } from "lucide-react";
 import { useGenshinData } from "@/hooks/useGenshinData";
 import { useRememberedState } from "@/hooks/useRememberedState";
 import { Button } from "@/components/ui/button";
@@ -26,7 +26,7 @@ import RequireAuth from "@/components/RequireAuth";
 import Segmented from "@/components/Segmented";
 import SearchInput from "@/components/SearchInput";
 import ToggleSwitch from "@/components/ToggleSwitch";
-import { ClearFilters, FilterChip, FilterRow, NoMatches, WEAPON_TYPES } from "@/components/FilterChip";
+import { ClearFilters, FilterChip, FilterRow, FiltersButton, NoMatches, WEAPON_TYPES } from "@/components/FilterChip";
 import CharacterAvatar from "@/components/CharacterAvatar";
 import WeaponIcon from "@/components/WeaponIcon";
 import SignedOutBanner, { EmptyList } from "@/components/SignedOutBanner";
@@ -207,15 +207,7 @@ function Weapons({ signedOut = false }: { signedOut?: boolean }) {
             </SelectContent>
           </Select>
         </div>
-        <Button
-          variant="outline"
-          aria-expanded={filtersOpen}
-          onClick={() => setFiltersOpen((open) => !open)}
-          className={cn("sm:hidden", filterCount > 0 && "border-gold text-gold")}
-        >
-          Filters{filterCount > 0 && ` (${filterCount})`}
-          <ChevronDown className={cn("ml-2 h-4 w-4 transition-transform duration-150 ease-out-strong motion-reduce:transition-none", filtersOpen && "rotate-180")} aria-hidden />
-        </Button>
+        <FiltersButton open={filtersOpen} onToggle={() => setFiltersOpen((open) => !open)} count={filterCount} className="sm:hidden" />
         {/* Below the button on phones, and part of this row from sm up. */}
         <div className={cn(!filtersOpen && "hidden", "order-last w-full space-y-1 sm:contents")}>
           {/* From sm up the same order as Characters and Artifacts: Show first, then search and sort. */}

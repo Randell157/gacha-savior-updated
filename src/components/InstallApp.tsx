@@ -29,10 +29,9 @@ type InstallWindow = Window & {
   __gsInstallNotify?: (() => void) | null;
 };
 
+const STANDALONE = "(display-mode: standalone)";
 const DEFAULT_HOST = "gacha-savior-updated.vercel.app";
 
-let attached = false;
-let attachedFallback = false;
 let standaloneQuery: MediaQueryList | null = null;
 const listeners = new Set<() => void>();
 
@@ -55,37 +54,23 @@ function onAppInstalled() {
   notify();
 }
 
-function onDisplayModeChange() {
-  notify();
-}
-
 function attachListeners() {
-  if (attached || typeof window === "undefined") return;
-  attached = true;
   const w = window as InstallWindow;
   w.__gsInstallNotify = notify;
+  // A fallback for when the <head> script didn't run.
   if (!w.__gsInstallHooked) {
-    attachedFallback = true;
     window.addEventListener("beforeinstallprompt", onBeforeInstallPrompt);
     window.addEventListener("appinstalled", onAppInstalled);
   }
-  if (typeof window.matchMedia === "function") {
-    standaloneQuery = window.matchMedia("(display-mode: standalone)");
-    standaloneQuery.addEventListener?.("change", onDisplayModeChange);
-  }
+  standaloneQuery = window.matchMedia(STANDALONE);
+  standaloneQuery.addEventListener?.("change", notify);
 }
 
 function detachListeners() {
-  if (!attached || typeof window === "undefined") return;
-  attached = false;
-  const w = window as InstallWindow;
-  w.__gsInstallNotify = null;
-  if (attachedFallback) {
-    attachedFallback = false;
-    window.removeEventListener("beforeinstallprompt", onBeforeInstallPrompt);
-    window.removeEventListener("appinstalled", onAppInstalled);
-  }
-  standaloneQuery?.removeEventListener?.("change", onDisplayModeChange);
+  (window as InstallWindow).__gsInstallNotify = null;
+  window.removeEventListener("beforeinstallprompt", onBeforeInstallPrompt);
+  window.removeEventListener("appinstalled", onAppInstalled);
+  standaloneQuery?.removeEventListener?.("change", notify);
   standaloneQuery = null;
 }
 
@@ -99,13 +84,10 @@ function subscribeInstall(listener: () => void) {
 }
 
 function readInstallMode(): InstallMode {
-  if (typeof window === "undefined") return "hidden";
   const w = window as InstallWindow;
   const nav = navigator as Navigator & { standalone?: boolean };
-  const displayModeStandalone =
-    typeof window.matchMedia === "function" && window.matchMedia("(display-mode: standalone)").matches;
   return getInstallMode({
-    standalone: isStandaloneApp({ displayModeStandalone, navigatorStandalone: nav.standalone }),
+    standalone: isStandaloneApp({ displayModeStandalone: window.matchMedia(STANDALONE).matches, navigatorStandalone: nav.standalone }),
     installed: Boolean(w.__gsInstalled),
     hasDeferredPrompt: Boolean(w.__gsInstallPrompt),
     isIos: isIosDevice({
@@ -135,7 +117,6 @@ export function InstallAppListener() {
 
 /** Triggers the deferred Chromium install prompt synchronously inside the user gesture. */
 export async function triggerInstallPrompt(): Promise<"accepted" | "dismissed" | null> {
-  if (typeof window === "undefined") return null;
   const w = window as InstallWindow;
   const event = w.__gsInstallPrompt ?? null;
   if (!event) return null;

@@ -1,18 +1,9 @@
+import { ChevronDown } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { rarityText } from "@/lib/genshinCharacters";
 import { cn } from "@/lib/utils";
 
 export const WEAPON_TYPES = ["Sword", "Claymore", "Polearm", "Bow", "Catalyst"];
-
-/** Rarity chips: edged and written in the rarity's color (Codex), plain below 3★. */
-/**
- * The star's shade on a rarity chip. Only the star wears it, and only while the chip
- * isn't pressed, so an unpressed 5★ doesn't look switched on (design critique of
- * 2026-12-17, `.mockups/filter-bar.html`; the whole chip used to be colored).
- */
-const RARITY_STAR: Record<string, string> = {
-  "5": "text-rarity-5-text",
-  "4": "text-rarity-4-text",
-  "3": "text-rarity-3-text",
-};
 
 /**
  * A toggle chip for filters: a square chip with a control border, filled with
@@ -53,7 +44,9 @@ export function FilterChip({
         // read as separate words ("5 ★").
         <span>
           {children}
-          <span className={cn(!pressed && RARITY_STAR[String(rarity)])}>★</span>
+          {/* Only the star wears the rarity's shade, and only on an unpressed chip, so an unpressed 5★ doesn't look
+              switched on (design critique of 2026-12-17, `.mockups/filter-bar.html`). */}
+          <span className={cn(!pressed && rarityText(Number(rarity)))}>★</span>
         </span>
       )}
     </button>
@@ -70,6 +63,34 @@ export function FilterRow({ label, children }: { label: string; children: React.
       <span className="w-16 shrink-0 text-xs font-bold text-muted-foreground">{label}</span>
       {children}
     </div>
+  );
+}
+
+/** "Filters (N) ⌄", the button that opens the filters on phones. The page keeps whether they're open and draws them itself. */
+export function FiltersButton({
+  open,
+  onToggle,
+  count,
+  className,
+}: {
+  open: boolean;
+  onToggle: () => void;
+  count: number;
+  className?: string;
+}) {
+  return (
+    <Button
+      variant="outline"
+      aria-expanded={open}
+      onClick={onToggle}
+      className={cn(className, count > 0 && "border-gold text-gold")}
+    >
+      Filters{count > 0 && ` (${count})`}
+      <ChevronDown
+        className={cn("ml-2 h-4 w-4 transition-transform duration-150 ease-out-strong motion-reduce:transition-none", open && "rotate-180")}
+        aria-hidden
+      />
+    </Button>
   );
 }
 

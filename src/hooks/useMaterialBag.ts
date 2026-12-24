@@ -1,9 +1,12 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { lazyFile, useLazyFile } from "@/hooks/useLazyFile";
 import type { MaterialBag } from "@/lib/genshin/materialBag";
 
-let cached: MaterialBag | null = null;
+const BAG = lazyFile(
+  async () => (await import("@/data/genshin/materialBag.json")).default.items as unknown as MaterialBag,
+  "Couldn't load the material groups:"
+);
 
 /**
  * The Materials tab's groups (`materialBag.json`, about 50 KB), fetched the
@@ -11,25 +14,6 @@ let cached: MaterialBag | null = null;
  * set if it couldn't be loaded.
  */
 export function useMaterialBag(): { bag: MaterialBag | null; failed: boolean } {
-  const [bag, setBag] = useState(cached);
-  const [failed, setFailed] = useState(false);
-
-  useEffect(() => {
-    if (bag) return;
-    let current = true;
-    import("@/data/genshin/materialBag.json")
-      .then((data) => {
-        cached = data.default.items as unknown as MaterialBag;
-        if (current) setBag(cached);
-      })
-      .catch((error) => {
-        console.error("Couldn't load the material groups:", error);
-        if (current) setFailed(true);
-      });
-    return () => {
-      current = false;
-    };
-  }, [bag]);
-
-  return { bag, failed };
+  const { file, failed } = useLazyFile(BAG);
+  return { bag: file, failed };
 }

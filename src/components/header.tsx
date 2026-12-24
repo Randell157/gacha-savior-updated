@@ -32,16 +32,22 @@ const INFO_LINKS: NavLink[] = [
   { href: "/contact", label: "Contact" },
 ];
 
-/** The site links for outside a game. Signed out, the features live on the home page and there's no hub. */
-function siteLinks(signedIn: boolean): NavLink[] {
-  return signedIn
-    ? [{ href: "/dashboard", label: "Your games" }, ...INFO_LINKS]
-    : INFO_LINKS.map((link) => (link.href === "/features" ? { ...link, href: "/#features" } : link));
+/** Signed out, the features live on the home page. */
+function infoLinks(signedIn: boolean): NavLink[] {
+  return signedIn ? INFO_LINKS : INFO_LINKS.map((link) => (link.href === "/features" ? { ...link, href: "/#features" } : link));
 }
+
+/** The site links for outside a game. Signed out there's no hub. */
+function siteLinks(signedIn: boolean): NavLink[] {
+  return [...(signedIn ? [{ href: "/dashboard", label: "Your games" }] : []), ...infoLinks(signedIn)];
+}
+
+/** A link's `prefetch`: off for the home page and its sections, the usual for the rest. */
+const prefetchFor = (href: string) => (href === "/" || href.startsWith("/#") ? false : undefined);
 
 /**
  * More links than this don't fit the one-row bar (1,280 px and up, capped at 1,180 px wide):
- * Genshin's eight need about 680 px, and the bar's middle has 510 to 560. Those
+ * eight already need about 680 px, and the bar's middle has 510 to 560. Those
  * keep the second row under the bar at every width, as on tablets, so none hides
  * in a menu (option A from `.mockups/header-more-menu.html`, critique of
  * 2026-12-17; it replaced the "More" menu of `.mockups/header-eight-links.html`).
@@ -72,7 +78,6 @@ export default function Header() {
   const home = signedIn ? "/dashboard" : "/";
   const links = game?.sections ?? siteLinks(signedIn);
   const overviewHref = game?.sections?.[0]?.href;
-  const navLabel = game ? game.name : "Site";
   // Too many links for one row: keep the second row at every width.
   const twoRows = links.length > MAX_BAR_LINKS;
 
@@ -95,7 +100,7 @@ export default function Header() {
             <>
               <Link
                 href={home}
-                prefetch={home === "/" ? false : undefined}
+                prefetch={prefetchFor(home)}
                 aria-label={signedIn ? "Gacha Savior, your games" : "Gacha Savior home"}
                 className={cn("-m-1.5 shrink-0 rounded-sm p-1.5", RAIL_FOCUS)}
               >
@@ -105,7 +110,11 @@ export default function Header() {
               <GameMenu game={game} home={home} signedIn={signedIn} />
             </>
           ) : (
-            <Link href={home} prefetch={home === "/" ? false : undefined} className={cn("-m-1 flex min-w-0 items-center gap-2.5 rounded-sm p-1", RAIL_FOCUS)}>
+            <Link
+              href={home}
+              prefetch={prefetchFor(home)}
+              className={cn("-m-1 flex min-w-0 items-center gap-2.5 rounded-sm p-1", RAIL_FOCUS)}
+            >
               <Logo />
               <span className="truncate font-display text-[15px] font-semibold tracking-[0.06em] max-sm:sr-only">
                 Gacha Savior
@@ -119,7 +128,7 @@ export default function Header() {
             the bar, moved right of center when the name needs the room (the left column is never narrower than its
             content). Phones: the ☰ menu instead. Tab order follows the wide layout. */}
         <nav
-          aria-label={navLabel}
+          aria-label={game ? game.name : "Site"}
           className={cn(
             "order-3 col-span-full -mx-2 hidden h-11 items-center overflow-x-auto sm:flex",
             !twoRows && "xl:order-none xl:col-span-1 xl:mx-0 xl:h-full"
@@ -132,7 +141,7 @@ export default function Header() {
                 {i > 0 && <Separator />}
                 <Link
                   href={link.href}
-                  prefetch={link.href === "/" || link.href.startsWith("/#") ? false : undefined}
+                  prefetch={prefetchFor(link.href)}
                   aria-current={current ? "page" : undefined}
                   className={barLink(current, twoRows)}
                 >
@@ -153,8 +162,8 @@ export default function Header() {
               <DropdownMenuTrigger asChild>
                 <Button ref={accountTriggerRef} variant="ghost" className={cn("h-9 gap-2 px-1.5 text-sm font-semibold", RAIL_BUTTON, "text-rail-foreground")}>
                   <ProfilePicture size={28} />
-                  <span className="max-w-28 truncate max-sm:sr-only">{/* Never the email: a cut-off sign-up has no username, and the email shouldn't show on a shared screen. */}
-                  {username || "Account"}</span>
+                  {/* Never the email: a cut-off sign-up has no username, and the email shouldn't show on a shared screen. */}
+                  <span className="max-w-28 truncate max-sm:sr-only">{username || "Account"}</span>
                   <ChevronDown className="h-4 w-4 max-sm:hidden" aria-hidden />
                 </Button>
               </DropdownMenuTrigger>
@@ -175,7 +184,7 @@ export default function Header() {
                   </Link>
                 </DropdownMenuItem>
                 <DropdownMenuSeparator />
-                <DropdownMenuLabel className="pb-1 text-xs text-muted-foreground">Theme</DropdownMenuLabel>
+                <MenuHeading>Theme</MenuHeading>
                 <ThemeMenuItems />
                 <DropdownMenuSeparator />
                 <SideArtMenuItem />
@@ -183,7 +192,7 @@ export default function Header() {
                 {GAME_THEME_PREVIEW && (
                   <>
                     <DropdownMenuSeparator />
-                    <DropdownMenuLabel className="pb-1 text-xs text-muted-foreground">Game theme (preview)</DropdownMenuLabel>
+                    <MenuHeading>Game theme (preview)</MenuHeading>
                     <GameThemeMenuItems />
                   </>
                 )}
@@ -212,7 +221,8 @@ export default function Header() {
                   onSelect={() => {
                     openingDialog.current = logOut();
                   }}
-                  className="cursor-pointer text-danger-text focus:text-danger-text">
+                  className="cursor-pointer text-danger-text focus:text-danger-text"
+                >
                   <LogOut className="mr-2 h-4 w-4" />
                   Log out
                 </DropdownMenuItem>
@@ -232,7 +242,7 @@ export default function Header() {
               </Link>
             </>
           )}
-          <PhoneMenu links={links} label={navLabel} pathname={pathname} overviewHref={overviewHref} isGame={Boolean(game)} />
+          <PhoneMenu links={links} game={game} pathname={pathname} overviewHref={overviewHref} />
         </div>
       </div>
       {logOutDialog}
@@ -245,8 +255,13 @@ export default function Header() {
   );
 }
 
+/** A small heading inside a menu. */
+function MenuHeading({ children }: { children: React.ReactNode }) {
+  return <DropdownMenuLabel className="pb-1 text-xs text-muted-foreground">{children}</DropdownMenuLabel>;
+}
+
 /** A link in the bar's middle (or the second row): bold with a gold diamond under it when it's the current page. */
-function barLink(current: boolean, inRow = false) {
+function barLink(current: boolean, inRow: boolean) {
   return cn(
     "relative flex h-full items-center whitespace-nowrap px-3.5 text-sm transition-colors",
     !inRow && "xl:px-3 2xl:px-3.5",
@@ -255,7 +270,7 @@ function barLink(current: boolean, inRow = false) {
   );
 }
 
-function CurrentMark({ inRow = false }: { inRow?: boolean }) {
+function CurrentMark({ inRow }: { inRow: boolean }) {
   return (
     <span
       aria-hidden
@@ -286,13 +301,13 @@ function GameMenu({ game, home, signedIn }: { game: Game; home: string; signedIn
       </DropdownMenuTrigger>
       <DropdownMenuContent align="start" className="w-72">
         <DropdownMenuItem asChild className="cursor-pointer gap-3 py-2">
-          <Link href={home} prefetch={home === "/" ? false : undefined}>
+          <Link href={home} prefetch={prefetchFor(home)}>
             <Logo className="h-7 w-7 text-gold" />
             {signedIn ? "Your games" : "Home"}
           </Link>
         </DropdownMenuItem>
         <DropdownMenuSeparator />
-        <DropdownMenuLabel className="pb-1 text-xs text-muted-foreground">Games</DropdownMenuLabel>
+        <MenuHeading>Games</MenuHeading>
         {GAMES.map((g) => {
           const current = g.id === game.id;
           const body = (
@@ -308,7 +323,7 @@ function GameMenu({ game, home, signedIn }: { game: Game; home: string; signedIn
               )}
               <span className="min-w-0">
                 <span className={cn("block", current && "font-bold")}>{g.name}</span>
-                <span className="block text-xs text-muted-foreground">{g.href ? g.description : "Coming soon"}</span>
+                <span className="block text-xs text-muted-foreground">{g.description}</span>
               </span>
               {current && <span aria-hidden className="diamond ml-auto" />}
             </>
@@ -326,13 +341,13 @@ function GameMenu({ game, home, signedIn }: { game: Game; home: string; signedIn
           );
         })}
         <DropdownMenuSeparator />
-        {siteLinks(signedIn)
-          .filter((link) => link.href !== "/dashboard")
-          .map((link) => (
-            <DropdownMenuItem key={link.href} asChild className="cursor-pointer">
-              <Link href={link.href} prefetch={link.href === "/" || link.href.startsWith("/#") ? false : undefined}>{link.label}</Link>
-            </DropdownMenuItem>
-          ))}
+        {infoLinks(signedIn).map((link) => (
+          <DropdownMenuItem key={link.href} asChild className="cursor-pointer">
+            <Link href={link.href} prefetch={prefetchFor(link.href)}>
+              {link.label}
+            </Link>
+          </DropdownMenuItem>
+        ))}
       </DropdownMenuContent>
     </DropdownMenu>
   );
@@ -341,16 +356,14 @@ function GameMenu({ game, home, signedIn }: { game: Game; home: string; signedIn
 /** Phones only: the bar's links as a menu, the current one marked with a gold diamond. */
 function PhoneMenu({
   links,
-  label,
+  game,
   pathname,
   overviewHref,
-  isGame,
 }: {
   links: NavLink[];
-  label: string;
+  game?: Game;
   pathname: string;
   overviewHref?: string;
-  isGame: boolean;
 }) {
   return (
     <DropdownMenu modal={false}>
@@ -359,18 +372,18 @@ function PhoneMenu({
           variant="ghost"
           size="icon"
           className={cn("relative h-9 w-9 border border-rail-line after:absolute after:-inset-1 sm:hidden", RAIL_BUTTON, "text-rail-foreground")}
-          aria-label={isGame ? `${label} sections` : "Pages"}
+          aria-label={game ? `${game.name} sections` : "Pages"}
         >
           <Menu className="h-5 w-5" aria-hidden />
         </Button>
       </DropdownMenuTrigger>
       <DropdownMenuContent align="end" className="w-[min(18rem,calc(100vw-1rem))]">
-        <DropdownMenuLabel className="pb-1 text-xs text-muted-foreground">{isGame ? label : "Pages"}</DropdownMenuLabel>
+        <MenuHeading>{game ? game.name : "Pages"}</MenuHeading>
         {links.map((link) => {
           const current = isCurrentLink(link.href, pathname, overviewHref);
           return (
             <DropdownMenuItem key={link.href} asChild className={cn("cursor-pointer py-2.5", current && "bg-accent font-bold")}>
-              <Link href={link.href} prefetch={link.href === "/" || link.href.startsWith("/#") ? false : undefined} aria-current={current ? "page" : undefined}>
+              <Link href={link.href} prefetch={prefetchFor(link.href)} aria-current={current ? "page" : undefined}>
                 {link.label}
                 {current && <span aria-hidden className="diamond ml-auto" />}
               </Link>

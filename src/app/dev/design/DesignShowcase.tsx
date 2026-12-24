@@ -29,6 +29,7 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { ThemeChoice } from "@/components/ThemeControls";
+import { rarityEdge, rarityText } from "@/lib/genshinCharacters";
 
 type Theme = "light" | "dark";
 
@@ -106,7 +107,6 @@ function TopBarSample() {
 }
 
 function ThemeColumn({ theme }: { theme: Theme }) {
-  const [tab, setTab] = useState("characters");
   return (
     <div className={`${theme} grid content-start gap-8 bg-background p-5 text-foreground sm:p-6`}>
       <h2 className="font-display text-title font-semibold">{theme === "light" ? "Light: parchment" : "Dark: night"}</h2>
@@ -201,10 +201,10 @@ function ThemeColumn({ theme }: { theme: Theme }) {
 
       <Section title="Rarity and constellations">
         <div className="flex flex-wrap gap-4 text-sm">
-          {(["5", "4", "3"] as const).map((r) => (
+          {[5, 4, 3].map((r) => (
             <span key={r} className="flex items-center gap-2">
-              <span className={`h-9 w-9 border-2 bg-card ${r === "5" ? "border-rarity-5" : r === "4" ? "border-rarity-4" : "border-rarity-3"}`} />
-              <span className={`font-bold ${r === "5" ? "text-rarity-5-text" : r === "4" ? "text-rarity-4-text" : "text-rarity-3-text"}`}>
+              <span className={`h-9 w-9 border-2 bg-card ${rarityEdge(r)}`} />
+              <span className={`font-bold ${rarityText(r)}`}>
                 {r}★
               </span>
             </span>
@@ -265,7 +265,7 @@ function ThemeColumn({ theme }: { theme: Theme }) {
             </Select>
           </div>
         </div>
-        <Tabs value={tab} onValueChange={setTab}>
+        <Tabs defaultValue="characters">
           <TabsList>
             <TabsTrigger value="characters">Characters</TabsTrigger>
             <TabsTrigger value="weapons">Weapons</TabsTrigger>
