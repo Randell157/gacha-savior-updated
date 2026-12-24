@@ -170,7 +170,7 @@ Finished phases (Phase 0 through Phase 11, including patch versions, UI addition
    - Using `MONTHS` in `AccountHistory`, `TimelineChart`, `ownedDates.ts` and `offline.ts`, and `itemKey` for the same rule in `accountHistory.ts`, `artifactSets.ts`, `crafting.ts`, `endgame.ts`, `materialPlanner.ts`, `materials.ts` and `weapons.ts`: other steps' files. **Look at them in steps 3 to 8.**
    - One shared number formatter and plural helper: they're one-line helpers, and a longer shared name would make dozens of places harder to read.
    - Moving `savedPity` and `luckWords` into the logic files, and `itemIcon` out of `WishStats`: it only moves code.
-   - Putting the game's numbers (42, 90, 180) into the "How to use" text by code: that's text for reading, and step 11 goes over it.
+   - Putting the game's numbers (42, 90, 180) into the "How to use" text by code: that's text for reading, and step 12 goes over it.
    - Dropping a sort in `yearInReview`: the same only if every caller passes sorted wishes.
 3. **Code cleanup: artifacts, scoring and weapons** (31 files, 4,426 lines)
    - Covers the Artifacts and Weapons pages, the weapon page, artifact cleanup, scores, stats and equipment.
@@ -261,7 +261,7 @@ Finished phases (Phase 0 through Phase 11, including patch versions, UI addition
    - [x] All five shapes save for a character with no portrait. Same mockup, question 2. (2026-12-23: the saved files opened and looked at, dark and light, with an N and a W; a portrait that fails to load gives the letter on Full too; at the art part's smallest, 60 × 28, the letter still fits.)
    - **Picks (2026-12-23): 1A** (cut short with "…", one line) and **2B** (the name's first letter in gold). Critique 22 of 32 (Impeccable, two reviewers), nothing above P2. Updated mockup: `.mockups/two-small-fixes-2.html`. Approved to build 2026-12-23 with **3A**, the letter on the Full card too; now and after side by side in `.mockups/two-small-fixes-3.html`.
    - Built, from the critique (`src/components/NameLetter.tsx`): `min-w-0` on the sample's sections (`GenshinFeatures.tsx`, `src/app/page.tsx`); in Edit showcase the title wraps, and both headings get a `title`; the letter without the edge line under it, centered, `aria-hidden`, sized from the part's width and height, from the first whole character of the name in capitals; shown from the first draw when the character isn't in the roster, with `onError` as a backup, because saving draws a fresh copy.
-   - Found by the critique, older than these fixes, not decided: a 40-letter title with no spaces in the empty showcase's heading and the "Delete …?" line (not checked on screen); the small pencil and Delete buttons in Edit showcase on a phone; no backing behind the name when it's moved over the art of a character without splash art.
+   - Found by the critique, older than these fixes, now step 11: a 40-letter title with no spaces in the empty showcase's heading and the "Delete …?" line (not checked on screen); the small pencil and Delete buttons in Edit showcase on a phone; no backing behind the name when it's moved over the art of a character without splash art.
    - [x] Lint, type check, tests and build pass; the Materials page opens with the hand-edited upload on the emulators. (2026-12-23: 512 tests pass; the page lists the two "constructor" items, no page errors.)
    - [x] The user's test build, then a commit when they say. (2026-12-23: test build served, and the user OK'd the commit.)
 7. **Code cleanup: timeline, uploads, downloads and search** (20 files, 4,225 lines)
@@ -290,12 +290,19 @@ Finished phases (Phase 0 through Phase 11, including patch versions, UI addition
    - [ ] The time for a big bag (1,330 kinds of item, 20 plans; 93 ms before) measured before and after on the same PC, recorded here.
    - [ ] Old and new code give the same plans, totals, crafting and farming lists on random accounts, among them bags with keys that differ only in capitals; mistakes put in on purpose are caught.
    - [ ] `npm test`, lint, the type check and the build pass; reviewed, and each finding settled.
-11. **The text pass**
+11. **Older small things in the showcase** (added by the user 2026-12-23, found while fixing step 6's leftovers; after Planner speed, before the text pass)
+   - They change the look, so a mockup, the user's picks, a critique and their approval come before any code. How each one should look is asked there, not decided here.
+   - [ ] A 40-letter title with no spaces stays on the screen at 375 px in the empty showcase's heading and in the "Delete …?" line. Not checked on screen yet, so see first whether it really runs off.
+   - [ ] The pencil and Delete buttons in Edit showcase are easy to press with a thumb on a phone.
+   - [ ] On a build card in a fixed shape, a name moved over the picture can be read when the character has no splash art (today only cards with splash art put a panel behind the name).
+   - [ ] A character with no portrait looks the same on the showcase's small character buttons as on the cards, which have had a gold first letter since 2026-12-23; the buttons still show the gray picture.
+   - [ ] Both themes at 375 and 1,280 px, and saved pictures in every shape for the name change; `npm test`, lint, the type check and the build pass; the user's test build, then a commit when they say.
+12. **The text pass**
    - [ ] A list of every page and shared component holding text players read, in the order they'll be done, recorded here.
    - [ ] For each page, a before/after list (in `.mockups/copy-pass/`) made with the `humanizer` skill, keeping the copy rules above. The user approves or turns down each line, and the date each page is approved is recorded here.
    - [ ] Only approved lines applied; the e2e specs' expected text updated to match; `npm test`, lint and the type check pass.
    - [ ] Both themes at 375 and 1,280 px on the changed pages, with no sideways scroll or text that no longer fits; reviewed by a fresh subagent against `docs/REVIEW_RUBRIC.md`.
-12. **Docs and release**
+13. **Docs and release**
    - [ ] `PRODUCT.md` updated if its voice or wording notes changed; `CLAUDE.md`'s copy rules updated with any new rule the text pass settled on.
    - [ ] The usual release steps from `docs/RELEASE.md`: security audit (the cleanup touched every route and the rules), README version line, About timeline step "Version 1.7, Month YYYY", `npm version 1.7.0`, tests after the bump, the user's test build, then commit, merge to `main`, tag, deploy, live checks and the GitHub release, each when the user says.
 

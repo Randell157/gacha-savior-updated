@@ -143,6 +143,14 @@ The user asked to use FigCraft for the mobile version of the site. It's ArtCraft
 
 **Added 2026-12-17** as a local MCP server (`claude mcp add --scope local figcraft`, so it's in `~/.claude.json` for this folder only): read roots `public/` and `.mockups/`, write root `.mockups/figcraft/`. The project root isn't a root, so it can't read `.env.local`, the service account key or `src/`. A headless session only joins servers passed with `--automation-allow-server`; none are. Remove with `claude mcp remove figcraft -s local`. **Not used for mockups since 2026-12-17:** after trying it for the character page, the user chose to keep making mockups as HTML in the browser pane, which is built into Claude Code. FigCraft stays installed for when they ask for it by name; its window only allows its own agent folder, so keep "Let AI agents use this window" unticked and work headless.
 
+## Updated 2026-12-23
+
+The user asked to update every tool, for all projects. Plugins (for every project): Impeccable 4.13.16 → 4.13.20, i-have-adhd 0.4.1 → 0.5.0, skins 0.5.16 → 0.6.0; the rest were already current. Skills: `emil-design-eng` (global) and `security-audit` (this project only). The code that changed in the plugins was read first, and nothing worrying was found.
+
+- **`security-audit` is much bigger now** (diff review, unit review, dependency check). skills.sh shows Snyk "high" for three warnings that fit a security tool: it looks for leaked secrets, reads changes made by others, and can set up agent files. Its Socket page says "Pass". Its default full audit is planned as one agent per 12 files or so, so ask for a small, scoped one, and never let it open `.env` or key files. The Windows notes in `docs/RELEASE.md` were written for the old version: check them at the next audit.
+- **Antigravity's links** in `.agents/linked-skills/` (gitignored) point at exact plugin versions, so after a plugin update they need pointing at the new folder. Impeccable's was still on 4.8.2; both are fixed.
+- The old copies of both skills and the plugin list are in `~/.claude/plugins/backup-2026-12-23/`.
+
 ## Short version
 
 1. **Installed 2026-12-04:** Vercel's Web Design Guidelines (this project only, as a UI review check) and Emil Kowalski's `emil-design-eng` (global, now through the skills CLI).
