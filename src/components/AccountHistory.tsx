@@ -1,12 +1,14 @@
 "use client";
 
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useMemo, useState } from "react";
 import Link from "next/link";
 import { BookOpen, LayoutGrid, List } from "lucide-react";
+import ChartAxes, { formatValue } from "@/components/ChartAxes";
+import NumberTile from "@/components/NumberTile";
 import RarityIcon from "@/components/RarityIcon";
 import Segmented from "@/components/Segmented";
 import { Button } from "@/components/ui/button";
-import { formatValue } from "@/components/TimelineChart";
+import { useBoxWidth } from "@/hooks/useBoxWidth";
 import { useRememberedState } from "@/hooks/useRememberedState";
 import {
   accountHistory,
@@ -20,11 +22,12 @@ import {
 } from "@/lib/genshin/accountHistory";
 import { datesForOwned, type OwnedDates } from "@/lib/genshin/ownedDates";
 import { hasObtainedOrder } from "@/lib/genshin/roster";
-import { axisTicks, type TimelinePoint } from "@/lib/genshin/timeline";
+import { axisTicks, DAY, type TimelinePoint } from "@/lib/genshin/timeline";
 import type { GenshinData } from "@/lib/genshin/types";
-import { getWeapon, weaponHref, weaponIcon, weaponName } from "@/lib/genshin/weapons";
+import { getWeapon, getWeaponRarity, weaponHref, weaponIcon, weaponName } from "@/lib/genshin/weapons";
 import { POOLS, uigfTimezone, type Pull } from "@/lib/genshin/wishes";
-import { getCharacterPortrait, getCharacterRarity } from "@/lib/genshinCharacters";
+import { characterHref, getCharacterPortrait, getCharacterRarity } from "@/lib/genshinCharacters";
+import { MONTHS } from "@/lib/months";
 import { cn, formatCharacterDisplayName } from "@/lib/utils";
 
 // The Timeline tab's "Your account" view (Phase 9 step 6, picks A and 1 from
@@ -34,7 +37,6 @@ import { cn, formatCharacterDisplayName } from "@/lib/utils";
 // shows as a list or a grid of portraits (pick A, icon + word, X from
 // .mockups/account-history-grid.html).
 
-const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
 const MONTH_NAMES = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
 /** Months shown at a time, and rows of the "No date" list */
 const PAGE = 6;
@@ -89,15 +91,12 @@ export default function AccountHistory({
       accountHistory({
         pulls,
         serverOffset: gameUid ? uigfTimezone(gameUid) : null,
-        characters: data.characters.map((c) => ({
-          key: c.key,
-          constellation: c.constellation,
-        })),
+        characters: data.characters.map((c) => ({ key: c.key, constellation: c.constellation })),
         weapons: data.weapons.map((w) => w.key),
         placeByOrder,
         points: timeline,
         characterRarity: getCharacterRarity,
-        weaponRarity: (key) => getWeapon(key)?.rarity,
+        weaponRarity: getWeaponRarity,
         archiveDates: datesForOwned(ownedDates, data.characters.map((c) => c.key)),
       }),
     [pulls, gameUid, data, placeByOrder, timeline, ownedDates]
@@ -105,7 +104,7 @@ export default function AccountHistory({
 
   const ownedCharacters = useMemo(() => new Set(data.characters.map((c) => c.key)), [data]);
   const totals: Record<HistoryMetric, number> = useMemo(() => {
-    const weapons = new Set(data.weapons.filter((w) => (getWeapon(w.key)?.rarity ?? 0) >= 4).map((w) => w.key));
+    const weapons = new Set(data.weapons.filter((w) => (getWeaponRarity(w.key) ?? 0) >= 4).map((w) => w.key));
     return {
       characters: data.characters.length,
       fiveStarCharacters: data.characters.filter((c) => getCharacterRarity(c.key) === 5).length,
@@ -144,25 +143,16 @@ export default function AccountHistory({
         <>
           <div role="group" aria-label="Number to show" className="mb-4 grid grid-cols-3 gap-1.5 sm:gap-2">
             {METRICS.map((m) => {
-              const on = m.key === chosen.key;
               const missing = undatedOf(m.key);
               return (
-                <button
+                <NumberTile
                   key={m.key}
-                  type="button"
-                  aria-pressed={on}
+                  label={m.label}
+                  value={formatValue(totals[m.key], 0)}
+                  note={missing ? `${missing} without a date` : "All dated"}
+                  on={m.key === chosen.key}
                   onClick={() => setMetric(m.key)}
-                  className={cn(
-                    "flex flex-col gap-0.5 border px-2.5 py-2 text-left transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring sm:px-3",
-                    on ? "border-gold bg-card shadow-[inset_0_-3px_0_hsl(var(--gold))]" : "border-line bg-background hover:bg-card"
-                  )}
-                >
-                  <span className="text-xs font-bold text-muted-foreground">{m.label}</span>
-                  <span className={cn("font-display text-lg leading-tight sm:text-[22px]", on ? "text-gold" : "text-foreground")}>
-                    {formatValue(totals[m.key], 0)}
-                  </span>
-                  <span className="text-xs text-muted-foreground">{missing ? `${missing} without a date` : "All dated"}</span>
-                </button>
+                />
               );
             })}
           </div>
@@ -219,16 +209,8 @@ export default function AccountHistory({
               value={layout}
               onChange={setLayout}
               options={[
-                {
-                  value: "list",
-                  label: "List",
-                  icon: <List className="size-4" aria-hidden="true" />,
-                },
-                {
-                  value: "grid",
-                  label: "Grid",
-                  icon: <LayoutGrid className="size-4" aria-hidden="true" />,
-                },
+                { value: "list", label: "List", icon: <List className="size-4" aria-hidden="true" /> },
+                { value: "grid", label: "Grid", icon: <LayoutGrid className="size-4" aria-hidden="true" /> },
               ]}
             />
           </div>
@@ -244,6 +226,7 @@ export default function AccountHistory({
             // Each character once, however many constellations they got that month.
             const characters = new Set(entries.filter((e) => e.kind === "character").map((e) => e.key)).size;
             const weapons = entries.filter((e) => e.kind === "weapon").length;
+            const rows = monthRows(entries);
             return (
               <section key={month} aria-labelledby={`month-${month}`} className="mt-5">
                 <div className="mb-1 flex flex-wrap items-baseline gap-x-3 gap-y-0.5 border-b border-line/60 pb-1.5">
@@ -261,7 +244,7 @@ export default function AccountHistory({
                 </div>
                 {layout === "grid" ? (
                   <ul className={cn(GRID, "mt-2.5")}>
-                    {monthRows(entries).map((row) => {
+                    {rows.map((row) => {
                       const group = row.type === "one" ? [row.entry] : row.entries;
                       return (
                         <GridCell
@@ -275,7 +258,7 @@ export default function AccountHistory({
                   </ul>
                 ) : (
                   <ul>
-                    {monthRows(entries).map((row) =>
+                    {rows.map((row) =>
                       row.type === "one" ? (
                         <EntryRow
                           key={row.entry.id}
@@ -298,19 +281,14 @@ export default function AccountHistory({
               </section>
             );
           })}
-          {months.length > shown && (
-            <div className="mt-4 flex flex-wrap gap-2">
-              <Button variant="outline" size="sm" onClick={() => setShown((n) => n + PAGE)}>
-                Show {Math.min(PAGE, months.length - shown)} more month
-                {Math.min(PAGE, months.length - shown) === 1 ? "" : "s"}
-              </Button>
-              {months.length - shown > PAGE && (
-                <Button variant="outline" size="sm" onClick={() => setShown(months.length)}>
-                  Show all {months.length}
-                </Button>
-              )}
-            </div>
-          )}
+          <ShowMore
+            total={months.length}
+            shown={shown}
+            page={PAGE}
+            unit={(n) => ` month${n === 1 ? "" : "s"}`}
+            className="mt-4"
+            onShow={setShown}
+          />
 
           {undated.length > 0 && (
             <section aria-labelledby="no-date" className="mt-6 border border-dashed border-line bg-background px-3.5 py-3">
@@ -327,18 +305,7 @@ export default function AccountHistory({
                         layout === "grid" ? <UndatedCell key={`${u.kind}-${u.key}`} item={u} /> : <UndatedRow key={`${u.kind}-${u.key}`} item={u} />
                       )}
                   </ul>
-                  {undated.length > undatedShown && (
-                    <div className="mb-3 flex flex-wrap gap-2">
-                      <Button variant="outline" size="sm" onClick={() => setUndatedShown((n) => n + UNDATED_PAGE)}>
-                        Show {Math.min(UNDATED_PAGE, undated.length - undatedShown)} more
-                      </Button>
-                      {undated.length - undatedShown > UNDATED_PAGE && (
-                        <Button variant="outline" size="sm" onClick={() => setUndatedShown(undated.length)}>
-                          Show all {undated.length}
-                        </Button>
-                      )}
-                    </div>
-                  )}
+                  <ShowMore total={undated.length} shown={undatedShown} page={UNDATED_PAGE} className="mb-3" onShow={setUndatedShown} />
                 </>
               )}
               <button
@@ -357,6 +324,41 @@ export default function AccountHistory({
         </>
       )}
     </>
+  );
+}
+
+/** "Show 6 more months" and, when that isn't all of them, "Show all 40" */
+function ShowMore({
+  total,
+  shown,
+  page,
+  unit,
+  className,
+  onShow,
+}: {
+  total: number;
+  shown: number;
+  /** How many more one press shows */
+  page: number;
+  /** What follows "more", for that many */
+  unit?: (n: number) => string;
+  className: string;
+  onShow: (shown: number) => void;
+}) {
+  const left = total - shown;
+  if (left <= 0) return null;
+  const next = Math.min(page, left);
+  return (
+    <div className={cn(className, "flex flex-wrap gap-2")}>
+      <Button variant="outline" size="sm" onClick={() => onShow(shown + page)}>
+        Show {next} more{unit?.(next)}
+      </Button>
+      {left > page && (
+        <Button variant="outline" size="sm" onClick={() => onShow(total)}>
+          Show all {total}
+        </Button>
+      )}
+    </div>
   );
 }
 
@@ -415,34 +417,26 @@ function whenText(entry: HistoryEntry, firstCharacterWish: string | null) {
   return `after ${fullDay(after!)}`;
 }
 
+/** A character's or weapon's name, link and icon. `linked` false leaves a character without a link. */
+function itemInfo(kind: HistoryEntry["kind"], key: string, linked: boolean, wishName: string | null = null) {
+  if (kind === "character") {
+    return { name: formatCharacterDisplayName(key), href: linked ? characterHref(key) : null, icon: getCharacterPortrait(key) };
+  }
+  const known = !!getWeapon(key);
+  return { name: (known ? null : wishName) ?? weaponName(key), href: known ? weaponHref(key) : null, icon: weaponIcon(key) };
+}
+
 /** An entry's name, link (characters only when owned), icon and how it was got */
 function entryInfo(entry: HistoryEntry, owned: boolean) {
-  const isCharacter = entry.kind === "character";
-  const name = isCharacter
-    ? formatCharacterDisplayName(entry.key)
-    : getWeapon(entry.key)
-      ? weaponName(entry.key)
-      : (entry.name ?? weaponName(entry.key));
-  const href = isCharacter
-    ? owned
-      ? `/genshin/characters/${encodeURIComponent(entry.key)}`
-      : null
-    : getWeapon(entry.key)
-      ? weaponHref(entry.key)
-      : null;
-  const icon = isCharacter ? getCharacterPortrait(entry.key) : weaponIcon(entry.key);
-  const about = entry.how.type === "placed";
-  const what = `${entry.rarity}★ ${isCharacter ? "character" : "weapon"}`;
-  const archive = entry.how.type === "archive";
+  const type = entry.how.type;
+  const what = `${entry.rarity}★ ${entry.kind}`;
+  const got = entry.constellation ? "Constellation" : what;
   const how =
-    archive
-      ? `${what} · Character Archive`
-      : entry.how.type === "wish"
-      ? `${entry.constellation ? "Constellation" : what} · ${poolLabel(entry)}`
-      : entry.how.type === "upload"
-        ? `${entry.constellation ? "Constellation" : what} · first seen in your ${shortDay(entry.day)} upload`
-        : `${what} · placed by your upload order`;
-  return { name, href, icon, about, how, what, archive };
+    type === "archive" ? `${what} · Character Archive`
+    : type === "wish" ? `${got} · ${poolLabel(entry)}`
+    : type === "upload" ? `${got} · first seen in your ${shortDay(entry.day)} upload`
+    : `${what} · placed by your upload order`;
+  return { ...itemInfo(entry.kind, entry.key, owned, entry.name), about: type === "placed", how, what, archive: type === "archive" };
 }
 
 /** How it was got, with a book before "Character Archive" */
@@ -478,6 +472,16 @@ function groupInfo(entries: HistoryEntry[], firstCharacterWish: string | null) {
   return { first, badge, how, when };
 }
 
+/** "C2" after a name in the list */
+function ConsTag({ children }: { children: React.ReactNode }) {
+  return <span className="ml-1.5 inline-block border border-line px-1.5 align-[2px] text-[11px] font-bold text-ink-2">{children}</span>;
+}
+
+/** "C2" on the corner of a grid portrait */
+function ConsCorner({ children }: { children: React.ReactNode }) {
+  return <span className="absolute -bottom-1 -right-1.5 bg-foreground px-1.5 text-[11px] font-bold text-background">{children}</span>;
+}
+
 function NameLink({ name, href }: { name: string; href: string | null }) {
   return href ? (
     <Link href={href} className="hover:underline">
@@ -497,16 +501,8 @@ function EntryRow({ entry, owned, firstCharacterWish }: { entry: HistoryEntry; o
       </div>
       <div className="min-w-0">
         <div className="font-bold">
-          {href ? (
-            <Link href={href} className="hover:underline">
-              {name}
-            </Link>
-          ) : (
-            name
-          )}
-          {entry.constellation > 0 && (
-            <span className="ml-1.5 inline-block border border-line px-1.5 align-[2px] text-[11px] font-bold text-ink-2">C{entry.constellation}</span>
-          )}
+          <NameLink name={name} href={href} />
+          {entry.constellation > 0 && <ConsTag>C{entry.constellation}</ConsTag>}
         </div>
         <div className="text-[13px] text-muted-foreground">
           <HowText how={how} what={what} archive={archive} />
@@ -537,25 +533,18 @@ function GroupRow({
 }) {
   const [open, setOpen] = useState(false);
   const { first, badge, how, when } = groupInfo(entries, firstCharacterWish);
-  const key = first.key;
-  const name = formatCharacterDisplayName(key);
+  const { name, href, icon } = itemInfo("character", first.key, owned);
   const listId = `group-${id}`;
   return (
     <li className="border-b border-line/25">
       <div className="grid grid-cols-[44px_minmax(0,1fr)] items-center gap-x-3 gap-y-0.5 py-2 sm:grid-cols-[44px_minmax(0,1fr)_auto]">
         <div className="row-span-3 sm:row-span-1">
-          <RarityIcon src={getCharacterPortrait(key)} rarity={first.rarity} size={44} dashed={first.how.type === "placed"} />
+          <RarityIcon src={icon} rarity={first.rarity} size={44} dashed={first.how.type === "placed"} />
         </div>
         <div className="min-w-0">
           <div className="font-bold">
-            {owned ? (
-              <Link href={`/genshin/characters/${encodeURIComponent(key)}`} className="hover:underline">
-                {name}
-              </Link>
-            ) : (
-              name
-            )}
-            {badge && <span className="ml-1.5 inline-block border border-line px-1.5 align-[2px] text-[11px] font-bold text-ink-2">{badge}</span>}
+            <NameLink name={name} href={href} />
+            {badge && <ConsTag>{badge}</ConsTag>}
           </div>
           <div className="text-[13px] text-muted-foreground">{how}</div>
           <button
@@ -572,7 +561,7 @@ function GroupRow({
         <div className="whitespace-nowrap text-[13px] tabular-nums text-ink-2 sm:text-right">{when}</div>
       </div>
       {open && (
-        <ul id={listId} className="mb-2 ml-[22px] border-l border-line/60 pl-4 sm:ml-[22px]">
+        <ul id={listId} className="mb-2 ml-[22px] border-l border-line/60 pl-4">
           {entries.map((e) => (
             <EntryRow key={e.id} entry={e} owned={owned} firstCharacterWish={firstCharacterWish} />
           ))}
@@ -607,7 +596,7 @@ function GridCell({ entries, owned, firstCharacterWish }: { entries: HistoryEntr
         <div className="relative">
           <RarityIcon src={icon} rarity={entry.rarity} size={72} dashed={dashed} />
         </div>
-        {badge && <span className="absolute -bottom-1 -right-1.5 bg-foreground px-1.5 text-[11px] font-bold text-background">{badge}</span>}
+        {badge && <ConsCorner>{badge}</ConsCorner>}
       </div>
       <div className="text-[13px] font-bold leading-tight [overflow-wrap:anywhere]">
         <NameLink name={name} href={href} />
@@ -619,16 +608,12 @@ function GridCell({ entries, owned, firstCharacterWish }: { entries: HistoryEntr
 }
 
 function UndatedCell({ item }: { item: UndatedItem }) {
-  const isCharacter = item.kind === "character";
-  const name = isCharacter ? formatCharacterDisplayName(item.key) : weaponName(item.key);
-  const href = isCharacter ? `/genshin/characters/${encodeURIComponent(item.key)}` : getWeapon(item.key) ? weaponHref(item.key) : null;
+  const { name, href, icon } = itemInfo(item.kind, item.key, true);
   return (
     <li className="min-w-0 text-center">
       <div className="relative mx-auto mb-1 w-fit">
-        <RarityIcon src={isCharacter ? getCharacterPortrait(item.key) : weaponIcon(item.key)} rarity={item.rarity} size={72} />
-        {item.constellations && (
-          <span className="absolute -bottom-1 -right-1.5 bg-foreground px-1.5 text-[11px] font-bold text-background">{consBadge(item.constellations)}</span>
-        )}
+        <RarityIcon src={icon} rarity={item.rarity} size={72} />
+        {item.constellations && <ConsCorner>{consBadge(item.constellations)}</ConsCorner>}
       </div>
       <div className="text-[13px] font-bold leading-tight [overflow-wrap:anywhere]">
         <NameLink name={name} href={href} />
@@ -640,24 +625,14 @@ function UndatedCell({ item }: { item: UndatedItem }) {
 }
 
 function UndatedRow({ item }: { item: UndatedItem }) {
-  const isCharacter = item.kind === "character";
-  const name = isCharacter ? formatCharacterDisplayName(item.key) : weaponName(item.key);
-  const href = isCharacter ? `/genshin/characters/${encodeURIComponent(item.key)}` : getWeapon(item.key) ? weaponHref(item.key) : null;
+  const { name, href, icon } = itemInfo(item.kind, item.key, true);
   return (
     <li className="flex items-center gap-3 border-b border-line/25 py-2">
-      <RarityIcon src={isCharacter ? getCharacterPortrait(item.key) : weaponIcon(item.key)} rarity={item.rarity} size={44} />
+      <RarityIcon src={icon} rarity={item.rarity} size={44} />
       <div className="min-w-0">
         <div className="font-bold">
-          {href ? (
-            <Link href={href} className="hover:underline">
-              {name}
-            </Link>
-          ) : (
-            name
-          )}
-          {item.constellations && (
-            <span className="ml-1.5 inline-block border border-line px-1.5 align-[2px] text-[11px] font-bold text-ink-2">{consBadge(item.constellations)}</span>
-          )}
+          <NameLink name={name} href={href} />
+          {item.constellations && <ConsTag>{consBadge(item.constellations)}</ConsTag>}
         </div>
         <div className="text-[13px] text-muted-foreground">
           {undatedWhat(item)} · {item.onlyConstellations ? "not in your wish history, no date" : "no date"}
@@ -676,21 +651,12 @@ function undatedWhat(item: UndatedItem) {
     const n = item.constellations.to - item.constellations.from + 1;
     return `${n} constellation${n === 1 ? "" : "s"}`;
   }
-  return `${item.rarity}★ ${item.kind === "character" ? "character" : "weapon"}`;
+  return `${item.rarity}★ ${item.kind}`;
 }
 
 /** The chosen number as steps on the day each was got, running on to today. Every one is in the list below. */
 function HistoryChart({ entries, metric, now }: { entries: HistoryEntry[]; metric: { key: HistoryMetric; label: string }; now: Date }) {
-  const [width, setWidth] = useState(0);
-  const box = useRef<HTMLDivElement>(null);
-  useEffect(() => {
-    const el = box.current;
-    if (!el) return;
-    const observer = new ResizeObserver(([entry]) => setWidth(Math.floor(entry.contentRect.width)));
-    observer.observe(el);
-    return () => observer.disconnect();
-  }, []);
-
+  const { box, width } = useBoxWidth();
   const steps = ownedOverTime(entries, metric.key);
   const narrow = width < 560;
   const height = narrow ? 190 : 230;
@@ -703,27 +669,12 @@ function HistoryChart({ entries, metric, now }: { entries: HistoryEntry[]; metri
   // A little room before the first one, but never before the game's first day (Sep 27, 2020, the
   // Americas' launch day), so a day-one account's line rises at the left edge with no empty months.
   const gameStart = new Date(2020, 8, 27).getTime();
-  const t0 = Math.max(Math.min(first, gameStart), first - Math.max(864e5, (t1 - first) * 0.03));
+  const t0 = Math.max(Math.min(first, gameStart), first - Math.max(DAY, (t1 - first) * 0.03));
   const x = (t: number) => L + ((t - t0) / (t1 - t0)) * (width - L - R);
   const yb = height - B;
   const top = steps.length ? steps[steps.length - 1].v : 0;
   const axis = axisTicks(0, Math.max(top, 1), narrow ? 3 : 4, 0);
   const y = (v: number) => T + (1 - (v - axis.from) / (axis.to - axis.from)) * (yb - T);
-
-  const months = (t1 - t0) / (30.44 * 864e5);
-  const monthStep = [1, 2, 3, 4, 6, 12].find((k) => k * ((width - L - R) / months) >= 44) ?? 12;
-  const xTicks: { t: number; label: string }[] = [];
-  const start = new Date(t0);
-  for (let d = new Date(start.getFullYear(), start.getMonth() + 1, 1); d.getTime() <= t1; d.setMonth(d.getMonth() + 1)) {
-    const m = d.getMonth();
-    if (monthStep === 12 ? m !== 0 : m % monthStep !== 0) continue;
-    const xx = x(d.getTime());
-    if (xx < L + 10 || xx > width - R - 10) continue;
-    xTicks.push({
-      t: d.getTime(),
-      label: m === 0 ? String(d.getFullYear()) : MONTHS[m],
-    });
-  }
 
   let line = `M${x(t0)},${y(0)}`;
   for (const s of steps) line += ` H${x(s.t)} V${y(s.v)}`;
@@ -738,31 +689,7 @@ function HistoryChart({ entries, metric, now }: { entries: HistoryEntry[]; metri
     <div ref={box}>
       {width > 0 && (
         <svg width={width} height={height} viewBox={`0 0 ${width} ${height}`} className="block overflow-visible" role="img" aria-label={label}>
-          {axis.values.map((v, i) => (
-            <g key={v}>
-              <line x1={L} x2={width - R} y1={y(v)} y2={y(v)} strokeWidth={1} className="stroke-line/35" />
-              {narrow ? (
-                i > 0 && (
-                  <text x={L} y={y(v) - 4} className="fill-muted-foreground text-[11px] tabular-nums">
-                    {formatValue(v, 0)}
-                  </text>
-                )
-              ) : (
-                <text x={L - 6} y={y(v) + 4} textAnchor="end" className="fill-muted-foreground text-[11px] tabular-nums">
-                  {formatValue(v, 0)}
-                </text>
-              )}
-            </g>
-          ))}
-          <line x1={L} x2={width - R} y1={yb} y2={yb} strokeWidth={1} className="stroke-line" />
-          {xTicks.map(({ t, label: tick }) => (
-            <g key={t}>
-              <line x1={x(t)} x2={x(t)} y1={yb} y2={yb + 4} strokeWidth={1} className="stroke-line" />
-              <text x={x(t)} y={yb + 16} textAnchor="middle" className="fill-muted-foreground text-[11px]">
-                {tick}
-              </text>
-            </g>
-          ))}
+          <ChartAxes axis={axis} x={x} y={y} from={t0} to={t1} left={L} right={width - R} base={yb} narrow={narrow} monthGap={44} />
           {steps.length > 0 && <path d={area} className="fill-gold/15" />}
           <path d={line} fill="none" strokeWidth={2.5} strokeLinejoin="round" className="stroke-gold" />
         </svg>

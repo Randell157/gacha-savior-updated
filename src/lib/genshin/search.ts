@@ -26,7 +26,7 @@ export interface SearchGroup {
   more: number;
 }
 
-export const GROUP_ORDER: [SearchKind, string][] = [
+const GROUP_ORDER: [SearchKind, string][] = [
   ["character", "Characters"],
   ["weapon", "Weapons"],
   ["set", "Artifact sets"],
@@ -34,7 +34,7 @@ export const GROUP_ORDER: [SearchKind, string][] = [
 ];
 
 /** Up to this many results of each kind are shown; typing more narrows them down. */
-export const PER_GROUP = 5;
+const PER_GROUP = 5;
 
 /** Lowercase letters, digits and single spaces: "Amos' Bow" → "amos bow", "Hu Tao" stays two words. */
 export function normalizeSearch(text: string): string {
@@ -52,7 +52,7 @@ export function normalizeSearch(text: string): string {
  * order. Within a group, names that start with the first word come first, then
  * names with a word starting with it, then the rest, each A–Z.
  */
-export function searchItems(items: SearchItem[], query: string, perGroup = PER_GROUP): SearchGroup[] {
+export function searchItems(items: SearchItem[], query: string): SearchGroup[] {
   const words = normalizeSearch(query).split(" ").filter(Boolean);
   if (words.length === 0) return [];
   const scored: { item: SearchItem; score: number }[] = [];
@@ -67,7 +67,7 @@ export function searchItems(items: SearchItem[], query: string, perGroup = PER_G
   for (const [kind, label] of GROUP_ORDER) {
     const matches = scored.filter((s) => s.item.kind === kind);
     if (matches.length === 0) continue;
-    groups.push({ kind, label, items: matches.slice(0, perGroup).map((s) => s.item), more: Math.max(0, matches.length - perGroup) });
+    groups.push({ kind, label, items: matches.slice(0, PER_GROUP).map((s) => s.item), more: Math.max(0, matches.length - PER_GROUP) });
   }
   return groups;
 }
@@ -75,7 +75,7 @@ export function searchItems(items: SearchItem[], query: string, perGroup = PER_G
 /** A stable id for an item across kinds, for the recently opened list. */
 export const searchItemKey = (item: Pick<SearchItem, "kind" | "id">) => `${item.kind}:${item.id}`;
 
-export const MAX_RECENT = 4;
+const MAX_RECENT = 4;
 
 /** The recently opened list with `key` moved to the front, at most MAX_RECENT long. */
 export function addRecent(recent: unknown, key: string): string[] {

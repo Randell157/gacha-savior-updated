@@ -41,7 +41,7 @@ export interface UploadChanges {
 }
 
 /** Counts how many of each key, keeping the order keys first appear in. */
-function countKeys(keys: string[]): Map<string, number> {
+export function countKeys(keys: string[]): Map<string, number> {
   const counts = new Map<string, number>();
   for (const key of keys) counts.set(key, (counts.get(key) ?? 0) + 1);
   return counts;
@@ -50,17 +50,10 @@ function countKeys(keys: string[]): Map<string, number> {
 function weaponDiff(before: string[], after: string[]): { added: CountedKey[]; removed: CountedKey[] } {
   const was = countKeys(before);
   const now = countKeys(after);
-  const added: CountedKey[] = [];
-  const removed: CountedKey[] = [];
-  for (const [key, count] of now) {
-    const diff = count - (was.get(key) ?? 0);
-    if (diff > 0) added.push({ key, count: diff });
-  }
-  for (const [key, count] of was) {
-    const diff = count - (now.get(key) ?? 0);
-    if (diff > 0) removed.push({ key, count: diff });
-  }
-  return { added, removed };
+  /** The keys `a` has more of than `b`, and how many more */
+  const more = (a: Map<string, number>, b: Map<string, number>) =>
+    [...a].map(([key, count]) => ({ key, count: count - (b.get(key) ?? 0) })).filter(({ count }) => count > 0);
+  return { added: more(now, was), removed: more(was, now) };
 }
 
 /** Pieces that can only be the same piece share these; level and substats can still grow. */

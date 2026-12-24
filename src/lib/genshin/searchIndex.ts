@@ -21,7 +21,7 @@ const SHORT_DAY: Record<string, string> = {
 };
 
 /** "Forsaken Rift · Mon/Thu + Sun", or "" for materials without farming days. */
-export function materialWhere(index: number): string {
+function materialWhere(index: number): string {
   const entry = (costs.farming as unknown as Record<string, [number, number]>)[String(index)];
   if (!entry) return "";
   const [days, domain] = entry;

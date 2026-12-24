@@ -5,7 +5,7 @@ import type {
   GoodSubstat,
   GoodWeapon,
 } from "./types";
-import { isOwnedDay } from "./ownedDates.ts";
+import { FIRST_DAY, formatOwnedDay, isOwnedDay } from "./ownedDates.ts";
 
 export type ParseGoodResult =
   | { ok: true; data: GenshinData; warnings: string[] }
@@ -13,9 +13,6 @@ export type ParseGoodResult =
 
 /** GOOD versions the parser has been checked against */
 const KNOWN_VERSIONS = [1, 2, 3];
-
-/** The game's first day, for the warning about owned dates outside it */
-const FIRST_DAY_TEXT = "Sep 27, 2020";
 
 type Raw = Record<string, unknown>;
 
@@ -128,13 +125,17 @@ export function parseGood(json: unknown): ParseGoodResult {
     );
   }
 
-  const characters = parseList(json.characters, "characters", parseCharacter, warnings);
-  const badDays = Array.isArray(json.characters)
-    ? json.characters.filter((c) => parseCharacter(c) && isObject(c) && c.obtained !== undefined && !isOwnedDay(c.obtained)).length
-    : 0;
+  let badDays = 0;
+  const parseCounted = (c: unknown) => {
+    const character = parseCharacter(c);
+    // Its date was there but not kept.
+    if (character && !character.obtained && (c as Raw).obtained !== undefined) badDays++;
+    return character;
+  };
+  const characters = parseList(json.characters, "characters", parseCounted, warnings);
   if (badDays) {
     warnings.push(
-      `${badDays} owned date${badDays === 1 ? " wasn't a real day" : "s weren't real days"} between ${FIRST_DAY_TEXT} and today, so ${badDays === 1 ? "it was" : "they were"} left out.`
+      `${badDays} owned date${badDays === 1 ? " wasn't a real day" : "s weren't real days"} between ${formatOwnedDay(FIRST_DAY)} and today, so ${badDays === 1 ? "it was" : "they were"} left out.`
     );
   }
   const weapons = parseList(json.weapons, "weapons", parseWeapon, warnings);

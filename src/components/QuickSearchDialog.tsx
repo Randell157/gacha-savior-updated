@@ -6,7 +6,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { ArrowLeft } from "lucide-react";
 import costs from "@/data/genshin/materialCosts.json";
-import { rowsFor } from "@/components/plannerRows";
+import { planLabel, rowsFor } from "@/components/plannerRows";
 import RarityIcon from "@/components/RarityIcon";
 import { Command, CommandEmpty, CommandGroup, CommandInput, CommandItem, CommandList } from "@/components/ui/command";
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
@@ -18,10 +18,9 @@ import { normalizeMaterialKey, type MaterialCosts } from "@/lib/genshin/material
 import { addRecent, searchItemKey, searchItems, type SearchItem } from "@/lib/genshin/search";
 import { searchIndex } from "@/lib/genshin/searchIndex";
 import type { GenshinData } from "@/lib/genshin/types";
-import { weaponId } from "@/lib/genshin/weapons";
-import { rosterKey } from "@/lib/genshinCharacters";
+import { weaponHref, weaponId } from "@/lib/genshin/weapons";
+import { characterHref, rosterKey } from "@/lib/genshinCharacters";
 import { loadSavedPage } from "@/lib/offlineNavigation";
-import { formatCharacterDisplayName } from "@/lib/utils";
 
 const SEARCH_COSTS = costs as unknown as MaterialCosts;
 
@@ -40,11 +39,15 @@ function ownedDetails(data: GenshinData | null) {
       list.push({ level: w.level, refinement: w.refinement });
       weapons.set(weaponId(w.key), list);
     }
-    for (const a of data.artifacts) sets.set(artifactSetId(a.setKey), (sets.get(artifactSetId(a.setKey)) ?? 0) + 1);
+    for (const a of data.artifacts) {
+      const id = artifactSetId(a.setKey);
+      sets.set(id, (sets.get(id) ?? 0) + 1);
+    }
     for (const [key, count] of Object.entries(data.materials)) materials.set(normalizeMaterialKey(key), count);
   }
   return {
-    character: (id: string) => characters.get(rosterKey(id)),
+    /** The export's own key for a character you have */
+    characterKey: (id: string) => characters.get(rosterKey(id))?.key,
     text(item: SearchItem): string | null {
       if (!data) return null;
       if (item.kind === "character") return characters.get(rosterKey(item.id))?.text ?? null;
@@ -86,7 +89,7 @@ export default function QuickSearchDialog({
   const goTo = (path: string) => {
     if (!loadSavedPage(path)) router.push(path);
   };
-  const { data, plans, travelerElement } = useGenshinData();
+  const { data } = useGenshinData();
   const [query, setQuery] = useState("");
   const input = useRef<HTMLInputElement>(null);
   const [material, setMaterial] = useState<SearchItem | null>(null);
@@ -117,14 +120,19 @@ export default function QuickSearchDialog({
     close();
     if (item.kind === "character") {
       // A character you have opens by the export's own key, which the page matches exactly.
-      const key = owned.character(item.id)?.key ?? item.id;
-      goTo(`/genshin/characters/${encodeURIComponent(key)}`);
+      goTo(characterHref(owned.characterKey(item.id) ?? item.id));
     } else if (item.kind === "weapon") {
-      goTo(`/genshin/weapons/${encodeURIComponent(item.id)}`);
+      goTo(weaponHref(item.id));
     } else {
       showArtifactSet(item.id);
       goTo("/genshin/artifacts");
     }
+  };
+
+  const back = () => {
+    // The Back button leaves with the panel, so put focus back in the search box it returns to.
+    flushSync(() => setMaterial(null));
+    input.current?.focus();
   };
 
   const result = (item: SearchItem) => {
@@ -148,17 +156,14 @@ export default function QuickSearchDialog({
           event.preventDefault();
           onCloseFocus();
         }}
-        className="top-2 max-w-[calc(100%-1rem)] translate-y-0 gap-0 overflow-hidden p-0 data-[state=closed]:slide-out-to-top-2 data-[state=open]:slide-in-from-top-2 sm:top-[4.5rem] sm:max-w-[640px]">
+        className="top-2 max-w-[calc(100%-1rem)] translate-y-0 gap-0 overflow-hidden p-0 data-[state=closed]:slide-out-to-top-2 data-[state=open]:slide-in-from-top-2 sm:top-[4.5rem] sm:max-w-[640px]"
+      >
         <DialogTitle className="sr-only">Search</DialogTitle>
         <DialogDescription className="sr-only">
           Find a character, weapon, artifact set or material. Use the arrow keys to move and Enter to open.
         </DialogDescription>
         {material ? (
-          <MaterialPanel item={material} count={owned.materialCount(material.id)} signedIn={!!data} onBack={() => {
-            // The Back button leaves with the panel, so put focus back in the search box it returns to.
-            flushSync(() => setMaterial(null));
-            input.current?.focus();
-          }} onClose={close} plans={plans} data={data} travelerElement={travelerElement} />
+          <MaterialPanel item={material} count={owned.materialCount(material.id)} onBack={back} onClose={close} />
         ) : (
           <Command shouldFilter={false} loop label="Search">
             <CommandInput
@@ -225,32 +230,21 @@ export default function QuickSearchDialog({
 function MaterialPanel({
   item,
   count,
-  signedIn,
-  plans,
-  data,
-  travelerElement,
   onBack,
   onClose,
 }: {
   item: SearchItem;
   count: number;
-  signedIn: boolean;
-  plans: ReturnType<typeof useGenshinData>["plans"];
-  data: GenshinData | null;
-  travelerElement: string | null;
   onBack: () => void;
   onClose: () => void;
 }) {
+  const { data, plans, travelerElement } = useGenshinData();
   // Which saved plans need this material, and how many of it.
   const needs = data
     ? rowsFor(plans, data, SEARCH_COSTS, travelerElement).flatMap((row) => {
         const line = row.plan?.materials.find((m) => m.key === item.id);
         if (!line || line.need <= 0) return [];
-        const who =
-          row.saved.kind === "character"
-            ? formatCharacterDisplayName(row.saved.key)
-            : weaponLabel(row.saved.key, row.saved.location);
-        return [{ who, need: line.need }];
+        return [`${planLabel(row.saved)} needs ${line.need.toLocaleString()}`];
       })
     : [];
   return (
@@ -268,7 +262,7 @@ function MaterialPanel({
         <div>
           <p className="font-semibold text-foreground">{item.name}</p>
           <p className="text-xs text-muted-foreground">
-            {signedIn ? (count ? `${count.toLocaleString()} owned` : "None in your last upload") : "Log in to see how many you have"}
+            {data ? (count ? `${count.toLocaleString()} owned` : "None in your last upload") : "Log in to see how many you have"}
           </p>
         </div>
       </div>
@@ -279,18 +273,16 @@ function MaterialPanel({
             <dd>{item.sub}</dd>
           </>
         )}
-        {signedIn && (
+        {data && (
           <>
             <dt className="text-muted-foreground">Your plans</dt>
             <dd>
-              {needs.length
-                ? needs.map((n) => `${n.who} needs ${n.need.toLocaleString()}`).join(" · ")
-                : "None of your plans need it"}
+              {needs.length ? needs.join(" · ") : "None of your plans need it"}
             </dd>
           </>
         )}
       </dl>
-      {signedIn && (
+      {data && (
         <div className="mt-4 flex flex-wrap gap-2">
           {count > 0 && (
             <Link
@@ -312,9 +304,4 @@ function MaterialPanel({
       )}
     </div>
   );
-}
-
-function weaponLabel(key: string, location: string | null) {
-  const name = searchIndex().find((i) => i.kind === "weapon" && i.id === weaponId(key))?.name ?? key;
-  return `${name} (${location ? formatCharacterDisplayName(location) : "unequipped"})`;
 }

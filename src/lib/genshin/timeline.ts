@@ -42,6 +42,9 @@ export interface TimelineAdded {
   constellations?: Record<string, number>;
 }
 
+/** One day in milliseconds. */
+export const DAY = 24 * 60 * 60 * 1000;
+
 export type TimelineMetric = Exclude<keyof TimelinePoint, "at" | "seeded" | "added">;
 
 /** The seven numbers the Timeline tab can chart, in its tiles' order. */
@@ -233,8 +236,6 @@ export function metricChange(points: TimelinePoint[], key: TimelineMetric): numb
   if (values.length < 2) return null;
   return roundCv(values[values.length - 1] - values[0]);
 }
-
-const DAY = 24 * 60 * 60 * 1000;
 
 /**
  * The chart's time span (option 5a): from a little before the first upload to

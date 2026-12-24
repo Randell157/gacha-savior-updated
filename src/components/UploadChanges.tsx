@@ -7,16 +7,16 @@ import RarityIcon from "@/components/RarityIcon";
 import { changeText } from "@/components/ShowcaseSlot";
 import { Button } from "@/components/ui/button";
 import type { BuildChange } from "@/lib/genshin/showcaseBuild";
-import type { UploadChanges as Changes } from "@/lib/genshin/uploadChanges";
-import { getWeapon, weaponHref, weaponIcon, weaponName } from "@/lib/genshin/weapons";
-import { getCharacterPortrait, getCharacterRarity } from "@/lib/genshinCharacters";
-import { formatCharacterDisplayName } from "@/lib/utils";
+import type { CountedKey, UploadChanges as Changes } from "@/lib/genshin/uploadChanges";
+import { getWeaponRarity, weaponHref, weaponIcon, weaponName } from "@/lib/genshin/weapons";
+import { characterHref, getCharacterPortrait, getCharacterRarity } from "@/lib/genshinCharacters";
+import { cn, formatCharacterDisplayName } from "@/lib/utils";
 
 /** Changed characters shown before "Show all". */
 const LIMIT = 8;
 
 const n = (count: number) => count.toLocaleString();
-const characterHref = (key: string) => `/genshin/characters/${encodeURIComponent(key)}`;
+const total = (weapons: CountedKey[]) => weapons.reduce((sum, w) => sum + w.count, 0);
 
 function Portrait({ characterKey, size }: { characterKey: string; size: number }) {
   return <RarityIcon src={getCharacterPortrait(characterKey)} rarity={getCharacterRarity(characterKey)} size={size} />;
@@ -29,15 +29,7 @@ function ChangeList({ changes }: { changes: BuildChange[] }) {
         <span key={i}>
           {i > 0 && ", "}
           {change.kind === "totalCv" ? (
-            <span
-              className={
-                change.by > 0
-                  ? "font-bold text-gold"
-                  : "font-bold text-foreground"
-              }
-            >
-              {changeText(change)}
-            </span>
+            <span className={cn("font-bold", change.by > 0 ? "text-gold" : "text-foreground")}>{changeText(change)}</span>
           ) : (
             changeText(change)
           )}
@@ -48,11 +40,7 @@ function ChangeList({ changes }: { changes: BuildChange[] }) {
 }
 
 function SectionTitle({ children }: { children: React.ReactNode }) {
-  return (
-    <h4 className="mb-2 mt-5 text-xs font-semibold text-muted-foreground">
-      {children}
-    </h4>
-  );
+  return <h4 className="mb-2 mt-5 text-xs font-semibold text-muted-foreground">{children}</h4>;
 }
 
 /**
@@ -71,8 +59,8 @@ export default function UploadChanges({
 }) {
   const [showAll, setShowAll] = useState(false);
   const { newCharacters, characters, newWeapons, removedWeapons, artifacts } = changes;
-  const newWeaponCount = newWeapons.reduce((sum, w) => sum + w.count, 0);
-  const goneWeaponCount = removedWeapons.reduce((sum, w) => sum + w.count, 0);
+  const newWeaponCount = total(newWeapons);
+  const goneWeaponCount = total(removedWeapons);
   const shown = showAll ? characters : characters.slice(0, LIMIT);
   const date = comparedWith?.toLocaleDateString(undefined, { month: "short", day: "numeric", year: "numeric" });
 
@@ -175,7 +163,7 @@ export default function UploadChanges({
                   href={weaponHref(key)}
                   className="inline-flex items-center gap-1.5 rounded-sm border border-line py-0.5 pl-0.5 pr-2.5 text-xs text-ink-2 hover:bg-accent"
                 >
-                  <RarityIcon src={weaponIcon(key)} rarity={getWeapon(key)?.rarity} size={22} />
+                  <RarityIcon src={weaponIcon(key)} rarity={getWeaponRarity(key)} size={22} />
                   <span className="font-semibold text-foreground">{weaponName(key)}</span>
                   {count > 1 && <span>×{count}</span>}
                 </Link>

@@ -7,6 +7,7 @@ import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, D
 import { useGenshinData } from "@/hooks/useGenshinData";
 import { getCharacterDetails } from "@/lib/genshin/characterDetails";
 import { artifactSetName } from "@/lib/genshin/artifactSets";
+import { isTravelerKey } from "@/lib/genshin/equipment";
 import { spreadsheetFileName, spreadsheetSheets, type SpreadsheetNames } from "@/lib/genshin/spreadsheet";
 import { getWeapon, weaponName } from "@/lib/genshin/weapons";
 import { getCharacterRarity } from "@/lib/genshinCharacters";
@@ -38,7 +39,7 @@ export default function SpreadsheetDownload() {
       character: formatCharacterDisplayName,
       characterInfo: (key) => ({
         rarity: getCharacterRarity(key),
-        element: getCharacterDetails(key)?.element ?? (/^traveler/i.test(key) ? travelerElement : null),
+        element: getCharacterDetails(key)?.element ?? (isTravelerKey(key) ? travelerElement : null),
       }),
       weapon: weaponName,
       weaponInfo: (key) => {

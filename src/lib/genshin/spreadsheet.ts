@@ -10,6 +10,7 @@ import { buildEquipmentIndex, ownedCharacterKey } from "./equipment.ts";
 import { SLOT_ORDER, mainStatValue, totalCritValue } from "./showcaseBuild.ts";
 import { formatSlotName, formatStat, formatStatName } from "./stats.ts";
 import type { GenshinData, GoodArtifact, GoodWeapon } from "./types.ts";
+import { countKeys } from "./uploadChanges.ts";
 import { weaponSpares } from "./weaponSpares.ts";
 import type { Cell, SheetToWrite } from "../xlsx.ts";
 
@@ -37,15 +38,13 @@ const CLEANUP_LABELS: Record<CleanupReason, string> = {
   lowRarity: "4★ or lower",
 };
 
-export const NOT_EQUIPPED = "Not equipped";
+const NOT_EQUIPPED = "Not equipped";
 
 const byName = (a: string, b: string) => a.localeCompare(b, "en");
 
 /** "Golden Troupe (4), Gladiator's Finale (2)": every set with two or more pieces, largest first. */
 function setsText(pieces: GoodArtifact[], set: (key: string) => string): string {
-  const counts = new Map<string, number>();
-  for (const p of pieces) counts.set(p.setKey, (counts.get(p.setKey) ?? 0) + 1);
-  return [...counts]
+  return [...countKeys(pieces.map((p) => p.setKey))]
     .filter(([, n]) => n >= 2)
     .map(([key, n]) => ({ name: set(key), n }))
     .sort((a, b) => b.n - a.n || byName(a.name, b.name))
@@ -132,18 +131,20 @@ function artifactRows({ data, keepMarks, names }: SpreadsheetInput): Cell[][] {
     const main = a.mainStatKey ? mainStatValue(a) : null;
     // Some exporters fill an empty slot with a blank key; it stays an empty cell.
     const subs = a.substats.filter((s) => s.key);
+    const set = names.set(a.setKey);
+    const cv = roundCv(critValue(a));
     return {
-      set: names.set(a.setKey),
+      set,
       slot: slotPlace(a.slotKey),
-      cv: roundCv(critValue(a)),
+      cv,
       cells: [
-        names.set(a.setKey),
+        set,
         formatSlotName(a.slotKey),
         a.rarity,
         a.level,
         a.mainStatKey ? (main === null ? formatStatName(a.mainStatKey) : formatStat(a.mainStatKey, main)) : null,
         ...[0, 1, 2, 3].map((i) => (subs[i] ? formatStat(subs[i].key, subs[i].value) : null)),
-        roundCv(critValue(a)),
+        cv,
         a.location ? names.character(ownedCharacterKey(a.location, owned)) : NOT_EQUIPPED,
         reasons.get(index)?.map((r) => CLEANUP_LABELS[r]).join(", ") || null,
         kept.has(index) ? "Keep" : null,

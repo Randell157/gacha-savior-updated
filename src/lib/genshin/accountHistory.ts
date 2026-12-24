@@ -1,5 +1,5 @@
-import type { TimelinePoint } from "./timeline.ts";
-import { byOrder, poolOf, pullDate, type Pull, type WishPool } from "./wishes.ts";
+import { DAY, type TimelinePoint } from "./timeline.ts";
+import { byOrder, itemKey, poolOf, pullDate, type Pull, type WishPool } from "./wishes.ts";
 
 // The Timeline tab's "Your account" view (Phase 9 step 6, .mockups/account-history.html):
 // when the player got each character (and each constellation) and each 4★ and
@@ -88,13 +88,15 @@ export interface HistoryInput {
  * digits only. Every Traveler key is one ("TravelerCryo" in one upload is
  * "Traveler" in another); no wish is named after them.
  */
-export const matchKey = (s: string) => {
-  const k = s.toLowerCase().replace(/[^a-z0-9]/g, "");
+const matchKey = (s: string) => {
+  const k = itemKey(s);
   return k.startsWith("traveler") ? "traveler" : k;
 };
 
+/** A key for something not in the upload, from its wish's name: "Hu Tao" to "HuTao". */
+const keyFromName = (name: string) => name.replace(/[^A-Za-z0-9]/g, "");
+
 const pad = (n: number) => String(n).padStart(2, "0");
-const DAY = 24 * 60 * 60 * 1000;
 
 /** A moment's day, "YYYY-MM-DD", on the server's clock when its offset is known, else this device's. */
 export function dayOf(t: number, serverOffset: number | null): string {
@@ -107,7 +109,7 @@ export function dayOf(t: number, serverOffset: number | null): string {
 }
 
 /** A moment inside a day: its noon, on the server's clock when its offset is known, else this device's. */
-export function noonOf(day: string, serverOffset: number | null): number {
+function noonOf(day: string, serverOffset: number | null): number {
   const [y, m, d] = day.split("-").map(Number);
   if (serverOffset === null) return new Date(y, m - 1, d, 12).getTime();
   return Date.UTC(y, m - 1, d, 12) - serverOffset * 3600 * 1000;
@@ -115,7 +117,11 @@ export function noonOf(day: string, serverOffset: number | null): number {
 
 export function accountHistory(input: HistoryInput): AccountHistory {
   const { serverOffset } = input;
-  const pulls = [...input.pulls].sort(byOrder);
+  // The wishes with a time that can be read, oldest first, each with its moment.
+  const wishes = [...input.pulls].sort(byOrder).flatMap((pull) => {
+    const t = pullDate(pull.time, serverOffset)?.getTime();
+    return t === undefined ? [] : [{ pull, t }];
+  });
   const ownedChars = new Map(input.characters.map((c) => [matchKey(c.key), c]));
   const ownedWeapons = new Map(input.weapons.map((k) => [matchKey(k), k]));
   const entries: HistoryEntry[] = [];
@@ -133,26 +139,28 @@ export function accountHistory(input: HistoryInput): AccountHistory {
     if (!point.added) continue;
     const t = Date.parse(point.at);
     const day = dayOf(t, serverOffset);
-    for (const key of point.added.characters) {
+    const see = (seen: Map<string, Seen>, key: string, rarity: number) => {
       const k = matchKey(key);
+      if (!seen.has(k)) seen.set(k, { t, day, key, at: point.at, rarity });
+    };
+    for (const key of point.added.characters) {
       const rarity = input.characterRarity(key);
-      if (rarity && !seenChar.has(k)) seenChar.set(k, { t, day, key, at: point.at, rarity });
+      if (rarity) see(seenChar, key, rarity);
     }
     for (const key of point.added.weapons) {
-      const k = matchKey(key);
       const rarity = input.weaponRarity(key);
-      if (rarity && rarity >= 4 && !seenWeapon.has(k)) seenWeapon.set(k, { t, day, key, at: point.at, rarity });
+      if (rarity && rarity >= 4) see(seenWeapon, key, rarity);
     }
   }
-  const firstWish = new Map<string, number>();
-  for (const p of pulls) {
-    const t = pullDate(p.time, serverOffset)?.getTime();
-    const k = `${p.type}:${matchKey(p.name)}`;
-    if (t !== undefined && !firstWish.has(k)) firstWish.set(k, t);
+  /** The moment of each item's first wish, by its type and `matchKey` */
+  const firstWishAt = new Map<string, number>();
+  for (const { pull, t } of wishes) {
+    const k = `${pull.type}:${matchKey(pull.name)}`;
+    if (!firstWishAt.has(k)) firstWishAt.set(k, t);
   }
   /** True when an upload saw it before its first wish */
   const seenFirst = (type: Pull["type"], k: string, seen: Seen | undefined) =>
-    !!seen && seen.t < (firstWish.get(`${type}:${k}`) ?? Infinity);
+    !!seen && seen.t < (firstWishAt.get(`${type}:${k}`) ?? Infinity);
 
   // 0. The Character Archive's days, by `matchKey`, for owned characters the roster knows.
   // The archive's day can be a day off the wish's server day (the game shows it
@@ -164,7 +172,7 @@ export function accountHistory(input: HistoryInput): AccountHistory {
     const owned = ownedChars.get(k);
     const rarity = input.characterRarity(key);
     if (!owned || !rarity) continue;
-    const wished = firstWish.get(`Character:${k}`);
+    const wished = firstWishAt.get(`Character:${k}`);
     const isFirstWish =
       wished !== undefined && Math.abs(noonOf(dayOf(wished, serverOffset), serverOffset) - noonOf(day, serverOffset)) <= 1.5 * DAY;
     // That wish's moment keeps the constellations wished for the same day after it.
@@ -180,7 +188,7 @@ export function accountHistory(input: HistoryInput): AccountHistory {
   const firstIsConstellation = (k: string) => {
     const a = archived.get(k);
     if (!a) return seenFirst("Character", k, seenChar.get(k));
-    const wished = firstWish.get(`Character:${k}`);
+    const wished = firstWishAt.get(`Character:${k}`);
     return wished !== undefined && !a.isFirstWish && a.day < dayOf(wished, serverOffset);
   };
 
@@ -188,9 +196,7 @@ export function accountHistory(input: HistoryInput): AccountHistory {
   // them earlier: then every wish is a constellation), each later one their
   // next constellation, none past C6; a 4★ or 5★ weapon's first wish.
   const wishCount = new Map<string, number>();
-  for (const p of pulls) {
-    const t = pullDate(p.time, serverOffset)?.getTime();
-    if (t === undefined) continue;
+  for (const { pull: p, t } of wishes) {
     const day = p.time.slice(0, 10);
     const k = matchKey(p.name);
     const how: HistoryHow = { type: "wish", pool: poolOf(p.gachaType) };
@@ -201,13 +207,13 @@ export function accountHistory(input: HistoryInput): AccountHistory {
       if (constellation > 6) continue;
       // Getting an archived character is listed by the archive's day instead (below).
       if (constellation === 0 && archived.has(k)) continue;
-      const key = ownedChars.get(k)?.key ?? p.name.replace(/[^A-Za-z0-9]/g, "");
+      const key = ownedChars.get(k)?.key ?? keyFromName(p.name);
       entries.push({ id: `wish-${p.id}`, kind: "character", key, name: p.name, rarity: p.rarity, constellation, how, day, t });
       if (constellation === 0) gotChar.set(k, { t, day });
     } else {
       if (p.rarity < 4 || gotWeapon.has(k) || seenFirst("Weapon", k, seenWeapon.get(k))) continue;
       gotWeapon.add(k);
-      const key = ownedWeapons.get(k) ?? p.name.replace(/[^A-Za-z0-9]/g, "");
+      const key = ownedWeapons.get(k) ?? keyFromName(p.name);
       entries.push({ id: `wish-${p.id}`, kind: "weapon", key, name: p.name, rarity: p.rarity, constellation: 0, how, day, t });
     }
   }
@@ -327,13 +333,12 @@ export function accountHistory(input: HistoryInput): AccountHistory {
 
   // Oldest first; on the same moment, getting someone comes before their constellations.
   entries.sort((a, b) => a.t - b.t || a.constellation - b.constellation);
-  const wishes = pulls.filter((p) => pullDate(p.time, serverOffset));
   const firstCharacterWish = entries.find((e) => e.kind === "character" && e.constellation === 0 && e.how.type === "wish");
   return {
     entries,
     undated,
-    firstWish: wishes.length ? wishes[0].time.slice(0, 10) : null,
-    lastWish: wishes.length ? wishes[wishes.length - 1].time.slice(0, 10) : null,
+    firstWish: wishes.length ? wishes[0].pull.time.slice(0, 10) : null,
+    lastWish: wishes.length ? wishes[wishes.length - 1].pull.time.slice(0, 10) : null,
     firstCharacterWish: firstCharacterWish?.day ?? null,
   };
 }

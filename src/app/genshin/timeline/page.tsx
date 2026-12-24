@@ -3,11 +3,13 @@
 import { useMemo } from "react";
 import Link from "next/link";
 import AccountHistory from "@/components/AccountHistory";
+import { formatChange, formatValue } from "@/components/ChartAxes";
 import GenshinShell from "@/components/GenshinShell";
+import NumberTile from "@/components/NumberTile";
 import Segmented from "@/components/Segmented";
 import RequireAuth from "@/components/RequireAuth";
 import SignedOutBanner, { EmptyList } from "@/components/SignedOutBanner";
-import TimelineChart, { dateLabel, formatValue, type TimelineFiveStar } from "@/components/TimelineChart";
+import TimelineChart, { dateLabel, type TimelineFiveStar } from "@/components/TimelineChart";
 import { itemIcon } from "@/components/WishStats";
 import { useGenshinData } from "@/hooks/useGenshinData";
 import { useNow } from "@/hooks/useNow";
@@ -97,7 +99,7 @@ function Timeline() {
     if (d === null) return "Needs two uploads with this";
     // Since the first upload that has this number (average Total CV is missing while nobody wears five pieces).
     const from = timeline.find((p) => p[key] !== null)!;
-    return `${d >= 0 ? "+" : "−"}${formatValue(Math.abs(d), decimals)} since ${monthYear(new Date(from.at))}`;
+    return `${formatChange(d, decimals)} since ${monthYear(new Date(from.at))}`;
   };
   const value = (v: number | null, decimals: number) => (v === null ? "—" : formatValue(v, decimals));
   const newest = [...timeline].reverse();
@@ -138,27 +140,16 @@ function Timeline() {
           </p>
 
           <div role="group" aria-label="Number to show" className="mb-4 grid grid-cols-2 gap-1.5 sm:grid-cols-4 sm:gap-2 lg:grid-cols-7">
-            {TIMELINE_METRICS.map((m) => {
-              const on = m.key === metric.key;
-              return (
-                <button
-                  key={m.key}
-                  type="button"
-                  aria-pressed={on}
-                  onClick={() => setChosen(m.key)}
-                  className={cn(
-                    "flex flex-col gap-0.5 border px-2.5 py-2 text-left transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring sm:px-3",
-                    on ? "border-gold bg-card shadow-[inset_0_-3px_0_hsl(var(--gold))]" : "border-line bg-background hover:bg-card"
-                  )}
-                >
-                  <span className="text-xs font-bold text-muted-foreground">{m.label}</span>
-                  <span className={cn("font-display text-lg leading-tight sm:text-[22px]", on ? "text-gold" : "text-foreground")}>
-                    {value(last[m.key], m.decimals)}
-                  </span>
-                  <span className="text-xs text-muted-foreground">{changeText(m.key, m.decimals)}</span>
-                </button>
-              );
-            })}
+            {TIMELINE_METRICS.map((m) => (
+              <NumberTile
+                key={m.key}
+                label={m.label}
+                value={value(last[m.key], m.decimals)}
+                note={changeText(m.key, m.decimals)}
+                on={m.key === metric.key}
+                onClick={() => setChosen(m.key)}
+              />
+            ))}
           </div>
 
           <div className="-mx-3 sm:mx-0">
@@ -252,12 +243,7 @@ function Timeline() {
                             className={cn("whitespace-nowrap px-2.5 py-2 text-right", m.key === metric.key && "bg-gold/10")}
                           >
                             {value(v, m.decimals)}
-                            {d !== 0 && (
-                              <span className="ml-1 text-xs text-muted-foreground">
-                                {d > 0 ? "+" : "−"}
-                                {formatValue(Math.abs(d), m.decimals)}
-                              </span>
-                            )}
+                            {d !== 0 && <span className="ml-1 text-xs text-muted-foreground">{formatChange(d, m.decimals)}</span>}
                           </td>
                         );
                       })}
