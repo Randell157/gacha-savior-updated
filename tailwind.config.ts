@@ -85,8 +85,7 @@ const config: Config = {
   			ring: 'hsl(var(--ring) / <alpha-value>)'
   		},
   		transitionTimingFunction: {
-  			'out-strong': 'cubic-bezier(0.23, 1, 0.32, 1)',
-  			drawer: 'cubic-bezier(0.32, 0.72, 0, 1)'
+  			'out-strong': 'cubic-bezier(0.23, 1, 0.32, 1)'
   		},
   		// The Wishes page: a 5★ row found from the chart flashes, then fades back.
   		keyframes: {

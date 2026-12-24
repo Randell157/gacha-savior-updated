@@ -128,7 +128,7 @@ On phones the hero drops to 32 px and the page title to 28 px (`text-[2rem]`, `t
 - **Radius:** `--radius` is 5 px: `rounded-lg` 5 px, `rounded-md` 3 px (buttons, inputs, menus), `rounded-sm` 1 px. Panels, frames, cards and dialogs are square (`rounded-none`). Character art tiles are square except a 14 px bottom-right corner (`rounded-br-[14px]`), as in the mockup. Nothing is pill-shaped.
 - **Borders:** 1 px. Panels and tiles use `border-line`; controls use `border-input`; ledger rows use `border-line/45`; the ledger header rule is `border-gold`.
 - **Double frame** (`.frame`): a 1 px gold border plus a 1 px gold outline 6 px inside it, and an 8 px diamond in ground color on each top corner. Frames sit on the page ground, not inside a card or another panel, or the corner diamonds won't match.
-- **Shadows:** none on panels. Only things that float (menus, popovers, selects, dialogs, the sheet) get `shadow-pop`, a soft warm shadow. In dark mode the element glow does the work a shadow would.
+- **Shadows:** none on panels. Only things that float (menus, popovers, selects, dialogs) get `shadow-pop`, a soft warm shadow. In dark mode the element glow does the work a shadow would.
 
 ## Components
 
@@ -139,7 +139,7 @@ The shadcn components in `src/components/ui/` keep their API and are restyled th
 - **Table:** the ledger look: a gold rule under the header, 32 px rows, faint gold row lines, tabular numbers.
 - **Tabs:** a muted list; the active tab is ivory with a 2 px gold line under it.
 - **Input, Select:** `bg-background` inside panels (they read as a slight inset), `border-input`, the gold focus ring.
-- **Dialog, Sheet, Popover, Dropdown, Select menu:** `bg-card`, `border-line`, `shadow-pop`.
+- **Dialog, Popover, Dropdown, Select menu:** `bg-card`, `border-line`, `shadow-pop`.
 - **Switched off while offline** (`useOfflineLock`, `[data-offline-lock]` in `globals.css`): a dashed `border-input` edge, no fill and `text-muted-foreground`, never see-through, so the words still pass contrast; words-only controls lose their underline instead. One `OfflineNote` line per group (13 px, a gold Wi-Fi-off icon) says why. A switch that's off this way, or `disabled`, keeps its knob's place and says "On" or "Off".
 - **Offline banner:** a `bg-muted` strip under the top bar with a gold rule below, 14 px `text-ink-2`; it scrolls away.
 - **Alert:** `bg-card` with a gold line; the destructive one uses `text-danger-text`.
@@ -184,9 +184,9 @@ Unchanged from version 1.2, and every animation stays under 300 ms:
 - `.press`: pressable things shrink to 0.97 on press (150–160 ms).
 - `.fade-up` (180 ms, rises 6 px) and `.fade-in` (150 ms) for new text.
 - `.wall-in` (300 ms) for the home page's portrait wall.
-- Dialogs open in 180 ms and close in 120 ms; the sheet slides in 280 ms and out in 200 ms.
-- Easing: `ease-out-strong` (`cubic-bezier(0.23, 1, 0.32, 1)`) and `ease-drawer` for the sheet.
-- **Reduce motion:** things fade but don't move or grow; the sheet (unused since the top bar replaced the ☰ side sheet) still slides, as the user asked for the old ☰ menu.
+- Dialogs open in 180 ms and close in 120 ms.
+- Easing: `ease-out-strong` (`cubic-bezier(0.23, 1, 0.32, 1)`).
+- **Reduce motion:** things fade but don't move or grow.
 
 ## Checking
 

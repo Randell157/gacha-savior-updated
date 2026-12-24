@@ -459,17 +459,8 @@ input[type="checkbox"][data-offline-lock]:checked::before {
   animation-duration: 120ms;
   animation-timing-function: cubic-bezier(0.23, 1, 0.32, 1);
 }
-.motion-sheet.motion-sheet[data-state="open"] {
-  animation-duration: 280ms;
-  animation-timing-function: cubic-bezier(0.32, 0.72, 0, 1);
-}
-.motion-sheet.motion-sheet[data-state="closed"] {
-  animation-duration: 200ms;
-  animation-timing-function: cubic-bezier(0.23, 1, 0.32, 1);
-}
 
-/* "Reduce motion": things still fade, but nothing moves or grows. The side sheet (ui/sheet.tsx, which no
-   page uses since 1.3) still slides, at the user's request: it only moves when pressed, and sliding shows where it came from. */
+/* "Reduce motion": things still fade, but nothing moves or grows. */
 @media (prefers-reduced-motion: reduce) {
   .press:active:not(:disabled) {
     transform: none;
@@ -478,13 +469,13 @@ input[type="checkbox"][data-offline-lock]:checked::before {
   .wall-in {
     animation-name: gs-fade;
   }
-  [role="dialog"][data-state="open"]:not(.motion-sheet),
+  [role="dialog"][data-state="open"],
   [role="menu"][data-state="open"],
   [role="listbox"][data-state="open"],
   [data-radix-popper-content-wrapper] > [data-state="open"] {
     animation-name: gs-fade !important;
   }
-  [role="dialog"][data-state="closed"]:not(.motion-sheet),
+  [role="dialog"][data-state="closed"],
   [role="menu"][data-state="closed"],
   [role="listbox"][data-state="closed"],
   [data-radix-popper-content-wrapper] > [data-state="closed"] {

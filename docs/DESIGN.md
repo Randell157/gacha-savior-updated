@@ -331,9 +331,9 @@ Finished phases (Phase 0 through Phase 11, including patch versions, UI addition
    - One `ownEntry`: there are two on purpose. The icon-name table in `utils.ts`: a test checks it.
    - Small or slightly different: `noopSubscribe`, the reduced-motion check, theme and side art storage, `formatWeaponDisplayName` with `formatArtifactSetDisplayName`, the page column classes, where `WEAPON_TYPES` and the element classes live, and skipping `setGameTheme` in production.
 
-   **Offered to the user, not done:**
-   - Delete `ui/sheet.tsx` and `ui/scroll-area.tsx` (189 lines): nothing uses them. The sheet's slide was the user's own request, and `scroll-area` has a package of its own that could go too.
-   - A small test for `serverOffsetOf`.
+   **Deleted after the step** (the user said to if unnecessary, 2026-12-24; a commit of its own): `ui/sheet.tsx` and `ui/scroll-area.tsx` (189 lines), which nothing used since the ☰ side sheet left in Phase 8, with the sheet's own animation rules in `globals.css`, its easing in `tailwind.config.ts` and the `@radix-ui/react-scroll-area` package.
+
+   **Offered to the user, not done:** a small test for `serverOffsetOf`.
 9. **Code cleanup: the risky parts, alone** (59 files, 6,667 lines)
    - Covers logging in and out, sign-up, the account pages, saved offline data, the data contexts and stores, public profiles, `src/proxy.ts`, the API routes and `firestore.rules`. Read "Easy to break in a cleanup" above first.
    - [ ] Tidied, with the turned-down findings listed here.
