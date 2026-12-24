@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { formatCharacterDisplayName, formatCharacterIconFilename, ownEntry, safeDecode } from "./utils.ts";
+import { firstLetter, formatCharacterDisplayName, formatCharacterIconFilename, ownEntry, safeDecode } from "./utils.ts";
 
 test("ownEntry: a table's own keys only, never inherited ones like constructor", () => {
   const table: Record<string, number> = { furina: 5, bennett: 4 };
@@ -27,4 +27,11 @@ test("formatCharacterDisplayName and formatCharacterIconFilename ignore inherite
   assert.equal(formatCharacterIconFilename("constructor"), "constructor_Icon.png");
   assert.equal(formatCharacterIconFilename("__proto__"), "__proto___Icon.png");
   assert.equal(formatCharacterIconFilename("toString"), "toString_Icon.png");
+});
+
+test("firstLetter: the first whole character in capitals", () => {
+  assert.equal(firstLetter("Hu Tao"), "H");
+  assert.equal(firstLetter("  wanderer"), "W");
+  assert.equal(firstLetter("\u{10428}x"), "\u{10400}");
+  assert.equal(firstLetter(""), "");
 });

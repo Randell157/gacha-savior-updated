@@ -14,9 +14,14 @@ import {
   upsertPlan,
   type SavedPlan,
   characterExp,
+  characterNow,
+  characterSteps,
   costKey,
+  craftCount,
   planCharacter,
   planWeapon,
+  shortCount,
+  targetFrom,
   weaponExp,
   type MaterialCosts,
   type Plan,
@@ -333,4 +338,53 @@ test("a key every object has, such as constructor, has no costs instead of crash
   }
   const target = { level: 1, talent: { auto: 2, skill: 1, burst: 1 } };
   assert.deepEqual(planCharacter(costs, { key: "Traveler", level: 1, talent: one }, target, {}, "constructor")!.materials, []);
+});
+
+test("characterSteps: six ascensions and nine talent levels, and the Traveler's talents follow their element", () => {
+  const furina = characterSteps(costs, "Furina");
+  assert.equal(furina?.ascend.length, 6);
+  assert.equal(furina?.talent?.length, 9);
+  assert.equal(characterSteps(costs, "NotACharacter"), null);
+  assert.equal(characterSteps(costs, "constructor"), null);
+
+  const anemo = characterSteps(costs, "TravelerAnemo", "Anemo");
+  assert.equal(anemo?.ascend.length, 6);
+  assert.deepEqual(anemo?.talent, costs.travelerTalents.Anemo);
+  assert.notDeepEqual(anemo?.talent, characterSteps(costs, "Traveler", "Geo")?.talent);
+  // No element picked yet, or one that isn't real: ascensions only.
+  assert.equal(characterSteps(costs, "Traveler")?.talent, null);
+  assert.equal(characterSteps(costs, "Traveler", "constructor")?.talent, null);
+});
+
+test("characterNow takes the character's levels, with talents at 1 when the export has none", () => {
+  const talent = { auto: 2, skill: 9, burst: 8 };
+  assert.deepEqual(characterNow({ key: "Furina", level: 80, talent }), { level: 80, talent });
+  assert.deepEqual(characterNow({ key: "Furina", level: 20 }), { level: 20, talent: one });
+});
+
+test("targetFrom: level 90 without a saved plan, else the saved target, never below where they are", () => {
+  const now = { level: 80, talent: { auto: 1, skill: 9, burst: 6 } };
+  assert.deepEqual(targetFrom(undefined, now), { level: 90, talent: now.talent });
+  assert.deepEqual(targetFrom({ kind: "weapon", key: "Deathmatch", location: null, level: 50 }, now), { level: 90, talent: now.talent });
+  assert.deepEqual(
+    targetFrom({ kind: "character", key: "Furina", level: 70, talent: { auto: 6, skill: 8, burst: 10 } }, now),
+    { level: 80, talent: { auto: 6, skill: 9, burst: 10 } }
+  );
+});
+
+test("shortCount and craftCount: what's short after crafting, and what crafting covers", () => {
+  const line = (extra: Partial<Plan["materials"][number]>) =>
+    ({ key: "x", name: "X", rarity: 2, need: 5, have: 5, missing: 0, craft: 0, ...extra }) as Plan["materials"][number];
+  const exp = (missing: number): Plan["exp"] => ({ need: 100, have: 100 - missing, missing, missingItems: { name: "Hero's Wit", count: 1 } });
+  const materials = [
+    line({}), // enough already
+    line({ have: 0, craft: 5 }), // crafting covers it
+    line({ have: 0, craft: 2, missing: 3 }), // crafting covers part of it
+    line({ have: 0, missing: 5 }),
+    line({ have: null, missing: 5 }), // the export doesn't list it
+  ];
+  assert.equal(shortCount({ materials, exp: null }), 2);
+  assert.equal(shortCount({ materials, exp: exp(0) }), 2);
+  assert.equal(shortCount({ materials, exp: exp(40) }), 3);
+  assert.equal(craftCount({ materials, exp: exp(40) }), 1);
 });

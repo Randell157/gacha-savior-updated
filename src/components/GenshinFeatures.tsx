@@ -124,7 +124,7 @@ export default function Features() {
         </h2>
         <FeatureGrid />
       </section>
-      <section aria-labelledby="sample">
+      <section aria-labelledby="sample" className="min-w-0">
         <h2 id="sample" className="section-title">
           Try it with a sample account
         </h2>

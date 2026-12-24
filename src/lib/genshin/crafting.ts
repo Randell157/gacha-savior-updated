@@ -7,9 +7,23 @@
 
 // Only a type from the planner, which itself imports this file.
 import type { MaterialCosts } from "./materialPlanner.ts";
+import { ownEntry } from "./weightsLookup.ts";
 
 /** An export key as the cost data, icons and names are keyed: lowercase letters and digits. */
 export const normalizeMaterialKey = (key: string) => key.toLowerCase().replace(/[^a-z0-9]/g, "");
+
+/**
+ * The name `names` lists for an export key, or null. Food variants aren't listed, so
+ * "DeliciousFishermansToast" looks up the plain dish. Only the list's own names count, so a
+ * key like "constructor" in a hand-edited upload finds nothing.
+ */
+export function listedMaterialName(names: Record<string, string>, key: string): string | null {
+  const exact = ownEntry(names, normalizeMaterialKey(key));
+  if (exact) return exact;
+  const variant = key.match(/^(Delicious|Suspicious)(.+)$/);
+  const dish = variant && ownEntry(names, normalizeMaterialKey(variant[2]));
+  return dish ? `${variant[1]} ${dish}` : null;
+}
 
 /** One family's tiers, lowest first, e.g. Teachings → Guide → Philosophies of Freedom. */
 export interface CraftChain {

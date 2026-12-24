@@ -10,6 +10,7 @@ import {
   fillSlots,
   mainStatShort,
   moveSlot,
+  ownedPicks,
   snapshotBuilds,
   swapSlots,
 } from "./showcaseBuild.ts";
@@ -168,4 +169,11 @@ test("artifactTotals adds main stats and substats in a fixed order", () => {
 
 test("an unknown main stat is shown as it is, even one named like an object's built-ins", () => {
   assert.equal(mainStatShort("constructor"), "constructor");
+});
+
+test("ownedPicks empties slots whose character isn't in the upload, and keeps the rest in place", () => {
+  const picks = ["Furina", null, "Bennett", "HuTao"];
+  assert.deepEqual(ownedPicks(picks, [char("HuTao"), char("Furina")]), ["Furina", null, null, "HuTao"]);
+  assert.deepEqual(ownedPicks(picks, []), [null, null, null, null]);
+  assert.deepEqual(picks, ["Furina", null, "Bennett", "HuTao"]);
 });

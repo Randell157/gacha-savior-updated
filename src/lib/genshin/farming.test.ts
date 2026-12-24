@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { currentTicks, farmingDay, farmingList, localResetTime, timeLeft, toggleTick, weekdayNames, type FarmingPlan } from "./farming.ts";
+import { currentTicks, farmingDay, farmingList, listWords, localResetTime, timeLeft, toggleTick, weekdayNames, type FarmingPlan } from "./farming.ts";
 import { planCharacter, planWeapon, type MaterialCosts } from "./materialPlanner.ts";
 
 const costs: MaterialCosts = JSON.parse(readFileSync("src/data/genshin/materialCosts.json", "utf8"));
@@ -219,4 +219,11 @@ test("the server's 4 AM is named on the player's own clock", () => {
   assert.equal(localResetTime(asia, "Asia/Kolkata"), "1:30 AM");
   // Europe (UTC+1) resets at 03:00 UTC: 3 AM in London in winter.
   assert.equal(localResetTime(farmingDay(new Date("2026-11-16T02:00:00Z"), 1).endsAt, "Europe/London"), "3 AM");
+});
+
+test("listWords joins names the way a sentence does", () => {
+  assert.equal(listWords([]), "");
+  assert.equal(listWords(["Monday"]), "Monday");
+  assert.equal(listWords(["Monday", "Thursday"]), "Monday and Thursday");
+  assert.equal(listWords(["Monday", "Thursday", "Sunday"]), "Monday, Thursday and Sunday");
 });

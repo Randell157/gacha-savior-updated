@@ -51,6 +51,11 @@ export function formatCharacterDisplayName(key: string): string {
   return formatKeyWithSpaces(key)
 }
 
+/** A name's first letter in capitals, for a character with no picture. Counts whole characters, so none is cut in half. */
+export function firstLetter(name: string): string {
+  return (Array.from(name.trim())[0] ?? "").toUpperCase()
+}
+
 /** Words a title keeps in lowercase; export keys capitalize every word ("A Huge Bag Of Mora"). */
 const MINOR_WORDS = new Set(["a", "an", "and", "at", "for", "from", "in", "of", "on", "or", "the", "to", "with"])
 

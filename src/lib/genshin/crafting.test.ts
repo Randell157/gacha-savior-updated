@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { craftChains, craftNeeds, craftState, craftableUp, type CraftChains } from "./crafting.ts";
+import { craftChains, craftNeeds, craftState, craftableUp, listedMaterialName, type CraftChains } from "./crafting.ts";
 import type { MaterialCosts } from "./materialPlanner.ts";
 
 const costs: MaterialCosts = JSON.parse(readFileSync("src/data/genshin/materialCosts.json", "utf8"));
@@ -240,3 +240,13 @@ const NOT_CRAFTABLE = [
 
 // Planner materials too new for genshin-db's material list, with no recipe.
 const NO_BAG_GROUP: string[] = [];
+
+test("listedMaterialName finds listed names and food variants, and nothing for an object's built-ins", () => {
+  const names: Record<string, string> = JSON.parse(readFileSync("src/data/genshin/materialNames.json", "utf8")).names;
+  assert.equal(listedMaterialName(names, "HerosWit"), "Hero's Wit");
+  assert.equal(listedMaterialName(names, "DeliciousFishermansToast"), "Delicious Fisherman's Toast");
+  assert.equal(listedMaterialName(names, "NotAMaterial"), null);
+  // A hand-edited upload with these used to crash the Materials page.
+  assert.equal(listedMaterialName(names, "constructor"), null);
+  assert.equal(listedMaterialName(names, "Suspiciousconstructor"), null);
+});

@@ -6,6 +6,7 @@ import ArtifactIcon from "@/components/ArtifactIcon";
 import { CvChip } from "@/components/ArtifactScore";
 import { ConstellationRow, WeaponLine, type BuildCardProps } from "@/components/BuildCardFace";
 import { ELEMENT_CHIP, ELEMENT_CLASS, ElementPip } from "@/components/CharacterGameInfo";
+import { NameLetter, useNoPortrait } from "@/components/NameLetter";
 import PassiveText from "@/components/PassiveText";
 import WeaponIcon from "@/components/WeaponIcon";
 import { activeSets, artifactSetName } from "@/lib/genshin/artifactSets";
@@ -27,15 +28,38 @@ const SOFT_EDGES =
 /** From this part width the From artifacts list has two columns of stats. */
 const TWO_COLUMN_TOTALS = 250;
 
-/** What a part shows, drawn at its width. */
+/** The art part without splash art: the portrait in a framed box, or the name's letter in the frame when there's no portrait. */
+function PortraitArt({ characterKey, element, width, height }: { characterKey: string; element?: string | null; width: number; height: number }) {
+  const { noPortrait, onError } = useNoPortrait(characterKey);
+  return (
+    <div className={cn("relative h-full border border-line", element && ELEMENT_CLASS[element] ? "el-glow" : "bg-art")}>
+      {noPortrait ? (
+        <NameLetter characterKey={characterKey} size={Math.min(width * 0.45, height * 0.5)} />
+      ) : (
+        <div
+          className={cn(
+            "absolute left-1/2 top-1/2 aspect-square w-[62%] max-h-[86%] -translate-x-1/2 -translate-y-1/2 overflow-hidden border-b-[3px]",
+            rarityEdge(getCharacterRarity(characterKey))
+          )}
+        >
+          <Image src={getCharacterPortrait(characterKey)} alt="" fill sizes="240px" className="object-cover" onError={onError} />
+        </div>
+      )}
+    </div>
+  );
+}
+
+/** What a part shows, drawn at its size. */
 function PartContent({
   part,
   width,
+  height,
   character: char,
   travelerElement,
 }: {
   part: PartKey;
   width: number;
+  height: number;
   character: BuildCardProps["character"];
   travelerElement?: string | null;
 }) {
@@ -64,12 +88,7 @@ function PartContent({
           />
         </div>
       ) : (
-        // No splash art: the portrait in a framed box.
-        <div className={cn("relative h-full border border-line", element && ELEMENT_CLASS[element] ? "el-glow" : "bg-art")}>
-          <div className={cn("absolute left-1/2 top-1/2 aspect-square w-[62%] max-h-[86%] -translate-x-1/2 -translate-y-1/2 overflow-hidden border-b-[3px]", rarityEdge(rarity))}>
-            <Image src={getCharacterPortrait(char.key)} alt="" fill sizes="240px" className="object-cover" />
-          </div>
-        </div>
+        <PortraitArt characterKey={char.key} element={element} width={width} height={height} />
       );
 
     case "cv":
@@ -293,7 +312,7 @@ export default function BuildCardShaped({
     >
       {PART_KEYS.map((part) => {
         const rect = layout[part];
-        const content = <PartContent part={part} width={rect.w} character={character} travelerElement={travelerElement} />;
+        const content = <PartContent part={part} width={rect.w} height={rect.h} character={character} travelerElement={travelerElement} />;
         return renderPart ? (
           <Fragment key={part}>{renderPart(part, rect, content)}</Fragment>
         ) : (

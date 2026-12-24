@@ -1,11 +1,12 @@
 "use client";
 
-import { Fragment, useState } from "react";
+import { Fragment } from "react";
 import Image from "next/image";
 import Link from "next/link";
 import ArtifactSetBonuses from "@/components/ArtifactSetBonuses";
 import ArtifactSlotCard from "@/components/ArtifactSlotCard";
 import { ELEMENT_CHIP, ELEMENT_CLASS, ElementPip } from "@/components/CharacterGameInfo";
+import { NameLetter, useNoPortrait } from "@/components/NameLetter";
 import PassiveText from "@/components/PassiveText";
 import WeaponIcon from "@/components/WeaponIcon";
 import { getCharacterDetails } from "@/lib/genshin/characterDetails";
@@ -106,7 +107,7 @@ export default function BuildCardFace({
   // `.mockups/build-card-b.html`): the splash art fills the third column and the five pieces move to a
   // row across the bottom. A character without splash art keeps the three-column card.
   const splash = getSplashArt(char.key);
-  const [failedKey, setFailedKey] = useState<string | null>(null);
+  const { noPortrait, onError } = useNoPortrait(char.key);
 
   return (
     <div
@@ -164,14 +165,11 @@ export default function BuildCardFace({
               elementClass ? "el-glow" : "bg-art"
             )}
           >
-            <Image
-              src={failedKey === char.key ? "/placeholder.svg" : getCharacterPortrait(char.key)}
-              alt=""
-              fill
-              sizes="160px"
-              className="object-cover"
-              onError={() => setFailedKey(char.key)}
-            />
+            {noPortrait ? (
+              <NameLetter characterKey={char.key} className={wide ? "text-[88px]" : "text-[70px] xl:text-[88px]"} />
+            ) : (
+              <Image src={getCharacterPortrait(char.key)} alt="" fill sizes="160px" className="object-cover" onError={onError} />
+            )}
           </div>
           <div className="min-w-0 flex-1">
             <NameHeading

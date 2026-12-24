@@ -307,7 +307,9 @@ export default function Showcase({
           {!arranging ? (
             <CardHeader className="flex-row flex-wrap items-start justify-between gap-x-6 gap-y-2 space-y-0">
               <div className="min-w-0">
-                <CardTitle className="truncate font-display text-lg font-semibold tracking-[0.03em]">{current.title}</CardTitle>
+                <CardTitle title={current.title} className="truncate font-display text-lg font-semibold tracking-[0.03em]">
+                  {current.title}
+                </CardTitle>
                 <CardDescription className="mt-1.5">
                   {featured
                     ? "Press a character to show their card below."
@@ -352,14 +354,20 @@ export default function Showcase({
                     </Button>
                   </form>
                 ) : (
-                  <div className="flex items-center gap-1">
-                    <CardTitle className="truncate font-display text-lg font-semibold tracking-[0.03em]">{current.title}</CardTitle>
+                  <div className="flex items-start gap-1">
+                    {/* The whole title, on as many lines as it needs; viewing cuts it to one. */}
+                    <CardTitle
+                      title={current.title}
+                      className="min-w-0 font-display text-lg font-semibold leading-snug tracking-[0.03em] [overflow-wrap:anywhere]"
+                    >
+                      {current.title}
+                    </CardTitle>
                     <button
                       type="button"
                       data-rename=""
                       onClick={startRename}
                       {...lock.link}
-                      className="rounded-md p-1.5 text-muted-foreground hover:bg-accent hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                      className="shrink-0 rounded-md p-1.5 text-muted-foreground hover:bg-accent hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
                       aria-label="Rename this showcase"
                       title="Rename"
                     >
@@ -370,7 +378,7 @@ export default function Showcase({
                         type="button"
                         onClick={() => setConfirmDelete(true)}
                         {...lock.link}
-                        className="rounded-md px-1.5 py-1 text-xs text-muted-foreground hover:bg-accent hover:text-danger-text"
+                        className="shrink-0 rounded-md px-1.5 py-1 text-xs text-muted-foreground hover:bg-accent hover:text-danger-text"
                       >
                         Delete
                       </button>
