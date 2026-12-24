@@ -333,7 +333,7 @@ Finished phases (Phase 0 through Phase 11, including patch versions, UI addition
 
    **Deleted after the step** (the user said to if unnecessary, 2026-12-24; a commit of its own): `ui/sheet.tsx` and `ui/scroll-area.tsx` (189 lines), which nothing used since the ☰ side sheet left in Phase 8, with the sheet's own animation rules in `globals.css`, its easing in `tailwind.config.ts` and the `@radix-ui/react-scroll-area` package.
 
-   **Offered to the user, not done:** a small test for `serverOffsetOf`.
+   **Added after the step** (the user said yes, 2026-12-24): a small test for `serverOffsetOf` in `wishes.test.ts`, so there are 513 tests now.
 9. **Code cleanup: the risky parts, alone** (59 files, 6,667 lines)
    - Covers logging in and out, sign-up, the account pages, saved offline data, the data contexts and stores, public profiles, `src/proxy.ts`, the API routes and `firestore.rules`. Read "Easy to break in a cleanup" above first.
    - [ ] Tidied, with the turned-down findings listed here.

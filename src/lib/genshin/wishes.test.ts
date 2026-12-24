@@ -24,6 +24,7 @@ import {
   parseUigfText,
   poolOf,
   poolStats,
+  serverOffsetOf,
   type ItemLookup,
   type Pull,
 } from "./wishes.ts";
@@ -413,6 +414,12 @@ test("uigfTimezone goes by the UID's server", () => {
   assert.equal(uigfTimezone("900000001"), 8);
   assert.equal(uigfTimezone("100000001"), 8);
   assert.equal(uigfTimezone("1800000001"), 8);
+});
+
+test("serverOffsetOf is the UID's server, or null without a UID", () => {
+  assert.equal(serverOffsetOf("618033988"), -5);
+  assert.equal(serverOffsetOf("800000001"), 8);
+  for (const none of [null, undefined, ""]) assert.equal(serverOffsetOf(none), null);
 });
 
 test("toUigf writes a UIGF v4 file that imports back with nothing new", async () => {
