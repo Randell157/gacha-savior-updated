@@ -148,7 +148,7 @@ The user asked to use FigCraft for the mobile version of the site. It's ArtCraft
 The user asked to update every tool, for all projects. Plugins (for every project): Impeccable 4.13.16 → 4.13.20, i-have-adhd 0.4.1 → 0.5.0, skins 0.5.16 → 0.6.0; the rest were already current. Skills: `emil-design-eng` (global) and `security-audit` (this project only). The code that changed in the plugins was read first, and nothing worrying was found.
 
 - **`security-audit` is much bigger now** (diff review, unit review, dependency check). skills.sh shows Snyk "high" for three warnings that fit a security tool: it looks for leaked secrets, reads changes made by others, and can set up agent files. Its Socket page says "Pass". Its default full audit is planned as one agent per 12 files or so, so ask for a small, scoped one, and never let it open `.env` or key files. The Windows notes in `docs/RELEASE.md` were written for the old version: check them at the next audit.
-- **Antigravity's links** in `.agents/linked-skills/` (gitignored) point at exact plugin versions, so after a plugin update they need pointing at the new folder. Impeccable's was still on 4.8.2; both are fixed.
+- **Antigravity finds these skills in two places, and both name exact plugin versions**, so after a plugin update change both: the links in `.agents/linked-skills/` (this project, gitignored) and the paths in `~/.gemini/config/skills.json` (every project). Both still had Impeccable 4.8.2 and i-have-adhd 0.4.1; they're on 4.13.20 and 0.5.0 now. A fresh Gemini Helium check found the second place.
 - The old copies of both skills and the plugin list are in `~/.claude/plugins/backup-2026-12-23/`.
 
 ## Short version
