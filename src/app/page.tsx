@@ -133,7 +133,7 @@ export default function Home() {
           <h2 id="features-title" className="section-title">
             What you can do
           </h2>
-          <p className="mb-4 mt-1 text-ink-2">Everything the site does with your Genshin export today.</p>
+          <p className="mb-4 mt-1 text-ink-2">The main things you can do with your Genshin export.</p>
           <FeatureGrid />
         </section>
         <section id="sample" aria-labelledby="sample-title" className="min-w-0 scroll-mt-4">

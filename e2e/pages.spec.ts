@@ -200,7 +200,7 @@ test.describe("signed in with the sample upload", () => {
     await expect(aino).toContainText("1/1/1");
 
     await page.locator("#sort-order").click();
-    await page.getByRole("option", { name: "Level (Low to High)" }).click();
+    await page.getByRole("option", { name: "Level (low to high)" }).click();
     const firstTile = page.locator("main").locator('a[href^="/genshin/characters/"]:not([href="/genshin/characters/collection"]), [title$="(not owned)"]').first();
     await expect(firstTile).not.toHaveAttribute("title", /\(not owned\)$/);
   });
@@ -210,18 +210,18 @@ test.describe("signed in with the sample upload", () => {
     const tiles = page.locator("main").locator('a[href^="/genshin/characters/"]:not([href="/genshin/characters/collection"]), [title$="(not owned)"]');
 
     await page.locator("#sort-order").click();
-    await page.getByRole("option", { name: "Release (Oldest First)" }).click();
+    await page.getByRole("option", { name: "Release (oldest first)" }).click();
     await expect(tiles.first()).toContainText("Version 1.0");
 
     // With no dates, Date owned falls back to the Irminsul sample's order: the Traveler, then Amber, then Fischl.
     await page.locator("#sort-order").click();
-    await page.getByRole("option", { name: "Date owned (Oldest First)" }).click();
+    await page.getByRole("option", { name: "Date owned (oldest first)" }).click();
     await expect(tiles.nth(0)).toContainText("Traveler");
     await expect(tiles.nth(1)).toContainText("Amber");
     await expect(tiles.nth(2)).toContainText("Fischl");
 
     await page.locator("#sort-order").click();
-    await page.getByRole("option", { name: "Date owned (Newest First)" }).click();
+    await page.getByRole("option", { name: "Date owned (newest first)" }).click();
     await expect(tiles.first()).not.toHaveAttribute("title", /\(not owned\)$/);
     await expect(tiles.first()).toContainText("Illuga");
   });
@@ -264,14 +264,14 @@ test.describe("signed in with the sample upload", () => {
     const hydro = page.getByRole("group", { name: "Filter by element" }).getByRole("button", { name: "Hydro", exact: true });
     await hydro.click();
     await page.locator("#sort-order").click();
-    await page.getByRole("option", { name: "Level (Low to High)" }).click();
+    await page.getByRole("option", { name: "Level (low to high)" }).click();
 
     // Back from a character.
     await page.locator('main a[href="/genshin/characters/Furina"]').click();
     await expect(page.getByRole("heading", { level: 1, name: "Furina" })).toBeVisible();
     await page.goBack();
     await expect(hydro).toHaveAttribute("aria-pressed", "true");
-    await expect(page.locator("#sort-order")).toContainText("Level (Low to High)");
+    await expect(page.locator("#sort-order")).toContainText("Level (low to high)");
 
     // By the section links in the top bar, and after a refresh.
     await page.getByRole("link", { name: "Weapons", exact: true }).click();
@@ -671,7 +671,7 @@ test.describe("signed in with the sample upload", () => {
     await expect(page.getByText(/^Total CV /).locator("visible=true").first()).toBeVisible();
     await expect(page.getByText(/^CV \d/).locator("visible=true").first()).toBeVisible();
     await page.locator("#equipped-sort").click();
-    await page.getByRole("option", { name: "Total CV (High to Low)" }).click();
+    await page.getByRole("option", { name: "Total CV (high to low)" }).click();
     await expect(page.locator("section").filter({ hasText: "Total CV" }).first()).toContainText("Skirk");
 
     // The summary's numbers come from the Irminsul sample.
@@ -682,10 +682,10 @@ test.describe("signed in with the sample upload", () => {
     await page.getByRole("button", { name: /^4 Excellent, not equipped/ }).click();
     await expect(show.getByRole("button", { name: /^Unequipped/ })).toHaveAttribute("aria-pressed", "true");
     await expect(page.getByText("Showing 4 of 4")).toBeVisible();
-    await expect(page.locator("#artifact-sort")).toContainText("Crit Value (High to Low)");
+    await expect(page.locator("#artifact-sort")).toContainText("Crit Value (high to low)");
     await page.getByRole("button", { name: /^60 Likely fodder.*19 unlocked/ }).click();
     await expect(page.getByText("Showing 60 of 60")).toBeVisible();
-    await expect(page.locator("#artifact-sort")).toContainText("Crit Value (Low to High)");
+    await expect(page.locator("#artifact-sort")).toContainText("Crit Value (low to high)");
 
     // The Lock filter narrows it to the pieces that are free to use up.
     await page.getByRole("group", { name: "Filter by lock" }).getByRole("button", { name: "Unlocked" }).click();
@@ -699,7 +699,7 @@ test.describe("signed in with the sample upload", () => {
     // The average tile leads back to Equipped, by total.
     await page.getByRole("button", { name: /Equipped average CV/ }).click();
     await expect(show.getByRole("button", { name: "Equipped (378)" })).toHaveAttribute("aria-pressed", "true");
-    await expect(page.locator("#equipped-sort")).toContainText("Total CV (High to Low)");
+    await expect(page.locator("#equipped-sort")).toContainText("Total CV (high to low)");
   });
 
   test("the artifacts page's cleanup lists pieces with reasons, and Keep takes one off", async () => {
@@ -720,7 +720,7 @@ test.describe("signed in with the sample upload", () => {
     await page.getByText("What the reasons mean").click();
     await reasons.getByRole("button", { name: "Beaten (221)" }).click();
     await expect(page.getByText("Showing 60 of 221")).toBeVisible();
-    await expect(page.getByText(/^Beaten: your \+\d+ with CV /).first()).toBeVisible();
+    await expect(page.getByText(/^Beaten by your \+\d+ piece with CV /).first()).toBeVisible();
     await reasons.getByRole("button", { name: "Beaten (221)" }).click();
     await expect(page.getByText("Showing 60 of 605")).toBeVisible();
     // Locked pieces are never listed.

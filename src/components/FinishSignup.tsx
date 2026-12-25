@@ -86,7 +86,7 @@ export default function FinishSignup({ user, skeleton }: { user: User; skeleton?
     } catch (claimError) {
       setError(
         claimError instanceof UsernameTakenError
-          ? "That username is already taken. Please choose another."
+          ? "That username is already taken. Try another."
           : "Couldn't finish setting up your account. Please try again."
       );
       if (!(claimError instanceof UsernameTakenError)) console.error("Finishing sign-up failed:", claimError);
@@ -101,7 +101,7 @@ export default function FinishSignup({ user, skeleton }: { user: User; skeleton?
           Finish setting up
         </h1>
         <p className="mb-6 text-center text-sm text-ink-2">
-          Your sign-up stopped before your username was saved. Pick one to finish, and the rest of the site opens up.
+          Your sign-up stopped before your username was saved. Pick one to finish, and then you can use the rest of the site.
         </p>
         <form className="space-y-6" onSubmit={handleSubmit}>
           <div>
@@ -132,7 +132,7 @@ export default function FinishSignup({ user, skeleton }: { user: User; skeleton?
             </p>
           )}
           <Button type="submit" className="w-full" disabled={saving && !lock.offline} {...lock.control}>
-            {saving && !lock.offline ? "Saving..." : "Finish setting up"}
+            {saving && !lock.offline ? "Saving…" : "Finish setting up"}
           </Button>
           <OfflineNote lock={lock} className="!mt-3" />
         </form>

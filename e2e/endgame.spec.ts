@@ -40,11 +40,11 @@ test.describe("signed out", () => {
     await page.clock.setFixedTime(new Date("2031-06-01T12:00:00Z"));
     await page.goto("/genshin/endgame");
     const main = page.locator("main");
-    await expect(main.getByText("There's no Spiral Abyss cycle on file for today yet.")).toBeVisible();
+    await expect(main.getByText("We haven't added the current Spiral Abyss cycle yet.")).toBeVisible();
     await expect(main.getByText(/The last one ran Dec 16, 2026 to Jan 15, 2027\./)).toBeVisible();
     await expect(main.getByRole("heading", { name: "Floor 11" })).toHaveCount(0);
     await page.getByRole("group", { name: "Show" }).getByRole("button", { name: "Imaginarium Theater" }).click();
-    await expect(main.getByText("There's no Imaginarium Theater season on file for today yet.")).toBeVisible();
+    await expect(main.getByText("We haven't added the current Imaginarium Theater season yet.")).toBeVisible();
     await expect(main.getByText(/The last one ran Dec 1, 2026 to Dec 31, 2026\./)).toBeVisible();
   });
 });
@@ -54,9 +54,9 @@ test.describe("signed in", () => {
     await logIn(page, await createUser("endgame-empty"));
     await page.clock.setFixedTime(COVERED);
     await page.goto("/genshin/endgame");
-    await expect(page.getByText("Upload your account on the Genshin overview to see which of your characters are ready.")).toBeVisible();
+    await expect(page.getByText("Upload your export on the Genshin overview to see which of your characters are ready.")).toBeVisible();
     await expect(page.locator("main").getByRole("heading", { name: "Floor 12", level: 2 })).toBeVisible();
-    await page.locator("main").getByRole("link", { name: "Go to the overview" }).click();
+    await page.locator("main").getByRole("link", { name: "Go to the Genshin overview" }).click();
     await expect(page).toHaveURL(/\/genshin$/);
   });
 

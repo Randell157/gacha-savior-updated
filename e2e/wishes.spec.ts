@@ -141,7 +141,7 @@ test("Pull savings fills from an Inventory Kamera counts file and counts Stargli
 
   // Another file is refused and changes nothing.
   await scanFile.setInputFiles(WISH_FILE("wishes-newer.json"));
-  await expect(savings.getByText("That isn't an Inventory Kamera counts file (genshinData_currency_….json). Nothing changed.")).toBeVisible();
+  await expect(savings.getByText("That isn't an Inventory Kamera counts file (genshinData_currency_….json), so nothing changed. Choose that file and try again.")).toBeVisible();
   await expect(savings.getByLabel("Primogems", { exact: true })).toHaveValue("");
 
   await scanFile.setInputFiles(COUNTS_FILE);
@@ -150,7 +150,7 @@ test("Pull savings fills from an Inventory Kamera counts file and counts Stargli
   await expect(savings.getByLabel("Intertwined Fates")).toHaveValue("9");
   await expect(savings.getByLabel("Masterless Starglitter")).toHaveValue("67");
   await expect(savings.getByLabel("Masterless Stardust")).toHaveValue("425");
-  await expect(savings.getByText("31 Acquaint Fates from your scan: Standard banner only, not counted.")).toBeVisible();
+  await expect(savings.getByText("31 Acquaint Fates from your scan. Acquaint Fates only work on the Standard banner, so they aren't counted.")).toBeVisible();
 
   const now = new Date();
   const today = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}-${String(now.getDate()).padStart(2, "0")}`;
@@ -196,7 +196,7 @@ test("Pull savings fills from an Inventory Kamera counts file and counts Stargli
   await scanFile.setInputFiles(
     scan({ primogems: null, intertwinedFate: null, acquaintFate: null, masterlessStarglitter: null, masterlessStardust: null })
   );
-  await expect(savings.getByText("That scan didn't read any numbers. Nothing changed.")).toBeVisible();
+  await expect(savings.getByText("That scan didn't read any numbers, so nothing changed. Scan again, or type your numbers in.")).toBeVisible();
   await expect(savings.getByLabel("Primogems", { exact: true })).toHaveValue("16000");
 });
 
@@ -242,13 +242,13 @@ test("a paimon.moe file and UIGF exports merge into one history", async ({ page 
   await expect(page.getByText("Import your wish history")).toBeVisible();
 
   await wishInput(page).setInputFiles(WISH_FILE("wishes-paimon.xlsx"));
-  await expect(importDone(page)).toContainText("1,253 wishes added. 0 were already saved. You now have 1,253 wishes.");
+  await expect(importDone(page)).toContainText("1,253 wishes added. You now have 1,253 wishes.");
 
   await wishInput(page).setInputFiles(WISH_FILE("wishes-newer.json"));
   await expect(importDone(page)).toContainText("528 wishes added. 476 were already saved. You now have 1,781 wishes.");
 
   await wishInput(page).setInputFiles(WISH_FILE("wishes-older.json"));
-  await expect(importDone(page)).toContainText("No new wishes: all 1,253 wishes in this file were already saved.");
+  await expect(importDone(page)).toContainText("No new wishes. Everything in this file was already saved.");
 
   // It's saved: a fresh load reads the same history back.
   await page.reload();
@@ -301,7 +301,7 @@ test("Download saves a UIGF file that imports back with nothing new, asking for 
   expect(file.hk4e[0].list).toHaveLength(1253);
 
   await wishInput(page).setInputFiles({ name: "back.json", mimeType: "application/json", buffer: Buffer.from(JSON.stringify(file)) });
-  await expect(importDone(page)).toContainText("No new wishes: all 1,253 wishes in this file were already saved.");
+  await expect(importDone(page)).toContainText("No new wishes. Everything in this file was already saved.");
 });
 
 test.describe("import errors", () => {

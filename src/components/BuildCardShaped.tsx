@@ -212,8 +212,8 @@ function PartContent({
                 })}
               </dl>
               <p className="mt-1 text-[10.5px] text-muted-foreground">
-                The five pieces only, at +20. Not the in-game total.
-                {totals.partial && " A main stat below 5★ +20 isn't counted."}
+                Artifacts only: substats and 5★ +20 main stats. Not the in-game total.
+                {totals.partial && " At least one main stat on this build isn't counted."}
               </p>
             </>
           ) : (

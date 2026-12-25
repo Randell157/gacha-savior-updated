@@ -82,7 +82,7 @@ export default function CreateAccountPage() {
     } catch (error) {
       setError(
         error instanceof UsernameTakenError
-          ? "That username is already taken. Please choose another."
+          ? "That username is already taken. Try another."
           : (error instanceof FirebaseError && SIGN_UP_ERRORS[error.code]) ||
               "Couldn't create your account. Please try again."
       );
@@ -141,7 +141,7 @@ export default function CreateAccountPage() {
             <p role="alert" className="text-danger-text text-sm text-center">{error}</p>
           )}
           <Button type="submit" className="w-full" disabled={isLoading && !lock.offline} {...lock.control}>
-            {isLoading && !lock.offline ? "Creating account..." : "Create account"}
+            {isLoading && !lock.offline ? "Creating account…" : "Create account"}
           </Button>
           <OfflineNote lock={lock} className="!mt-3" />
         </form>

@@ -148,7 +148,7 @@ export default function PictureCropper({
       <DialogContent className="max-w-sm">
         <DialogHeader>
           <DialogTitle>Crop your picture</DialogTitle>
-          <DialogDescription>Drag to position it. Use the slider to use less of the image.</DialogDescription>
+          <DialogDescription>Drag to move it. Use the slider to zoom in.</DialogDescription>
         </DialogHeader>
         <div
           tabIndex={0}
@@ -227,7 +227,7 @@ export default function PictureCropper({
             Cancel
           </Button>
           <Button disabled={waiting} onClick={save} {...lock.control}>
-            {waiting ? "Saving..." : "Save picture"}
+            {waiting ? "Saving…" : "Save picture"}
           </Button>
         </DialogFooter>
       </DialogContent>

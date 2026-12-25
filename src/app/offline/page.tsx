@@ -84,7 +84,7 @@ export default function OfflinePage() {
           </Button>
           {user && dashboardSaved && (
             <Button asChild variant="outline" className="h-11">
-              <Link href="/dashboard">Go to dashboard</Link>
+              <Link href="/dashboard">Go to Your games</Link>
             </Button>
           )}
         </div>

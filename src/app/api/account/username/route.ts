@@ -7,7 +7,7 @@ import { hasUnmatchableCapitals, USERNAME_CAPITALS, usernameProblem } from "@/li
 // the old claim in usernames/, so this runs on the server. The account always
 // comes from the verified ID token, never from the request's content.
 
-const TAKEN = "That username is taken. Try another.";
+const TAKEN = "That username is already taken. Try another.";
 const DENIED = "Log out, log back in, and try again.";
 
 // The form asks for the password and signs in again just before calling this

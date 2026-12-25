@@ -194,7 +194,7 @@ function HowItWorks({ name, weights, pieces }: { name: string; weights: SubstatW
         <p>
           Each substat is measured in full-size rolls, the most one upgrade can add (
           {EXAMPLE_ROLLS.map((key) => formatStat(key, MAX_ROLL[key])).join(", ")}). A substat that counts fully adds all its
-          rolls, one that counts half adds half, and flat ATK, HP or DEF add a third of their percentage stat. Main stats
+          rolls, one that counts half adds half, and flat ATK, HP and DEF count a third as much as the percentage stat. Main stats
           don&apos;t count, as with CV.
         </p>
         <p>

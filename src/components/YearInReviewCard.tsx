@@ -53,7 +53,7 @@ function luckWords(review: YearInReview): string | null {
     luck.fiveStars === 1
       ? `Your one 5★ on the 90-wish banners took ${luck.averagePity} wishes.`
       : `Your ${n(luck.fiveStars)} 5★s on the 90-wish banners came at ${luck.averagePity} wishes on average.`;
-  return `${lead} The expected average is about ${luck.expectedAverage}, so you were luckier than about ${pct}% of players.`;
+  return `${lead} The expected average is about ${luck.expectedAverage}. That makes you luckier than about ${pct}% of players.`;
 }
 
 function Picture({ pull, size, className }: { pull: Pull | null; size: string; className?: string }) {
@@ -284,7 +284,7 @@ function CardFace({ review: r, shape, soFar, fixed, cardRef }: CardProps & { fix
       </p>
       {luck && (
         <p className="mt-1 text-xs text-muted-foreground">
-          An estimate from the game&apos;s published odds and a community-measured soft pity, not other players&apos; data.
+          This is an estimate from the game&apos;s published odds and a soft pity that players measured. It doesn&apos;t use other players&apos; wishes.
         </p>
       )}
     </div>
@@ -395,7 +395,7 @@ export default function YearInReviewCard(props: Omit<CardProps, "shape">) {
         </fieldset>
         <Button size="sm" onClick={save} disabled={saving}>
           <Download className="mr-1.5 h-4 w-4" />
-          {saving ? "Saving..." : "Save as image"}
+          {saving ? "Saving…" : "Save as image"}
         </Button>
         <span className="text-xs text-muted-foreground">
           {n(size.width * 2)} × {n(size.height * 2)} px

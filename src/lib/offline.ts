@@ -4,12 +4,12 @@ import type { Connection } from "./connection.ts";
 import { MONTHS } from "./months.ts";
 
 /** Under each group of controls that can't be used offline. */
-export const OFFLINE_REASON = "Offline — needs a connection.";
-export const OFFLINE_FAVORITE = "Offline — favorites need a connection.";
-export const OFFLINE_SAVINGS = "Offline — you can still try numbers, but changes here won't be saved.";
+export const OFFLINE_REASON = "You're offline. This needs a connection.";
+export const OFFLINE_FAVORITE = "You're offline. Favorites need a connection.";
+export const OFFLINE_SAVINGS = "You're offline. You can still try numbers, but changes here won't be saved.";
 /** The connection dropped while something was being typed. */
 export const OFFLINE_TYPING =
-  "Offline — your text stays here until you reconnect, as long as you keep this page open.";
+  "You're offline. Your text stays here until you reconnect, as long as you keep this page open.";
 /** The connection dropped after a save was sent. Firestore keeps it and sends it again. */
 export const NOT_CONFIRMED = "Not confirmed yet. It will finish when you're back online.";
 
@@ -21,9 +21,9 @@ export function uploadDay(date: Date, now: Date): string {
 
 /** The pages that are one form, and what the banner says can't be done there. */
 const FORMS: Record<string, string> = {
-  "/login": "logging in",
-  "/create-account": "creating an account",
-  "/forgot-password": "resetting your password",
+  "/login": "Logging in",
+  "/create-account": "Creating an account",
+  "/forgot-password": "Resetting your password",
 };
 
 export interface BannerSituation {
@@ -43,14 +43,14 @@ export function bannerText(s: BannerSituation): { lead: string; rest: string } |
   if (s.connection === "online") return null;
   if (s.connection === "back") return { lead: "You're back online.", rest: "" };
   if (s.loading) return null;
-  const say = (rest: string) => ({ lead: "You're offline", rest: ` — ${rest}` });
+  const say = (rest: string) => ({ lead: "You're offline.", rest: ` ${rest}` });
   if (FORMS[s.path]) return say(`${FORMS[s.path]} needs a connection.`);
-  if (s.finishingSignup) return say("finishing sign-up needs a connection.");
-  if (s.path === "/offline") return say("edits and uploads need a connection.");
-  if (!s.signedIn) return say("pages you've already visited still open.");
+  if (s.finishingSignup) return say("Finishing sign-up needs a connection.");
+  if (s.path === "/offline") return say("Edits and uploads need a connection.");
+  if (!s.signedIn) return say("Pages you've already visited still open.");
   // Someone else's public page doesn't show your upload.
-  if (!s.uploadedAt || s.path.startsWith("/u/")) return say("edits and uploads need a connection.");
-  return say(`showing your ${uploadDay(s.uploadedAt, s.now)} upload. Edits and uploads need a connection.`);
+  if (!s.uploadedAt || s.path.startsWith("/u/")) return say("Edits and uploads need a connection.");
+  return say(`Showing your ${uploadDay(s.uploadedAt, s.now)} upload. Edits and uploads need a connection.`);
 }
 
 /**

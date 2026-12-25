@@ -301,9 +301,9 @@ export default function BuildCardFace({
                 })}
               </dl>
               <p className="mt-1.5 text-[11px] leading-snug text-muted-foreground">
-                The five pieces only: main stats at +20 and substats. Not the in-game total, which adds the
-                character, weapon and buffs.
-                {totals.partial && " A main stat below 5★ +20 isn't counted."}
+                Counts only the five pieces: substats, plus main stats from 5★ pieces at +20. The in-game total
+                also adds your character, weapon and buffs.
+                {totals.partial && " At least one main stat on this build isn't counted."}
               </p>
             </section>
           )}

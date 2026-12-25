@@ -42,16 +42,16 @@ test("a character's plan, saved to the Planner tab and added up there", async ({
 
   // Add a weapon from the tab: Citlali's Thrilling Tales of Dragon Slayers, Lv 1.
   await page.getByRole("button", { name: "Add a weapon" }).click();
-  await page.getByRole("textbox", { name: "Search weapons or holders" }).fill("thrilling citlali");
+  await page.getByRole("textbox", { name: "Search by weapon or character" }).fill("thrilling citlali");
   await page.keyboard.press("Enter");
   const dialog = page.getByRole("dialog", { name: "Plan for Thrilling Tales of Dragon Slayers" });
   await dialog.getByRole("button", { name: "Add to planner" }).click();
   await expect(dialog).toHaveCount(0);
   await expect(page.getByRole("button", { name: "Add a weapon" })).toBeFocused();
-  await expect(page.getByText("Lv 1 → 90 · held by Citlali")).toBeVisible();
+  await expect(page.getByText("Lv 1 → 90 · equipped by Citlali")).toBeVisible();
 
   const total = page.getByRole("region", { name: "Everything still needed" });
-  await expect(total.getByText("All 2 plans added up, against your last upload")).toBeVisible();
+  await expect(total.getByText("All 2 plans added up, based on your last upload")).toBeVisible();
   await expect(total.getByText("Weapon EXP")).toBeVisible();
   await expect(total.getByText("3 / 20 · 17 missing")).toBeVisible();
 
@@ -73,13 +73,13 @@ test("a character's plan, saved to the Planner tab and added up there", async ({
   const chevreuseSwitch = page.getByRole("switch", { name: "Count Chevreuse in the totals" });
   await chevreuseSwitch.click();
   await expect(chevreuseSwitch).toHaveAttribute("aria-checked", "false");
-  await expect(total.getByText("1 of 2 plans added up (1 switched off), against your last upload")).toBeVisible();
+  await expect(total.getByText("1 of 2 plans added up (1 switched off), based on your last upload")).toBeVisible();
   await expect(page.getByRole("switch", { name: /^Characters/ })).toHaveAttribute("aria-checked", "false");
   await page.reload();
   await expect(chevreuseSwitch).toHaveAttribute("aria-checked", "false");
   await page.getByRole("switch", { name: /^Characters/ }).click();
   await expect(chevreuseSwitch).toHaveAttribute("aria-checked", "true");
-  await expect(total.getByText("All 2 plans added up, against your last upload")).toBeVisible();
+  await expect(total.getByText("All 2 plans added up, based on your last upload")).toBeVisible();
 
   // Switching the weapon off drops its domain from the farming list, and on brings it back.
   const weaponSwitch = page.getByRole("switch", { name: "Count Thrilling Tales of Dragon Slayers (Citlali) in the totals" });
@@ -108,6 +108,6 @@ test("a weapon page plans the copy you pick", async ({ page }) => {
   await expect(plan.getByRole("combobox", { name: "Copy" })).toContainText("Unequipped · Lv 1");
   await expect(plan.getByText("Weapon EXP")).toBeVisible();
   await plan.getByRole("combobox", { name: "Copy" }).click();
-  await page.getByRole("option", { name: /Held by Kaedehara Kazuha/ }).click();
-  await expect(plan.getByText("Nothing to gain: these targets are where you are now.")).toBeVisible();
+  await page.getByRole("option", { name: /Equipped by Kaedehara Kazuha/ }).click();
+  await expect(plan.getByText("Nothing to farm. You've already reached these targets.")).toBeVisible();
 });

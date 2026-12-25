@@ -87,7 +87,7 @@ function Planner() {
     return (
       <GenshinShell title="Planner" panel="ground">
         <EmptyList>
-          Upload your export on the <Link href="/genshin" className="font-bold text-gold underline underline-offset-2">Overview</Link> to
+          Upload your export on the <Link href="/genshin" className="font-bold text-gold underline underline-offset-2">Genshin overview</Link> to
           plan what your characters and weapons still need.
         </EmptyList>
       </GenshinShell>
@@ -221,7 +221,7 @@ function Planner() {
                     {offCount === 0
                       ? `All ${live.length} ${live.length === 1 ? "plan" : "plans"} added up`
                       : `${plans.length - offCount} of ${plans.length} plans added up (${offCount} switched off)`}
-                    , against your last upload
+                    , based on your last upload
                   </p>
                 </div>
                 <MaterialViewToggle value={view} onChange={setView} />
@@ -266,6 +266,11 @@ function Planner() {
 
 const talents = (t: CharacterTarget["talent"]) => `${t.auto} / ${t.skill} / ${t.burst}`;
 
+/** "equipped by Furina" or "unequipped", for the middle of a line. */
+function midSentence(location: string | null): string {
+  return copyLabel(location).replace("Equipped by", "equipped by").replace("Unequipped", "unequipped");
+}
+
 /** "Lv 80 → 90 · Talents 1 / 8 / 1 → 1 / 9 / 9", only the parts that go up. */
 function describe(row: Row): string {
   if (row.saved.kind === "character") {
@@ -279,7 +284,7 @@ function describe(row: Row): string {
   }
   if (!row.weapon) return `${copyLabel(row.saved.location)}: not in your latest upload`;
   const target = Math.max(row.saved.level, row.weapon.level);
-  const holder = copyLabel(row.saved.location).replace("Held by", "held by").replace("Unequipped", "unequipped");
+  const holder = midSentence(row.saved.location);
   return target > row.weapon.level ? `Lv ${row.weapon.level} → ${target} · ${holder}` : `Already there · ${holder}`;
 }
 
@@ -449,7 +454,7 @@ function EditPlanDialog({
         <DialogDescription>
           {saved.kind === "character"
             ? "Pick the level and talent levels to aim for."
-            : `Pick the level to aim for (${copyLabel(saved.location).toLowerCase()}).`}
+            : `Pick the level to aim for (${midSentence(saved.location)}).`}
         </DialogDescription>
         {now && target ? (
           <CharacterTargets idPrefix="edit" now={now} value={target} onChange={setTarget} />
@@ -464,7 +469,7 @@ function EditPlanDialog({
             Cancel
           </Button>
           <Button type="button" onClick={submit} disabled={saving && !lock.offline} {...lock.control}>
-            {saving && !lock.offline ? "Saving..." : isNew ? "Add to planner" : "Save"}
+            {saving && !lock.offline ? "Saving…" : isNew ? "Add to planner" : "Save"}
           </Button>
         </DialogFooter>
       </DialogContent>

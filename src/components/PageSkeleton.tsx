@@ -11,7 +11,7 @@ export default function PageSkeleton({ kind = "cards" }: { kind?: SkeletonKind }
   return (
     <PageShell title={<Skeleton className="h-8 w-48" />}>
       <div aria-busy="true">
-        <span className="sr-only">Loading your data...</span>
+        <span className="sr-only">Loading your data…</span>
         {kind === "dashboard" && <DashboardSkeleton />}
         {kind === "cards" && <CardsSkeleton />}
         {kind === "grid" && <GridSkeleton />}

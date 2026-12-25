@@ -96,7 +96,7 @@ test("a second upload lists what changed, once", async ({ page }) => {
   await changes.getByRole("button", { name: "Show all 58" }).click();
   await expect(changes.getByText("Level 1 → 80")).toBeVisible();
   await expect(changes.getByRole("button", { name: "Show fewer" })).toBeVisible();
-  await changes.getByRole("button", { name: "Close what changed" }).click();
+  await changes.getByRole("button", { name: "Close the list of changes" }).click();
   await expect(changes).toHaveCount(0);
   await expect(page.locator("#main")).toBeFocused();
 

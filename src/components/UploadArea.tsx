@@ -106,7 +106,7 @@ export function UploadDropZone({
           <Upload className="h-5 w-5" />
         </div>
         <p className="font-semibold text-foreground">
-          {saving ? "Saving to your account..." : title}
+          {saving ? "Saving to your account…" : title}
         </p>
         <p className="mt-1 text-sm text-muted-foreground">
           or{" "}
@@ -175,7 +175,7 @@ export function UploadBar({
           className={cn(splitOnPhone && "flex-1 sm:flex-none")}
         >
           <Upload className="mr-1.5 h-4 w-4" />
-          {saving ? "Saving..." : buttonLabel}
+          {saving ? "Saving…" : buttonLabel}
         </Button>
       </div>
       {lock.offline && <div className="-mt-2 basis-full">{note}</div>}

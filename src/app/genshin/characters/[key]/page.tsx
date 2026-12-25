@@ -509,7 +509,7 @@ function WeaponPanel({ weapon }: { weapon: GoodWeapon | null }) {
     return (
       <section className={PANEL}>
         <PanelHeading>Weapon</PanelHeading>
-        <p className="text-muted-foreground">No weapon in your uploaded data.</p>
+        <p className="text-muted-foreground">No weapon equipped in your latest upload.</p>
       </section>
     );
   }

@@ -19,7 +19,7 @@ function sourceText(how: HistoryHow, day: string): string | null {
     const banner = !label ? "a wish" : /wish$/i.test(label) ? `the ${label}` : `the ${label} wish`;
     return `Your first wish, on ${banner}`;
   }
-  if (how.type === "upload") return `First seen in your ${formatOwnedDay(day)} upload, so it may be earlier`;
+  if (how.type === "upload") return `First seen in your ${formatOwnedDay(day)} upload, so you may have had them earlier`;
   return null;
 }
 

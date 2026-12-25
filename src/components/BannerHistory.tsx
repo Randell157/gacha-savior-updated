@@ -90,7 +90,7 @@ function WishCount({ entry }: { entry: BannerPulls }) {
         {n(entry.wishes)}{" "}
         <span className="font-sans text-sm font-bold text-muted-foreground">{entry.wishes === 1 ? "wish" : "wishes"}</span>
       </p>
-      <p className="text-xs text-muted-foreground">{entry.pityCarried} pity carried on</p>
+      <p className="text-xs text-muted-foreground">{entry.pityCarried} pity carried over</p>
     </div>
   );
 }
@@ -355,7 +355,7 @@ export default function BannerHistory({ pulls, uid }: { pulls: Pull[]; uid: stri
       <h2 className="sr-only">Banners</h2>
       <p className="mb-1 max-w-[46rem] text-sm text-ink-2">
         Every banner from your newest event wish back to your first, with the wishes you made on each. Featured items you got there
-        have a rarity edge; the others are faded. Pity counts across banners, as in the history.
+        have a rarity edge, and the others are faded. Pity carries over from banner to banner, as in the history.
       </p>
       {history.unplaced > 0 && (
         <p className="mb-1 max-w-[46rem] text-sm text-muted-foreground">

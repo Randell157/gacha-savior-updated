@@ -11,7 +11,7 @@ test("signed out, quick search opens a character's page with the game's informat
   // The header button opens it with the box focused; Escape puts focus back on the button.
   await button.click();
   await expect(dialog.getByRole("combobox")).toBeFocused();
-  await expect(dialog.getByText("Type a character, weapon, artifact set or material.")).toBeVisible();
+  await expect(dialog.getByText("Type the name of a character, weapon, artifact set or material.")).toBeVisible();
   await page.keyboard.press("Escape");
   await expect(dialog).toHaveCount(0);
   await expect(button).toBeFocused();
@@ -47,7 +47,7 @@ test("signed out, quick search opens a character's page with the game's informat
   await expect(dialog.getByRole("button", { name: "Clear recent history" })).toBeFocused();
   await page.keyboard.press("Enter");
   await expect(page).toHaveURL(/\/genshin\/weapons\/amosbow$/);
-  await expect(dialog.getByText("Type a character, weapon, artifact set or material.")).toBeVisible();
+  await expect(dialog.getByText("Type the name of a character, weapon, artifact set or material.")).toBeVisible();
   await expect(dialog.getByRole("combobox")).toBeFocused();
   await page.keyboard.type("zzq");
   await expect(dialog.getByText("No results for “zzq”.")).toBeVisible();

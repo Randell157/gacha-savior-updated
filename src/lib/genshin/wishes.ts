@@ -221,7 +221,7 @@ export function parseUigf(json: unknown, lookup: ItemLookup): ParseUigfResult {
   }
 
   accounts = accounts.filter((a) => a.pulls.length > 0);
-  if (!accounts.length) return { ok: false, error: "No wishes were found in the file." };
+  if (!accounts.length) return { ok: false, error: "No wishes were found in the file. Check that it's your wish history export, then import it again." };
   return { ok: true, accounts, warnings };
 }
 
@@ -363,7 +363,7 @@ export function parsePaimon(sheets: Record<string, string[][]>, lookup: NameLook
     }
   }
   if (skipped) warnings.push(`Skipped ${skipped} ${skipped === 1 ? "wish" : "wishes"} with missing or unknown details.`);
-  if (!pulls.length) return { ok: false, error: "No wishes were found in the file." };
+  if (!pulls.length) return { ok: false, error: "No wishes were found in the file. Check that it's your wish history export, then import it again." };
   return { ok: true, accounts: [{ uid: "", pulls: pulls.sort(byOrder) }], warnings };
 }
 

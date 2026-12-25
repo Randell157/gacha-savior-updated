@@ -265,21 +265,21 @@ export default function CharactersPage() {
             <SelectContent>
               <SelectItem value="name-asc">Name (A-Z)</SelectItem>
               <SelectItem value="name-desc">Name (Z-A)</SelectItem>
-              <SelectItem value="release-desc">Release (Newest First)</SelectItem>
-              <SelectItem value="release-asc">Release (Oldest First)</SelectItem>
+              <SelectItem value="release-desc">Release (newest first)</SelectItem>
+              <SelectItem value="release-asc">Release (oldest first)</SelectItem>
               {hasOwned && (
                 <>
-                  <SelectItem value="owned-desc">Date owned (Newest First)</SelectItem>
-                  <SelectItem value="owned-asc">Date owned (Oldest First)</SelectItem>
+                  <SelectItem value="owned-desc">Date owned (newest first)</SelectItem>
+                  <SelectItem value="owned-asc">Date owned (oldest first)</SelectItem>
                 </>
               )}
-              <SelectItem value="level-desc">Level (High to Low)</SelectItem>
-              <SelectItem value="level-asc">Level (Low to High)</SelectItem>
-              <SelectItem value="constellation-desc">Constellation (High to Low)</SelectItem>
-              <SelectItem value="constellation-asc">Constellation (Low to High)</SelectItem>
-              <SelectItem value="auto-desc">Normal Attack (High to Low)</SelectItem>
-              <SelectItem value="skill-desc">Elemental Skill (High to Low)</SelectItem>
-              <SelectItem value="burst-desc">Elemental Burst (High to Low)</SelectItem>
+              <SelectItem value="level-desc">Level (high to low)</SelectItem>
+              <SelectItem value="level-asc">Level (low to high)</SelectItem>
+              <SelectItem value="constellation-desc">Constellation (high to low)</SelectItem>
+              <SelectItem value="constellation-asc">Constellation (low to high)</SelectItem>
+              <SelectItem value="auto-desc">Normal Attack (high to low)</SelectItem>
+              <SelectItem value="skill-desc">Elemental Skill (high to low)</SelectItem>
+              <SelectItem value="burst-desc">Elemental Burst (high to low)</SelectItem>
             </SelectContent>
           </Select>
         </div>
@@ -301,7 +301,7 @@ export default function CharactersPage() {
           hasOwned &&
             "Under each name: level, constellation, then Normal Attack / Skill / Burst.",
           sortField === "owned" &&
-            "Dates come from the Character Archive, your wishes and uploads; characters without one come last.",
+            "Dates come from the Character Archive, your wishes and uploads. Characters without a date come last.",
         ]
           .filter(Boolean)
           .join(" ")}

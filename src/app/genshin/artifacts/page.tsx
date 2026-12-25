@@ -318,7 +318,7 @@ function Artifacts({ signedOut = false }: { signedOut?: boolean }) {
   if (signedOut) {
     return (
       <GenshinShell title="Artifacts" panel="ground">
-        <SignedOutBanner>Log in and upload your account to see your artifacts here.</SignedOutBanner>
+        <SignedOutBanner>Log in and upload your export to see your artifacts here.</SignedOutBanner>
         <fieldset disabled className="mb-6 opacity-50">
           <legend className="sr-only">Artifact views (log in to use them)</legend>
           <Segmented
@@ -342,7 +342,7 @@ function Artifacts({ signedOut = false }: { signedOut?: boolean }) {
     return (
       <GenshinShell title="Artifacts" panel="ground">
         <p className="text-muted-foreground">
-          No artifacts yet. Upload your data on the Genshin overview to see them here.
+          No artifacts yet. Upload your export on the Genshin overview to see them here.
         </p>
       </GenshinShell>
     );
@@ -376,8 +376,8 @@ function Artifacts({ signedOut = false }: { signedOut?: boolean }) {
                   </SelectTrigger>
                   <SelectContent>
                     <SelectItem value="name">Name (A-Z)</SelectItem>
-                    <SelectItem value="cv-desc">Total CV (High to Low)</SelectItem>
-                    <SelectItem value="cv-asc">Total CV (Low to High)</SelectItem>
+                    <SelectItem value="cv-desc">Total CV (high to low)</SelectItem>
+                    <SelectItem value="cv-asc">Total CV (low to high)</SelectItem>
                   </SelectContent>
                 </Select>
               </div>
@@ -399,10 +399,10 @@ function Artifacts({ signedOut = false }: { signedOut?: boolean }) {
                 </SelectTrigger>
                 <SelectContent>
                   <SelectItem value="upload">Upload order</SelectItem>
-                  <SelectItem value="cv-desc">Crit Value (High to Low)</SelectItem>
-                  <SelectItem value="cv-asc">Crit Value (Low to High)</SelectItem>
-                  <SelectItem value="level-desc">Level (High to Low)</SelectItem>
-                  <SelectItem value="level-asc">Level (Low to High)</SelectItem>
+                  <SelectItem value="cv-desc">Crit Value (high to low)</SelectItem>
+                  <SelectItem value="cv-asc">Crit Value (low to high)</SelectItem>
+                  <SelectItem value="level-desc">Level (high to low)</SelectItem>
+                  <SelectItem value="level-asc">Level (low to high)</SelectItem>
                   <SelectItem value="set">Set (A-Z)</SelectItem>
                 </SelectContent>
               </Select>

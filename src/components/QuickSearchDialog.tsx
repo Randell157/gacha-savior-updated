@@ -182,7 +182,7 @@ export default function QuickSearchDialog({
                       {group.items.map(result)}
                       {group.more > 0 && (
                         <p className="px-2 pb-1 text-xs text-muted-foreground">
-                          {group.more} more; keep typing to narrow it down
+                          {group.more} more. Keep typing to narrow it down.
                         </p>
                       )}
                     </CommandGroup>
@@ -192,7 +192,7 @@ export default function QuickSearchDialog({
                 <CommandGroup heading="Recently opened">{recentItems.map(result)}</CommandGroup>
               ) : (
                 <p className="px-4 py-6 text-center text-sm text-muted-foreground">
-                  Type a character, weapon, artifact set or material.
+                  Type the name of a character, weapon, artifact set or material.
                 </p>
               )}
             </CommandList>

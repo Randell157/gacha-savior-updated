@@ -93,13 +93,13 @@ function parseList<T>(
 ): T[] {
   if (value === undefined) return [];
   if (!Array.isArray(value)) {
-    warnings.push(`Ignored "${label}" because it isn't a list.`);
+    warnings.push(`Skipped all ${label} because that part of the file is damaged. Export again to get them.`);
     return [];
   }
   const items = value.map(parseItem).filter((x): x is T => x !== null);
   const skipped = value.length - items.length;
   if (skipped > 0) {
-    warnings.push(`Skipped ${skipped} ${label} with missing or invalid fields.`);
+    warnings.push(`Skipped ${skipped} ${skipped === 1 ? label.slice(0, -1) : label} with missing or broken details.`);
   }
   return items;
 }
@@ -121,7 +121,7 @@ export function parseGood(json: unknown): ParseGoodResult {
   const version = isNum(json.version) ? json.version : 0;
   if (!KNOWN_VERSIONS.includes(version)) {
     warnings.push(
-      `GOOD version ${json.version ?? "unknown"} hasn't been tested; some data may be missing.`
+      `The site hasn't been tested with GOOD version ${json.version ?? "unknown"}, so some data may be missing.`
     );
   }
 
@@ -154,7 +154,7 @@ export function parseGood(json: unknown): ParseGoodResult {
     !artifacts.length &&
     !Object.keys(materials).length
   ) {
-    return { ok: false, error: "No characters, weapons, artifacts or materials were found in the file." };
+    return { ok: false, error: "No characters, weapons, artifacts or materials were found in the file. Export again and upload the new file." };
   }
 
   return {

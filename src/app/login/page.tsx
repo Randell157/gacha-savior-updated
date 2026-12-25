@@ -134,7 +134,7 @@ export default function LoginPage() {
             <p role="alert" className="text-danger-text text-sm text-center">{error}</p>
           )}
           <Button type="submit" className="w-full" disabled={isLoading && !lock.offline} {...lock.control}>
-            {isLoading && !lock.offline ? "Logging in..." : "Log in"}
+            {isLoading && !lock.offline ? "Logging in…" : "Log in"}
           </Button>
           <OfflineNote lock={lock} className="!mt-3" />
         </form>

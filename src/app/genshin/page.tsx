@@ -32,7 +32,7 @@ const datesText = (n: number) => `${n.toLocaleString()} owned date${n === 1 ? ""
 function datesWarnings(unknown: string[], badDays: number) {
   return [
     unknown.length
-      ? `${unknown.length} date${unknown.length === 1 ? " was for a character" : "s were for characters"} the site doesn't know yet: ${unknown.join(", ")}. Upload the file again after the site's next game update to add ${unknown.length === 1 ? "it" : "them"}.`
+      ? `${unknown.length} date${unknown.length === 1 ? " was for a character" : "s were for characters"} the site doesn't know yet: ${unknown.join(", ")}. Upload the file again after the site is updated for new characters to add ${unknown.length === 1 ? "it" : "them"}.`
       : "",
     badDays
       ? `${badDays} date${badDays === 1 ? " wasn't a real day" : "s weren't real days"} between Sep 27, 2020 and today, so ${badDays === 1 ? "it was" : "they were"} left out.`
@@ -42,7 +42,7 @@ function datesWarnings(unknown: string[], badDays: number) {
 
 /** "91 characters, 336 weapons and 1,717 artifacts" */
 function describeCounts(data: GenshinData) {
-  const n = (count: number, word: string) => `${count.toLocaleString()} ${word}`;
+  const n = (count: number, word: string) => `${count.toLocaleString()} ${count === 1 ? word.slice(0, -1) : word}`;
   return `${n(data.characters.length, "characters")}, ${n(data.weapons.length, "weapons")} and ${n(data.artifacts.length, "artifacts")}`;
 }
 
@@ -200,7 +200,7 @@ function GenshinOverview() {
         {fileWarnings.length > 0 && (
           <Alert>
             <AlertCircle className="h-4 w-4" />
-            <AlertTitle>Uploaded with some data skipped</AlertTitle>
+            <AlertTitle>Uploaded, with warnings</AlertTitle>
             <AlertDescription>
               <ul className="list-disc pl-5">
                 {fileWarnings.map((warning) => (

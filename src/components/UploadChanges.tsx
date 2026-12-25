@@ -89,7 +89,7 @@ export default function UploadChanges({
           size="icon"
           className="relative h-8 w-8 after:absolute after:-inset-1.5"
           onClick={onClose}
-          aria-label="Close what changed"
+          aria-label="Close the list of changes"
         >
           <X className="h-4 w-4" />
         </Button>
@@ -178,14 +178,18 @@ export default function UploadChanges({
           <SectionTitle>Weapons no longer there ({n(goneWeaponCount)})</SectionTitle>
           <p className="text-sm text-ink-2">
             {removedWeapons.map(({ key, count }) => `${weaponName(key)}${count > 1 ? ` ×${count}` : ""}`).join(", ")}.
-            Usually used to refine or level another weapon.
+            {goneWeaponCount === 1 ? "This was" : "These were"} probably used to refine or level another weapon.
           </p>
         </>
       )}
 
       <SectionTitle>Artifacts</SectionTitle>
       <p className="text-sm text-ink-2">
-        {n(artifacts.after)} in all, {artifacts.after >= artifacts.before ? "up" : "down"} from {n(artifacts.before)}:{" "}
+        {n(artifacts.after)} in all,{" "}
+        {artifacts.after === artifacts.before
+          ? "the same as before"
+          : `${artifacts.after > artifacts.before ? "up" : "down"} from ${n(artifacts.before)}`}
+        :{" "}
         <span className="font-semibold text-foreground">{n(artifacts.added)} new</span>,{" "}
         {n(artifacts.removed)} no longer there
         {artifacts.leveled > 0 && `, ${n(artifacts.leveled)} leveled up`}.
@@ -201,7 +205,7 @@ export default function UploadChanges({
       )}
 
       <p className="mt-4 text-xs text-muted-foreground">
-        This list shows once. Each showcase card keeps its own changes until your next upload.
+        You&apos;ll only see this list once. Each showcase card keeps showing its own changes until your next upload.
       </p>
     </section>
   );

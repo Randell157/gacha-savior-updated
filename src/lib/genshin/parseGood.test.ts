@@ -68,7 +68,7 @@ test("accepts an export that has only materials", () => {
 });
 
 test("warns about an untested or missing version", () => {
-  assert.match(parseOk(good({ version: 99 })).warnings[0], /GOOD version 99 hasn't been tested/);
+  assert.match(parseOk(good({ version: 99 })).warnings[0], /hasn't been tested with GOOD version 99/);
   const missing = parseOk(good({ version: undefined }));
   assert.equal(missing.data.version, 0);
   assert.match(missing.warnings[0], /GOOD version unknown/);
@@ -86,16 +86,16 @@ test("skips entries with missing fields and counts them", () => {
   assert.equal(data.weapons.length, 1);
   assert.equal(data.artifacts.length, 1);
   assert.deepEqual(warnings, [
-    "Skipped 2 characters with missing or invalid fields.",
-    "Skipped 1 weapons with missing or invalid fields.",
-    "Skipped 1 artifacts with missing or invalid fields.",
+    "Skipped 2 characters with missing or broken details.",
+    "Skipped 1 weapon with missing or broken details.",
+    "Skipped 1 artifact with missing or broken details.",
   ]);
 });
 
 test("ignores a section that isn't a list", () => {
   const { data, warnings } = parseOk(good({ weapons: { key: "Nope" } }));
   assert.deepEqual(data.weapons, []);
-  assert.deepEqual(warnings, ['Ignored "weapons" because it isn\'t a list.']);
+  assert.deepEqual(warnings, ["Skipped all weapons because that part of the file is damaged. Export again to get them."]);
 });
 
 test("drops optional fields of the wrong type instead of the whole entry", () => {

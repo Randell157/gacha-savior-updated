@@ -239,7 +239,7 @@ export default function PullSavings({
               <span>
                 {scan.acquaint === null
                   ? "Your scan couldn't read Acquaint Fates (Standard banner only, not counted)."
-                  : `${plural(scan.acquaint, "Acquaint Fate", "Acquaint Fates")} from your scan: Standard banner only, not counted.`}
+                  : `${plural(scan.acquaint, "Acquaint Fate", "Acquaint Fates")} from your scan. Acquaint Fates only work on the Standard banner, so they aren't counted.`}
               </span>
             </p>
           )}
@@ -299,7 +299,7 @@ export default function PullSavings({
             </OfflineNote>
           ) : (
             <p className="text-xs text-muted-foreground">
-              {onChange ? "Kept with your account, so it's the same on every device." : "Log in to keep your numbers."}
+              {onChange ? "Your numbers are saved to your account, so they're the same on every device." : "Log in to keep your numbers."}
             </p>
           )}
           {saveError && (
@@ -323,7 +323,7 @@ export default function PullSavings({
             </>
           )}
           <p className="mt-3 text-xs text-muted-foreground">
-            Counts wishes only: no odds. Primogems from events and other rewards aren&apos;t counted unless you add them.
+            This only counts wishes and doesn&apos;t work out odds. Primogems from events and other rewards aren&apos;t counted unless you add them.
           </p>
         </div>
       </div>
@@ -363,7 +363,7 @@ const HOW_TO_WORDS: [string, string][] = [
   ["Hard pity", "Your 90th wish since the last 5\u2605 is always a 5\u2605."],
   [
     "50/50",
-    "When a 5\u2605 comes, it\u2019s the featured character or one of the standard ones. Lose it, and your next 5\u2605 is guaranteed to be featured.",
+    "When a 5\u2605 comes, it\u2019s the featured character or one of the standard ones. If you get a standard one, your next 5\u2605 is guaranteed to be featured.",
   ],
   [
     "Guaranteed",
@@ -390,8 +390,8 @@ function ScanLine({ scan, refused, today }: { scan: FilledScan | null; refused: 
     return (
       <p role="alert" className="text-xs font-semibold text-danger-text">
         {refused === "nothingRead"
-          ? "That scan didn't read any numbers. Nothing changed."
-          : "That isn't an Inventory Kamera counts file (genshinData_currency_….json). Nothing changed."}
+          ? "That scan didn't read any numbers, so nothing changed. Scan again, or type your numbers in."
+          : "That isn't an Inventory Kamera counts file (genshinData_currency_….json), so nothing changed. Choose that file and try again."}
       </p>
     );
   if (!scan)

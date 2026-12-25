@@ -199,11 +199,11 @@ function Weapons({ signedOut = false }: { signedOut?: boolean }) {
               <SelectValue />
             </SelectTrigger>
             <SelectContent>
-              <SelectItem value="level-desc">Level (High to Low)</SelectItem>
-              <SelectItem value="level-asc">Level (Low to High)</SelectItem>
+              <SelectItem value="level-desc">Level (high to low)</SelectItem>
+              <SelectItem value="level-asc">Level (low to high)</SelectItem>
               <SelectItem value="name-asc">Name (A-Z)</SelectItem>
-              <SelectItem value="rarity-desc">Rarity (High to Low)</SelectItem>
-              <SelectItem value="refinement-desc">Refinement (High to Low)</SelectItem>
+              <SelectItem value="rarity-desc">Rarity (high to low)</SelectItem>
+              <SelectItem value="refinement-desc">Refinement (high to low)</SelectItem>
             </SelectContent>
           </Select>
         </div>
@@ -283,7 +283,7 @@ function Weapons({ signedOut = false }: { signedOut?: boolean }) {
   if (signedOut) {
     return (
       <GenshinShell title="Weapons" panel="ground">
-        <SignedOutBanner>Log in and upload your account to see your weapons here.</SignedOutBanner>
+        <SignedOutBanner>Log in and upload your export to see your weapons here.</SignedOutBanner>
         <fieldset disabled className="opacity-50">
           <legend className="sr-only">Weapon filters (log in to use them)</legend>
           {toolbar}
@@ -297,7 +297,7 @@ function Weapons({ signedOut = false }: { signedOut?: boolean }) {
     <GenshinShell title="Weapons" panel="ground">
       {weapons.length === 0 ? (
         <p className="text-muted-foreground">
-          No weapons yet. Upload your data on the Genshin overview to see them here.
+          No weapons yet. Upload your export on the Genshin overview to see them here.
         </p>
       ) : (
         <>

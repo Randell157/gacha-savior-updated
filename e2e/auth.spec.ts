@@ -33,7 +33,7 @@ test.describe("sign-up", () => {
 
     await page.getByLabel("Username").fill(taken.username);
     await page.getByRole("button", { name: "Finish setting up" }).click();
-    await expect(page.getByText("That username is already taken. Please choose another.")).toBeVisible();
+    await expect(page.getByText("That username is already taken. Try another.")).toBeVisible();
 
     await page.getByLabel("Username").fill(user.username);
     await page.getByRole("button", { name: "Finish setting up" }).click();
@@ -67,7 +67,7 @@ test.describe("sign-up", () => {
     await page.locator("#confirm-password").fill("pw-123456");
     await page.getByRole("button", { name: "Create account" }).click();
     await expect(formError(page)).toHaveText(
-      "That username is already taken. Please choose another."
+      "That username is already taken. Try another."
     );
   });
 

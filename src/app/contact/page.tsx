@@ -16,7 +16,7 @@ export default function ContactPage() {
     <PageShell title="Contact" panel="none">
       <div className="mx-auto w-full max-w-page space-y-5 px-4 sm:px-5 lg:px-[30px]">
         <div className="-mt-1">
-          <h2 className="text-[17px] font-bold">Questions, ideas or found a bug?</h2>
+          <h2 className="text-[17px] font-bold">Have a question or an idea, or found a bug?</h2>
           <p className="mt-0.5 text-ink-2">Pick whichever is easiest. I&apos;ll get back to you as soon as I can.</p>
         </div>
 

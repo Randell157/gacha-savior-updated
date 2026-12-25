@@ -32,12 +32,12 @@ describe("bannerText", () => {
   });
 
   it("names the upload's day", () => {
-    assert.equal(words({}), "You're offline — showing your Dec 18 upload. Edits and uploads need a connection.");
-    assert.equal(bannerText(offline)?.lead, "You're offline");
+    assert.equal(words({}), "You're offline. Showing your Dec 18 upload. Edits and uploads need a connection.");
+    assert.equal(bannerText(offline)?.lead, "You're offline.");
   });
 
   it("leaves the day out with no upload, on /offline and on a public profile", () => {
-    const general = "You're offline — edits and uploads need a connection.";
+    const general = "You're offline. Edits and uploads need a connection.";
     assert.equal(words({ uploadedAt: null }), general);
     assert.equal(words({ path: "/offline" }), general);
     assert.equal(words({ path: "/offline", signedIn: false, uploadedAt: null }), general);
@@ -46,14 +46,14 @@ describe("bannerText", () => {
 
   it("speaks to signed-out visitors", () => {
     const signedOut = { signedIn: false, uploadedAt: null };
-    assert.equal(words({ ...signedOut, path: "/about" }), "You're offline — pages you've already visited still open.");
-    assert.equal(words({ ...signedOut, path: "/login" }), "You're offline — logging in needs a connection.");
-    assert.equal(words({ ...signedOut, path: "/create-account" }), "You're offline — creating an account needs a connection.");
-    assert.equal(words({ ...signedOut, path: "/forgot-password" }), "You're offline — resetting your password needs a connection.");
+    assert.equal(words({ ...signedOut, path: "/about" }), "You're offline. Pages you've already visited still open.");
+    assert.equal(words({ ...signedOut, path: "/login" }), "You're offline. Logging in needs a connection.");
+    assert.equal(words({ ...signedOut, path: "/create-account" }), "You're offline. Creating an account needs a connection.");
+    assert.equal(words({ ...signedOut, path: "/forgot-password" }), "You're offline. Resetting your password needs a connection.");
   });
 
   it("says what a cut-off sign-up needs", () => {
-    assert.equal(words({ finishingSignup: true, uploadedAt: null }), "You're offline — finishing sign-up needs a connection.");
+    assert.equal(words({ finishingSignup: true, uploadedAt: null }), "You're offline. Finishing sign-up needs a connection.");
   });
 
   it("says when the connection is back, even while the data reloads", () => {

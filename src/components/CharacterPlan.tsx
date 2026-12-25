@@ -55,7 +55,7 @@ export function PlanSummary({ plan }: { plan: Plan }) {
 
 /** What the planner counts, under each plan's materials. */
 export const CRAFTING_NOTE =
-  "and crafting at the Alchemy bench (3 of one tier make 1 of the next; the Mora that crafting costs isn't counted). It doesn't count resin or days.";
+  "and crafting at the Alchemy bench (3 of one tier make 1 of the next). It doesn't count the Mora that crafting costs, resin or days.";
 
 const sameTarget = (a: CharacterTarget, b: CharacterTarget) =>
   a.level === b.level && a.talent.auto === b.talent.auto && a.talent.skill === b.talent.skill && a.talent.burst === b.talent.burst;
@@ -96,7 +96,7 @@ export default function CharacterPlan({ character, name }: { character: GoodChar
           <h2 id="plan-heading" className="section-title">
             Plan
           </h2>
-          <p className="text-sm text-muted-foreground">What {name} still needs, against your last upload</p>
+          <p className="text-sm text-muted-foreground">What {name} still needs, based on your last upload</p>
         </div>
         <div className="flex flex-wrap items-center gap-2">
           {inPlanner ? (

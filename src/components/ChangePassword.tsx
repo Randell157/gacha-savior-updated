@@ -149,7 +149,7 @@ export default function ChangePassword({ lock }: { lock: OfflineLock }) {
             </p>
           )}
           <Button type="submit" disabled={isSaving && !formLock.offline} {...formLock.control}>
-            {isSaving && !formLock.offline ? "Saving..." : "Save password"}
+            {isSaving && !formLock.offline ? "Saving…" : "Save password"}
           </Button>
           <OfflineNote lock={formLock}>{OFFLINE_TYPING}</OfflineNote>
         </form>

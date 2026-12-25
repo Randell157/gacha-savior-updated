@@ -67,7 +67,7 @@ const HOW_TO = (
       Or use a wish history tool that exports <b>UIGF</b>, such as Snap Hutao, and save a .json file.
     </li>
     <li>
-      Drop that file above, or choose it with the link. Import again any time: only new wishes are added, and older ones
+      Drop that file above, or choose it with the link. You can import again any time. Only new wishes are added, and older ones
       stay even after the game stops showing them.
     </li>
   </>
@@ -111,8 +111,12 @@ function Wishes() {
       setWarnings(fileWarnings);
       setDone(
         result.added === 0
-          ? `No new wishes: all ${wishes(result.inFile)} in this file were already saved.`
-          : `${wishes(result.added)} added. ${n(result.inFile - result.added)} ${result.inFile - result.added === 1 ? "was" : "were"} already saved. You now have ${wishes(result.total)}.`
+          ? "No new wishes. Everything in this file was already saved."
+          : `${wishes(result.added)} added. ${
+              result.inFile > result.added
+                ? `${n(result.inFile - result.added)} ${result.inFile - result.added === 1 ? "was" : "were"} already saved. `
+                : ""
+            }You now have ${wishes(result.total)}.`
       );
     } catch (e) {
       setError(e instanceof Error ? e.message : String(e));
@@ -460,11 +464,11 @@ function SampleWishes() {
   return (
     <GenshinShell title="Wishes" panel="ground">
       <SignedOutBanner>
-        This is a made-up wish history. Log in to import your own and keep it after the game&apos;s six-month limit.
+        This is a made-up wish history. Log in to import your own. The game only shows six months, but wishes you import stay here.
       </SignedOutBanner>
       {pulls === null ? (
         <p className="text-sm text-muted-foreground" aria-busy="true">
-          Loading the sample...
+          Loading the sample…
         </p>
       ) : (
         pulls.length > 0 && (

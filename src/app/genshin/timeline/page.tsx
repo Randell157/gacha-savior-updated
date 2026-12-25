@@ -85,7 +85,7 @@ function Timeline() {
             "Your timeline is being set up. If it doesn't show up, check your connection and reload the page."
           ) : (
             <>
-              Upload your export on the <Link href="/genshin" className={link}>Overview</Link> to start your timeline.
+              Upload your export on the <Link href="/genshin" className={link}>Genshin overview</Link> to start your timeline.
             </>
           )}
         </EmptyList>
@@ -97,7 +97,7 @@ function Timeline() {
   const changeText = (key: TimelineMetric, decimals: number) => {
     if (timeline.length < 2) return "First point";
     const d = metricChange(timeline, key);
-    if (d === null) return "Needs two uploads with this";
+    if (d === null) return "Needs two uploads with this number";
     // Since the first upload that has this number (average Total CV is missing while nobody wears five pieces).
     const from = timeline.find((p) => p[key] !== null)!;
     return `${formatChange(d, decimals)} since ${monthYear(new Date(from.at))}`;
@@ -179,7 +179,7 @@ function Timeline() {
           {metric.key === "averageCv" && (
             <p className="mt-2 text-xs text-muted-foreground">
               Average Total CV of the characters wearing all five pieces.
-              {last.averageCv === null ? " None of yours do in your latest upload." : ""}
+              {last.averageCv === null ? " None of your characters do in your latest upload." : ""}
             </p>
           )}
 

@@ -97,7 +97,7 @@ export function AbyssView({
           )}
         </div>
         <p className="mt-3 text-xs text-muted-foreground">
-          Floors, enemies and disorders are the game&apos;s, written up by Gacha Savior. The suggested elements are our own picks.
+          Floors, enemies and disorders come from the game, written up by Gacha Savior. The suggested elements are our own picks.
           {floors && ` Ready means level ${ABYSS_READY_LEVEL} or higher; talents and artifacts aren't checked.`}
         </p>
         <SourceLine uploadedAt={floors ? uploadedAt : null} />
@@ -166,7 +166,7 @@ function FloorSection({ floor, readiness }: { floor: AbyssFloor; readiness: Abys
           </p>
         ) : (
           <p className="text-[15px] text-ink-2">
-            <span className="font-bold text-foreground">Not yet 8 ready:</span> {readiness.placeable} of the 8 you need for two teams
+            <span className="font-bold text-foreground">Not ready yet:</span> you have {readiness.placeable} of the 8 characters you need for two teams
             {shortHalves(readiness)}
           </p>
         ))}
@@ -309,11 +309,11 @@ export function TheaterView({
           <div>
             <Label className="mb-1.5">How it counts</Label>
             <p className="max-w-[65ch] text-pretty text-sm leading-relaxed text-ink-2">
-              Each mode needs that many characters of these elements or special guests, at its lowest level or above. Opening characters are
-              lent to everyone as trials, so they don&apos;t count toward it.
+              Each mode needs a set number of characters at its level or higher. Only characters of this season&apos;s elements and special
+              guests count. Opening characters are lent to everyone as trials, so they don&apos;t count.
             </p>
             <p className="mt-2 text-xs text-muted-foreground">
-              The season&apos;s elements, characters and modes are the game&apos;s, written up by Gacha Savior.
+              The season&apos;s elements, characters and modes come from the game, written up by Gacha Savior.
               {r && ` Ready means level ${THEATER_READY_LEVEL} or higher; talents and artifacts aren't checked.`}
             </p>
             <SourceLine uploadedAt={r ? uploadedAt : null} />
@@ -355,7 +355,7 @@ export function TheaterView({
             {allCovered && (
               <p className="mt-2 text-sm text-ink-2">
                 <Ticked>Every mode covered</Ticked>
-                , with {atTop} of your characters at level {top} or higher.
+                , with {atTop} of your cast at level {top} or higher.
               </p>
             )}
           </div>
@@ -377,7 +377,7 @@ export function TheaterView({
           <div className="border border-line bg-card p-4 sm:px-5">
             <h3 className="font-display text-base font-semibold tracking-[0.02em]">Special guests</h3>
             <p className="mb-2.5 mt-0.5 text-pretty text-xs text-muted-foreground">
-              Any element, but only if you own them or borrow one from a friend.
+              They count whatever their element, as long as you own them or borrow one from a friend.
             </p>
             <ul className="flex flex-wrap gap-2.5">
               {season.specialGuests.map((k) => (
@@ -394,8 +394,8 @@ export function TheaterView({
           </h2>
           <div className="space-y-3.5 border border-line bg-card p-4 sm:px-5">
             <p className="text-sm text-ink-2">
-              <span className="font-bold text-foreground">{r.cast.ready.length} ready</span> (level {THEATER_READY_LEVEL}+), without the
-              opening characters.
+              <span className="font-bold text-foreground">{r.cast.ready.length} ready</span> (level {THEATER_READY_LEVEL} or higher), not counting
+              the opening characters.
             </p>
             {season.elements.map((e) => (
               <ElementGroup

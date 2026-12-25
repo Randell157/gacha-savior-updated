@@ -80,7 +80,7 @@ export default function SpreadsheetDownload() {
       // Not `close`: this render's `busy` is still true, which `close` would refuse.
       setOpen(false);
     } catch {
-      setError("The spreadsheet couldn't be made in this browser. Try again, or in another browser.");
+      setError("This browser couldn't make the spreadsheet. Try again, or use another browser.");
     } finally {
       setBusy(false);
     }
@@ -144,7 +144,7 @@ export default function SpreadsheetDownload() {
             </Button>
             <Button onClick={download} disabled={busy || !sheets}>
               <Download className="mr-1.5 h-4 w-4" aria-hidden="true" />
-              {busy ? "Preparing..." : "Download"}
+              {busy ? "Preparing…" : "Download"}
             </Button>
           </DialogFooter>
         </DialogContent>

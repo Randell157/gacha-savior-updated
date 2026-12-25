@@ -206,7 +206,7 @@ export function ConstellationPicker({
             <span className="font-semibold text-foreground">C0</span>
             {owned === 0
               ? " · No constellations unlocked yet. Press C1 to C6 to read what each one does."
-              : ` · The character without constellations. ${owned} of 6 are unlocked.`}
+              : ` · The character before any constellations. You've unlocked ${owned} of 6.`}
           </p>
         ) : (
           <>

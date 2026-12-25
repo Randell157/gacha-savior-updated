@@ -37,7 +37,7 @@ async function invalid(started: number) {
 // full the pause can last up to an hour; logging in with an email skips it.
 const tooMany = () =>
   NextResponse.json(
-    { error: "Too many login attempts right now. Try again later, or log in with your email." },
+    { error: "Too many tries right now. Try again later, or log in with your email." },
     { status: 429 }
   );
 // Firebase's own lock on one account after failed tries, which email login

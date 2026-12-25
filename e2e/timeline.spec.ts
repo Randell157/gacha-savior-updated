@@ -107,7 +107,7 @@ test("owned dates from Inventory Kamera's dates file date characters, make a Day
 
   // Amber on Sep 27, 2020 makes a Day One Player: the seal by the title opens what it means.
   await seal.click();
-  await expect(page.getByRole("dialog", { name: "Day One Player" })).toContainText("the day Genshin Impact opened in the Americas");
+  await expect(page.getByRole("dialog", { name: "Day One Player" })).toContainText("the day Genshin Impact came out in the Americas");
   await page.keyboard.press("Escape");
 
   // An upload without dates keeps them.
@@ -126,7 +126,7 @@ test("owned dates from Inventory Kamera's dates file date characters, make a Day
   await page.goto("/genshin/characters");
   const tiles = page.locator("main").locator('a[href^="/genshin/characters/"]:not([href="/genshin/characters/collection"]), [title$="(not owned)"]');
   await page.locator("#sort-order").click();
-  await page.getByRole("option", { name: "Date owned (Newest First)" }).click();
+  await page.getByRole("option", { name: "Date owned (newest first)" }).click();
   await expect(tiles.nth(0)).toContainText("Fischl");
   await expect(tiles.nth(0)).toContainText("Oct 2, 2020");
   await expect(tiles.nth(1)).toContainText("Amber");

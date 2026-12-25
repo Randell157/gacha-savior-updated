@@ -27,9 +27,9 @@ import { formatCharacterDisplayName } from "@/lib/utils";
 /** The Select's value for unequipped copies (Radix doesn't allow an empty one). */
 const UNEQUIPPED = "unequipped";
 
-/** "Held by Furina" or "Unequipped", for picking which copy a plan is for. */
+/** "Equipped by Furina" or "Unequipped", for picking which copy a plan is for. */
 export function copyLabel(location: string | null): string {
-  return location ? `Held by ${formatCharacterDisplayName(location)}` : "Unequipped";
+  return location ? `Equipped by ${formatCharacterDisplayName(location)}` : "Unequipped";
 }
 
 /** Each holder once, then unequipped copies as one choice (the highest-level one is planned). */
@@ -86,7 +86,7 @@ export default function WeaponPlan({ copies, rarity }: { copies: GoodWeapon[]; r
           <h2 id="plan-heading" className="section-title">
             Plan
           </h2>
-          <p className="text-sm text-muted-foreground">What this weapon still needs, against your last upload</p>
+          <p className="text-sm text-muted-foreground">What this weapon still needs, based on your last upload</p>
         </div>
         {inPlanner ? (
           <Button asChild variant="outline" size="sm">

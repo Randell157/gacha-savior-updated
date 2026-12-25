@@ -20,12 +20,12 @@ const FEATURES = [
   {
     icon: Users,
     title: "Characters",
-    text: "See every character in the game, with the ones you own in color and the next ones coming soon. Sort and filter them, star your favorites, and add your own notes and tags. Each character's page has their splash art, level, talents, constellations, weapon and artifacts.",
+    text: "See every character in the game. The ones you own are in color, and upcoming ones are marked as coming soon. Sort and filter them, star your favorites, and add your own notes and tags. Each character's page has their splash art, level, talents, constellations, weapon and artifacts.",
   },
   {
     icon: Swords,
     title: "Weapons",
-    text: "Browse them as cards or a table, with search and filters for type and rarity. Each weapon has a page with every copy you own, and spare copies show what refining with them would reach.",
+    text: "Browse them as cards or a table, with search and filters for type and rarity. Each weapon has a page with every copy you own. It also shows how far your spare copies could refine it.",
   },
   {
     icon: Flower2,
@@ -40,7 +40,7 @@ const FEATURES = [
   {
     icon: ClipboardList,
     title: "Material planner",
-    text: "Pick the levels and talents you're aiming for and see which materials, EXP and Mora you still need. Check one character or weapon, or all your plans added up, switch plans off without removing them, and see which domains are worth farming today.",
+    text: "Pick the levels and talents you're aiming for and see which materials, EXP and Mora you still need. Check one character or weapon, or all your plans added up. You can switch plans off without removing them and see which domains are worth farming today.",
   },
   {
     icon: Sparkles,
@@ -117,7 +117,7 @@ export default function Features() {
 
   return (
     <div className="mx-auto grid w-full max-w-page gap-8 px-4 sm:px-5 lg:px-[30px]">
-      <p className="-mt-1 text-[17px] text-ink-2">Everything the site does with your Genshin export today.</p>
+      <p className="-mt-1 text-[17px] text-ink-2">The main things you can do with your Genshin export.</p>
       <section aria-labelledby="what-you-can-do">
         <h2 id="what-you-can-do" className="section-title mb-4">
           What you can do

@@ -95,7 +95,7 @@ export default function WeaponPicker({
         <SearchInput
           value={query}
           onChange={setQuery}
-          label="Search weapons or holders"
+          label="Search by weapon or character"
           onKeyDown={pickFirstOnEnter}
           className="mb-2 sm:w-full"
         />

@@ -113,7 +113,7 @@ export default function MaterialList({
   const shown = showCovered ? materials : materials.filter((line) => !isCovered(line));
 
   if (materials.length === 0 && exp.length === 0) {
-    return <p className="text-sm text-muted-foreground">Nothing to gain: these targets are where you are now.</p>;
+    return <p className="text-sm text-muted-foreground">Nothing to farm. You&apos;ve already reached these targets.</p>;
   }
 
   return (

@@ -11,7 +11,7 @@ import { FIRST_DAY, formatOwnedDay } from "@/lib/genshin/ownedDates";
 
 export default function DayOneSeal({ day }: { day: string }) {
   const titleId = useId();
-  const opened = day === FIRST_DAY ? "the day Genshin Impact opened in the Americas" : "the day Genshin Impact opened";
+  const opened = day === FIRST_DAY ? "the day Genshin Impact came out in the Americas" : "the day Genshin Impact came out";
   return (
     <Popover>
       <PopoverTrigger asChild>

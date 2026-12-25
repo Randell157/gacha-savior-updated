@@ -125,7 +125,7 @@ export function CharacterTargets({
         disabled={atMax}
         onClick={() => onChange({ level: 90, talent: { auto: 10, skill: 10, burst: 10 } })}
       >
-        All to max
+        Set all to max
       </Button>
     </div>
   );

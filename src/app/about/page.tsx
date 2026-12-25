@@ -143,12 +143,12 @@ export default function AboutPage() {
             className="h-[120px] w-[120px] shrink-0 rounded-full border-2 border-gold bg-muted object-cover outline outline-1 outline-offset-4 outline-line"
           />
           <div className="min-w-0 flex-[1_1_16rem]">
-            <h2 className="font-display text-[26px] font-semibold tracking-[0.03em]">Hi, I&apos;m Randell</h2>
+            <h2 className="font-display text-[26px] font-semibold tracking-[0.03em]">Hi, I&apos;m Randell Lapid</h2>
             <p className="mt-0.5 text-[13px] text-muted-foreground">
               B.S. in Computer Science, Cal State Fullerton
             </p>
             <p className="mt-3 text-ink-2">
-              I&apos;m Randell Lapid. I build Gacha Savior in my free time.
+              I build Gacha Savior in my free time.
             </p>
             <div className="mt-4 flex flex-wrap gap-2">
               <SocialLinks />
@@ -201,7 +201,7 @@ export default function AboutPage() {
 
         <AboutCard icon={Sparkles} title="Get in touch">
           <p>
-            Ideas, bugs or just want to say hi? The{" "}
+            If you have an idea, find a bug or just want to say hi, the{" "}
             <Link href="/contact" className="font-bold text-gold underline underline-offset-2">
               Contact
             </Link>{" "}

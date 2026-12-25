@@ -65,16 +65,16 @@ function Endgame({ signedIn }: { signedIn: boolean }) {
     <GenshinShell title="Endgame modes" panel="ground">
       <p className="-mt-2 mb-5 text-sm text-ink-2">The current Spiral Abyss and Imaginarium Theater, and which of your characters are ready.</p>
       {!signedIn ? (
-        <SignedOutBanner>Log in and upload your account to see which of your characters are ready.</SignedOutBanner>
+        <SignedOutBanner>Log in and upload your export to see which of your characters are ready.</SignedOutBanner>
       ) : (
         !data && (
           <div className="mb-6 flex flex-col gap-3 border border-line bg-card p-4 sm:flex-row sm:items-center">
             <div className="flex flex-1 items-start gap-3">
               <Info className="mt-0.5 h-5 w-5 shrink-0 text-gold" aria-hidden="true" />
-              <p className="text-sm">Upload your account on the Genshin overview to see which of your characters are ready.</p>
+              <p className="text-sm">Upload your export on the Genshin overview to see which of your characters are ready.</p>
             </div>
             <Button asChild>
-              <Link href="/genshin">Go to the overview</Link>
+              <Link href="/genshin">Go to the Genshin overview</Link>
             </Button>
           </div>
         )

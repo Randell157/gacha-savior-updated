@@ -23,7 +23,7 @@ export const metadata: Metadata = {
   // Pages are client components, so each route's title comes from a small
   // layout.tsx next to its page.tsx.
   title: { default: "Gacha Savior", template: "%s · Gacha Savior" },
-  description: "Gacha Savior Website",
+  description: "Track and organize your gacha game accounts.",
   appleWebApp: {
     capable: true,
     title: "Gacha Savior",

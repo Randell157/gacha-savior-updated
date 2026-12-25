@@ -256,7 +256,7 @@ export function InstallAppDialog({
         </ol>
 
         <p className="text-xs leading-relaxed text-ink-2 text-pretty">
-          Open the new <strong className="text-foreground">GS</strong> icon on your Home Screen to launch Gacha Savior
+          Tap the new <strong className="text-foreground">GS</strong> icon on your Home Screen to open Gacha Savior
           in its own window.
         </p>
         <p className="text-xs leading-relaxed text-muted-foreground text-pretty">

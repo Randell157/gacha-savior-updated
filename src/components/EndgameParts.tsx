@@ -213,7 +213,7 @@ export function NothingOnFile({ title, what, last }: { title: string; what: stri
     <section className="frame">
       <h2 className="font-display text-xl font-semibold tracking-[0.02em]">{title}</h2>
       <p className="mt-3 text-pretty border border-dashed border-input p-4 text-sm text-ink-2">
-        <span className="font-bold text-foreground">There&apos;s no {what} on file for today yet.</span>
+        <span className="font-bold text-foreground">We haven&apos;t added the current {what} yet.</span>
         {last && ` The last one ran ${fileDay(last.start)} to ${fileDay(last.end, true)}.`} A new one is added soon after it opens, so check
         back in a day or two.
       </p>

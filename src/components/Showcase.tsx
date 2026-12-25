@@ -426,7 +426,7 @@ export default function Showcase({
                     </span>
                   </p>
                 ) : (
-                  <CardDescription className="mt-1.5">Keep up to 5 favorite characters here.</CardDescription>
+                  <CardDescription className="mt-1.5">Pick up to five characters to feature here.</CardDescription>
                 )}
               </div>
               <div className="flex flex-wrap items-center gap-x-5 gap-y-2">

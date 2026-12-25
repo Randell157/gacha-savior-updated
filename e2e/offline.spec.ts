@@ -22,9 +22,9 @@ test.describe("offline", () => {
 
     await page.goto("/offline");
     await expect(page.getByRole("heading", { name: "This page isn't saved yet" })).toBeVisible();
-    await expect(page.getByRole("link", { name: "Go to dashboard" })).toHaveCount(0);
+    await expect(page.getByRole("link", { name: "Go to Your games" })).toHaveCount(0);
     await context.setOffline(true);
-    await expect(page.locator(banner)).toHaveText("You're offline — edits and uploads need a connection.");
+    await expect(page.locator(banner)).toHaveText("You're offline. Edits and uploads need a connection.");
     await page.getByRole("button", { name: "Try again" }).click();
     await expect(page.getByText("Still offline. Try again in a moment.")).toBeVisible();
     await context.setOffline(false);
@@ -34,10 +34,10 @@ test.describe("offline", () => {
   test("Log in is read-only offline, with its links still working", async ({ page, context }) => {
     await page.goto("/login");
     await context.setOffline(true);
-    await expect(page.locator(banner)).toHaveText("You're offline — logging in needs a connection.");
+    await expect(page.locator(banner)).toHaveText("You're offline. Logging in needs a connection.");
     const submit = page.locator("main button[type=submit]");
     await expect(submit).toHaveAttribute("aria-disabled", "true");
-    await expect(submit).toHaveAccessibleDescription("Offline — needs a connection.");
+    await expect(submit).toHaveAccessibleDescription("You're offline. This needs a connection.");
     await expect(page.locator("#identifier")).toHaveAttribute("readonly", "");
     await expect(page.getByRole("link", { name: "Forgot password?" })).toBeVisible();
     await context.setOffline(false);
@@ -52,7 +52,7 @@ test.describe("offline", () => {
     await uploadSample(page);
     await context.setOffline(true);
     await expect(page.locator(banner)).toHaveText(
-      /^You're offline — showing your [A-Z][a-z]{2} \d{1,2} upload\. Edits and uploads need a connection\.$/
+      /^You're offline\. Showing your [A-Z][a-z]{2} \d{1,2} upload\. Edits and uploads need a connection\.$/
     );
     await expect(page.getByRole("button", { name: "Upload new export" })).toHaveAttribute("aria-disabled", "true");
     await expect(page.getByRole("button", { name: "Download spreadsheet" })).toBeEnabled();
@@ -65,7 +65,7 @@ test.describe("offline", () => {
     const save = page.getByRole("button", { name: "Save", exact: true });
     await expect(save).toHaveAttribute("aria-disabled", "true");
     await expect(save).toHaveAccessibleDescription(
-      "Offline — your text stays here until you reconnect, as long as you keep this page open."
+      "You're offline. Your text stays here until you reconnect, as long as you keep this page open."
     );
     const star = page.getByRole("button", { name: "Favorite Furina" });
     await star.click({ force: true });

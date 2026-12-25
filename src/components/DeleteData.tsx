@@ -212,7 +212,7 @@ function ConfirmDelete({
             Cancel
           </Button>
           <Button variant="destructive" disabled={waiting} onClick={confirm} {...lock.control}>
-            {waiting ? "Deleting..." : `Delete ${what}`}
+            {waiting ? "Deleting…" : `Delete ${what}`}
           </Button>
         </DialogFooter>
       </DialogContent>
@@ -385,7 +385,7 @@ function DeleteAccount({ sectionLock }: { sectionLock: OfflineLock }) {
               Cancel
             </Button>
             <Button type="submit" variant="destructive" disabled={waiting} {...lock.control}>
-              {waiting ? "Deleting..." : "Delete account"}
+              {waiting ? "Deleting…" : "Delete account"}
             </Button>
           </DialogFooter>
         </form>

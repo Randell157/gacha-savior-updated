@@ -82,12 +82,12 @@ export default function CollectionPage() {
         </SignedOutBanner>
       )}
       <p className="mb-4 text-sm text-muted-foreground">
-        How much of the playable roster you own. The Traveler counts once; characters coming soon
+        How much of the playable roster you own. The Traveler counts once, and characters coming soon
         aren&apos;t counted.
       </p>
       {!hasUpload ? (
         <p className="border border-dashed border-input p-10 text-center text-sm text-muted-foreground">
-          No characters yet. Upload your data on the{" "}
+          No characters yet. Upload your export on the{" "}
           <Link href="/genshin" className="font-semibold text-gold underline underline-offset-2">
             Genshin overview
           </Link>{" "}

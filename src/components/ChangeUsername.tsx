@@ -111,7 +111,7 @@ export default function ChangeUsername({ lock }: { lock: OfflineLock }) {
       {isOpen && (
         <form className="mt-3 max-w-sm space-y-3" onSubmit={handleSubmit}>
           <p className="text-ink-2">
-            Your old name becomes free for anyone else right away.
+            Anyone else can take your old name right away.
           </p>
           {publicProfile && (
             <p className="text-ink-2">
@@ -157,7 +157,7 @@ export default function ChangeUsername({ lock }: { lock: OfflineLock }) {
             </p>
           )}
           <Button type="submit" disabled={isSaving && !formLock.offline} {...formLock.control}>
-            {isSaving && !formLock.offline ? "Saving..." : "Save username"}
+            {isSaving && !formLock.offline ? "Saving…" : "Save username"}
           </Button>
           <OfflineNote lock={formLock}>{OFFLINE_TYPING}</OfflineNote>
         </form>

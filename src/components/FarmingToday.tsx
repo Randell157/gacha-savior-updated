@@ -88,7 +88,7 @@ export default function FarmingToday({ compact = false }: { compact?: boolean })
   if (plans.length === 0) {
     body = (
       <p className="border border-dashed border-input p-4 text-sm text-muted-foreground">
-        Add a character or weapon to your planner, and the talent books and weapon materials it still needs show here on
+        Once you add a character or weapon to your planner, the talent books and weapon materials it still needs show up here on
         the days their domains are open.
       </p>
     );
@@ -195,8 +195,8 @@ export default function FarmingToday({ compact = false }: { compact?: boolean })
       )}
       {!compact && plans.length > 0 && (
         <p className="mt-4 text-xs text-muted-foreground">
-          Only materials your plans are still short of, after adding every plan up. Ticks are saved with your account and
-          clear at the reset.
+          This only lists what your plans are still short of, after adding them all up. Ticks are saved with your account and
+          clear at the daily reset.
         </p>
       )}
     </section>

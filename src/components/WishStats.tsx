@@ -142,7 +142,7 @@ export default function WishStats({ pulls }: { pulls: Pull[] }) {
             )}
           </div>
           <p className="mt-1 text-xs text-muted-foreground">
-            An estimate: since Version 5.0, Capturing Radiance raises your odds after lost 50/50s, and the game doesn&apos;t show where you stand.
+            This is an estimate. Since Version 5.0, Capturing Radiance raises your odds after you lose 50/50s, and the game doesn&apos;t show where you stand.
           </p>
         </div>
       )}

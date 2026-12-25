@@ -168,7 +168,7 @@ export default function CharacterNotes({ characterKey, name }: { characterKey: s
       {!editing && empty && (
         <div className="mt-3">
           <p className="text-sm text-muted-foreground">
-            Your own words on {name}: a note to remember what they need, and tags to group them on the
+            Add a note about {name}, such as what they still need, and tags to group them on the
             Characters page.
           </p>
           <Button ref={openButton} type="button" variant="outline" className="mt-3" onClick={start} {...lock.control}>

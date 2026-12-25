@@ -110,7 +110,7 @@ export default function ForgotPasswordPage() {
               <p role="alert" className="text-danger-text text-sm text-center">{error}</p>
             )}
             <Button type="submit" className="w-full" disabled={isSending && !lock.offline} {...lock.control}>
-              {isSending && !lock.offline ? "Sending..." : "Send reset link"}
+              {isSending && !lock.offline ? "Sending…" : "Send reset link"}
             </Button>
             <OfflineNote lock={lock} className="!mt-3" />
           </form>

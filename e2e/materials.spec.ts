@@ -5,7 +5,7 @@ test("the Materials tab groups the bag, searches it and says who uses each item"
   await logIn(page, await createUser());
   await uploadSample(page);
   await page.goto("/genshin/materials");
-  await expect(page.getByText("1,346 kinds of item in your upload, grouped like the game's bag.")).toBeVisible();
+  await expect(page.getByText("1,346 different items in your upload, grouped like the game's bag.")).toBeVisible();
 
   // One group at a time, picked with the chips; 24 tiles, then Show more.
   const groups = page.getByRole("group", { name: "Material groups" });

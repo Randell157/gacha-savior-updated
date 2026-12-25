@@ -124,7 +124,7 @@ function Materials({ initialItem }: { initialItem: string | null }) {
     return (
       <GenshinShell title="Materials" panel="ground">
         <EmptyList>
-          Upload your export on the <Link href="/genshin" className="font-bold text-gold underline underline-offset-2">Overview</Link> to
+          Upload your export on the <Link href="/genshin" className="font-bold text-gold underline underline-offset-2">Genshin overview</Link> to
           see your materials.
         </EmptyList>
       </GenshinShell>
@@ -187,7 +187,7 @@ function Materials({ initialItem }: { initialItem: string | null }) {
   return (
     <GenshinShell title="Materials">
       <div className="-mt-1 mb-5 flex flex-wrap items-center gap-x-5 gap-y-1 text-sm text-muted-foreground">
-        <p>{bag ? `${total.toLocaleString()} kinds of item in your upload, grouped like the game's bag.` : "Loading your materials…"}</p>
+        <p>{bag ? `${total.toLocaleString()} different items in your upload, grouped like the game's bag.` : "Loading your materials…"}</p>
         {/* The key for the gold diamond on tiles whose domain is open today. */}
         {bag && total > 0 && costs && (
           <p className="inline-flex items-center gap-2">
@@ -530,7 +530,7 @@ function FarmingDays({ place, today }: { place: FarmingPlace; today: number }) {
       </div>
       <p className="mt-1.5 text-sm text-muted-foreground">
         <span className="sr-only">Open on {listWords(WEEK.filter((d) => place.weekdays.includes(d)).map((d) => WEEKDAYS[d]))}. </span>
-        {openToday ? "Open today." : next !== undefined ? `Not open today; next on ${WEEKDAYS[next]}.` : null}
+        {openToday ? "Open today." : next !== undefined ? `Not open today. Next open on ${WEEKDAYS[next]}.` : null}
       </p>
     </DetailSection>
   );

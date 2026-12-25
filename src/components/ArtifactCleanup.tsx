@@ -40,11 +40,11 @@ const REASONS: { value: CleanupReason; label: string }[] = [
 const HELP: { term: string; text: string }[] = [
   {
     term: "Beaten",
-    text: "Another piece you own of the same set, slot, main stat and rarity is at least as high a level and has more Crit Value. Only pieces with a CRIT substat are compared: one without was built for other stats, like Energy Recharge or HP on a support.",
+    text: "You own another piece with the same set, slot, main stat and rarity that has more Crit Value and is leveled at least as high. Only pieces with a CRIT substat are compared. A piece without one was built for other stats, like Energy Recharge or HP on a support.",
   },
   {
     term: "Weak at +0",
-    text: "Not leveled yet, and it starts with at most one CRIT substat (a CRIT circlet: none). Pieces that start with both CRIT stats are left out, since they're worth a try.",
+    text: "Not leveled yet, and it starts with at most one CRIT substat (for a CRIT circlet, none). Pieces that start with both CRIT stats are left out, since they're worth a try.",
   },
   { term: "4★ or lower", text: "Below 5★. These are mostly fed to other pieces as EXP." },
   {
@@ -202,8 +202,8 @@ export default function ArtifactCleanup({
   return (
     <div>
       <p className="mb-3 max-w-3xl text-sm text-ink-2">
-        Pieces that are likely safe to feed or throw away, each with the reason it&apos;s here. Locked pieces and
-        pieces you mark Keep are never listed. Nothing is deleted: this only reads your upload.
+        Pieces you can probably use as fodder, each with the reason it&apos;s here. Locked pieces and
+        pieces you mark Keep are never listed. Cleanup never deletes anything, here or in the game.
       </p>
       <div className="mb-4 flex flex-wrap items-center gap-3">
         <div className="flex flex-wrap items-center gap-2">
@@ -245,10 +245,10 @@ export default function ArtifactCleanup({
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>
-                <SelectItem value="cv-asc">Crit Value (Low to High)</SelectItem>
-                <SelectItem value="cv-desc">Crit Value (High to Low)</SelectItem>
-                <SelectItem value="level-asc">Level (Low to High)</SelectItem>
-                <SelectItem value="level-desc">Level (High to Low)</SelectItem>
+                <SelectItem value="cv-asc">Crit Value (low to high)</SelectItem>
+                <SelectItem value="cv-desc">Crit Value (high to low)</SelectItem>
+                <SelectItem value="level-asc">Level (low to high)</SelectItem>
+                <SelectItem value="level-desc">Level (high to low)</SelectItem>
                 <SelectItem value="set">Set (A-Z)</SelectItem>
                 <SelectItem value="upload">Upload order</SelectItem>
               </SelectContent>
@@ -327,7 +327,7 @@ export default function ArtifactCleanup({
         )
       ) : entries.length === 0 ? (
         <p className="border border-line bg-card p-4 text-sm text-ink-2">
-          Nothing to clean up. Every piece is locked, kept, or doesn&apos;t meet a rule.
+          Nothing to clean up. Every piece is locked, kept, or doesn&apos;t match any reason.
         </p>
       ) : (
         <>
@@ -414,7 +414,7 @@ function Reasons({ entry, artifacts }: { entry: CleanupEntry; artifacts: GoodArt
               <ArtifactIcon artifact={by} size="xs" />
               <span className="min-w-0">
                 <span className="block font-bold text-foreground">
-                  Beaten: your +{by.level} with CV {critValue(by)}
+                  Beaten by your +{by.level} piece with CV {critValue(by)}
                 </span>
                 <span className="block text-muted-foreground">
                   Same set, slot and main stat{where.length ? `, ${where.join(", ")}` : ""}
@@ -427,7 +427,7 @@ function Reasons({ entry, artifacts }: { entry: CleanupEntry; artifacts: GoodArt
           <li key={r} className="flex items-center gap-2 font-bold text-foreground">
             <span className="diamond !h-1.5 !w-1.5" aria-hidden />
             {r !== "weakStart"
-              ? `${artifact.rarity}★, often kept only as fodder`
+              ? `${artifact.rarity}★, mostly used as EXP for other pieces`
               : critLines(artifact) === 0
                 ? "Unleveled, with no CRIT substat"
                 : `Unleveled, CV ${critValue(artifact)}: one CRIT substat`}

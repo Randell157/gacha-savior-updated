@@ -127,7 +127,7 @@ export default function AccountHistory({
     <>
       {noWishes && (
         <p className="mb-4 border border-dashed border-line bg-background px-3.5 py-2.5 text-sm text-ink-2">
-          <b className="font-bold">Import your wish history to see when you got each character.</b> Every wish has its date: import a UIGF or
+          <b className="font-bold">Import your wish history to see when you got each character.</b> Every wish has a date, so import a UIGF or
           paimon.moe file on the{" "}
           <Link href="/genshin/wishes" className={link}>
             Wishes
@@ -162,8 +162,8 @@ export default function AccountHistory({
               <span aria-hidden="true" className="inline-block h-[3px] w-3 bg-gold" />
               {chosen.label} owned, going up on the day you got each one
             </span>
-            {placed > 0 && metric !== "weapons" && <span>{placed} placed by your upload order, so their dates are about right</span>}
-            {undatedOf(chosen.key) > 0 && <span>{undatedOf(chosen.key)} with no date aren&apos;t counted</span>}
+            {placed > 0 && metric !== "weapons" && <span>{placed} placed by your upload order, so {placed === 1 ? "its date is" : "their dates are"} approximate</span>}
+            {undatedOf(chosen.key) > 0 && <span>{undatedOf(chosen.key)} with no date {undatedOf(chosen.key) === 1 ? "isn't" : "aren't"} counted</span>}
           </p>
         </>
       )}
@@ -365,7 +365,7 @@ function undatedText(undated: UndatedItem[], placeByOrder: boolean, hasWishes: b
   const weapons = undated.some((u) => u.kind === "weapon");
   const why = [
     characters && !hasWishes
-      ? "These characters have no date from the Character Archive, and without a wish history they can't be dated otherwise."
+      ? "These characters have no date from the Character Archive. Without a wish history, there's no other way to date them."
       : "",
     characters && hasWishes && !placeByOrder
       ? "These characters aren't in your wish history, and your upload lists characters in the game's own order, so they can't be placed."
@@ -373,7 +373,7 @@ function undatedText(undated: UndatedItem[], placeByOrder: boolean, hasWishes: b
     characters && hasWishes && placeByOrder
       ? "These characters aren't in your wish history, and nothing near them in your upload's order has a date."
       : "",
-    constellations ? "Some constellations aren't in your wish history: ones bought in the shop, free ones from events, and ones from before it starts." : "",
+    constellations ? "Some constellations aren't in your wish history, such as ones bought in the shop, free ones from events, and ones from before your history starts." : "",
     weapons ? "Crafted, shop and event weapons aren't in your wish history." : "",
   ].filter(Boolean);
   return `${why.join(" ")} Anything new in your next uploads gets the day you upload it.`;
@@ -679,7 +679,7 @@ function HistoryChart({ entries, metric, now }: { entries: HistoryEntry[]; metri
   const area = `${line} V${yb} H${x(t0)} Z`;
   const firstDay = entries.find((e) => countsToward(e, metric.key));
   const label = steps.length
-    ? `${metric.label} owned over time: the first in ${firstDay ? monthOf(firstDay.day) : ""}, ${top} with a date today. Every one is listed by month below.`
+    ? `${metric.label} owned over time: the first in ${firstDay ? monthOf(firstDay.day) : ""}, ${top} with a date so far. Every one is listed by month below.`
     : `${metric.label} owned over time: none with a date yet.`;
 
   return (

@@ -51,8 +51,8 @@ function SignedInYear() {
         <div className="border border-line bg-card p-6">
           <p className="font-bold text-foreground">Your year in review needs your wish history.</p>
           <p className="mt-1 text-sm text-ink-2">
-            Import it on the Wishes page: export it from paimon.moe to Excel, or from a tool that saves UIGF, such as Snap
-            Hutao. Then come back here for each year it covers.
+            Import it on the Wishes page, using an Excel export from paimon.moe or a UIGF file from a tool such as Snap
+            Hutao. Then come back here to see each year it covers.
           </p>
           <Button asChild size="sm" className="mt-4">
             <Link href="/genshin/wishes">Go to Wishes</Link>
@@ -73,7 +73,7 @@ function SampleYear() {
       {backLink}
       {pulls === null ? (
         <p className="text-sm text-muted-foreground" aria-busy="true">
-          Loading the sample...
+          Loading the sample…
         </p>
       ) : (
         pulls.length > 0 && <YearPicker pulls={pulls} />
