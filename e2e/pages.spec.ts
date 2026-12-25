@@ -37,6 +37,15 @@ test.describe("signed out", () => {
     await expect(page).toHaveURL(/\/genshin\/weapons$/);
   });
 
+  test("Features shows nine cards without links, and the sample account", async ({ page }) => {
+    await page.goto("/features");
+    const cards = page.getByRole("region", { name: "What you can do" });
+    // Nine features, then "More games soon".
+    await expect(cards.getByRole("heading", { level: 3 })).toHaveCount(10);
+    await expect(cards.getByRole("link")).toHaveCount(0);
+    await expect(page.getByRole("region", { name: "Try it with a sample account" })).toBeVisible();
+  });
+
   test("the roster shows every character as not owned, with a log-in banner", async ({ page }) => {
     await page.goto("/genshin/characters");
     await expect(page.getByRole("heading", { level: 1, name: "Characters" })).toBeVisible();
@@ -172,6 +181,19 @@ test.describe("signed in with the sample upload", () => {
   });
   test.afterAll(async () => {
     await page.close();
+  });
+
+  test("Features links to the player's own pages and leaves out the sample account", async () => {
+    await page.goto("/features");
+    const cards = page.getByRole("region", { name: "What you can do" });
+    await expect(cards.getByRole("link")).toHaveCount(15);
+    await expect(page.getByRole("heading", { name: "Try it with a sample account" })).toHaveCount(0);
+    await expect(page.getByText("to fill these pages.")).toHaveCount(0);
+    await expect(cards.getByRole("link", { name: "Get the spreadsheet" })).toHaveAttribute("href", "/genshin");
+    // For a new tab, which has no remembered view, the address says which one to open.
+    await expect(cards.getByRole("link", { name: "Open Banners" })).toHaveAttribute("href", "/genshin/wishes?view=banners");
+    await cards.getByRole("link", { name: "Open Collection" }).click();
+    await expect(page).toHaveURL(/\/genshin\/characters\/collection$/);
   });
 
   test("the roster marks owned characters and filters them", async () => {

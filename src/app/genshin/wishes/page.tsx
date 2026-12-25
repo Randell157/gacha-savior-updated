@@ -406,6 +406,12 @@ function DownloadDialog({
 
 type WishView = "history" | "banners" | "savings";
 
+/** The view a link asks for with `?view=`, used when this browser tab hasn't remembered one yet. */
+function viewFromAddress(): WishView {
+  const view = typeof window === "undefined" ? null : new URLSearchParams(window.location.search).get("view");
+  return view === "banners" || view === "savings" ? view : "history";
+}
+
 /** The made-up test history's UID (an Asia server one), for placing its wishes on banners. */
 const SAMPLE_UID = "800000001";
 
@@ -426,7 +432,7 @@ function WishViews({
   uid: string;
   savings?: Pick<ReturnType<typeof useWishData>, "savings" | "updateSavings" | "savingsError" | "savingsVersion">;
 }) {
-  const [view, setView] = useRememberedState<WishView>("wishes:view", "history");
+  const [view, setView] = useRememberedState<WishView>("wishes:view", viewFromAddress());
   return (
     <>
       <Segmented

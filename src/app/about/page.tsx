@@ -129,7 +129,7 @@ const CREDITS: { title: string; items: Credit[] }[] = [
   },
 ];
 
-/** The About page: an intro card, then cards (option B from .mockups/about-contact.html). */
+/** The About page: an intro card, then cards (option B from .mockups/about-contact.html; the story is option A from .mockups/step13/about-features.html). */
 export default function AboutPage() {
   return (
     <PageShell title="About Gacha Savior" panel="none">
@@ -174,32 +174,36 @@ export default function AboutPage() {
           </p>
         </AboutCard>
 
-        <AboutCard icon={GraduationCap} title="How it started">
-          {/* A gold line with a diamond per step; the latest one filled. */}
-          <ol className="relative mt-1 pl-1 before:absolute before:bottom-2 before:left-[7px] before:top-2 before:w-px before:bg-line">
-            {STORY.map((step, i) => (
-              <li key={step.title} className="relative pb-3 pl-[26px] last:pb-0">
-                <span
-                  aria-hidden
-                  className={cn(
-                    "ornament absolute left-0 top-[5px] h-2 w-2 rotate-45 border-[1.5px] border-gold",
-                    i === STORY.length - 1 ? "bg-gold" : "ornament-hollow bg-card"
-                  )}
-                />
-                <span className="block font-bold text-foreground">{step.title}</span>
-                {step.text}
-              </li>
-            ))}
-          </ol>
-        </AboutCard>
-
         <AboutCard icon={CodeXml} title="Built with">
           <Tags items={BUILT_WITH} />
           <p className="!mb-1.5 !mt-3 text-muted-foreground">I also know</p>
           <Tags items={ALSO_KNOW} plain />
         </AboutCard>
 
-        <AboutCard icon={Sparkles} title="Get in touch">
+        {/* Full width, one row per step, so a new version never leaves a gap beside a shorter card. */}
+        <AboutCard icon={GraduationCap} title="How it started" wide>
+          {/* A gold line with a diamond per step; the latest one filled, where the line ends. */}
+          <ol>
+            {STORY.map((step, i) => (
+              <li
+                key={step.title}
+                className="relative py-[9px] pl-[30px] before:absolute before:left-[7px] before:top-5 before:h-full before:w-px before:bg-line last:before:hidden md:grid md:grid-cols-[200px_1fr] md:gap-5 lg:grid-cols-[240px_1fr] [&+li]:after:absolute [&+li]:after:left-[30px] [&+li]:after:right-0 [&+li]:after:top-0 [&+li]:after:h-px [&+li]:after:bg-line/35"
+              >
+                <span
+                  aria-hidden
+                  className={cn(
+                    "ornament absolute left-[3px] top-4 h-[9px] w-[9px] rotate-45 border-[1.5px] border-gold",
+                    i === STORY.length - 1 ? "bg-gold" : "ornament-hollow bg-card"
+                  )}
+                />
+                <span className="block font-bold text-foreground">{step.title}</span>
+                <span className="block">{step.text}</span>
+              </li>
+            ))}
+          </ol>
+        </AboutCard>
+
+        <AboutCard icon={Sparkles} title="Get in touch" wide>
           <p>
             If you have an idea, find a bug or just want to say hi, the{" "}
             <Link href="/contact" className="font-bold text-gold underline underline-offset-2">
@@ -291,14 +295,17 @@ function ExternalLink({ href, children }: { href: string; children: React.ReactN
 function AboutCard({
   icon,
   title,
+  wide = false,
   children,
 }: {
   icon: CardIcon;
   title: string;
+  /** Takes the whole row */
+  wide?: boolean;
   children: React.ReactNode;
 }) {
   return (
-    <Card>
+    <Card className={wide ? "md:col-span-2" : undefined}>
       <IconCardHeader icon={icon} title={title} />
       <CardContent className="space-y-2 text-sm leading-relaxed text-ink-2">{children}</CardContent>
     </Card>
