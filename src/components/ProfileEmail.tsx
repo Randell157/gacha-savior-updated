@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { ROW_LINK } from "@/components/linkStyles";
 import { maskEmail } from "@/lib/maskEmail";
 
 /**
@@ -24,12 +25,11 @@ export default function ProfileEmail({ email }: { email: string | null | undefin
           <span className="sr-only">Hidden</span>
         </span>
       )}
-      {/* The negative margin keeps a 44 px tap area without making the row taller, as on Change. */}
       <button
         type="button"
         aria-label={shown ? "Hide email" : "Show email"}
         onClick={() => setShown((s) => !s)}
-        className="-my-3 inline-flex min-h-11 items-center rounded-sm font-bold text-gold underline-offset-2 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+        className={ROW_LINK}
       >
         {shown ? "Hide" : "Show"}
       </button>

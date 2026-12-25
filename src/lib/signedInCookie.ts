@@ -12,7 +12,7 @@ export function hasSignedInCookie() {
   return typeof document !== "undefined" && document.cookie.split("; ").includes(`${SIGNED_IN_COOKIE}=1`);
 }
 
-/** Called by AuthContext each time Firebase reports who is signed in. */
+/** Called by AuthContext each time Firebase reports who is signed in, and by endSession right after signing out. */
 export function setSignedInCookie(signedIn: boolean) {
   if (typeof document === "undefined") return;
   const secure = location.protocol === "https:" ? "; Secure" : "";

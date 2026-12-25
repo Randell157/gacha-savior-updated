@@ -4,7 +4,7 @@ import { cert, getApp, getApps, initializeApp } from "firebase-admin/app";
 import { getFirestore } from "firebase-admin/firestore";
 
 // Server-side Firebase with full admin access. Security rules don't apply to
-// it, so only use it in API routes, and only for lookups the browser can't be
+// it, so only use it on the server (API routes, a page's title), and only for lookups the browser can't be
 // trusted to do itself.
 
 function loadServiceAccount() {

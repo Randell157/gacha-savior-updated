@@ -4,24 +4,24 @@ import { useEffect, useState } from "react";
 import dynamic from "next/dynamic";
 import Link from "next/link";
 import { useParams } from "next/navigation";
-import { CenteredPage, PageFrame } from "@/components/PageShell";
+import { ROW_LINK_WITH_ICON } from "@/components/linkStyles";
+import { PageFrame } from "@/components/PageShell";
 import { AvatarPicture } from "@/components/ProfilePicture";
 import { SHOWCASE_TILE_GRID, ShowcaseTabs, ShowcaseTile } from "@/components/ShowcaseStrip";
+import StatusCard from "@/components/StatusCard";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useAuth } from "@/contexts/AuthContext";
+import { dateLabel } from "@/lib/dates";
 import type { PublicCharacter } from "@/lib/genshin/publicProfile";
 import { totalCritValue } from "@/lib/genshin/showcaseBuild";
 import { loadPublicProfile, type PublicProfileLoad } from "@/lib/publicProfileStore";
-import { cn, formatCharacterDisplayName, safeDecode } from "@/lib/utils";
+import { formatCharacterDisplayName, safeDecode } from "@/lib/utils";
 
 const BuildCardFace = dynamic(() => import("@/components/BuildCardFace"), {
   ssr: false,
   loading: () => <div className="h-96 animate-pulse bg-muted motion-reduce:animate-none" />,
 });
-
-const TLINK =
-  "-my-3 inline-flex min-h-11 items-center gap-1.5 rounded-sm font-bold text-gold underline-offset-2 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring";
 
 export default function PublicProfilePage() {
   const params = useParams();
@@ -75,43 +75,25 @@ function PublicProfileContent({ target }: { target: string }) {
 
   if (result.status === "missing") {
     return (
-      <CenteredPage>
-        <div className="frame w-full max-w-md px-6 py-8 text-center sm:px-8">
-          <span
-            aria-hidden="true"
-            className="mx-auto mb-5 mt-1 grid h-11 w-11 rotate-45 place-items-center border-[1.5px] border-gold"
-          >
-            <span className="-rotate-45 font-display text-base font-semibold text-gold">?</span>
-          </span>
-          <h1 className="font-display text-[1.75rem] font-semibold tracking-[0.03em]">No public profile here</h1>
-          <p className="mt-2 text-ink-2">Check the link, or ask the player for their current one.</p>
-          <Button asChild className="mt-6">
-            <Link href="/">Go home</Link>
-          </Button>
-        </div>
-      </CenteredPage>
+      <StatusCard
+        mark="?"
+        title="No public profile here"
+        text="Check the link, or ask the player for their current one."
+      >
+        <Button asChild className="mt-6">
+          <Link href="/">Go home</Link>
+        </Button>
+      </StatusCard>
     );
   }
 
   if (result.status === "error") {
     return (
-      <CenteredPage>
-        <div className="frame w-full max-w-md px-6 py-8 text-center sm:px-8">
-          <span
-            aria-hidden="true"
-            className="mx-auto mb-5 mt-1 grid h-11 w-11 rotate-45 place-items-center border-[1.5px] border-danger-text"
-          >
-            <span className="-rotate-45 font-display text-base font-semibold text-danger-text">!</span>
-          </span>
-          <h1 className="font-display text-[1.75rem] font-semibold tracking-[0.03em]">
-            Couldn&apos;t load this profile
-          </h1>
-          <p className="mt-2 text-ink-2">Check your connection and try again.</p>
-          <Button type="button" className="mt-6" onClick={() => setAttempt((n) => n + 1)}>
-            Try again
-          </Button>
-        </div>
-      </CenteredPage>
+      <StatusCard mark="!" danger title="Couldn't load this profile" text="Check your connection and try again.">
+        <Button type="button" className="mt-6" onClick={() => setAttempt((n) => n + 1)}>
+          Try again
+        </Button>
+      </StatusCard>
     );
   }
 
@@ -122,23 +104,17 @@ function PublicProfileContent({ target }: { target: string }) {
     !!ownUsername &&
     ownUsername.toLowerCase() === profile.username.toLowerCase();
   const showInvite = !authLoading && !user;
-  const updatedText = profile.updatedAt
-    ? profile.updatedAt.toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" })
-    : null;
+  const updatedText = profile.updatedAt ? dateLabel(profile.updatedAt) : null;
 
   const byKey = new Map<string, PublicCharacter>(profile.characters.map((c) => [c.key, c]));
   const tabIndex = Math.min(activeTab, Math.max(0, profile.showcases.length - 1));
   const activeShowcase = profile.showcases[tabIndex];
-  const filledSlots = activeShowcase
-    ? activeShowcase.picks.flatMap((key, slot) => (key && byKey.has(key) ? [{ key, slot }] : []))
-    : [];
-  const chosenSlot =
-    activeSlot !== null && filledSlots.some((entry) => entry.slot === activeSlot)
-      ? activeSlot
-      : (filledSlots[0]?.slot ?? null);
-  const selectedKey = chosenSlot !== null ? activeShowcase?.picks[chosenSlot] ?? null : null;
-  const selectedChar = selectedKey ? byKey.get(selectedKey) ?? null : null;
-  const selectedName = selectedChar ? formatCharacterDisplayName(selectedChar.key) : "";
+  const filledSlots = (activeShowcase?.picks ?? []).flatMap((key, slot) => {
+    const char = key ? byKey.get(key) : undefined;
+    return char ? [{ char, slot }] : [];
+  });
+  const chosen = filledSlots.find(({ slot }) => slot === activeSlot) ?? filledSlots.at(0);
+  const chosenName = chosen ? formatCharacterDisplayName(chosen.char.key) : "";
 
   const announce = (char: PublicCharacter, showcaseTitle: string) => {
     const cv = totalCritValue(char.artifacts);
@@ -161,23 +137,20 @@ function PublicProfileContent({ target }: { target: string }) {
         Pick a character to view their build below. CV is Crit Value (2 × CRIT Rate + CRIT DMG from artifacts).
       </p>
       <div className={SHOWCASE_TILE_GRID} role="group" aria-label={`${activeShowcase.title}: whose build to show`}>
-        {filledSlots.map(({ key, slot }) => {
-          const char = byKey.get(key)!;
-          return (
-            <ShowcaseTile
-              key={slot}
-              character={char}
-              slot={slot}
-              pressed={slot === chosenSlot}
-              onPress={() => {
-                setActiveSlot(slot);
-                announce(char, activeShowcase.title);
-              }}
-              elementColors={profile.showcaseOptions.elementColors}
-              travelerElement={profile.travelerElement}
-            />
-          );
-        })}
+        {filledSlots.map(({ char, slot }) => (
+          <ShowcaseTile
+            key={slot}
+            character={char}
+            slot={slot}
+            pressed={slot === chosen?.slot}
+            onPress={() => {
+              setActiveSlot(slot);
+              announce(char, activeShowcase.title);
+            }}
+            elementColors={profile.showcaseOptions.elementColors}
+            travelerElement={profile.travelerElement}
+          />
+        ))}
       </div>
     </>
   );
@@ -192,10 +165,10 @@ function PublicProfileContent({ target }: { target: string }) {
         {isOwner && (
           <p className="flex flex-wrap items-center gap-x-4 gap-y-1 border border-line bg-accent px-4 py-3 text-sm">
             <span className="text-foreground">This is your public profile, as visitors see it.</span>
-            <Link href="/genshin" className={TLINK}>
+            <Link href="/genshin" className={ROW_LINK_WITH_ICON}>
               Edit showcases
             </Link>
-            <Link href="/profile" className={TLINK}>
+            <Link href="/profile" className={ROW_LINK_WITH_ICON}>
               Profile settings
             </Link>
           </p>
@@ -227,7 +200,7 @@ function PublicProfileContent({ target }: { target: string }) {
           <span aria-hidden="true" className="h-px min-w-10 flex-1 bg-gradient-to-r from-line to-transparent" />
         </div>
 
-        {profile.showcases.length === 0 || !activeShowcase ? (
+        {!activeShowcase ? (
           <div className="border border-dashed border-input px-6 py-10 text-center">
             {isOwner ? (
               <>
@@ -274,12 +247,12 @@ function PublicProfileContent({ target }: { target: string }) {
               )}
             </section>
 
-            {selectedChar && (
-              <section id="build" aria-label={`${selectedName}'s build`} className={cn("scroll-mt-4")}>
+            {chosen && (
+              <section id="build" aria-label={`${chosenName}'s build`} className="scroll-mt-4">
                 <BuildCardFace
-                  key={selectedChar.key}
-                  character={selectedChar}
-                  labelLead={selectedName}
+                  key={chosen.char.key}
+                  character={chosen.char}
+                  labelLead={chosenName}
                   label={activeShowcase.title}
                   travelerElement={profile.travelerElement}
                   headingLevel={2}
@@ -294,7 +267,7 @@ function PublicProfileContent({ target }: { target: string }) {
         {showInvite && (
           <p className="text-sm text-muted-foreground">
             Made with Gacha Savior, a place to keep your Genshin account organized.{" "}
-            <Link href="/features" className={TLINK}>
+            <Link href="/features" className={ROW_LINK_WITH_ICON}>
               See what it does
             </Link>
           </p>

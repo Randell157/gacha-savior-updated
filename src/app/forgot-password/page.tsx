@@ -6,7 +6,7 @@ import { useRouter } from "next/navigation";
 import { useAuth } from "@/contexts/AuthContext";
 import { CenteredPage } from "@/components/PageShell";
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
+import AuthField from "@/components/AuthField";
 import OfflineNote from "@/components/OfflineNote";
 import { useOfflineLock } from "@/hooks/useOfflineLock";
 
@@ -97,21 +97,15 @@ export default function ForgotPasswordPage() {
           </p>
         ) : (
           <form className="space-y-6" onSubmit={handleSubmit}>
-            <div>
-              <label htmlFor="identifier" className="mb-1.5 block text-sm font-semibold">
-                Email or username
-              </label>
-              <Input
-                id="identifier"
-                type="text"
-                autoComplete="username"
-                required
-                placeholder="Email or username"
-                value={identifier}
-                onChange={(e) => setIdentifier(e.target.value)}
-                {...lock.field}
-              />
-            </div>
+            <AuthField
+              id="identifier"
+              label="Email or username"
+              type="text"
+              autoComplete="username"
+              value={identifier}
+              onChange={setIdentifier}
+              lock={lock}
+            />
             {error && (
               <p role="alert" className="text-danger-text text-sm text-center">{error}</p>
             )}

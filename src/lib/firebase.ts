@@ -1,4 +1,4 @@
-import { initializeApp , getApp, getApps} from "firebase/app";
+import { getApp, getApps, initializeApp } from "firebase/app";
 import {
   clearIndexedDbPersistence,
   connectFirestoreEmulator,

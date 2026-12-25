@@ -5,20 +5,15 @@ import { EmailAuthProvider, reauthenticateWithCredential } from "firebase/auth";
 import { FirebaseError } from "firebase/app";
 import { auth } from "@/lib/firebase";
 import { useAuth } from "@/contexts/AuthContext";
+import { ROW_LINK } from "@/components/linkStyles";
 import OfflineNote from "@/components/OfflineNote";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { useOfflineLock, type OfflineLock } from "@/hooks/useOfflineLock";
+import { PASSWORD_ERRORS } from "@/lib/accountErrors";
 import { OFFLINE_TYPING } from "@/lib/offline";
 
 const FAILED = "Couldn't change your username. Please try again.";
-
-// Firebase's answers to a wrong or throttled password, as Delete account words them.
-const PASSWORD_ERRORS: Record<string, string> = {
-  "auth/invalid-credential": "That password isn't right.",
-  "auth/wrong-password": "That password isn't right.",
-  "auth/too-many-requests": "Too many tries. Wait a few minutes and try again.",
-};
 
 /** Profile's Username row: the name and a Change link that opens the form. */
 export default function ChangeUsername({ lock }: { lock: OfflineLock }) {
@@ -90,7 +85,6 @@ export default function ChangeUsername({ lock }: { lock: OfflineLock }) {
     <>
       <span className="flex flex-wrap items-baseline gap-x-4">
         <span className="min-w-0 break-all">{username ?? "—"}</span>
-        {/* The negative margin keeps a 44 px tap area without making the row taller. */}
         <button
           ref={toggle}
           type="button"
@@ -104,7 +98,7 @@ export default function ChangeUsername({ lock }: { lock: OfflineLock }) {
             setIsOpen((open) => !open);
           }}
           {...(isOpen ? {} : lock.link)}
-          className="-my-3 inline-flex min-h-11 items-center rounded-sm font-bold text-gold underline-offset-2 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+          className={ROW_LINK}
         >
           {isOpen ? "Cancel" : "Change"}
         </button>

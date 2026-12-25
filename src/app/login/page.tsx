@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useEffect, useCallback } from "react";
+import { useState, useEffect } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { signInWithCustomToken, signInWithEmailAndPassword } from "firebase/auth";
@@ -10,7 +10,7 @@ import { startSession } from "@/lib/endSession";
 import { useAuth } from "@/contexts/AuthContext";
 import { CenteredPage } from "@/components/PageShell";
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
+import AuthField from "@/components/AuthField";
 import OfflineNote from "@/components/OfflineNote";
 import { useOfflineLock } from "@/hooks/useOfflineLock";
 
@@ -38,17 +38,13 @@ export default function LoginPage() {
   const lock = useOfflineLock();
   const { user, loading } = useAuth();
 
-  const handleRedirect = useCallback(() => {
+  useEffect(() => {
     if (!loading && user) {
       void startSession("/dashboard").then((loads) => {
         if (!loads) router.push("/dashboard");
       });
     }
   }, [user, loading, router]);
-
-  useEffect(() => {
-    handleRedirect();
-  }, [handleRedirect]);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -104,38 +100,26 @@ export default function LoginPage() {
         <h1 className="font-display text-[1.75rem] font-semibold tracking-[0.03em] text-center mb-6">
           Log in
         </h1>
-        {/* The fields have no `name`, so a submit before the JavaScript loads can't put them in the address. */}
         <form className="space-y-6" onSubmit={handleSubmit}>
           <div className="space-y-4">
-            <div>
-              <label htmlFor="identifier" className="mb-1.5 block text-sm font-semibold">
-                Email or username
-              </label>
-              <Input
-                id="identifier"
-                type="text"
-                autoComplete="username"
-                required
-                placeholder="Email or username"
-                value={identifier}
-                onChange={(e) => setIdentifier(e.target.value)}
-                {...lock.field}
-              />
-            </div>
-            <div>
-              <label htmlFor="password" className="mb-1.5 block text-sm font-semibold">
-                Password
-              </label>
-              <Input
-                id="password"
-                type="password"
-                autoComplete="current-password"
-                required
-                placeholder="Password"
-                value={password}
-                onChange={(e) => setPassword(e.target.value)}
-                {...lock.field}
-              />
+            <AuthField
+              id="identifier"
+              label="Email or username"
+              type="text"
+              autoComplete="username"
+              value={identifier}
+              onChange={setIdentifier}
+              lock={lock}
+            />
+            <AuthField
+              id="password"
+              label="Password"
+              type="password"
+              autoComplete="current-password"
+              value={password}
+              onChange={setPassword}
+              lock={lock}
+            >
               <div className="-mb-3 flex justify-end">
                 <Link
                   href="/forgot-password"
@@ -144,7 +128,7 @@ export default function LoginPage() {
                   Forgot password?
                 </Link>
               </div>
-            </div>
+            </AuthField>
           </div>
           {error && (
             <p role="alert" className="text-danger-text text-sm text-center">{error}</p>

@@ -68,7 +68,6 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
-
   useEffect(() => {
     let unsubscribeProfile: (() => void) | undefined;
     // An account was in use here: last time (the cookie), or since its profile loaded. A login that

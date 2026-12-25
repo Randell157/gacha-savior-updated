@@ -4,14 +4,13 @@ import { useState, useSyncExternalStore } from "react";
 import Link from "next/link";
 import { ExternalLink } from "lucide-react";
 import CopyButton from "@/components/CopyButton";
+import { ROW_LINK_WITH_ICON } from "@/components/linkStyles";
 import ToggleSwitch from "@/components/ToggleSwitch";
 import { useAuth } from "@/contexts/AuthContext";
 import { useGenshinData } from "@/hooks/useGenshinData";
 import type { OfflineLock } from "@/hooks/useOfflineLock";
+import { ownedPicks } from "@/lib/genshin/showcaseBuild";
 import { NOT_CONFIRMED } from "@/lib/offline";
-
-const TLINK =
-  "-my-3 inline-flex min-h-11 items-center gap-1.5 rounded-sm font-bold text-gold underline-offset-2 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring";
 
 const noopSubscribe = () => () => {};
 const getOrigin = () => window.location.origin;
@@ -31,12 +30,8 @@ export default function PublicProfileRow({ lock }: { lock: OfflineLock }) {
   const [saving, setSaving] = useState<"on" | "off" | null>(null);
   const [error, setError] = useState<"on" | "off" | null>(null);
 
-  const hasUpload = !!data;
-  const hasPicks =
-    !!data &&
-    showcases.some((showcase) =>
-      showcase.picks.some((key) => key && data.characters.some((character) => character.key === key))
-    );
+  const nothingToShow = !loading && !data && !publicProfile;
+  const hasPicks = !!data && showcases.some(({ picks }) => ownedPicks(picks, data.characters).some(Boolean));
 
   const toggle = async (next: boolean) => {
     setError(null);
@@ -54,7 +49,7 @@ export default function PublicProfileRow({ lock }: { lock: OfflineLock }) {
       <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
         <ToggleSwitch
           checked={publicProfile}
-          disabled={!loading && !hasUpload && !publicProfile}
+          disabled={nothingToShow}
           busy={saving !== null || loading}
           lock={lock}
           describedBy="public-profile-desc"
@@ -74,14 +69,14 @@ export default function PublicProfileRow({ lock }: { lock: OfflineLock }) {
         each character&apos;s build, plus your username, picture and the date it last changed. Nothing else from your
         account is shown.
       </p>
-      {!loading && !hasUpload && !publicProfile && loadError && (
+      {nothingToShow && loadError && (
         <p className="mt-2 text-danger-text">
           Couldn&apos;t load your upload, so the switch is off for now. Reload to try again.
         </p>
       )}
-      {!loading && !hasUpload && !publicProfile && !loadError && (
+      {nothingToShow && !loadError && (
         <p className="mt-2">
-          <Link href="/genshin" className={TLINK}>
+          <Link href="/genshin" className={ROW_LINK_WITH_ICON}>
             Upload your account
           </Link>{" "}
           first, so there&apos;s something to show.
@@ -105,7 +100,7 @@ export default function PublicProfileRow({ lock }: { lock: OfflineLock }) {
             </span>
             <span className="flex items-center gap-4">
               <CopyButton text={fullUrl} label="Copy link" className="h-11 sm:h-10" />
-              <Link href={path} className={TLINK}>
+              <Link href={path} className={ROW_LINK_WITH_ICON}>
                 Open
                 <ExternalLink className="h-4 w-4 shrink-0" aria-hidden="true" />
               </Link>
@@ -114,7 +109,7 @@ export default function PublicProfileRow({ lock }: { lock: OfflineLock }) {
           {!hasPicks ? (
             <p className="mt-2 text-ink-2">
               Nobody is in your showcases yet, so the page is empty.{" "}
-              <Link href="/genshin" className={TLINK}>
+              <Link href="/genshin" className={ROW_LINK_WITH_ICON}>
                 Pick characters
               </Link>
             </p>

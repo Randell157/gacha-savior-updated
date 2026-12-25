@@ -5,13 +5,11 @@ import Link from "next/link";
 import { useAuth } from "@/contexts/AuthContext";
 import { useGenshinData } from "@/hooks/useGenshinData";
 import CharacterPicker from "@/components/CharacterPicker";
+import { ROW_LINK } from "@/components/linkStyles";
 import PictureCropper, { MIN_CROP_SIZE, type PictureSource } from "@/components/PictureCropper";
 import ProfilePicture from "@/components/ProfilePicture";
 import type { OfflineLock } from "@/hooks/useOfflineLock";
 import { savePicture, type PublicPicture } from "@/lib/publicProfileStore";
-
-const LINK =
-  "-my-3 inline-flex min-h-11 items-center rounded-sm font-bold text-gold underline-offset-2 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring";
 
 const IMAGE_TYPES = ["image/jpeg", "image/png", "image/webp"];
 const MAX_FILE_BYTES = 10 * 1024 * 1024;
@@ -88,19 +86,19 @@ export default function ChangePicture({ lock }: { lock: OfflineLock }) {
             onChange={(key) => saveQuietly({ avatar: key, avatarImage: null })}
             locked={lock.offline}
             trigger={
-              <button type="button" className={LINK} {...lock.link}>
+              <button type="button" className={ROW_LINK} {...lock.link}>
                 Choose character
               </button>
             }
           />
         )}
-        <button ref={uploadButton} type="button" className={LINK} onClick={() => fileInput.current?.click()} {...lock.link}>
+        <button ref={uploadButton} type="button" className={ROW_LINK} onClick={() => fileInput.current?.click()} {...lock.link}>
           Upload image
         </button>
         {(avatar || avatarImage) && (
           <button
             type="button"
-            className={LINK}
+            className={ROW_LINK}
             onClick={() => saveQuietly({ avatar: null, avatarImage: null })}
             {...lock.link}
           >
@@ -130,7 +128,7 @@ export default function ChangePicture({ lock }: { lock: OfflineLock }) {
       />
       {!data && (
         <p className="mt-2 text-ink-2">
-          <Link href="/genshin" className={LINK}>
+          <Link href="/genshin" className={ROW_LINK}>
             Upload an export
           </Link>{" "}
           to choose one of your characters instead.

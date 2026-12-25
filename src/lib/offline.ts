@@ -1,6 +1,7 @@
 // The words and small rules of offline mode (Phase 11 step 9, .mockups/offline.html).
 // No React and no @/ imports, so Node's test runner can load it.
 import type { Connection } from "./connection.ts";
+import { MONTHS } from "./months.ts";
 
 /** Under each group of controls that can't be used offline. */
 export const OFFLINE_REASON = "Offline — needs a connection.";
@@ -11,8 +12,6 @@ export const OFFLINE_TYPING =
   "Offline — your text stays here until you reconnect, as long as you keep this page open.";
 /** The connection dropped after a save was sent. Firestore keeps it and sends it again. */
 export const NOT_CONFIRMED = "Not confirmed yet. It will finish when you're back online.";
-
-const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
 
 /** "Dec 18", with the year when it isn't this one. */
 export function uploadDay(date: Date, now: Date): string {

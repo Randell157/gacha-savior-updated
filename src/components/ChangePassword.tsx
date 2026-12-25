@@ -4,6 +4,7 @@ import { useRef, useState } from "react";
 import { EmailAuthProvider, reauthenticateWithCredential, updatePassword } from "firebase/auth";
 import { FirebaseError } from "firebase/app";
 import { auth } from "@/lib/firebase";
+import { ROW_LINK } from "@/components/linkStyles";
 import OfflineNote from "@/components/OfflineNote";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -76,7 +77,6 @@ export default function ChangePassword({ lock }: { lock: OfflineLock }) {
     <>
       <span className="flex flex-wrap items-baseline gap-x-4">
         <span aria-hidden="true">••••••••</span>
-        {/* The negative margin keeps a 44 px tap area without making the row taller. */}
         <button
           ref={toggle}
           type="button"
@@ -88,7 +88,7 @@ export default function ChangePassword({ lock }: { lock: OfflineLock }) {
             setIsOpen((open) => !open);
           }}
           {...(isOpen ? {} : lock.link)}
-          className="-my-3 inline-flex min-h-11 items-center rounded-sm font-bold text-gold underline-offset-2 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+          className={ROW_LINK}
         >
           {isOpen ? "Cancel" : "Change"}
         </button>

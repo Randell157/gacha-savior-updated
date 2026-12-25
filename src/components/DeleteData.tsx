@@ -10,6 +10,8 @@ import { useAuth } from "@/contexts/AuthContext";
 import { useGenshinData } from "@/hooks/useGenshinData";
 import { useWishData } from "@/hooks/useWishData";
 import { useOfflineLock, type OfflineLock } from "@/hooks/useOfflineLock";
+import { PASSWORD_ERRORS } from "@/lib/accountErrors";
+import { dateLabel } from "@/lib/dates";
 import { NOT_CONFIRMED } from "@/lib/offline";
 import OfflineNote from "@/components/OfflineNote";
 import { Button } from "@/components/ui/button";
@@ -26,12 +28,6 @@ import {
 
 const DELETE_BUTTON =
   "shrink-0 border-danger-text text-danger-text hover:bg-danger-text/10 hover:text-danger-text";
-
-const ACCOUNT_ERRORS: Record<string, string> = {
-  "auth/invalid-credential": "That password isn't right.",
-  "auth/wrong-password": "That password isn't right.",
-  "auth/too-many-requests": "Too many tries. Wait a few minutes and try again.",
-};
 
 function Row({
   title,
@@ -141,121 +137,24 @@ export default function DeleteData() {
   );
 }
 
-function DeleteUpload({
+/** The question before the upload or the wish history goes. `children` is its header. */
+function ConfirmDelete({
+  what,
   sectionLock,
-  publicProfile,
+  onDelete,
   onDeleted,
   focusMessage,
+  children,
 }: {
+  what: "upload" | "wish history";
   /** Switches the button that opens this off; the open dialog has a line of its own */
   sectionLock: OfflineLock;
-  publicProfile: boolean;
-  onDeleted: (wasPublic: boolean) => void;
-  focusMessage: () => void;
-}) {
-  const { deleteUpload, timeline } = useGenshinData();
-  const { wishes } = useWishData();
-  const [isOpen, setIsOpen] = useState(false);
-  const [isDeleting, setIsDeleting] = useState(false);
-  const lock = useOfflineLock();
-  // A delete sent just before the connection went finishes later; the dialog can be closed meanwhile.
-  const waiting = isDeleting && !lock.offline;
-  const [error, setError] = useState("");
-  const deleted = useRef(false);
-
-  const confirm = async () => {
-    setIsDeleting(true);
-    setError("");
-    const wasPublic = publicProfile;
-    try {
-      await deleteUpload();
-      deleted.current = true;
-      setIsOpen(false);
-      onDeleted(wasPublic);
-    } catch (error) {
-      setError(error instanceof Error ? error.message : "Check your connection and try again.");
-      setIsDeleting(false);
-    }
-  };
-
-  return (
-    <Dialog
-      open={isOpen}
-      onOpenChange={(open) => {
-        if (waiting) return;
-        setError("");
-        setIsOpen(open);
-      }}
-    >
-      <DialogTrigger asChild>
-        <Button variant="outline" className={DELETE_BUTTON} {...sectionLock.control}>
-          Delete upload
-        </Button>
-      </DialogTrigger>
-      <DialogContent
-        onCloseAutoFocus={(e) => {
-          // The button that opened this goes away with the upload.
-          if (deleted.current) {
-            e.preventDefault();
-            focusMessage();
-          }
-        }}
-      >
-        <DialogHeader className="space-y-2.5 pr-6 text-left">
-          <DialogTitle>Delete your upload?</DialogTitle>
-          <DialogDescription className="text-foreground">
-            This permanently removes your Genshin characters, weapons, artifacts, materials, showcases and Traveler
-            element
-            {timeline.length > 0
-              ? `, and your timeline (${timeline.length} upload${timeline.length === 1 ? "" : "s"} since ${new Date(
-                  timeline[0].at
-                ).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" })})`
-              : ""}
-            .
-          </DialogDescription>
-          {publicProfile && (
-            <p className="text-sm text-foreground">
-              <strong>Your public profile goes too.</strong> Its link stops working, and it stays off after your next
-              upload until you switch it on again.
-            </p>
-          )}
-          <p className="text-sm text-muted-foreground">
-            {wishes && wishes.pulls.length > 0
-              ? "Your account and wish history stay (wish history has its own Delete button), and you can upload again any time."
-              : "Your account stays, and you can upload again any time."}
-          </p>
-        </DialogHeader>
-        {error && (
-          <p role="alert" className="text-sm text-danger-text">
-            Couldn&apos;t delete your upload. {error}
-          </p>
-        )}
-        <OfflineNote lock={lock}>{isDeleting ? NOT_CONFIRMED : undefined}</OfflineNote>
-        <DialogFooter className="gap-2 sm:gap-0">
-          <Button variant="outline" disabled={waiting} onClick={() => setIsOpen(false)}>
-            Cancel
-          </Button>
-          <Button variant="destructive" disabled={waiting} onClick={confirm} {...lock.control}>
-            {waiting ? "Deleting..." : "Delete upload"}
-          </Button>
-        </DialogFooter>
-      </DialogContent>
-    </Dialog>
-  );
-}
-
-function DeleteWishes({
-  sectionLock,
-  count,
-  onDeleted,
-  focusMessage,
-}: {
-  sectionLock: OfflineLock;
-  count: number;
+  /** Rejects with a message for the player if it can't */
+  onDelete: () => Promise<void>;
   onDeleted: () => void;
   focusMessage: () => void;
+  children: React.ReactNode;
 }) {
-  const { deleteHistory } = useWishData();
   const [isOpen, setIsOpen] = useState(false);
   const [isDeleting, setIsDeleting] = useState(false);
   const lock = useOfflineLock();
@@ -268,7 +167,7 @@ function DeleteWishes({
     setIsDeleting(true);
     setError("");
     try {
-      await deleteHistory();
+      await onDelete();
       deleted.current = true;
       setIsOpen(false);
       onDeleted();
@@ -289,28 +188,22 @@ function DeleteWishes({
     >
       <DialogTrigger asChild>
         <Button variant="outline" className={DELETE_BUTTON} {...sectionLock.control}>
-          Delete wish history
+          {`Delete ${what}`}
         </Button>
       </DialogTrigger>
       <DialogContent
         onCloseAutoFocus={(e) => {
-          // The button that opened this goes away with the history.
+          // The button that opened this goes away with what was deleted.
           if (deleted.current) {
             e.preventDefault();
             focusMessage();
           }
         }}
       >
-        <DialogHeader>
-          <DialogTitle>Delete your wish history?</DialogTitle>
-          <DialogDescription>
-            This removes all {count.toLocaleString("en-US")} saved wishes and your Pull savings numbers. The game only shows the last six months, so
-            older wishes come back only if you still have a file that holds them, such as a paimon.moe export.
-          </DialogDescription>
-        </DialogHeader>
+        {children}
         {error && (
           <p role="alert" className="text-sm text-danger-text">
-            Couldn&apos;t delete your wish history. {error}
+            Couldn&apos;t delete your {what}. {error}
           </p>
         )}
         <OfflineNote lock={lock}>{isDeleting ? NOT_CONFIRMED : undefined}</OfflineNote>
@@ -319,11 +212,76 @@ function DeleteWishes({
             Cancel
           </Button>
           <Button variant="destructive" disabled={waiting} onClick={confirm} {...lock.control}>
-            {waiting ? "Deleting..." : "Delete wish history"}
+            {waiting ? "Deleting..." : `Delete ${what}`}
           </Button>
         </DialogFooter>
       </DialogContent>
     </Dialog>
+  );
+}
+
+function DeleteUpload({
+  publicProfile,
+  onDeleted,
+  ...dialog
+}: {
+  sectionLock: OfflineLock;
+  publicProfile: boolean;
+  onDeleted: (wasPublic: boolean) => void;
+  focusMessage: () => void;
+}) {
+  const { deleteUpload, timeline } = useGenshinData();
+  const { wishes } = useWishData();
+
+  return (
+    <ConfirmDelete what="upload" onDelete={deleteUpload} onDeleted={() => onDeleted(publicProfile)} {...dialog}>
+      <DialogHeader className="space-y-2.5 pr-6 text-left">
+        <DialogTitle>Delete your upload?</DialogTitle>
+        <DialogDescription className="text-foreground">
+          This permanently removes your Genshin characters, weapons, artifacts, materials, showcases and Traveler
+          element
+          {timeline.length > 0
+            ? `, and your timeline (${timeline.length} upload${timeline.length === 1 ? "" : "s"} since ${dateLabel(new Date(timeline[0].at))})`
+            : ""}
+          .
+        </DialogDescription>
+        {publicProfile && (
+          <p className="text-sm text-foreground">
+            <strong>Your public profile goes too.</strong> Its link stops working, and it stays off after your next
+            upload until you switch it on again.
+          </p>
+        )}
+        <p className="text-sm text-muted-foreground">
+          {wishes && wishes.pulls.length > 0
+            ? "Your account and wish history stay (wish history has its own Delete button), and you can upload again any time."
+            : "Your account stays, and you can upload again any time."}
+        </p>
+      </DialogHeader>
+    </ConfirmDelete>
+  );
+}
+
+function DeleteWishes({
+  count,
+  ...dialog
+}: {
+  sectionLock: OfflineLock;
+  count: number;
+  onDeleted: () => void;
+  focusMessage: () => void;
+}) {
+  const { deleteHistory } = useWishData();
+
+  return (
+    <ConfirmDelete what="wish history" onDelete={deleteHistory} {...dialog}>
+      <DialogHeader>
+        <DialogTitle>Delete your wish history?</DialogTitle>
+        <DialogDescription>
+          This removes all {count.toLocaleString("en-US")} saved wishes and your Pull savings numbers. The game only shows the last six months, so
+          older wishes come back only if you still have a file that holds them, such as a paimon.moe export.
+        </DialogDescription>
+      </DialogHeader>
+    </ConfirmDelete>
   );
 }
 
@@ -370,7 +328,7 @@ function DeleteAccount({ sectionLock }: { sectionLock: OfflineLock }) {
       if (!moved) router.replace("/");
     } catch (error) {
       setError(
-        (error instanceof FirebaseError && ACCOUNT_ERRORS[error.code]) ||
+        (error instanceof FirebaseError && PASSWORD_ERRORS[error.code]) ||
           "Couldn't delete your account. Please try again."
       );
       console.error("Deleting account failed:", error);

@@ -1,9 +1,9 @@
 "use client";
 
 import React, { createContext, useCallback, useEffect, useRef, useState } from "react";
-import { FirebaseError } from "firebase/app";
 import { useAuth } from "@/contexts/AuthContext";
 import { useReconnects } from "@/hooks/useConnection";
+import { describeError } from "@/lib/accountErrors";
 import { isOffline } from "@/lib/connection";
 import { loadFromServer } from "@/lib/readDoc";
 import { deleteWishes, loadSavings, loadWishes, saveSavings, saveWishes, type StoredWishes } from "@/lib/genshin/wishStore";
@@ -12,8 +12,9 @@ import { mergePulls, type Pull } from "@/lib/genshin/wishes";
 
 // Loads the signed-in user's wish history once per login, and again each time the
 // connection comes back, and shares it. Read it through useWishData(). Offline
-// it's the copy this browser saved, and nothing here writes. It's kept apart from the GOOD upload (GenshinDataContext):
-// deleting or replacing an upload leaves it alone.
+// it's the copy this browser saved, and nothing here writes.
+// It's kept apart from the GOOD upload (GenshinDataContext): deleting or replacing an
+// upload leaves it alone.
 
 export interface ImportResult {
   added: number;
@@ -61,13 +62,6 @@ interface LoadedState {
   error: string | null;
   savings: SavingsInput | null;
   savingsVersion: number;
-}
-
-function describeError(error: unknown) {
-  if (error instanceof FirebaseError && error.code === "permission-denied") {
-    return "Log out, log back in, and try again.";
-  }
-  return "Check your connection and try again.";
 }
 
 export function WishDataProvider({ children }: { children: React.ReactNode }) {

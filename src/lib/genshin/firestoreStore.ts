@@ -85,9 +85,6 @@ export interface StoredGenshin {
   artifactChunkCount: number;
 }
 
-/** Another write that must succeed or fail with this one: the public copy's. */
-type AlsoWrite = (batch: WriteBatch) => void;
-
 const gameRef = (uid: string) => doc(db, "users", uid, "games", "genshin");
 const chunkRef = (uid: string, index: number) =>
   doc(db, "users", uid, "games", "genshin", "artifactChunks", String(index));
@@ -180,33 +177,67 @@ export async function loadGenshin(
   };
 }
 
+/** What stays with the account through a new upload, saved again beside it. */
+export type KeptThroughUploads = Omit<StoredGenshin, "data" | "uploadedAt" | "artifactChunkCount">;
+
+/** What there is to keep before the first upload. */
+export const nothingKept = (): KeptThroughUploads => ({
+  showcases: defaultShowcases(),
+  previousBuilds: null,
+  travelerElement: null,
+  showcaseOptions: DEFAULT_SHOWCASE_OPTIONS,
+  plans: [],
+  farmingTicks: null,
+  keepMarks: [],
+  characterNotes: {},
+  favorites: [],
+  ownedDates: {},
+  timeline: [],
+});
+
 /**
- * Replaces the saved upload in a single batch, so readers never see half of
- * an upload. `previousChunkCount` lets stale chunks from a bigger earlier
- * upload be deleted. `newPoints` (this upload's summary, after a seeded one
- * when the timeline had none) are added to the timeline in the same batch;
- * when that takes it past `capTimeline`'s limits, the thinned list replaces it.
- * `alsoWrite` adds the public profile's copy to the batch.
+ * Replaces the saved upload in a single batch, so readers never see half of an
+ * upload. Every field of `kept` has to be given, since one left out would be lost.
  */
 export async function saveGenshin(
   uid: string,
   data: GenshinData,
-  showcases: NamedShowcase[],
-  previousChunkCount: number,
-  travelerElement: string | null = null,
-  showcaseOptions: ShowcaseOptions = DEFAULT_SHOWCASE_OPTIONS,
-  previousBuilds: BuildSnapshot | null = null,
-  plans: SavedPlan[] = [],
-  farmingTicks: FarmingTicks | null = null,
-  keepMarks: KeepMark[] = [],
-  characterNotes: CharacterNotes = {},
-  favorites: string[] = [],
-  ownedDates: OwnedDates = {},
-  timeline: TimelinePoint[] = [],
-  newPoints: TimelinePoint[] = [],
-  firstUpload = false,
-  alsoWrite?: AlsoWrite
+  kept: KeptThroughUploads,
+  {
+    previousChunkCount = 0,
+    newPoints = [],
+    firstUpload = false,
+    alsoWrite,
+  }: {
+    /** Lets stale chunks from a bigger earlier upload be deleted */
+    previousChunkCount?: number;
+    /**
+     * This upload's summary, after a seeded one when the timeline had none. Added
+     * to the timeline in the same batch; when that takes it past `capTimeline`'s
+     * limits, the thinned list replaces it.
+     */
+    newPoints?: TimelinePoint[];
+    /** Nothing was saved before it */
+    firstUpload?: boolean;
+    /** Another write that must succeed or fail with this one: the public copy's */
+    alsoWrite?: (batch: WriteBatch) => void;
+  } = {}
 ): Promise<StoredGenshin> {
+  // Picked by name, so nothing else a caller's object holds is saved.
+  const { showcases, travelerElement, showcaseOptions, previousBuilds, plans, farmingTicks } = kept;
+  const { keepMarks, characterNotes, favorites, ownedDates, timeline } = kept;
+  const besideUpload = {
+    showcases,
+    travelerElement,
+    showcaseOptions,
+    previousBuilds,
+    plans,
+    farmingTicks,
+    keepMarks,
+    characterNotes,
+    favorites,
+    ownedDates,
+  };
   const chunks: GenshinData["artifacts"][] = [];
   for (let i = 0; i < data.artifacts.length; i += ARTIFACTS_PER_CHUNK) {
     chunks.push(data.artifacts.slice(i, i + ARTIFACTS_PER_CHUNK));
@@ -227,16 +258,7 @@ export async function saveGenshin(
     characters: data.characters,
     weapons: data.weapons,
     materials: data.materials,
-    showcases,
-    travelerElement,
-    showcaseOptions,
-    previousBuilds,
-    plans,
-    farmingTicks,
-    keepMarks,
-    characterNotes,
-    favorites,
-    ownedDates,
+    ...besideUpload,
   });
   chunks.forEach((items, i) => batch.set(chunkRef(uid, i), { items }));
   // A first upload (nothing saved before it) replaces the timeline, so points a
@@ -256,24 +278,17 @@ export async function saveGenshin(
 
   return {
     data,
-    showcases,
-    previousBuilds,
-    travelerElement,
-    showcaseOptions,
-    plans,
-    farmingTicks,
-    keepMarks,
-    characterNotes,
-    favorites,
-    ownedDates,
+    ...besideUpload,
     timeline: points,
     uploadedAt: new Date(),
     artifactChunkCount: chunks.length,
   };
 }
 
-/** Deletes the saved upload, with its showcase, its settings, the Traveler element, the plans, the farming ticks, the Keep marks, the character notes, the favorites, the owned dates and the timeline. */
-/** `unpublish` runs in the same transaction, with users/{uid} as it is now. */
+/**
+ * Deletes the saved upload, with everything kept beside it (`KeptThroughUploads`).
+ * `unpublish` runs in the same transaction, with users/{uid} as it is now.
+ */
 export async function deleteGenshin(
   uid: string,
   chunkCount: number,
@@ -322,29 +337,14 @@ export async function saveShown(
   });
 }
 
-export async function savePlans(uid: string, plans: SavedPlan[]) {
-  await updateDoc(gameRef(uid), { plans });
-}
+/** What the player can change without an upload and no public profile shows (see `saveShown` for the rest) */
+export type PrivateChange = Partial<
+  Pick<StoredGenshin, "plans" | "farmingTicks" | "keepMarks" | "characterNotes" | "favorites" | "ownedDates">
+>;
 
-export async function saveFarmingTicks(uid: string, farmingTicks: FarmingTicks) {
-  await updateDoc(gameRef(uid), { farmingTicks });
-}
-
-export async function saveKeepMarks(uid: string, keepMarks: KeepMark[]) {
-  await updateDoc(gameRef(uid), { keepMarks });
-}
-
-export async function saveCharacterNotes(uid: string, characterNotes: CharacterNotes) {
-  await updateDoc(gameRef(uid), { characterNotes });
-}
-
-export async function saveFavorites(uid: string, favorites: string[]) {
-  await updateDoc(gameRef(uid), { favorites });
-}
-
-/** Saves the owned dates alone, for a dates-only file. Needs a saved upload. */
-export async function saveOwnedDates(uid: string, ownedDates: OwnedDates) {
-  await updateDoc(gameRef(uid), { ownedDates });
+/** Saves one of those alone. Needs a saved upload. */
+export async function savePrivate(uid: string, change: PrivateChange) {
+  await updateDoc(gameRef(uid), change);
 }
 
 /**

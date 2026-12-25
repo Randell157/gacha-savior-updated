@@ -11,7 +11,7 @@ import { claimProfile, UsernameTakenError } from "@/lib/accountProfile";
 import { usernameProblem } from "@/lib/usernames";
 import { CenteredPage } from "@/components/PageShell";
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
+import AuthField from "@/components/AuthField";
 import OfflineNote from "@/components/OfflineNote";
 import { useOfflineLock } from "@/hooks/useOfflineLock";
 
@@ -98,69 +98,44 @@ export default function CreateAccountPage() {
         <h1 className="font-display text-[1.75rem] font-semibold tracking-[0.03em] text-center mb-6">
           Create account
         </h1>
-        {/* The fields have no `name`, so a submit before the JavaScript loads can't put them in the address. */}
         <form className="space-y-6" onSubmit={handleSubmit}>
           <div className="space-y-4">
-            <div>
-              <label htmlFor="username" className="mb-1.5 block text-sm font-semibold">
-                Username
-              </label>
-              <Input
-                id="username"
-                type="text"
-                autoComplete="username"
-                required
-                placeholder="Username"
-                value={username}
-                onChange={(e) => setUsername(e.target.value)}
-                {...lock.field}
-              />
-            </div>
-            <div>
-              <label htmlFor="email" className="mb-1.5 block text-sm font-semibold">
-                Email address
-              </label>
-              <Input
-                id="email"
-                type="email"
-                autoComplete="email"
-                required
-                placeholder="Email address"
-                value={email}
-                onChange={(e) => setEmail(e.target.value)}
-                {...lock.field}
-              />
-            </div>
-            <div>
-              <label htmlFor="password" className="mb-1.5 block text-sm font-semibold">
-                Password
-              </label>
-              <Input
-                id="password"
-                type="password"
-                autoComplete="new-password"
-                required
-                placeholder="Password"
-                value={password}
-                onChange={(e) => setPassword(e.target.value)}
-                {...lock.field}
-              />
-            </div>
-            <div>
-              <label htmlFor="confirm-password" className="mb-1.5 block text-sm font-semibold">
-                Confirm password
-              </label>
-              <Input
-                id="confirm-password"
-                type="password"
-                autoComplete="new-password"
-                required
-                placeholder="Confirm password"
-                value={confirmPassword}
-                onChange={(e) => setConfirmPassword(e.target.value)}
-                {...lock.field}
-              />
-            </div>
+            <AuthField
+              id="username"
+              label="Username"
+              type="text"
+              autoComplete="username"
+              value={username}
+              onChange={setUsername}
+              lock={lock}
+            />
+            <AuthField
+              id="email"
+              label="Email address"
+              type="email"
+              autoComplete="email"
+              value={email}
+              onChange={setEmail}
+              lock={lock}
+            />
+            <AuthField
+              id="password"
+              label="Password"
+              type="password"
+              autoComplete="new-password"
+              value={password}
+              onChange={setPassword}
+              lock={lock}
+            />
+            <AuthField
+              id="confirm-password"
+              label="Confirm password"
+              type="password"
+              autoComplete="new-password"
+              value={confirmPassword}
+              onChange={setConfirmPassword}
+              lock={lock}
+            />
           </div>
           {error && (
             <p role="alert" className="text-danger-text text-sm text-center">{error}</p>
