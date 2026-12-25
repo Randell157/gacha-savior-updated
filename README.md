@@ -2,21 +2,23 @@
 
 **Version 1.7.0, The Fresh Coat Update** · [Live site](https://gacha-savior-updated.vercel.app/)
 
-> **AI disclosure:** this project's work since the capstone was written with AI coding tools, mostly [Claude Code](https://claude.com/claude-code) and some with Google Gemini. See [AI-assisted development](#ai-assisted-development).
+> **AI disclosure:** this project's work since the capstone was written with AI coding tools, mostly [Claude Code](https://claude.com/claude-code), partly Google Gemini. See [AI-assisted development](#ai-assisted-development).
 
-This is a personal project! Gacha Savior started as my Computer Science capstone, and I wanted to keep building on it, so I picked it back up and continued it with the help of Claude Code and Google Gemini.
+This is a personal project! Gacha Savior started as my Computer Science capstone, and I wanted to keep building on it, so I picked it back up with help from Claude Code and Google Gemini.
 
-This is a website that allows people to track and organize their information for various gacha games, starting with Genshin Impact! Will update to have more in the future!
+Gacha Savior is a website for tracking and organizing your gacha game accounts. It supports Genshin Impact so far, with more games to come!
 
-Using Vercel to host the website for now: https://gacha-savior-updated.vercel.app/
+Upload your account to browse your characters, weapons, artifacts and materials, plan what to farm, keep your wish history, check Endgame modes, and share a public profile. You can also install it as an app and view your account offline.
 
 ## Development
+
+Needs Node 22.18 or later.
 
 1. Install dependencies: `npm install`
 2. Copy `.env.example` to `.env.local` and fill in the Firebase values. The same variables need to be set in Vercel.
 3. Start the dev server: `npm run dev`, then open http://localhost:3000
 
-Other commands: `npm run build`, `npm run lint`, `npm test` (unit tests)
+Other commands: `npm run build`, `npm run lint`, `npm test` (unit tests). To try sign-in and saving without a real Firebase project, run `npm run emulators`, then `npm run dev:emu` in a second terminal. The emulators need Java.
 
 To use the site, export your Genshin account as a GOOD-format JSON file with [Inventory Kamera](https://github.com/Randell157/Inventory_Kamera_Fork/releases/latest) or [Irminsul](https://github.com/konkers/irminsul), then upload it on the Genshin overview. Sample exports are in `public/sample-data/inventory-kamera/`.
 
@@ -24,7 +26,7 @@ Built with Next.js, React, TypeScript, Tailwind CSS and Firebase (Auth + Firesto
 
 ## AI-assisted development
 
-The work on this project since it was picked back up after the capstone, from the groundwork for version 1.0 on, was made with AI coding tools. Most of the code, tests and documentation was written with [Claude Code](https://claude.com/claude-code), Anthropic's AI coding tool, using the Claude Opus 5.5 and 5.6 and Sonnet 5.6 models. Google Gemini models, in Antigravity, wrote some of the later changes. Claude and Gemini models also helped review the work. I directed the work, chose the designs from mockups, and checked each change on a local test build before it was committed and deployed. Commits written with Claude Code carry a `Co-Authored-By: Claude` line.
+All the work since I picked the project back up after the capstone, starting with the groundwork for version 1.0, was done with AI coding tools. Most of the code, tests and documentation was written with [Claude Code](https://claude.com/claude-code), Anthropic's AI coding tool, using the Claude Opus 5.5 and 5.6 and Sonnet 5.6 models. Google Gemini models, in Antigravity, wrote some of the later changes. Claude and Gemini models also helped review the work. I directed the work, chose the designs from mockups, and checked each change on a local test build before it was committed and deployed. Commits written with Claude Code carry a `Co-Authored-By: Claude` line.
 
 The original capstone code, from before the project moved to Claude Code, is not covered by this note.
 
@@ -56,19 +58,22 @@ Gacha Savior is an unofficial fan project. It is not affiliated with or endorsed
 
 ### Libraries and tools
 
-- [Next.js](https://nextjs.org/), [React](https://react.dev/) and [Tailwind CSS](https://tailwindcss.com/): MIT
-- [shadcn/ui](https://ui.shadcn.com/) components (MIT), built on [Radix UI](https://www.radix-ui.com/) (MIT) and [class-variance-authority](https://cva.style/) (Apache-2.0)
+- [Next.js](https://nextjs.org/) (with [eslint-config-next](https://nextjs.org/docs/app/api-reference/config/eslint)) by Vercel, [React](https://react.dev/) (with [server-only](https://reactjs.org/)) by Meta, and [Tailwind CSS](https://tailwindcss.com/) by Tailwind Labs: MIT
+- [TypeScript](https://www.typescriptlang.org/) by Microsoft Corp.: Apache-2.0
+- [PostCSS](https://postcss.org/) by Andrey Sitnik: MIT
+- [shadcn/ui](https://ui.shadcn.com/) components (MIT), built on [Radix UI](https://www.radix-ui.com/) (MIT), [class-variance-authority](https://cva.style/) (Apache-2.0), [clsx](https://github.com/lukeed/clsx) by Luke Edwards (MIT), [tailwind-merge](https://github.com/dcastil/tailwind-merge) by Dany Castillo (MIT) and [tailwindcss-animate](https://github.com/jamiebuilds/tailwindcss-animate) by Jamie Kyle (MIT)
 - [Lucide](https://lucide.dev/) icons: ISC
 - The GitHub, LinkedIn, X and YouTube logos on the About and Contact pages are trademarks of their owners. The GitHub, LinkedIn and YouTube ones are Lucide icons; the X one is a copy of X's own logo, since Lucide only has the old Twitter bird.
 - [next-themes](https://github.com/pacocoursey/next-themes) for dark mode: MIT
 - [cmdk](https://github.com/pacocoursey/cmdk) by Paco Coursey, for the quick search (Ctrl+K), through shadcn/ui's Command component: MIT
 - [html-to-image](https://github.com/bubkoo/html-to-image) by bubkoo, for saving a build card as a PNG: MIT
-- [Firebase](https://firebase.google.com/) client and Admin SDKs: Apache-2.0
+- [Firebase](https://firebase.google.com/) client and Admin SDKs (Apache-2.0) and [firebase-tools](https://github.com/firebase/firebase-tools) by Firebase for the local emulators (MIT)
 - [Cinzel](https://fonts.google.com/specimen/Cinzel) typeface by Natanael Gama, for headings, served from the site through Google Fonts and `next/font`: SIL Open Font License 1.1
 - [Marcellus](https://fonts.google.com/specimen/Marcellus) typeface by Brian J. Bonislawsky (Astigmatic), for the Star Rail theme's headings, served the same way: SIL Open Font License 1.1
 - [Oswald](https://fonts.google.com/specimen/Oswald) typeface by Vernon Adams, Kalapi Gajjar and Cyreal, for the ZZZ theme's headings, served the same way: SIL Open Font License 1.1
 - [Nunito Sans](https://fonts.google.com/specimen/Nunito+Sans) typeface by Vernon Adams, Jacques Le Bailly, Manvel Shmavonyan and Alexei Vanyashin, for text, served the same way: SIL Open Font License 1.1
 - [sharp](https://sharp.pixelplumbing.com/) by Lovell Fuller (Apache-2.0), used to crop the game icons, resize the weapon, artifact and enemy icons, and render the app icons (`scripts/build-app-icons.mjs`)
+- [ESLint](https://eslint.org/) by Nicholas C. Zakas (MIT) and [cross-env](https://github.com/kentcdodds/cross-env) by Kent C. Dodds (MIT), for linting and cross-platform scripts
 - [Playwright](https://playwright.dev/) by Microsoft, for the end-to-end tests: Apache-2.0
 - [axe-core](https://github.com/dequelabs/axe-core) and [@axe-core/playwright](https://github.com/dequelabs/axe-core-npm) by Deque Systems, for the accessibility tests: MPL-2.0
 - Hosted on [Vercel](https://vercel.com/)
