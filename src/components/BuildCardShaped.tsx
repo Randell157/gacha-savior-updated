@@ -104,21 +104,21 @@ function PartContent({
     case "name": {
       const talent = char.talent;
       return (
-        // A translucent panel, so the name reads wherever the art is moved.
-        <div className={cn("px-2.5 py-2", splash && "bg-card/85")}>
+        // A translucent panel, so the name reads wherever the art is moved; the chips stay solid for contrast.
+        <div className="bg-card/85 px-2.5 py-2">
           <p className="font-display text-[22px] font-semibold leading-[1.1] tracking-[0.03em] [overflow-wrap:anywhere]">
             {formatCharacterDisplayName(char.key)}
           </p>
           {details?.title && <p className="mt-0.5 text-[13px] font-semibold text-muted-foreground">{details.title}</p>}
           <p className="mt-2 flex flex-wrap gap-[5px] text-[11px] font-bold">
             {element && (
-              <span className={cn("inline-flex items-center gap-1.5 border border-line px-[7px]", ELEMENT_CHIP[element])}>
+              <span className={cn("inline-flex items-center gap-1.5 border border-line bg-card px-[7px]", ELEMENT_CHIP[element])}>
                 <ElementPip element={element} />
                 {element}
               </span>
             )}
-            {details?.weaponType && <span className="border border-line px-[7px] text-ink-2">{details.weaponType}</span>}
-            {rarity && <span className={cn("border border-line px-[7px]", rarityText(rarity))}>{rarity}★</span>}
+            {details?.weaponType && <span className="border border-line bg-card px-[7px] text-ink-2">{details.weaponType}</span>}
+            {rarity && <span className={cn("border border-line bg-card px-[7px]", rarityText(rarity))}>{rarity}★</span>}
           </p>
           <p className="mt-2 flex items-center gap-[7px] text-muted-foreground">
             Lv. {char.level} ·

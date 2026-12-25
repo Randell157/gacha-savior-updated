@@ -880,6 +880,10 @@ test.describe("signed in with the sample upload", () => {
     await expect(page.getByRole("status").filter({ hasText: /\S/ })).toHaveText(`${moved} moved to slot 2.`);
     await expect(page.getByRole("button", { name: `Move ${moved} right` })).toBeFocused();
     await page.getByRole("button", { name: "Delete", exact: true }).click();
+    await expect(page.getByRole("button", { name: "Keep it" })).toBeFocused();
+    await page.getByRole("button", { name: "Keep it" }).click();
+    await expect(page.getByRole("button", { name: "Delete", exact: true })).toBeFocused();
+    await page.getByRole("button", { name: "Delete", exact: true }).click();
     await page.getByRole("button", { name: "Delete", exact: true }).click();
     await expect(page.getByRole("tab", { name: "Main team" })).toBeFocused();
     await expect(page.getByRole("tab")).toHaveCount(1);

@@ -227,8 +227,13 @@ export default function Showcase({
       <div ref={section}>
         <Card>
           <CardHeader className="flex-row flex-wrap items-center justify-between gap-3 space-y-0">
-            <div>
-              <CardTitle className="font-display text-lg font-semibold tracking-[0.03em]">{current.title}</CardTitle>
+            <div className="min-w-0">
+              <CardTitle
+                title={current.title}
+                className="font-display text-lg font-semibold leading-snug tracking-[0.03em] [overflow-wrap:anywhere]"
+              >
+                {current.title}
+              </CardTitle>
               <CardDescription className="mt-1.5">Pick up to five characters to feature here.</CardDescription>
             </div>
             <div className="flex flex-wrap gap-2">
@@ -354,7 +359,7 @@ export default function Showcase({
                     </Button>
                   </form>
                 ) : (
-                  <div className="flex items-start gap-1">
+                  <div className="flex items-start gap-2">
                     {/* The whole title, on as many lines as it needs; viewing cuts it to one. */}
                     <CardTitle
                       title={current.title}
@@ -367,7 +372,7 @@ export default function Showcase({
                       data-rename=""
                       onClick={startRename}
                       {...lock.link}
-                      className="shrink-0 rounded-md p-1.5 text-muted-foreground hover:bg-accent hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                      className="-my-2.5 inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-md text-muted-foreground hover:bg-accent hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring sm:-my-1 sm:h-8 sm:w-8"
                       aria-label="Rename this showcase"
                       title="Rename"
                     >
@@ -376,9 +381,13 @@ export default function Showcase({
                     {showcases.length > 1 && !confirmDelete && (
                       <button
                         type="button"
-                        onClick={() => setConfirmDelete(true)}
+                        data-delete-showcase=""
+                        onClick={() => {
+                          setConfirmDelete(true);
+                          focusNext.current = "[data-keep-showcase]";
+                        }}
                         {...lock.link}
-                        className="shrink-0 rounded-md px-1.5 py-1 text-xs text-muted-foreground hover:bg-accent hover:text-danger-text"
+                        className="-my-2.5 inline-flex min-h-11 shrink-0 items-center justify-center rounded-md px-3 text-xs text-muted-foreground hover:bg-accent hover:text-danger-text focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring sm:-my-1 sm:min-h-8 sm:px-2"
                       >
                         Delete
                       </button>
@@ -387,13 +396,34 @@ export default function Showcase({
                 )}
                 {confirmDelete ? (
                   <p className="mt-1.5 flex flex-wrap items-center gap-2 text-sm text-ink-2">
-                    Delete &ldquo;{current.title}&rdquo; and its picks?
-                    <Button type="button" size="sm" variant="destructive" onClick={deleteShowcase} {...lock.control}>
-                      Delete
-                    </Button>
-                    <Button type="button" size="sm" variant="ghost" onClick={() => setConfirmDelete(false)}>
-                      Keep it
-                    </Button>
+                    <span className="min-w-0 [overflow-wrap:anywhere]">
+                      Delete &ldquo;{current.title}&rdquo; and its picks?
+                    </span>
+                    <span className="inline-flex items-center gap-2">
+                      <Button
+                        type="button"
+                        size="sm"
+                        variant="destructive"
+                        className="min-h-11 sm:min-h-0"
+                        onClick={deleteShowcase}
+                        {...lock.control}
+                      >
+                        Delete
+                      </Button>
+                      <Button
+                        type="button"
+                        size="sm"
+                        variant="ghost"
+                        data-keep-showcase=""
+                        className="min-h-11 sm:min-h-0"
+                        onClick={() => {
+                          setConfirmDelete(false);
+                          focusNext.current = "[data-delete-showcase]";
+                        }}
+                      >
+                        Keep it
+                      </Button>
+                    </span>
                   </p>
                 ) : (
                   <CardDescription className="mt-1.5">Keep up to 5 favorite characters here.</CardDescription>

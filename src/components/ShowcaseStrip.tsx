@@ -1,8 +1,9 @@
 "use client";
 
-import { useRef, useState } from "react";
+import { useRef } from "react";
 import Image from "next/image";
 import { ELEMENT_CLASS } from "@/components/CharacterGameInfo";
+import { NameLetter, useNoPortrait } from "@/components/NameLetter";
 import { getCharacterDetails } from "@/lib/genshin/characterDetails";
 import { totalCritValue } from "@/lib/genshin/showcaseBuild";
 import type { GoodArtifact, GoodCharacter } from "@/lib/genshin/types";
@@ -107,7 +108,7 @@ export function ShowcaseTile({
   const element = getCharacterDetails(char.key)?.element ?? travelerElement;
   const tinted = elementColors && element ? ELEMENT_CLASS[element] : undefined;
   const cv = totalCritValue(char.artifacts ?? []);
-  const [failedKey, setFailedKey] = useState<string | null>(null);
+  const { noPortrait, onError } = useNoPortrait(char.key);
 
   return (
     <button
@@ -127,14 +128,18 @@ export function ShowcaseTile({
           tinted ? "el-glow" : "bg-art"
         )}
       >
-        <Image
-          src={failedKey === char.key ? "/placeholder.svg" : getCharacterPortrait(char.key)}
-          alt=""
-          fill
-          sizes="56px"
-          className="object-cover"
-          onError={() => setFailedKey(char.key)}
-        />
+        {noPortrait ? (
+          <NameLetter characterKey={char.key} className="text-2xl sm:text-[30px]" />
+        ) : (
+          <Image
+            src={getCharacterPortrait(char.key)}
+            alt=""
+            fill
+            sizes="56px"
+            className="object-cover"
+            onError={onError}
+          />
+        )}
       </span>
       <span className="block min-w-0 flex-1 sm:flex-none lg:flex-1">
         <span className="block break-words text-xs font-bold leading-tight text-foreground lg:text-sm">
