@@ -7,6 +7,7 @@
 // imports and runs under the unit tests.
 
 import { craftingFor, craftNeeds, normalizeMaterialKey, type CraftingData } from "./crafting.ts";
+import { oncePer } from "../oncePer.ts";
 import { ownEntry } from "./weightsLookup.ts";
 
 export { normalizeMaterialKey };
@@ -153,9 +154,14 @@ export function weaponExp(rarity: number, from: number, to: number): number {
   return sumExp(table, from, Math.min(to, table.length + 1));
 }
 
-/** The upload's counts by normalized key. */
-const ownedCounts = (materials: Record<string, number>) =>
-  new Map(Object.entries(materials).map(([key, count]) => [normalizeMaterialKey(key), count]));
+/**
+ * The upload's counts by normalized key, read once per upload. Not `bagCounts` in
+ * `crafting.ts`: this one keeps a count of 0, and the last of two keys that differ only in case.
+ */
+const ownedCounts = oncePer(
+  (materials: Record<string, number>): ReadonlyMap<string, number> =>
+    new Map(Object.entries(materials).map(([key, count]) => [normalizeMaterialKey(key), count]))
+);
 
 /** One line of a plan. `have` is null when the export doesn't list the material at all (Irminsul leaves out Mora). */
 export interface PlanLine {

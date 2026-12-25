@@ -7,6 +7,7 @@
 
 // Only a type from the planner, which itself imports this file.
 import type { MaterialCosts } from "./materialPlanner.ts";
+import { oncePer } from "../oncePer.ts";
 import { itemKey } from "./itemKey.ts";
 import { ownEntry } from "./weightsLookup.ts";
 
@@ -70,16 +71,13 @@ export interface CraftingData {
   names: Map<string, string>;
 }
 
-const craftingCache = new WeakMap<object, CraftingData>();
 /** A cost file's `CraftingData`, worked out once per file (the pages hold one for the session). */
-export function craftingFor(costs: Pick<MaterialCosts, "materials" | "crafts">): CraftingData {
-  let found = craftingCache.get(costs);
-  if (!found) {
-    found = { chains: craftChains(costs), names: new Map(costs.materials.map(([key, name]) => [key, name])) };
-    craftingCache.set(costs, found);
-  }
-  return found;
-}
+export const craftingFor = oncePer(
+  (costs: Pick<MaterialCosts, "materials" | "crafts">): CraftingData => ({
+    chains: craftChains(costs),
+    names: new Map(costs.materials.map(([key, name]) => [key, name])),
+  })
+);
 
 /**
  * What one material looks like once crafting is counted. A lower tier that is
@@ -116,7 +114,8 @@ export function craftState(line: Pick<CraftLine, "need" | "have" | "short">): Cr
  * it doesn't need is crafted up, and nothing is counted twice: lower tiers
  * spent on one tier aren't there for the next. `needs` and `bag` are keyed by
  * export key in any case. Returns a line for every material needed, and for
- * every lower tier that crafting uses.
+ * every lower tier that crafting uses. The bag is read once (`bagCounts`), so
+ * pass a new object when its counts change.
  */
 export function craftNeeds(
   needs: Record<string, number>,
@@ -125,7 +124,7 @@ export function craftNeeds(
 ): Map<string, CraftLine> {
   // A part of a material still has to be found whole, so needs round up.
   const need = keyed(needs, Math.ceil);
-  const owned = keyed(bag, Math.floor);
+  const owned = bagCounts(bag);
   const lines = new Map<string, CraftLine>();
   const plain = (key: string): CraftLine => {
     const n = need.get(key) ?? 0;
@@ -200,6 +199,9 @@ export function craftableUp(
   }
   return result;
 }
+
+/** A bag's whole counts, read once per bag: every plan on the page asks for the same one. */
+const bagCounts = oncePer((bag: Record<string, number>): ReadonlyMap<string, number> => keyed(bag, Math.floor));
 
 /** Counts by normalized key, keys differing only in case added together, then rounded. */
 function keyed(counts: Record<string, number>, round: (n: number) => number): Map<string, number> {
