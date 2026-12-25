@@ -138,6 +138,8 @@ export function WishDataProvider({ children }: { children: React.ReactNode }) {
     async (gameUid: string, pulls: Pull[]): Promise<ImportResult> => {
       if (!uid) throw new Error("Not signed in");
       if (isOffline()) throw new Error(describeError(null));
+      // Without the saved wishes to add to, the file would replace them.
+      if (current?.error) throw new Error("Your saved wishes couldn't be opened, so nothing was replaced. Reload the page and try again.");
       edits.current++;
       const saved = current?.wishes;
       if (saved?.gameUid && gameUid && saved.gameUid !== gameUid) {
@@ -161,7 +163,7 @@ export function WishDataProvider({ children }: { children: React.ReactNode }) {
       }
       return { added: merged.added, inFile: pulls.length, total: merged.pulls.length };
     },
-    [uid, current?.wishes]
+    [uid, current?.wishes, current?.error]
   );
 
   const [savingsError, setSavingsError] = useState<{ uid: string; message: string } | null>(null);

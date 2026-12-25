@@ -2,9 +2,10 @@
 
 import { useEffect, useState } from "react";
 import type { User } from "firebase/auth";
-import { doc, getDocFromServer } from "firebase/firestore";
+import { doc } from "firebase/firestore";
 import { db } from "@/lib/firebase";
 import { claimProfile, UsernameTakenError } from "@/lib/accountProfile";
+import { readFromServer } from "@/lib/readDoc";
 import { usernameProblem } from "@/lib/usernames";
 import { useLogOut } from "@/components/LogOut";
 import OfflineNote from "@/components/OfflineNote";
@@ -35,7 +36,7 @@ export default function FinishSignup({ user, skeleton }: { user: User; skeleton?
 
   useEffect(() => {
     let current = true;
-    getDocFromServer(doc(db, "users", user.uid))
+    readFromServer(doc(db, "users", user.uid))
       .then((snapshot) => current && setChecked(snapshot.exists() ? "exists" : "missing"))
       // Offline or a flaky connection: say so rather than guess the sign-up stopped.
       .catch(() => current && setChecked("unreachable"));

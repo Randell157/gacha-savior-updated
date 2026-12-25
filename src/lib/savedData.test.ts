@@ -47,6 +47,17 @@ test("a wipe is unfinished until the leftover database is really gone", () => {
   assert.equal(isWipeUnfinished(), false);
 });
 
+test("a finished wipe takes Firestore's leftover notes with it, and nothing else", () => {
+  const notes = ["firestore_mutations_firestore/x_1_uid", "firestore_targets_firestore/x_10"];
+  const others = ["theme", "firestore_clients_firestore/x_tab", "gachasavior:signing-out"];
+  for (const key of [...notes, ...others]) store.set(key, "1");
+  setWipeUnfinished(true);
+  finishWipe("firestore/x/main");
+  assert.ok(notes.every((key) => store.has(key)));
+  deleted[0].request.onsuccess!();
+  assert.deepEqual([...store.keys()], others);
+});
+
 test("a wipe that fails stays unfinished, and blocked storage doesn't throw", () => {
   setWipeUnfinished(true);
   finishWipe("firestore/x/main");

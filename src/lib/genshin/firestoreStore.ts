@@ -14,7 +14,7 @@ import {
   type WriteBatch,
 } from "firebase/firestore";
 import { db } from "@/lib/firebase";
-import { readDoc } from "@/lib/readDoc";
+import { partData, readDoc } from "@/lib/readDoc";
 import { saveWhenOnline } from "@/lib/savedData";
 import { parseGood } from "./parseGood";
 import type { GenshinData } from "./types";
@@ -145,7 +145,7 @@ export async function loadGenshin(
     ...Array.from({ length: chunkCount }, (_, i) => get(chunkRef(uid, i))),
   ]);
   const artifacts = chunks.flatMap((chunk) => {
-    const items = chunk.data()?.items;
+    const items = partData(chunk).items;
     return Array.isArray(items) ? items : [];
   });
 
