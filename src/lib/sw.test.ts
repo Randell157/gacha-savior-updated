@@ -62,15 +62,16 @@ class FakeCache {
 function browser() {
   const stores = new Map<string, FakeCache>();
   const site = new Map<string, Page>();
-  const net = { on: true, asked: [] as string[] };
+  const net = { on: true, asked: [] as string[], accepts: new Map<string, string | null>() };
   const caches = {
     open: async (name: string) => stores.get(name) ?? stores.set(name, new FakeCache()).get(name)!,
     keys: async () => [...stores.keys()],
     delete: async (name: string) => stores.delete(name),
   };
-  const fetch = async (request: string | { url: string }) => {
+  const fetch = async (request: string | { url: string }, options: { headers?: HeadersInit } = {}) => {
     const url = address(request);
     net.asked.push(url.replace(ORIGIN, ""));
+    net.accepts.set(url.replace(ORIGIN, ""), new Headers(options.headers).get("accept"));
     if (!net.on) throw new TypeError("Failed to fetch");
     const page = site.get(url.replace(ORIGIN, "")) ?? site.get(new URL(url).pathname);
     return new FakeResponse(page ?? { status: 404 });
@@ -286,6 +287,16 @@ describe("the service worker", () => {
     await w.send("message", { data: { type: "save-page", path: "/api/x" } });
     await w.send("message", { data: null });
     assert.deepEqual(b.saved("gs-pages-a"), ["/genshin"]);
+  });
+
+  it("asks for a page's pictures as WebP, so see-through ones stay see-through", async () => {
+    const w = b.start("a");
+    await w.install();
+    const picture = "/_next/image?url=%2Fcharacter-portraits%2FXilonen_Icon.png&w=96&q=75";
+    b.site.set("/_next/image", { kind: "image/webp" });
+    await w.send("message", { data: { type: "save-page", path: "/genshin", assets: [ORIGIN + picture] } });
+    assert.ok(b.saved("gs-assets-a").includes(picture));
+    assert.match(b.net.accepts.get(picture) ?? "", /image\/webp/);
   });
 
   it("replaces everything an older build kept, and leaves other caches alone", async () => {
