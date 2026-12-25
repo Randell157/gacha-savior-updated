@@ -69,7 +69,8 @@ async function saveAssets(addresses, all = false) {
       try {
         const url = new URL(address, self.location.origin);
         if (!isAsset(url) || (await cache.match(url.href, { ignoreVary: true }))) return;
-        const response = await fetch(url.href);
+        // Without this Next.js sends pictures as JPEG, and a portrait's see-through part turns black.
+        const response = await fetch(url.href, { headers: { accept: "image/webp,*/*" } });
         if (!response.ok || !isFile(response)) throw new Error(`${url.pathname}: ${response.status}`);
         await cache.put(url.href, response);
       } catch (error) {
