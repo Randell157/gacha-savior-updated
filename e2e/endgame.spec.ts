@@ -88,7 +88,7 @@ test.describe("signed in", () => {
     const modes = main.getByRole("table", { name: "Characters each mode needs" });
     await expect(modes.getByRole("columnheader", { name: "You" })).toHaveCount(0);
     await expect(main.getByText("Every mode covered")).toBeVisible();
-    await expect(main.getByText(/with 31 of your characters at level 70 or higher/)).toBeVisible();
+    await expect(main.getByText(/with 31 of your cast at level 70 or higher/)).toBeVisible();
     await expect(main.getByText("31 ready", { exact: true })).toBeVisible();
     await expect(main.getByRole("heading", { name: "Your cast", level: 2 })).toBeVisible();
   });

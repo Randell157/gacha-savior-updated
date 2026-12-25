@@ -18,13 +18,14 @@ const ALSO_KNOW = ["C++", "Java", "Python"];
 const STORY = [
   { title: "CS capstone at CSUF", text: "The first version, with characters, weapons and artifacts." },
   { title: "Rebuilt as a personal project", text: "A new design and wish history." },
-  { title: "Version 1.0, November 2026", text: "Live, with the code public on GitHub." },
-  { title: "Version 1.1, November 2026", text: "Team showcases, build cards and the material planner, plus security fixes." },
-  { title: "Version 1.2, November 2026", text: "Today's farming list, artifact cleanup, notes and tags, quick search and the year in review." },
-  { title: "Version 1.3, November 2026", text: "The Codex redesign: a new look across every page, with gold pity bars and a themed year in review." },
-  { title: "Version 1.4, December 2026", text: "The Materials tab, collection progress, an account timeline with owned dates, build card shapes and a spreadsheet download." },
-  { title: "Version 1.5, December 2026", text: "An artifact score for each character, a banner history with your own pulls, and pull savings that can fill in from an Inventory Kamera scan." },
-  { title: "Version 1.6, December 2026", text: "Crafting hints in the planner, an Endgame modes tab for Spiral Abyss and Imaginarium Theater, public profiles you can share, and a site you can install and read offline." },
+  { title: "Version 1.0, November 2026: The Launch Update", text: "Live, with the code public on GitHub." },
+  { title: "Version 1.1, November 2026: The Show-Off Update", text: "Team showcases, build cards and the material planner, plus security fixes." },
+  { title: "Version 1.2, November 2026: The Daily Farm Update", text: "Today's farming list, artifact cleanup, notes and tags, quick search and the year in review." },
+  { title: "Version 1.3, November 2026: The Codex Update", text: "The Codex redesign: a new look across every page, with gold pity bars and a themed year in review." },
+  { title: "Version 1.4, December 2026: The Collector's Update", text: "The Materials tab, collection progress, an account timeline with owned dates, build card shapes and a spreadsheet download." },
+  { title: "Version 1.5, December 2026: The Banner Update", text: "An artifact score for each character, a banner history with your own pulls, and pull savings that can fill in from an Inventory Kamera scan." },
+  { title: "Version 1.6, December 2026: The Endgame Update", text: "Crafting hints in the planner, an Endgame modes tab for Spiral Abyss and Imaginarium Theater, public profiles you can share, and a site you can install and read offline." },
+  { title: "Version 1.7, December 2026: The Fresh Coat Update", text: "Clearer wording across the site, a faster planner, showcase editing that's easier on phones, and new Features cards that link to your own pages." },
 ];
 
 const PLANNED_GAMES = GAMES.filter((game) => !game.href);

@@ -48,7 +48,7 @@ After a game patch, run `npm run data:genshin` first, then `icons:weapons`, `ico
 - Data pages are `"use client"` and read data only through `useGenshinData()`. Import types from `src/lib/genshin/types.ts`. Never show a raw GOOD key; use the helpers (`formatStatName`, `weaponName`, `artifactSetName`, `materialName`).
 - Use the design system's tokens (`bg-card`, `text-gold`, `border-line`, `.frame`, `.ledger`…) rather than raw colors; its parts are on `/dev/design` (development only). Every page uses `PageShell` (or `CenteredPage` / `PageFrame`), and a new route gets a `layout.tsx` with its title.
 - Every hard-coded color class has a `dark:` partner (theme tokens need none). Small text is at least `text-muted-foreground`. Controls without visible text get an `aria-label`.
-- Copy: sentence case, "Log in" as two words, American spelling, "owned" not "obtained".
+- Copy: sentence case, "Log in" as two words, American spelling, "owned" not "obtained", "…" as one character, and no long dash joining two thoughts (write two sentences). The rest is under "Copy" in ARCHITECTURE.md.
 - Use the shadcn components and the `@/*` import alias. Keep full-inventory views paged.
 - Don't call `setState` synchronously in an effect body (the React Compiler lint rules catch it). Read external state with `useSyncExternalStore` or a lazy `useState` initializer.
 

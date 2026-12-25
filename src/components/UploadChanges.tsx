@@ -177,7 +177,7 @@ export default function UploadChanges({
         <>
           <SectionTitle>Weapons no longer there ({n(goneWeaponCount)})</SectionTitle>
           <p className="text-sm text-ink-2">
-            {removedWeapons.map(({ key, count }) => `${weaponName(key)}${count > 1 ? ` ×${count}` : ""}`).join(", ")}.
+            {removedWeapons.map(({ key, count }) => `${weaponName(key)}${count > 1 ? ` ×${count}` : ""}`).join(", ")}.{" "}
             {goneWeaponCount === 1 ? "This was" : "These were"} probably used to refine or level another weapon.
           </p>
         </>

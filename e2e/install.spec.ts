@@ -155,7 +155,7 @@ test.describe("installable app", () => {
       await expect(dialog.getByText(/in Safari’s toolbar\./)).toBeVisible();
       await expect(dialog.getByText(/Scroll down and tap/)).toBeVisible();
       await expect(dialog.getByText(/in the top-right corner\./)).toBeVisible();
-      await expect(dialog.getByText(/Open the new GS icon on your Home Screen/)).toBeVisible();
+      await expect(dialog.getByText(/Tap the new GS icon on your Home Screen/)).toBeVisible();
       await expect(dialog.getByText(/Using another browser on iPhone or iPad\?/)).toBeVisible();
 
       await page.keyboard.press("Escape");
@@ -199,6 +199,7 @@ test.describe("installable app", () => {
       const user = await createUser("installstandalone");
       await logIn(standalonePage, user);
       await standalonePage.goto("/dashboard");
+      await expect(standalonePage.getByText(`Hello, ${user.username}!`)).toBeVisible();
       await standalonePage.locator("header").getByRole("button", { name: new RegExp(user.username) }).click();
       await expect(standalonePage.getByRole("menu")).toBeVisible();
       await expect(standalonePage.getByRole("menuitem", { name: "Install app" })).toHaveCount(0);

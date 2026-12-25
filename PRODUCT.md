@@ -12,7 +12,7 @@ Invested gacha players who already take their accounts seriously and are willing
 
 ## Product Purpose
 
-Gacha Savior is a website where players upload an export of their account, then browse and organize it. It started from the creator's own wish, as someone who plays many gacha games, for an easy way to organize and display account information such as characters, weapons, talent levels and artifacts. It began as the creator's Computer Science capstone project at CSUF and is now a personal project the creator continues with Claude Code.
+Gacha Savior is a website where players upload an export of their account, then browse and organize it. It started from the creator's own wish, as someone who plays many gacha games, for an easy way to organize and display account information such as characters, weapons, talent levels and artifacts. It began as the creator's Computer Science capstone project at CSUF and is now a personal project the creator continues with Claude Code and Google Gemini.
 
 Success has no fixed deadline or user target. The project grows as time allows.
 
@@ -35,7 +35,7 @@ One tidy home for your account: your roster, gear and builds organized and easy 
 
 **Today:** accounts with email or username login; upload and storage of GOOD exports; a "Your games" hub; and a Genshin section with an overview, team showcases and a featured build card, a filterable character roster, character and weapon pages, artifacts with Crit Value, a list of what changed since the last upload, a material planner with today's farming list, crafting hints there and on the Materials tab (what can be crafted from lower tiers, with nothing counted twice), an Endgame modes tab (the current Spiral Abyss and Imaginarium Theater, from hand-written files, against the characters the player has ready), an artifact cleanup view, notes, tags and favorites on characters, spare weapon copies, a quick search, coming-soon characters, splash art, a wish history tracker with a year in review, a banner history with the player's own pulls on each banner, and a pull savings view that counts the wishes a player will have by a chosen day (from typed numbers or an Inventory Kamera counts file) and whether they reach hard pity and a sure featured 5★. Players can switch on a public profile that shows only their showcase, install the site as an app, and read saved pages offline. Character pages score each piece's substats for that character, from hand-written weights. Light, dark and system themes, in the Codex look since version 1.3.
 
-**Planned, in `docs/DESIGN.md`:** version 1.7 (Phase 12): a code cleanup and a pass over the site's text. Other ideas are under "Later". Honkai: Star Rail and Zenless Zone Zero are planned and appear as "Coming soon". The Genshin work comes first.
+**Planned, in `docs/DESIGN.md`:** version 1.7.1, a small set of fixes, comes right after 1.7. Other ideas are under "Later", with none scheduled yet. Honkai: Star Rail and Zenless Zone Zero are planned and appear as "Coming soon". The Genshin work comes first.
 
 **Out of scope for now:** full final stats or damage calculation, pulling wish history straight from the game, odds or multi-banner planning in the pull savings view, team suggestions on the Endgame modes tab, a public list or search of profiles, and editing offline.
 
@@ -54,7 +54,7 @@ One tidy home for your account: your roster, gear and builds organized and easy 
 - The name is Gacha Savior, with the "GS" monogram as its logo and favicon.
 - The look is **Codex** (version 1.3, `docs/DESIGN_SYSTEM.md`): the account kept like a record book from the game's world, with ivory parchment and brown ink in light mode, a warm night in dark mode, gold rules and small diamonds as the only ornament, Cinzel headings and Nunito Sans text. It replaced the old indigo look, which read as generic and not game-like. New work uses its tokens, and any other redesign needs the user's approval first. Star Rail and ZZZ may later get their own themes on top of it.
 - Gacha Savior is an unofficial fan project, not affiliated with or endorsed by HoYoverse. Game artwork, names and text belong to HoYoverse and are credited in `README.md`.
-- Copy is plain and direct, in sentence case with American spelling. Error messages say what failed and what to do next, and technical details stay out of the page.
+- Copy is plain and direct, in short sentences that sound like a person wrote them, in sentence case with American spelling. Error messages say what failed and what to do next, and technical details stay out of the page.
 
 ## Evidence on Hand
 

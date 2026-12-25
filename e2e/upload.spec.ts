@@ -91,6 +91,8 @@ test("a second upload lists what changed, once", async ({ page }) => {
     await expect(changes.getByRole("definition").filter({ hasText: new RegExp(`^${count}$`) })).toBeVisible();
     await expect(changes.getByText(label, { exact: true })).toBeVisible();
   }
+  // Two sentences, with a space between them.
+  await expect(changes.getByText(/\w\. (This was|These were) probably used to refine or level another weapon\.$/)).toBeVisible();
   // Chevreuse is past the first eight changed characters.
   await expect(changes.getByText("Level 1 → 80")).toHaveCount(0);
   await changes.getByRole("button", { name: "Show all 58" }).click();
