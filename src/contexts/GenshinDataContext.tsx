@@ -287,6 +287,8 @@ export function GenshinDataProvider({ children }: { children: React.ReactNode })
     async (data: GenshinData) => {
       if (!uid) throw new Error("Not signed in");
       if (isOffline()) throw new Error(describeError(null));
+      // Without what's saved now, the showcases, plans and notes would be replaced by empty ones.
+      if (loadFailed) throw new Error("Your saved data couldn't be opened, so nothing was replaced. Reload the page and try again.");
       edits.current++;
       const previous = current?.stored;
       const showcases = previous?.showcases ?? defaultShowcases();
@@ -328,8 +330,7 @@ export function GenshinDataProvider({ children }: { children: React.ReactNode })
           mergeOwnedDates(previous?.ownedDates ?? {}, datesFromCharacters(data.characters)),
           timeline,
           newPoints,
-          // Only when loading found no upload: after a failed load, a timeline may still be there.
-          !previous && !loadFailed,
+          !previous,
           publicOwner
             ? (batch) => writePublicCopy(batch, publicOwner, { data, showcases, travelerElement, showcaseOptions })
             : undefined

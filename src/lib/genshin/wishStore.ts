@@ -8,7 +8,7 @@ import {
   type DocumentSnapshot,
 } from "firebase/firestore";
 import { db } from "@/lib/firebase";
-import { readDoc } from "@/lib/readDoc";
+import { partData, readDoc } from "@/lib/readDoc";
 import { readSavings, type SavingsInput } from "./pullSavings";
 import { chunkIds, pullsFromChunks, wishDocuments, type Pull, type WishMeta } from "./wishes";
 
@@ -40,7 +40,7 @@ export async function loadWishes(uid: string, get: Get = readDoc): Promise<Store
   const docs = await Promise.all(chunkIds(chunks).map((id) => get(wishRef(uid, id))));
   return {
     gameUid: typeof meta.gameUid === "string" ? meta.gameUid : "",
-    pulls: pullsFromChunks(docs.map((d) => d.data()?.items)),
+    pulls: pullsFromChunks(docs.map((d) => partData(d).items)),
     lastImportedAt: meta.lastImportedAt instanceof Timestamp ? meta.lastImportedAt.toDate() : null,
     chunks,
   };

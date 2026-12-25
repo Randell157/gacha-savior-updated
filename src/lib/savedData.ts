@@ -68,13 +68,16 @@ export function saveWhenOnline<T>(run: () => Promise<T>): Promise<T> {
 export const savesUnderWay = () => Promise.all(saving);
 
 /**
- * Firestore names a localStorage key after the account for each change it hasn't
- * sent, and wiping its database leaves them.
+ * What Firestore leaves in localStorage when its database is wiped: a key named
+ * after the account for each change it hasn't sent, and one for each document that
+ * says it's loaded. A new database numbers its documents from the start again, so a
+ * second open tab would believe an old note and take a document that hasn't arrived
+ * yet as missing.
  */
-export function forgetUnsentChanges() {
+export function forgetLeftoverNotes() {
   try {
     for (const key of Object.keys(window.localStorage)) {
-      if (key.startsWith("firestore_mutations_")) window.localStorage.removeItem(key);
+      if (/^firestore_(mutations|targets)_/.test(key)) window.localStorage.removeItem(key);
     }
   } catch {
     // Blocked storage holds nothing.
@@ -105,7 +108,7 @@ export function finishWipe(database: string) {
   try {
     const request = window.indexedDB.deleteDatabase(database);
     request.onsuccess = () => {
-      forgetUnsentChanges();
+      forgetLeftoverNotes();
       setWipeUnfinished(false);
     };
     request.onerror = () => console.error("Clearing the saved data failed:", request.error);

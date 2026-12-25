@@ -25,7 +25,7 @@ import { isOffline } from "@/lib/connection";
 import {
   finishWipe,
   finishesWithin,
-  forgetUnsentChanges,
+  forgetLeftoverNotes,
   isWipeUnfinished,
   savesUnderWay,
   setWipeUnfinished,
@@ -125,7 +125,7 @@ export async function forgetSavedData() {
   // A change made a moment ago may still be on its way, and would be deleted with the rest.
   if (!isOffline()) await finishesWithin(3000, () => Promise.all([savesUnderWay(), waitForPendingWrites(db)]));
   if (await finishesWithin(4000, () => terminate(db).then(() => clearIndexedDbPersistence(db)))) {
-    forgetUnsentChanges();
+    forgetLeftoverNotes();
     setWipeUnfinished(false);
   }
 }
