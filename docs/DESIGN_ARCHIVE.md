@@ -1205,3 +1205,10 @@ A step is finished only when every box is checked. Each check is verified (run, 
 
 ---
 
+## Version 1.6.1: two fixes
+
+> **Released 2026-12-24 as v1.6.1**, on a `version-1.6.1` branch from `main`. The user found both bugs while testing Phase 12 step 9 and asked for them to go out before 1.7. Both were in 1.6.0.
+
+- [x] **A second tab missing part of the account's data.** After logging out and in with two tabs open, one could believe a note Firestore left in localStorage and take documents that hadn't arrived yet as missing, with no error. An import there could replace the full wish history with the short one. The wipe at log out now removes the notes, "there's no such document" is checked with the server, a missing part is an error, and after a failed load an upload or wish import is refused. Checked on the emulators with 150 ms of delay: 7 of 8 rounds short before, 0 of 26 after; the 43 log out checks and the three offline scripts pass. The user checked it with two tabs on the test build.
+- [x] **Black backgrounds on some portraits** after a new version or on a first visit. The offline worker now asks for pictures as WebP. On a first visit and a refresh: 14 portraits before, 0 after.
+- [x] Checked by a fresh Claude Sonnet 5.6 (the first fix) and a fresh Claude Opus 5.6 (the whole release, security included): no blocker. By Claude only, because the user chose Claude models for now. The full security audit from RELEASE.md wasn't run for this patch, which changes no rules, routes or packages.
