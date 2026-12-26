@@ -1,6 +1,6 @@
 # Gacha Savior: Roadmap and Design
 
-Status: draft · Last updated: 2026-12-25
+Status: draft · Last updated: 2026-12-26
 
 This document describes what comes next for Gacha Savior and how each piece will be built. For how the app works today, see [CLAUDE.md](../CLAUDE.md).
 
@@ -59,10 +59,110 @@ Each phase builds on the one before it. Phase 2 comes first so later phases buil
 | 1.6.1 | Fixes: a second tab showing only part of the account's data, and black backgrounds on some portraits | 11 | **Done** (2026-12-24, released as v1.6.1) |
 | 12 | Version 1.7: code cleanup with `/simplify` (and a Ponytail trial), a text pass with the `humanizer` skill, Planner speed, showcase fixes, About and Features pages | 11 | **Done** (2026-12-25, released as v1.7.0) |
 | 1.7.1 | Fixes: stricter wish and Excel imports, safer name lookups, the Wishes links | 12 | **Done** (2026-12-25, released as v1.7.1) |
+| 1.7.2 | Package updates: Next.js 16.5.3, `firebase-tools` 16, Genshin 7.3 data from `genshin-db` | 1.7.1 | Planned |
 
 ---
 
 Finished phases (Phase 0 through Phase 12 and version 1.7.1, including patch versions, UI additions and the Games hub) live in [DESIGN_ARCHIVE.md](DESIGN_ARCHIVE.md).
+
+---
+
+## Version 1.7.2: package updates
+
+> **In progress (2026-12-26): steps 1 and 2 committed on branch `version-1.7.2` (not pushed); step 3 next, on hold.** A patch to the live 1.7.1 that updates packages and clears about half of the `npm audit` list (20 packages to 11). No new features, and no look or wording changes except the data credit in step 3 and a browser tab title in step 4. Step 5 (fewer image transformations) was added on 2026-12-26, and the release moved to step 6. A patch gets no version name and no About step.
+
+### What the user decided (2026-12-25)
+
+- **The updates go into 1.7.2**, from the audit results and `npm outdated`.
+- **`AGENTS.md` doesn't keep Next.js's "upgrade reminders" block.** It told agents to follow upgrade prompts, but updates here run only when the user says so.
+- **Dependabot alerts are on** for this repo (27 open, none critical). Its automatic pull requests stay off.
+- **Firebase 13 waits for its own release, such as 1.8.** It jumps two major versions and handles login and saved data. The `@grpc/grpc-js` advisories it fixes concern gRPC servers.
+- **Other major updates stay out:** `tailwindcss` 4, `typescript` 7, `lucide-react` 1, `tailwind-merge` 3, `html-to-image` 2 and `@types/node` 26.
+- **The Genshin 7.3 data swap (step 3) is in.** It's the largest part.
+- **Two small fixes that don't change how pages look are in** (step 4): the Year in review tab title and the Wishes page's `package.json` import.
+- **Fewer Vercel image transformations is in** (step 5, added 2026-12-26). The free plan's last 30 days showed 4.1K of 5K used.
+
+### What to expect from `npm audit`
+
+Tried on copies of `package.json` and the lock file on 2026-12-25; nothing was installed or run.
+
+| After | Packages flagged | High |
+|---|---|---|
+| Today (1.7.1) | 20 | 5 |
+| Step 1's update | 19 | 5 |
+| and `firebase-tools` 16 | 11 | 4 (all from `firebase` 11) |
+| and `firebase` 13 (not in 1.7.2) | 7 | 0 |
+
+### Steps, and what finished means for each
+
+1. **Routine updates**
+   - [x] On a `version-1.7.2` branch, with the dev server and emulators stopped, every package except `genshin-db` is updated within its current range (command below), and `next` and `eslint-config-next` are both on 16.5.3 or a later 16.x. `genshin-db` stays on 5.2.15 until step 3, and `firebase-tools` on 15.x until step 2. *(Checked 2026-12-25: ran the Git Bash command on `version-1.7.2` with all ports free — added 7, removed 5, changed 46; `next` 16.5.3, `eslint-config-next` 16.5.3, `genshin-db` 5.2.15, `firebase-tools` 15.40.0, `hono` 4.13.28; `npm audit` dropped from 20 to 19 (14 moderate, 5 high). Exception noted from `npm outdated`: `npm update` kept `eslint` at 10.16.0 (wanted 10.17.0, peer conflict with `eslint-config-next`'s plugins) and `@types/node` at 25.9.12 (wanted 25.9.13).)*
+   - [x] `next.config.mjs` sets `experimental: { agentUpgrade: false }`, and after a run of the dev server `AGENTS.md` has no `nextjs-agent-upgrade` block. *(Checked 2026-12-25: set in `next.config.mjs` after reading `agentUpgrade.md`; `npm run dev:emu` logged `⨯ agentUpgrade`; `AGENTS.md` kept `nextjs-agent-rules` and had no `nextjs-agent-upgrade` block and empty `git diff AGENTS.md`.)*
+   - [x] Lint, type check, unit tests and build pass. *(Checked 2026-12-25: `npm run lint` 0 errors, `npx tsc --noEmit` 0 errors, `npm test` 530/530 passed, `npm run build` succeeded on Next.js 16.5.3 with 31/31 static pages.)*
+   - [x] The menus, dialogs, tabs and selects (the Radix updates) work with mouse and keyboard on the emulators, in light and dark, at phone, tablet and desktop widths and with reduced motion, with no console errors. *(Checked 2026-12-25 on `npm run emulators` + `npm run dev:emu` signed in as `copytest` in T3 preview and Playwright headless Chrome: user menu, Quick Search dialog, Sort select on `/genshin/characters`, and Tabs on `/dev/design` worked with mouse and keyboard in light and dark, at 1280×800, 768×1024 and 375×812, and with `prefers-reduced-motion: reduce`, with 0 console errors.)*
+   - [x] A fresh reviewer from the other company's model checks the step against [REVIEW_RUBRIC.md](REVIEW_RUBRIC.md). *(Checked 2026-12-25: Claude Sonnet 5.6 Medium reviewed the diff and re-ran lint, type check and 530 unit tests; all applicable rubric lines passed, 0 bugs in `next.config.mjs`, verdict flagged only the two packages `npm update` left behind — recorded in box 1 above.)*
+
+   The update command, in Git Bash (tried on a copy on 2026-12-25). A plain `npm update` would move `genshin-db` too:
+
+   ```bash
+   npm update $(node -p 'const p=require("./package.json");[...Object.keys(p.dependencies),...Object.keys(p.devDependencies),"hono"].filter(n=>n!="genshin-db").join(" ")')
+   ```
+2. **`firebase-tools` 16** (development only: the emulators and publishing the rules)
+   - [x] **The user installs Java 25 or later.** Version 16 dropped older ones for the emulators, and this PC has Java 23. Without it, stay on `firebase-tools` 15 and move this step to Later. *(Checked 2026-12-26: the user installed it; `java -version` says 25.0.5.1 LTS.)*
+   - [x] `.emulator-data` is copied somewhere safe first, since the emulators write it back on exit. *(Checked 2026-12-26: copied to `%TEMP%\gacha-emulator-data-backup` before the install, 6 files with matching hashes. After the check, the folder was replaced with the copy, 6 files and 0 differences, and the copy deleted.)*
+   - [x] `firebase-tools` 16 is installed, `npm run emulators` starts with the saved test data, and logging in and uploading work on `npm run dev:emu`. *(Checked 2026-12-26: `npm install --save-dev firebase-tools@16` installed 16.0.1, and `genshin-db` stayed on 5.2.15. The 16.0.0 and 16.0.1 release notes have no breaking change that touches this project besides Java 25. `npm run emulators` imported the saved accounts and Firestore data on the new Firestore emulator 1.23.0. On `npm run dev:emu` in headless Chrome, logging in as `copytest` and uploading `public/sample-data/test-account/all-characters.json` saved 126 characters, 352 weapons and 745 artifacts, still there after a reload, with 0 console errors or warnings on the upload and reload. `emulators:export` to a temp folder also worked. The only errors came before this: the page was opened while the emulators were still starting, with a stale sign-in in the test browser.)*
+   - [x] `npm audit` matches the table, with no `tar` finding. *(Checked 2026-12-26: `npm audit` shows 11 (7 moderate, 4 high); the 4 high are `firebase`, `@firebase/firestore`, `@firebase/firestore-compat` and `@grpc/grpc-js`; no `tar`, which `npm ls tar` shows on 8.2.1. `RELEASE.md` and the README's Java line are updated. `npm run lint`, `npx tsc --noEmit`, `npm test` 530/530 and `npm run build` pass.)*
+   - [x] A fresh reviewer from the other company's model checks the step against [REVIEW_RUBRIC.md](REVIEW_RUBRIC.md). *(Checked 2026-12-26: Gemini Neon Medium, one round. All applicable rubric lines passed and it found no bugs. Its two notes, this section's out-of-date banner and a short file path, are fixed.)*
+3. **Genshin 7.3 data from `genshin-db`** (the "Game data" part of [ARCHITECTURE.md](ARCHITECTURE.md) has the full steps)
+   - [ ] `genshin-db` is on 5.2.18 or later and has every item in the add-on `scripts/data-patches/agd-7.3.json`; then the add-on is deleted.
+   - [ ] `npm run data:genshin` runs, and the differences in `src/data/genshin/` are explained: no character, weapon, set or material goes missing. Check them with short queries, not by reading the files whole.
+   - [ ] The icon and splash scripts are run once only if the new data needs them, and the unit tests pass.
+   - [ ] The AnimeGameData2 credit on the About page and in the README matches what the site still uses. **The user approves the wording first.**
+4. **Two small fixes**
+   - [ ] Year in review's browser tab title reads like the other Genshin pages' titles, with "· Genshin · Gacha Savior", and the Wishes tab's title is unchanged. (The plain title in `src/app/genshin/wishes/layout.tsx` stops the pages under it from inheriting the template; the Weapons layout shows the fix.)
+   - [ ] The Wishes page no longer imports all of `package.json`: `src/app/genshin/wishes/page.tsx` needs only the version, the built browser files don't contain the dependency list, and a UIGF download still names the right version.
+5. **Fewer image transformations** (Vercel's free plan includes 5,000; past that, new ones fail and those pictures show their alt text)
+   - [ ] Material, artifact and weapon icons (about 1,850 small files, 2 to 7 KB on average) are served as they are (`unoptimized`). Character portraits and splash art are still resized.
+   - [ ] On a test build, those icons load from their own file paths, not `/_next/image`, and look the same in light and dark, on phone and computer, with no console errors. They still show offline.
+   - [ ] Decide on `images.minimumCacheTTL` (31 days): Vercel's docs say pictures from `public/` are already kept for up to 31 days, so add it only if something shows it helps. Record the choice and why.
+   - [ ] `docs/ARCHITECTURE.md` says which images are resized, and lint, type check, unit tests and build pass.
+   - [ ] A fresh reviewer from the other company's model checks the step against [REVIEW_RUBRIC.md](REVIEW_RUBRIC.md).
+6. **Review and release** (see [RELEASE.md](RELEASE.md))
+   - [ ] `docs/ARCHITECTURE.md` and the `npm audit` list in `RELEASE.md` match the new versions.
+   - [ ] Security audit in diff mode over `main..version-1.7.2`, the findings shown to the user before any fix.
+   - [ ] Contradiction check and private-data sweep.
+   - [ ] `package.json`, the lock file and the README say 1.7.2, and the full checks pass again after the bump.
+   - [ ] **The user says whether to run the end-to-end tests** (suggested here, since the updates reach every page).
+   - [ ] Ship check: a Claude and a Gemini model each review the release, and both say "ship".
+   - [ ] **The user tries the test build** (playtest list below).
+   - [ ] **The user says to commit, merge, tag, push, deploy and publish.** Then the live site is checked.
+
+### Playtest list for the test build
+
+- [ ] Log out and back in. Your characters, weapons and wishes are all there.
+- [ ] Upload your latest export. The "Since your last upload" panel makes sense.
+- [ ] Open a 7.3 character and a 7.3 weapon. The names, pictures, talents and materials look the same as before.
+- [ ] Open a menu, a dialog, a dropdown and quick search on your phone and your computer.
+- [ ] Save a build card as a picture.
+
+### Playtest list for the steps 1-2 checkpoint (test build, real account)
+
+- [x] Log in on `localhost:3000`. Your characters, weapons and wishes are all there.
+- [x] Open the account menu, quick search (Ctrl+K) and the Sort dropdown on Characters. Each opens and closes with mouse and keyboard.
+- [x] Click through the Genshin tabs. Nothing looks different from the live site.
+
+*(2026-12-26: the user tried the test build and said to commit.)*
+
+### Handoff notes (2026-12-26)
+
+- **Done:** step 1 ("Routine updates") on branch `version-1.7.2` (uncommitted): updated packages via the Git Bash command (`next` and `eslint-config-next` on `16.5.3`, `genshin-db` stayed on `5.2.15`, `firebase-tools` on `15.40.0`, `hono` on `4.13.28`; `npm audit` 19: 14 moderate, 5 high), set `experimental: { agentUpgrade: false }` in `next.config.mjs`, passed lint/tsc/530 tests/build, verified Radix menus/dialogs/tabs/selects on the emulators (light/dark, phone/tablet/desktop, reduced motion, 0 console errors), and ran a fresh Claude Sonnet 5.6 (Medium) review. All servers stopped and ports verified free.
+- **Done:** step 2 (`firebase-tools` 16.0.1, Java 25.0.5.1, `npm audit` 11: 7 moderate, 4 high). `RELEASE.md` and the README's Java line are updated. Saved emulator data was restored from the backup. All servers stopped.
+- **Next:** step 3 (Genshin 7.3 data from `genshin-db`). `genshin-db` 5.2.18 is out (2026-12-23, checked 2026-12-26), so it can start. First check that it has every item in the add-on. The user approves any credit wording first.
+- **Stopping the emulators:** stopping a background task left the emulator and dev server processes running. Check the ports and end what's still listening.
+- **Git:** on branch `version-1.7.2`. Steps 1 and 2 are committed there on top of `83b3a4b` (2026-12-26). Nothing pushed, merged or deployed.
+- **Old sites:** `gachasavior` and `Gacha-Savior-App` are archived on GitHub and their Vercel projects are deleted. Keep the Firebase project they shared, because the live site uses it.
+- **Don't run** `npm audit fix --force`.
+- **At the release** (the user's preferences from 1.7.1): show the release notes before publishing them, and for a security fix deploy first, then push, so the live site is fixed before the code is public.
 
 ---
 
@@ -71,7 +171,8 @@ Finished phases (Phase 0 through Phase 12 and version 1.7.1, including patch ver
 Ideas that came up but aren't scheduled yet:
 
 - **One more limit in the Excel reader** (1.7.1's ship check, 2026-12-25, both reviewers agreeing it can wait). Details outside the repo (`~/security-audit-skill/gacha-savior-updated/ship-check-1.7.1/`).
-- **Package updates after 1.7** (found 2026-12-25; the user left them out of 1.7 and 1.7.1): `genshin-db` 5.2.18 has Genshin 7.3, so it could replace the 7.3 add-on from AnimeGameData2 (then check its credits on About and in the README); `next` and `eslint-config-next` 16.5.3 have small fixes.
+- **Package updates after 1.7**: moved to [version 1.7.2](#version-172-package-updates) (2026-12-25).
+- **Firebase 13** (suggested 2026-12-25 for its own release, such as 1.8): `firebase` 11.10.0 to 13.x, two major versions. It clears the last high `npm audit` findings (`@grpc/grpc-js`). Read both upgrade notes first, then test login, sign-up, password changes, offline use, uploads and saved data on the emulators.
 - **More unit tests.** `parseGood`, CV scoring, the stat helpers and Phase 5's wish logic (UIGF and paimon.moe reading, merging, pity, storage chunks) are covered by `npm test`. Other pure helpers could follow. These are the parts where a silent bug gives users wrong numbers.
 - **Per-character artifact scoring**: moved to [Phase 10](DESIGN_ARCHIVE.md#phase-10-version-15-per-character-score-banners-pull-savings) (2026-12-04).
 - **Honkai: Star Rail and Zenless Zone Zero**, using the `games/{gameId}` structure from Phase 1.
@@ -79,7 +180,6 @@ Ideas that came up but aren't scheduled yet:
 - **Local specialties by region on the Materials tab** (asked 2026-12-17, after the 7.3 upload). Today the Local specialties group is one list in the game's bag order, 61 items across eight regions. It could use the same region shelves as talent books and weapon materials (`byRegion` and `REGION_ORDER` in `src/lib/genshin/materialBag.ts`), with a heading per region in the game's order. The region is already in genshin-db's item type ("Local Specialty (Snezhnaya)") and in the 7.3 add-on's, but `materialBag.json` doesn't keep it yet, so `bagGroup` in `scripts/build-game-data.mjs` would need to write it. A small fix: a mockup first, then the usual checks; when it's scheduled, settle whether search and the group counts change.
 - **Security audit run 8 leads** (2026-12-05, both `needs_validation`, details in `~/security-audit-skill/gacha-savior-updated/run-8/NEEDS-VALIDATION.md`): (1) the 100-a-day reset cap can still be drained by someone with about 20 IPs, and a direct Identity Toolkit reset call with the public key may skip the server while App Check is off (an owner check with a test account; App Check on the `app-check` branch would close it); (2) the per-instance route ceiling still multiplies by instance count: using up Firestore's free daily quota takes about 10 warm instances all day, with username login (no daily per-IP cap) the remaining cost; fixes: a daily per-IP cap for login in the same document, or a Vercel Firewall rule on `/api/auth/*`. Not yet planned.
 - **A "Logging out…" state** (ship check of 1.6, 2026-12-22): logging out usually takes under a second, but up to 7 when a save is stuck or another tab holds the saved data, with nothing on screen meanwhile. A mockup first.
-- **Year in review's browser tab title** (found 2026-12-22, checking Phase 12 on the test build): it says only "Year in review", without "· Genshin · Gacha Savior", since Phase 7. The plain title in `src/app/genshin/wishes/layout.tsx` stops the pages under it from inheriting the template; the Weapons layout shows the fix.
 - **The Artifacts "Show" buttons on phones** (found 2026-12-22, the same check): with four-digit counts, like "Unequipped (1,662)", the row sticks out about 11 px past the right margin at 375 px. The page doesn't scroll sideways. A mockup first.
 - **Public profile reads and the free daily quota** (security audit run 10, 2026-12-21, `needs_validation`, details in `~/security-audit-skill/gacha-savior-updated/run-10/NEEDS-VALIDATION.md`): anyone may read a public profile, and those reads share Firestore's free daily reads with the rest of the site. 1.6 caches and limits the server's own reads; the browser's read goes straight to Firestore under `firestore.rules`, kept as it is for 1.6. App Check (below) would limit it. The two run 8 leads above were checked again in runs 9 and 10 and stay deferred.
 - **Public profiles**: moved to [Phase 11](DESIGN_ARCHIVE.md#phase-11-version-16-crafting-endgame-modes-public-profiles-installable-app) (2026-12-04).

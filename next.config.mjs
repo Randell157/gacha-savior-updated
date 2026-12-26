@@ -35,6 +35,11 @@ const contentSecurityPolicy = [
 
 /** @type {import('next').NextConfig} */
 const nextConfig = {
+  // Turn off Next.js upgrade reminders and its managed AGENTS.md upgrade block;
+  // package updates in this repo run only when the owner asks.
+  experimental: {
+    agentUpgrade: false,
+  },
   // A new value for each build, written into the site's scripts: it's in the
   // service worker's address, so each deploy replaces the pages the last one saved.
   env: { SITE_BUILD: Date.now().toString(36) },

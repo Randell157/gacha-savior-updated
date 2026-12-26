@@ -18,7 +18,7 @@ Needs Node 22.18 or later.
 2. Copy `.env.example` to `.env.local` and fill in the Firebase values. The same variables need to be set in Vercel.
 3. Start the dev server: `npm run dev`, then open http://localhost:3000
 
-Other commands: `npm run build`, `npm run lint`, `npm test` (unit tests). To try sign-in and saving without a real Firebase project, run `npm run emulators`, then `npm run dev:emu` in a second terminal. The emulators need Java.
+Other commands: `npm run build`, `npm run lint`, `npm test` (unit tests). To try sign-in and saving without a real Firebase project, run `npm run emulators`, then `npm run dev:emu` in a second terminal. The emulators need Java 25 or later.
 
 To use the site, export your Genshin account as a GOOD-format JSON file with [Inventory Kamera](https://github.com/Randell157/Inventory_Kamera_Fork/releases/latest) or [Irminsul](https://github.com/konkers/irminsul), then upload it on the Genshin overview. Sample exports are in `public/sample-data/inventory-kamera/`.
 
