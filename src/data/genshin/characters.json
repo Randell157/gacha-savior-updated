@@ -1,5 +1,5 @@
 {
-  "source": "genshin-db 5.2.15 + AnimeGameData2 7.3",
+  "source": "genshin-db 5.2.18",
   "characters": {
     "traveler": {
       "name": "Traveler",
@@ -114,6 +114,23 @@
         "auto": "Sharpshooter",
         "skill": "Explosive Puppet",
         "burst": "Fiery Rain"
+      }
+    },
+    "anastasya": {
+      "name": "Anastasya",
+      "title": "Frostcrown Revival",
+      "description": "The Tsaritsa, sovereign of all Snezhnaya and the Cryo Archon whom the Fatui serve — she who has sworn to defy the Heavenly Principles.",
+      "element": "Cryo",
+      "weaponType": "Bow",
+      "region": "Snezhnaya",
+      "affiliation": "Court of the Pale Star",
+      "constellation": "Autocratrix Anastasis",
+      "version": "7.3",
+      "birthday": "December 22",
+      "talents": {
+        "auto": "The Dawn Beyond the Everwinter",
+        "skill": "Polestar's Divine Judgment",
+        "burst": "To the New World"
       }
     },
     "aratakiitto": {
@@ -420,6 +437,23 @@
         "auto": "Favonius Bladework - Ritual",
         "skill": "Immersive Ordinance",
         "burst": "Radiant Psalter"
+      }
+    },
+    "danica": {
+      "name": "Danica",
+      "title": "Winter Palace's Attendant Shadow",
+      "description": "The Head Maid of Zapolyarny Palace, exacting in her duties and formidable in combat.",
+      "element": "Electro",
+      "weaponType": "Claymore",
+      "region": "Snezhnaya",
+      "affiliation": "Zapolyarny Palace",
+      "constellation": "Orcinus Orca",
+      "version": "7.3",
+      "birthday": "April 9",
+      "talents": {
+        "auto": "Canon of Cleanliness",
+        "skill": "Scouring Anchor",
+        "burst": "Rite to Cleanse the World"
       }
     },
     "dehya": {
@@ -2099,40 +2133,6 @@
         "auto": "Golden Blade's Petaled Touch",
         "skill": "Heaven and Earth Made Manifest",
         "burst": "Tri-Sphere Eminence"
-      }
-    },
-    "danica": {
-      "name": "Danica",
-      "title": "Winter Palace's Attendant Shadow",
-      "description": "The Head Maid of Zapolyarny Palace, exacting in her duties and formidable in combat.",
-      "element": "Electro",
-      "weaponType": "Claymore",
-      "region": "Snezhnaya",
-      "affiliation": "Zapolyarny Palace",
-      "constellation": "Orcinus Orca",
-      "version": "7.3",
-      "birthday": "April 9",
-      "talents": {
-        "auto": "Canon of Cleanliness",
-        "skill": "Scouring Anchor",
-        "burst": "Rite to Cleanse the World"
-      }
-    },
-    "anastasya": {
-      "name": "Anastasya",
-      "title": "Frostcrown Revival",
-      "description": "The Tsaritsa, sovereign of all Snezhnaya and the Cryo Archon whom the Fatui serve — she who has sworn to defy the Heavenly Principles.",
-      "element": "Cryo",
-      "weaponType": "Bow",
-      "region": "Snezhnaya",
-      "affiliation": "Court of the Pale Star",
-      "constellation": "Autocratrix Anastasis",
-      "version": "7.3",
-      "birthday": "December 22",
-      "talents": {
-        "auto": "The Dawn Beyond the Everwinter",
-        "skill": "Polestar's Divine Judgment",
-        "burst": "To the New World"
       }
     }
   }

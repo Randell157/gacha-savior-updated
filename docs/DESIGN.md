@@ -69,7 +69,7 @@ Finished phases (Phase 0 through Phase 12 and version 1.7.1, including patch ver
 
 ## Version 1.7.2: package updates
 
-> **In progress (2026-12-26): steps 1 and 2 committed on branch `version-1.7.2` (not pushed); step 3 next, on hold.** A patch to the live 1.7.1 that updates packages and clears about half of the `npm audit` list (20 packages to 11). No new features, and no look or wording changes except the data credit in step 3 and a browser tab title in step 4. Step 5 (fewer image transformations) was added on 2026-12-26, and the release moved to step 6. A patch gets no version name and no About step.
+> **In progress (2026-12-26): steps 1 and 2 committed on branch `version-1.7.2` (not pushed); step 3 committed there too; step 4 next.** A patch to the live 1.7.1 that updates packages and clears about half of the `npm audit` list (20 packages to 11). No new features, and no look or wording changes except the data credit in step 3 and, in step 4, a browser tab title and the name shown for a lowercase character address. Step 5 (fewer image transformations) was added on 2026-12-26, and the release moved to step 6. A patch gets no version name and no About step.
 
 ### What the user decided (2026-12-25)
 
@@ -79,7 +79,7 @@ Finished phases (Phase 0 through Phase 12 and version 1.7.1, including patch ver
 - **Firebase 13 waits for its own release, such as 1.8.** It jumps two major versions and handles login and saved data. The `@grpc/grpc-js` advisories it fixes concern gRPC servers.
 - **Other major updates stay out:** `tailwindcss` 4, `typescript` 7, `lucide-react` 1, `tailwind-merge` 3, `html-to-image` 2 and `@types/node` 26.
 - **The Genshin 7.3 data swap (step 3) is in.** It's the largest part.
-- **Two small fixes that don't change how pages look are in** (step 4): the Year in review tab title and the Wishes page's `package.json` import.
+- **Small fixes that don't change how pages look are in** (step 4): the Year in review tab title, the Wishes page's `package.json` import and, added 2026-12-26, lowercase character addresses.
 - **Fewer Vercel image transformations is in** (step 5, added 2026-12-26). The free plan's last 30 days showed 4.1K of 5K used.
 
 ### What to expect from `npm audit`
@@ -114,13 +114,14 @@ Tried on copies of `package.json` and the lock file on 2026-12-25; nothing was i
    - [x] `npm audit` matches the table, with no `tar` finding. *(Checked 2026-12-26: `npm audit` shows 11 (7 moderate, 4 high); the 4 high are `firebase`, `@firebase/firestore`, `@firebase/firestore-compat` and `@grpc/grpc-js`; no `tar`, which `npm ls tar` shows on 8.2.1. `RELEASE.md` and the README's Java line are updated. `npm run lint`, `npx tsc --noEmit`, `npm test` 530/530 and `npm run build` pass.)*
    - [x] A fresh reviewer from the other company's model checks the step against [REVIEW_RUBRIC.md](REVIEW_RUBRIC.md). *(Checked 2026-12-26: Gemini Neon Medium, one round. All applicable rubric lines passed and it found no bugs. Its two notes, this section's out-of-date banner and a short file path, are fixed.)*
 3. **Genshin 7.3 data from `genshin-db`** (the "Game data" part of [ARCHITECTURE.md](ARCHITECTURE.md) has the full steps)
-   - [ ] `genshin-db` is on 5.2.18 or later and has every item in the add-on `scripts/data-patches/agd-7.3.json`; then the add-on is deleted.
-   - [ ] `npm run data:genshin` runs, and the differences in `src/data/genshin/` are explained: no character, weapon, set or material goes missing. Check them with short queries, not by reading the files whole.
-   - [ ] The icon and splash scripts are run once only if the new data needs them, and the unit tests pass.
-   - [ ] The AnimeGameData2 credit on the About page and in the README matches what the site still uses. **The user approves the wording first.**
-4. **Two small fixes**
+   - [x] `genshin-db` is on 5.2.18 or later and has every item in the add-on `scripts/data-patches/agd-7.3.json`; then the add-on is deleted. *(Checked 2026-12-26: `npm view genshin-db version` said 5.2.18 and `npm install --save-dev genshin-db@^5.2.18` installed it. A `node -e` script compared every add-on entry with it: 2 characters, talents and constellations, 3 weapons, 2 artifact sets, 11 materials including Kristallfold, 2 recipes and 5 stat blocks, none missing. Every value the site reads matched; only the talent and constellation internal IDs differ, which the site doesn't use. Add-on deleted.)*
+   - [x] `npm run data:genshin` runs, and the differences in `src/data/genshin/` are explained: no character, weapon, set or material goes missing. Check them with short queries, not by reading the files whole. *(Checked 2026-12-26: ran it, then compared every key with a copy taken before. Nothing went missing. Characters 126, weapons 257, artifact sets 65, planner materials 517 and wish items 375 hold the same values; only the `source` label and the order changed. New in 5.2.18: 9 materials and dishes (Condensed Crystallum, two Remnant Incense Guides, a Stardust Trail sigil, Winterlight Frostpane and four dishes) and 6 enemies. Five of the six `REGION_OVERRIDES` were removed, with `characters.json` identical afterwards; Zibai's stays.)*
+   - [x] The icon and splash scripts are run once only if the new data needs them, and the unit tests pass. *(Checked 2026-12-26: `npm run icons:materials` once saved the 9 new icons; the 47 without one are the same as before. No new weapon, set or character, so no other script ran. Four enemies came off `NOT_IN_GAME_DATA` and `HAND_PICKED`; their icons were already there. Condensed Crystallum went into `NOT_CRAFTABLE` in `crafting.test.ts` (no recipe in the game's table). `npm test` 530/530, `npm run lint`, `npx tsc --noEmit` and `npm run build` pass. On the emulators as `copytest`, after uploading the all-characters sample: Anastasya, Danica and Torrents of Spring showed their names, pictures, talents or passive and materials, and the pages checked with a console trap logged no errors. A fresh Gemini Neon (Medium) review passed every rubric line that applies and found no bugs. `.emulator-data` restored from a backup, 6 files, 0 differences.)*
+   - [x] The AnimeGameData2 credit on the About page and in the README matches what the site still uses. **The user approves the wording first.** *(2026-12-26: the site uses nothing from it now. The user approved the wording. Removed its row from the About page; the README now says only the stopgap script reads it, and no longer calls Anastasya and Danica unreleased. `npm run lint`, `npx tsc --noEmit` and `npm run build` pass, and `/about` on the test build lists genshin-db and no AnimeGameData2.)*
+4. **Three small fixes**
    - [ ] Year in review's browser tab title reads like the other Genshin pages' titles, with "· Genshin · Gacha Savior", and the Wishes tab's title is unchanged. (The plain title in `src/app/genshin/wishes/layout.tsx` stops the pages under it from inheriting the template; the Weapons layout shows the fix.)
    - [ ] The Wishes page no longer imports all of `package.json`: `src/app/genshin/wishes/page.tsx` needs only the version, the built browser files don't contain the dependency list, and a UIGF download still names the right version.
+   - [ ] A character's address works in any capitals: `/genshin/characters/anastasya` shows the same page as `/genshin/characters/Anastasya`, with the right name in the heading and tab title and your own build if you own them. One helper turns the address into the proper spelling for both the page and the title, with a unit test. The address bar isn't rewritten. (Found 2026-12-26 during step 3; older than 7.3.)
 5. **Fewer image transformations** (Vercel's free plan includes 5,000; past that, new ones fail and those pictures show their alt text)
    - [ ] Material, artifact and weapon icons (about 1,850 small files, 2 to 7 KB on average) are served as they are (`unoptimized`). Character portraits and splash art are still resized.
    - [ ] On a test build, those icons load from their own file paths, not `/_next/image`, and look the same in light and dark, on phone and computer, with no console errors. They still show offline.
@@ -153,13 +154,25 @@ Tried on copies of `package.json` and the lock file on 2026-12-25; nothing was i
 
 *(2026-12-26: the user tried the test build and said to commit.)*
 
+### Playtest list for the step 3 checkpoint (test build, real account)
+
+- [ ] Log in on `localhost:3000`. Your characters, weapons and wishes are all there.
+- [ ] On Characters, open Anastasya and Danica. Names, pictures and talents show, and materials too if you own them.
+- [ ] On Weapons, open Torrents of Spring, Silverdawn or Blazing Lionfang if you have one. Name, picture and passive show.
+- [ ] Open the Materials tab. Nothing is missing that you had before.
+- [ ] Open About and scroll to Credits. AnimeGameData2 is gone, and the other rows read as before.
+
+*(2026-12-26: Claude walked these pages in the tab the user had logged in to, opening pages only. Names, pictures and text showed, no picture was broken, the console logged no errors, and About no longer lists AnimeGameData2. The user then said to commit.)*
+
 ### Handoff notes (2026-12-26)
 
 - **Done:** step 1 ("Routine updates") on branch `version-1.7.2` (uncommitted): updated packages via the Git Bash command (`next` and `eslint-config-next` on `16.5.3`, `genshin-db` stayed on `5.2.15`, `firebase-tools` on `15.40.0`, `hono` on `4.13.28`; `npm audit` 19: 14 moderate, 5 high), set `experimental: { agentUpgrade: false }` in `next.config.mjs`, passed lint/tsc/530 tests/build, verified Radix menus/dialogs/tabs/selects on the emulators (light/dark, phone/tablet/desktop, reduced motion, 0 console errors), and ran a fresh Claude Sonnet 5.6 (Medium) review. All servers stopped and ports verified free.
 - **Done:** step 2 (`firebase-tools` 16.0.1, Java 25.0.5.1, `npm audit` 11: 7 moderate, 4 high). `RELEASE.md` and the README's Java line are updated. Saved emulator data was restored from the backup. All servers stopped.
-- **Next:** step 3 (Genshin 7.3 data from `genshin-db`). `genshin-db` 5.2.18 is out (2026-12-23, checked 2026-12-26), so it can start. First check that it has every item in the add-on. The user approves any credit wording first.
+- **Done:** step 3 (`genshin-db` 5.2.18, 7.3 add-on deleted), committed on `version-1.7.2` on 2026-12-26 after the user's test build. Nothing pushed.
 - **Stopping the emulators:** stopping a background task left the emulator and dev server processes running. Check the ports and end what's still listening.
-- **Git:** on branch `version-1.7.2`. Steps 1 and 2 are committed there on top of `83b3a4b` (2026-12-26). Nothing pushed, merged or deployed.
+- **Git:** on branch `version-1.7.2`. Steps 1-3 are committed there on top of `83b3a4b` (2026-12-26). Nothing pushed, merged or deployed.
+- **Next:** step 4 (three small fixes), only when the user says.
+- **Decided 2026-12-26:** the user approved a release-note layout for all projects (`project-habits` → `references/releases.md`, no "Full Changelog" link); use it at step 6. Published releases stay as they are. The lowercase address fix joined step 4.
 - **Old sites:** `gachasavior` and `Gacha-Savior-App` are archived on GitHub and their Vercel projects are deleted. Keep the Firebase project they shared, because the live site uses it.
 - **Don't run** `npm audit fix --force`.
 - **At the release** (the user's preferences from 1.7.1): show the release notes before publishing them, and for a security fix deploy first, then push, so the live site is fixed before the code is public.

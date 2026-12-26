@@ -63,11 +63,7 @@ function wikiIcon(name) {
 // A variant takes its base enemy's icon. Drop an entry once genshin-db has the
 // enemy (endgame.test.ts says when).
 const HAND_PICKED = {
-  "Chimeric Crocohoof": "UI_MonsterIcon_Chimera_CrocodileBoar",
-  "Chimeric Skorp": "UI_MonsterIcon_Chimera_ScorpionChicken",
-  "Icebound Reflection": "UI_MonsterIcon_Crystalian_01",
   "Veteran Arithmetic Enhancer Mek": "UI_MonsterIcon_MachinaIustitia_Pylon",
-  Wavebinder: "UI_MonsterIcon_Volkodlak_Whale",
   "Battle-Hardened Prism Slime": wikiIcon("Prism Slime"),
 };
 const normalize = (s) => s.toLowerCase().replace(/[^a-z0-9]/g, "");

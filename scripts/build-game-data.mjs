@@ -108,11 +108,6 @@ console.log(`Wrote details for ${Object.keys(weaponDetails).length} weapons.${no
 const characters = {};
 // Regions the game data leaves empty, picked by the site owner.
 const REGION_OVERRIDES = {
-  alyosha: "Snezhnaya",
-  odette: "Snezhnaya",
-  sandrone: "Snezhnaya",
-  vesna: "Snezhnaya",
-  vodyanitsa: "Snezhnaya",
   zibai: "Liyue",
 };
 for (const name of db.characters("names", { matchCategories: true })) {

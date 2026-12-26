@@ -26,11 +26,7 @@ const enemyNames = new Set<string>(readJson("src/data/genshin/enemyNames.json").
  * fails, so the list shrinks as genshin-db catches up.
  */
 const NOT_IN_GAME_DATA: Record<string, string> = {
-  "Battle-Hardened Prism Slime": "an Abyss variant; genshin-db 5.2.15 has no Prism Slime",
-  Wavebinder: "newer than genshin-db 5.2.15",
-  "Chimeric Crocohoof": "probably too new (6.x or 7.x): genshin-db 5.2.15 has no enemy close to this name",
-  "Chimeric Skorp": "probably too new (6.x or 7.x): genshin-db 5.2.15 has no enemy close to this name",
-  "Icebound Reflection": "probably too new (6.x or 7.x): genshin-db 5.2.15 has no enemy close to this name",
+  "Battle-Hardened Prism Slime": "an Abyss variant; genshin-db 5.2.18 has no Prism Slime",
   "Veteran Arithmetic Enhancer Mek": "a Theater variant of Arithmetic Enhancer Mek",
 };
 

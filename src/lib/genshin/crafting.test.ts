@@ -235,7 +235,7 @@ const NOT_CRAFTABLE = [
   ...["fragmentsofinnocence", "glowinggem", "goldenstrings", "martensomnifix", "ointmentofsight"],
   ...["originalfishointment", "parasoltalcum", "plumeofthechangingwinds", "refinedheart", "shuttleofodara"],
   ...["smolderingphosphorescentflame", "superduperinvincibleshiningsparklymagiccrystal", "surgingsacredchalice"],
-  ...["teascentedtassel", "theseassilentshade", "thevisiblewinds", "unfadingsilkygrace"],
+  ...["teascentedtassel", "theseassilentshade", "thevisiblewinds", "unfadingsilkygrace", "condensedcrystallum"],
 ];
 
 // Planner materials too new for genshin-db's material list, with no recipe.

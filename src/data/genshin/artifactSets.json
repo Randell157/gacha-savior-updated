@@ -1,5 +1,5 @@
 {
-  "source": "genshin-db 5.2.15 + AnimeGameData2 7.3",
+  "source": "genshin-db 5.2.18",
   "sets": {
     "adaycarvedfromrisingwinds": {
       "name": "A Day Carved From Rising Winds",
@@ -96,6 +96,18 @@
       "version": "2.0",
       "twoPiece": "Energy Recharge +20%",
       "fourPiece": "Increases Elemental Burst DMG by 25% of Energy Recharge. A maximum of 75% bonus DMG can be obtained in this way."
+    },
+    "empyreansojourn": {
+      "name": "Empyrean Sojourn",
+      "version": "7.3",
+      "twoPiece": "Energy Recharge +20%.",
+      "fourPiece": "Increases the equipping character's Elemental Skill and Elemental Burst DMG by 25%.\nThis may gain completely new blessings once the Xiao Lanterns rise high in the sky once more..."
+    },
+    "epochaladvent": {
+      "name": "Epochal Advent",
+      "version": "7.3",
+      "twoPiece": "ATK +18%.",
+      "fourPiece": "The equipping character gains 1 Starspark when they use an Elemental Skill, Elemental Burst, or perform a Normal Attack. Up to 2 Starsparks can be held at once. The equipping character gains Undying Radiance while holding at least 1 Starspark. This effect increases the CRIT Rate of their Cryo DMG by 20%, with an additional 20% CRIT Rate if that DMG is Stellar Glimmer reaction DMG. The equipping character loses 1 Starspark every 3s while on the field. Undying Radiance ends when all Starsparks are extinguished."
     },
     "finaleofthedeepgalleries": {
       "name": "Finale of the Deep Galleries",
@@ -378,18 +390,6 @@
       "version": "1.0",
       "twoPiece": "Increases Elemental Mastery by 80.",
       "fourPiece": "Increases Charged Attack DMG by 35% if the character uses a Catalyst or a Bow."
-    },
-    "epochaladvent": {
-      "name": "Epochal Advent",
-      "version": "7.3",
-      "twoPiece": "ATK +18%.",
-      "fourPiece": "The equipping character gains 1 Starspark when they use an Elemental Skill, Elemental Burst, or perform a Normal Attack. Up to 2 Starsparks can be held at once. The equipping character gains Undying Radiance while holding at least 1 Starspark. This effect increases the CRIT Rate of their Cryo DMG by 20%, with an additional 20% CRIT Rate if that DMG is Stellar Glimmer reaction DMG. The equipping character loses 1 Starspark every 3s while on the field. Undying Radiance ends when all Starsparks are extinguished."
-    },
-    "empyreansojourn": {
-      "name": "Empyrean Sojourn",
-      "version": "7.3",
-      "twoPiece": "Energy Recharge +20%.",
-      "fourPiece": "Increases the equipping character's Elemental Skill and Elemental Burst DMG by 25%.\nThis may gain completely new blessings once the Xiao Lanterns rise high in the sky once more..."
     }
   }
 }
