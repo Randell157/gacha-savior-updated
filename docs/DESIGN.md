@@ -60,7 +60,7 @@ Each phase builds on the one before it. Phase 2 comes first so later phases buil
 | 12 | Version 1.7: code cleanup with `/simplify` (and a Ponytail trial), a text pass with the `humanizer` skill, Planner speed, showcase fixes, About and Features pages | 11 | **Done** (2026-12-25, released as v1.7.0) |
 | 1.7.1 | Fixes: stricter wish and Excel imports, safer name lookups, the Wishes links | 12 | **Done** (2026-12-25, released as v1.7.1) |
 | 1.7.2 | Package updates: Next.js 16.5.3, `firebase-tools` 16, Genshin 7.3 data from `genshin-db`, small fixes, unoptimized small icons | 1.7.1 | **Done** (2026-12-26, released as v1.7.2) |
-| 13 | Version 1.8 ("The Onslaught & Guide Update"): enemy icons without resizing, Excel reader limit + tests, small UI polish + Features card icons, local specialties by region, Stygian Onslaught on Endgame, quick website tutorial for new players | 1.7.2 | Planned (not started) |
+| 13 | Version 1.8 ("The Onslaught & Guide Update"): enemy icons without resizing, Excel reader limit + tests, small UI polish + Features card icons, local specialties by region, Stygian Onslaught on Endgame, quick website tutorial for new players | 1.7.2 | In progress (step 1 of 8 done) |
 
 ---
 
@@ -70,7 +70,7 @@ Finished phases (Phase 0 through Phase 12 and version 1.7.2, including patch ver
 
 ## Phase 13: Version 1.8 ("The Onslaught & Guide Update")
 
-Planned 2026-12-26 on a new local branch `phase-13` (not created yet). **Goal:** finish the third Endgame mode (Stygian Onslaught), polish small visual rough edges, group Local specialties by region, and add a short tutorial last so new players see every finished tab cleanly.
+Planned 2026-12-26 on the local branch `phase-13` (created from `main` on 2026-12-26). **Goal:** finish the third Endgame mode (Stygian Onslaught), polish small visual rough edges, group Local specialties by region, and add a short tutorial last so new players see every finished tab cleanly.
 
 ### Decisions for Phase 13
 
@@ -91,12 +91,21 @@ Planned 2026-12-26 on a new local branch `phase-13` (not created yet). **Goal:**
 
 Serve the ~20 icons in `public/enemy-icons/` directly (matching 1.7.2's `src/lib/smallIcons.ts`), so existing Endgame icons and Stygian Onslaught's new boss icons skip Vercel's image transformations.
 
-- [ ] Add `enemy-icons` to `isSmallIcon` in `src/lib/smallIcons.ts`, use it in `EndgameParts.tsx` (keeping dimensions and alt text intact), and add a test case in `smallIcons.test.ts`.
-- [ ] Update `docs/ARCHITECTURE.md` (Endgame enemy icons note) in the same change.
-- [ ] Checked on the emulators (light/dark, desktop/tablet/phone, zero console errors) and offline cache behavior verified.
-- [ ] Fresh reviewer passes against `docs/REVIEW_RUBRIC.md`.
-- [ ] `npm run lint`, `npx tsc --noEmit`, `npm test`, and `npm run build` pass.
-- [ ] **User checks the local test build and approves the commit.**
+- [x] Add `enemy-icons` to `isSmallIcon` in `src/lib/smallIcons.ts`, use it in `EndgameParts.tsx` (keeping dimensions and alt text intact), and add a test case in `smallIcons.test.ts`. *(Checked 2026-12-26: both tests in `smallIcons.test.ts` pass. On the page the 17 icons shown are 32×32 inside the border, with empty alt text as before.)*
+- [x] Update `docs/ARCHITECTURE.md` (Endgame enemy icons note) in the same change. *(Checked 2026-12-26: the Endgame note and "Which images are resized" both say enemy icons are served as they are.)*
+- [x] Checked on the emulators (light/dark, desktop/tablet/phone, zero console errors) and offline cache behavior verified. *(Checked 2026-12-26 with headless Chrome. Dev server on port 3200: 6 combinations of theme and width, both Show views, 0 console errors, 0 broken icons, no sideways scroll. Only the Abyss view draws enemy icons. Production emulator build: requests go to `/enemy-icons/*.webp`, none to `/_next/image`. With the server stopped and the browser's HTTP cache cleared, all 17 loaded from the service worker.)*
+- [x] Fresh reviewer passes against `docs/REVIEW_RUBRIC.md`. *(2026-12-26, Gemini Helium Medium, 1 round: pass, no bugs or rule breaks. It re-ran lint, type check and 541 tests.)*
+- [x] `npm run lint`, `npx tsc --noEmit`, `npm test`, and `npm run build` pass. *(2026-12-26: lint and type check clean, 541/541 tests, real Firebase build passes.)*
+- [x] **User checks the local test build and approves the commit.** *(2026-12-26: "Everything looks good. Go ahead and commit.")*
+
+**Playtest list** (test build on `localhost:3000`):
+
+- [x] Open Endgame and pick Spiral Abyss. Every enemy that had a picture still has one, sharp and in its box. *(User, 2026-12-26: good.)*
+- [x] Switch between light and dark. The pictures look the same as before in both. *(User, 2026-12-26: good.)*
+- [x] Make the window phone-narrow (or use your phone's view in the browser tools). Pictures and names still line up. *(User, 2026-12-26: good.)*
+- [x] Scroll down to Floor 12. Pictures show up as you scroll, with no broken or empty boxes. *(User, 2026-12-26: good.)*
+
+**Recent decisions (2026-12-26):** Step 2 runs on Gemini Neon (Medium) in a new thread, so Claude reviews it. Only the Spiral Abyss view draws enemy icons, so Stygian's boss icons need their own check in step 6.
 
 ### Step 2: Excel reader limit + unit tests
 

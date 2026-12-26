@@ -8,6 +8,7 @@ import { getCharacterDetails } from "@/lib/genshin/characterDetails";
 import type { Enemy, EndgameCharacter } from "@/lib/genshin/endgame";
 import { itemKey } from "@/lib/genshin/itemKey";
 import { getCharacterPortrait, getCharacterRarity, rarityEdge } from "@/lib/genshinCharacters";
+import { isSmallIcon } from "@/lib/smallIcons";
 import { cn, formatCharacterDisplayName, ownEntry } from "@/lib/utils";
 
 // The parts both Endgame views share (Phase 11 step 5, `.mockups/endgame.html`
@@ -40,11 +41,12 @@ export function Label({ as: Tag = "h3", children, className }: { as?: "h3" | "h4
 /** One enemy: its icon (or a diamond when the site has none) and name, with a count above one. */
 function EnemyLine({ enemy }: { enemy: Enemy }) {
   const id = itemKey(enemy.name);
+  const src = `/enemy-icons/${id}.webp`;
   return (
     <li className="flex items-center gap-2 py-0.5">
       <span className="relative h-[34px] w-[34px] shrink-0 overflow-hidden rounded-br-[6px] border border-line bg-art">
         {ICONS.has(id) ? (
-          <Image src={`/enemy-icons/${id}.webp`} alt="" fill sizes="34px" className="object-contain" />
+          <Image src={src} alt="" fill sizes="34px" unoptimized={isSmallIcon(src)} className="object-contain" />
         ) : (
           <span aria-hidden="true" className="ornament diamond absolute left-[calc(50%-3.5px)] top-[calc(50%-3.5px)]" />
         )}

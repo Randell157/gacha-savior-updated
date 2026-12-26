@@ -7,8 +7,8 @@ import { isSmallIcon } from "./smallIcons.ts";
 /** The site address of the first file in a folder of public/. */
 const firstIn = (folder: string) => `/${folder}/${readdirSync(new URL(`../../public/${folder}`, import.meta.url))[0]}`;
 
-it("serves weapon, artifact and material icons as they are", () => {
-  for (const folder of ["weapon-icons", "artifact-icons", "material-icons"]) {
+it("serves weapon, artifact, material and enemy icons as they are", () => {
+  for (const folder of ["weapon-icons", "artifact-icons", "material-icons", "enemy-icons"]) {
     assert.equal(isSmallIcon(firstIn(folder)), true, folder);
   }
 });
