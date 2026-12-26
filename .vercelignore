@@ -16,6 +16,8 @@ build
 
 # Local data, logs and tool output
 .emulator-data
+firebase-export-*
+.agd-cache
 *-debug.log
 npm-debug.log*
 coverage

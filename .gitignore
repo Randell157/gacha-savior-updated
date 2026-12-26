@@ -42,6 +42,7 @@ next-env.d.ts
 
 # Firebase emulator data and logs
 .emulator-data/
+firebase-export-*/
 *-debug.log
 
 .vercel

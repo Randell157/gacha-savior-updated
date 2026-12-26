@@ -19,7 +19,7 @@ Read [CLAUDE.md](CLAUDE.md) for this repository's commands, architecture map, de
 - **Every step has "finished when" boxes in `docs/DESIGN.md`.** Tick one only after checking it, and write in the box what proved it. A fresh reviewer checks the step against `docs/REVIEW_RUBRIC.md` before it's reported as finished.
 - **Ask before planning.** Before writing a new phase or step into `docs/DESIGN.md`, ask the owner questions until nothing in it is a guess.
 - **Keep docs current in the same change:** `CLAUDE.md`, `docs/ARCHITECTURE.md`, and README credits for anything made by someone else.
-- Leave the Next.js blocks in this file unstaged when committing.
+- Keep the already-committed `nextjs-agent-rules` block; leave any new Next.js blocks in this file unstaged when committing.
 
 ### Picking up where another tool left off
 

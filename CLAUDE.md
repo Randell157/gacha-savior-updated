@@ -32,10 +32,10 @@ npm test             # unit tests, about a second
 npm run build        # production build
 npm run test:e2e     # end-to-end tests; stop the dev server and emulators first
 npm run migrate:usernames [-- --apply]       # LIVE project; dry run without --apply (:emu for the emulator)
-npx firebase deploy --only firestore:rules   # publish firestore.rules (needs `npx firebase login`)
+npx firebase deploy --only firestore:rules   # publish firestore.rules (needs `npx firebase login`; if the CLI hits 403, paste into the Firebase console)
 ```
 
-After a game patch, run `npm run data:genshin` first, then `icons:weapons`, `icons:artifacts`, `icons:materials`, `images:splash`, `data:test-export` and `data:test-wishes`. Run `icons:enemies` after adding an Abyss cycle or Theater season. While genshin-db lags behind a patch, `node scripts/build-agd-patch.mjs [--check]` gets the new items from AnimeGameData2, at most one fetch a day.
+After a game patch, run `npm run data:genshin` first, then `icons:weapons`, `icons:artifacts`, `icons:materials`, `images:splash`, `data:test-export` and `data:test-wishes`. Run `icons:enemies` after adding an Abyss cycle or Theater season. While genshin-db lags behind a patch, download the AnimeGameData2 files into `.agd-cache/` once by hand (at most one fetch a day), then run `node scripts/build-agd-patch.mjs [--check]` to build the local add-on.
 
 - **Use the emulators for anything that signs in or writes data.** They run under the demo project `demo-gachasavior`, which can't reach the real one.
 - **Unit tests:** add cases when a tested module's behavior changes. Import with the `.ts` extension and keep tested code free of `@/` imports, since plain Node can't resolve them.
