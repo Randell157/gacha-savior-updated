@@ -136,3 +136,20 @@ test("the two sample exports, 2024 then 2026", () => {
 test("a character the last upload didn't have is new, whatever its key", () => {
   assert.deepEqual(uploadChanges(data([char("Furina")]), data([char("Furina"), char("constructor")])).newCharacters, ["constructor"]);
 });
+
+test("two Travelers: the same upload twice lists nothing", () => {
+  const upload = data(
+    [char("Traveler"), char("TravelerPyro")],
+    [weapon("DullBlade", { location: "Traveler" })],
+    [piece({ location: "Traveler" })]
+  );
+  assert.equal(noUploadChanges(uploadChanges(upload, structuredClone(upload))), true);
+});
+
+test("gear spelled in other capitals than its character still counts", () => {
+  const changes = uploadChanges(
+    data([char("HuTao")]),
+    data([char("HuTao")], [weapon("DullBlade", { location: "Hutao" })])
+  );
+  assert.deepEqual(changes.characters, [{ key: "HuTao", changes: [{ kind: "newWeapon", key: "DullBlade" }] }]);
+});

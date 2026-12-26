@@ -1,4 +1,5 @@
 import { critValue, roundCv } from "./artifactScore.ts";
+import { buildEquipmentIndex } from "./equipment.ts";
 import { ownEntry } from "../utils.ts";
 import type { GenshinData, GoodArtifact, GoodCharacter, GoodWeapon } from "./types.ts";
 
@@ -186,10 +187,10 @@ function entryFor(
 /** Every owned character's build in an upload, small enough to keep beside the next one. */
 export function snapshotBuilds(data: GenshinData): BuildSnapshot {
   const snapshot: BuildSnapshot = {};
+  const equipment = buildEquipmentIndex(data);
   for (const char of data.characters) {
-    const weapon = data.weapons.find((w) => w.location === char.key);
-    const pieces = data.artifacts.filter((a) => a.location === char.key);
-    snapshot[char.key] = entryFor(char, weapon, pieces);
+    const gear = equipment.get(char.key);
+    snapshot[char.key] = entryFor(char, gear?.weapon, gear?.artifacts ?? []);
   }
   return snapshot;
 }
@@ -257,9 +258,8 @@ export function buildChanges(
  */
 export function fillOrder(data: GenshinData, by: "cv" | "level"): string[] {
   const talentSum = (c: GoodCharacter) => (c.talent ? c.talent.auto + c.talent.skill + c.talent.burst : 0);
-  const cv = new Map(
-    data.characters.map((c) => [c.key, totalCritValue(data.artifacts.filter((a) => a.location === c.key))])
-  );
+  const equipment = buildEquipmentIndex(data);
+  const cv = new Map(data.characters.map((c) => [c.key, totalCritValue(equipment.get(c.key)?.artifacts ?? [])]));
   return [...data.characters]
     .sort((a, b) =>
       by === "cv" ? cv.get(b.key)! - cv.get(a.key)! : b.level - a.level || talentSum(b) - talentSum(a)

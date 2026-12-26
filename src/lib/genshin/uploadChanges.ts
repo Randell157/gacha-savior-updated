@@ -1,4 +1,5 @@
 import { buildChanges, snapshotBuilds, type BuildChange } from "./showcaseBuild.ts";
+import { buildEquipmentIndex } from "./equipment.ts";
 import { ownEntry } from "../utils.ts";
 import type { GenshinData, GoodArtifact } from "./types.ts";
 
@@ -125,11 +126,11 @@ const isTravelerKey = (key: string | undefined) => !!key && /^Traveler/.test(key
 /**
  * Exports name the Traveler differently ("TravelerAnemo" in older GOOD files,
  * "Traveler" in newer ones), so the previous upload's Traveler takes the new
- * upload's key before comparing.
+ * upload's key before comparing. A file with several Travelers keeps their keys.
  */
 function alignTraveler(previous: GenshinData, next: GenshinData): GenshinData {
-  const key = next.characters.find((c) => isTravelerKey(c.key))?.key;
-  if (!key) return previous;
+  const [key, ...others] = next.characters.map((c) => c.key).filter(isTravelerKey);
+  if (!key || others.length) return previous;
   const rename = <T extends { location?: string }>(item: T): T =>
     isTravelerKey(item.location) ? { ...item, location: key } : item;
   return {
@@ -144,6 +145,7 @@ function alignTraveler(previous: GenshinData, next: GenshinData): GenshinData {
 export function uploadChanges(earlier: GenshinData, next: GenshinData): UploadChanges {
   const previous = alignTraveler(earlier, next);
   const snapshot = snapshotBuilds(previous);
+  const equipment = buildEquipmentIndex(next);
   const nextKeys = new Set(next.characters.map((c) => c.key));
   const newCharacters: string[] = [];
   const characters: CharacterChanges[] = [];
@@ -152,9 +154,8 @@ export function uploadChanges(earlier: GenshinData, next: GenshinData): UploadCh
       newCharacters.push(char.key);
       continue;
     }
-    const weapon = next.weapons.find((w) => w.location === char.key);
-    const pieces = next.artifacts.filter((a) => a.location === char.key);
-    const changes = buildChanges(snapshot, char, weapon, pieces);
+    const gear = equipment.get(char.key);
+    const changes = buildChanges(snapshot, char, gear?.weapon, gear?.artifacts ?? []);
     if (changes.length) characters.push({ key: char.key, changes });
   }
   const weapons = weaponDiff(
