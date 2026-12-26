@@ -1,6 +1,6 @@
 import { getCharacterDetails, getCharacterRoles } from "@/lib/genshin/characterDetails";
 import type { GenshinData, GoodCharacter } from "@/lib/genshin/types";
-import { favoritesFirst, tagCounts, type CharacterNotes } from "@/lib/genshin/characterNotes";
+import { favoritesFirst, noteOf, tagCounts, type CharacterNotes } from "@/lib/genshin/characterNotes";
 import { GENSHIN_CHARACTERS, rosterKey } from "@/lib/genshinCharacters";
 import { compareVersions, formatCharacterDisplayName } from "@/lib/utils";
 
@@ -157,7 +157,7 @@ function sortRoster(
     if (choices.ownedFilter === "unowned" && character.owned) return false;
     if (choices.ownedFilter === "favorites" && !isFavorite(character)) return false;
     if (query && !formatCharacterDisplayName(character.key).toLowerCase().includes(query)) return false;
-    return matchesCharacterFilters(character, choices.filters, character.owned ? notes[character.owned.key]?.tags : []);
+    return matchesCharacterFilters(character, choices.filters, character.owned ? noteOf(notes, character.owned.key)?.tags : []);
   });
 
   const byName = (a: { key: string }, b: { key: string }) =>

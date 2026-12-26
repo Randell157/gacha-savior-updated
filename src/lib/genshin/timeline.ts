@@ -1,6 +1,7 @@
 import { roundCv } from "./artifactScore.ts";
 import { buildEquipmentIndex } from "./equipment.ts";
 import { totalCritValue } from "./showcaseBuild.ts";
+import { ownEntry } from "../utils.ts";
 import type { GenshinData } from "./types.ts";
 
 // The Timeline tab's data: one small summary point per upload, kept in
@@ -214,7 +215,7 @@ export function capTimeline(
       const merge = (a: string[], b: string[]) => [...new Set([...a, ...b])];
       // A constellation seen earlier is still owned by the next upload, so the higher one stays.
       const constellations = { ...gone.added.constellations };
-      for (const [k, n] of Object.entries(next.added?.constellations ?? {})) constellations[k] = Math.max(n, constellations[k] ?? 0);
+      for (const [k, n] of Object.entries(next.added?.constellations ?? {})) constellations[k] = Math.max(n, ownEntry(constellations, k) ?? 0);
       next.added = makeAdded(
         merge(gone.added.characters, next.added?.characters ?? []),
         merge(gone.added.weapons, next.added?.weapons ?? []),

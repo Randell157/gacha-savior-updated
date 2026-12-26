@@ -177,3 +177,7 @@ test("ownedPicks empties slots whose character isn't in the upload, and keeps th
   assert.deepEqual(ownedPicks(picks, []), [null, null, null, null]);
   assert.deepEqual(picks, ["Furina", null, "Bennett", "HuTao"]);
 });
+
+test("a character with no earlier build is new, whatever its key", () => {
+  assert.deepEqual(buildChanges(snapshotBuilds(data([char("Furina")])), char("constructor"), undefined, []), [{ kind: "new" }]);
+});

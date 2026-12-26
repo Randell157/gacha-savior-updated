@@ -10,6 +10,7 @@ import { NOT_CONFIRMED, OFFLINE_TYPING } from "@/lib/offline";
 import {
   allTags,
   NO_NOTE,
+  noteOf,
   NOTE_MAX,
   presetSuggestions,
   sameTag,
@@ -41,7 +42,7 @@ export default function CharacterNotes({ characterKey, name }: { characterKey: s
   const { data, characterNotes, setCharacterNotes } = useGenshinData();
   // Only characters in the upload count toward the tag limit and the suggestions.
   const owned = useMemo(() => new Set((data?.characters ?? []).map((c) => c.key)), [data]);
-  const saved = characterNotes[characterKey] ?? NO_NOTE;
+  const saved = noteOf(characterNotes, characterKey) ?? NO_NOTE;
   const [editing, setEditing] = useState(false);
   const [note, setNote] = useState("");
   const [tags, setTags] = useState<string[]>([]);

@@ -3,16 +3,46 @@
  * An .xlsx is a zip of XML files; this unzips with the browser's (and Node's)
  * built-in DecompressionStream, so no library is needed. It reads text and
  * numbers only: no formulas, dates or styles, and no zip64 (files over 4 GB).
+ * A file over the limits below is refused, so one can't use up the tab's memory.
  */
+
+/** Far more than a wish history needs: 1,200 wishes make a file of about 50 KB. */
+export const MAX_XLSX_BYTES = 10 * 1024 * 1024;
+/** The XML inside, unpacked, all files together. */
+const MAX_UNPACKED_BYTES = 50 * 1024 * 1024;
+const MAX_SHEETS = 50;
+const MAX_COLUMNS = 100;
+/** All sheets together, counting each row too, and the empty cells before its last one. */
+const MAX_CELLS = 2_000_000;
+/** The text of all cells together. A shared text counts each time a cell uses it. */
+const MAX_TEXT = 50_000_000;
 
 export type Sheets = Record<string, string[][]>;
 
 const u16 = (b: Uint8Array, i: number) => b[i] | (b[i + 1] << 8);
 const u32 = (b: Uint8Array, i: number) => (u16(b, i) | (u16(b, i + 2) << 16)) >>> 0;
 
-async function inflate(data: Uint8Array): Promise<Uint8Array> {
+/** Unpacks one file, stopping as soon as it passes `limit` bytes. */
+async function inflate(data: Uint8Array, limit: number): Promise<Uint8Array> {
   const stream = new Blob([data as BlobPart]).stream().pipeThrough(new DecompressionStream("deflate-raw"));
-  return new Uint8Array(await new Response(stream).arrayBuffer());
+  const reader = stream.getReader();
+  const chunks: Uint8Array[] = [];
+  let size = 0;
+  for (let read = await reader.read(); !read.done; read = await reader.read()) {
+    size += read.value.length;
+    if (size > limit) {
+      await reader.cancel();
+      throw new Error("the workbook is too big");
+    }
+    chunks.push(read.value);
+  }
+  const out = new Uint8Array(size);
+  let at = 0;
+  for (const chunk of chunks) {
+    out.set(chunk, at);
+    at += chunk.length;
+  }
+  return out;
 }
 
 /** The files in a zip, by path. */
@@ -29,6 +59,7 @@ async function unzip(bytes: Uint8Array): Promise<Map<string, string>> {
   let at = u32(bytes, end + 16);
   const decoder = new TextDecoder();
   const files = new Map<string, string>();
+  let room = MAX_UNPACKED_BYTES;
   for (let n = 0; n < count; n++) {
     if (u32(bytes, at) !== 0x02014b50) throw new Error("broken zip directory");
     const method = u16(bytes, at + 10);
@@ -42,8 +73,11 @@ async function unzip(bytes: Uint8Array): Promise<Map<string, string>> {
     if (size === 0xffffffff || local === 0xffffffff) throw new Error("zip64 isn't supported");
     const start = local + 30 + u16(bytes, local + 26) + u16(bytes, local + 28);
     const raw = bytes.subarray(start, start + size);
-    if (method === 0) files.set(name, decoder.decode(raw));
-    else if (method === 8) files.set(name, decoder.decode(await inflate(raw)));
+    if (method !== 0 && method !== 8) continue;
+    const content = method === 0 ? raw : await inflate(raw, room);
+    room -= content.length;
+    if (room < 0) throw new Error("the workbook is too big");
+    files.set(name, decoder.decode(content));
   }
   return files;
 }
@@ -56,41 +90,95 @@ const unescape = (s: string) =>
     .replace(/&apos;/g, "'")
     .replace(/&#(\d+);/g, (_, n) => String.fromCodePoint(Number(n)))
     .replace(/&amp;/g, "&");
-const texts = (xml: string) => [...xml.matchAll(/<t(?:\s[^>]*)?>([\s\S]*?)<\/t>/g)].map((t) => unescape(t[1])).join("");
+
+/**
+ * Every `<tag>` in the XML, in order, for tags that never hold themselves; `inner`
+ * is null for `<tag/>`. It moves only forward and stops at a tag that never closes,
+ * so a broken file can't make it read the same text over and over, as a pattern would.
+ */
+function* elements(xml: string, tag: string): Generator<{ attrs: string; inner: string | null }> {
+  const close = `</${tag}>`;
+  let at = 0;
+  for (;;) {
+    const start = xml.indexOf(`<${tag}`, at);
+    if (start < 0) return;
+    const name = start + tag.length + 1;
+    // "<c" also starts "<col".
+    if (!/[\s/>]/.test(xml.charAt(name))) {
+      at = name;
+      continue;
+    }
+    const open = xml.indexOf(">", name);
+    if (open < 0) return;
+    if (xml[open - 1] === "/") {
+      yield { attrs: xml.slice(name, open - 1), inner: null };
+      at = open + 1;
+      continue;
+    }
+    const end = xml.indexOf(close, open);
+    if (end < 0) return;
+    yield { attrs: xml.slice(name, open), inner: xml.slice(open + 1, end) };
+    at = end + close.length;
+  }
+}
+
+const texts = (xml: string) => Array.from(elements(xml, "t"), (t) => unescape(t.inner ?? "")).join("");
 const column = (ref: string) => [...ref.replace(/\d+/g, "")].reduce((n, c) => n * 26 + c.charCodeAt(0) - 64, 0) - 1;
 
-/** Every sheet's rows, by sheet name. Missing cells are empty strings. */
+/** Every sheet's rows, by sheet name. Missing cells are empty strings. Throws when the file is over a limit. */
 export async function readXlsx(bytes: Uint8Array): Promise<Sheets> {
+  if (bytes.length > MAX_XLSX_BYTES) throw new Error("the workbook is too big");
   const files = await unzip(bytes);
   const workbook = files.get("xl/workbook.xml");
   const rels = files.get("xl/_rels/workbook.xml.rels");
   if (!workbook || !rels) throw new Error("not an Excel workbook");
-  const shared = [...(files.get("xl/sharedStrings.xml") ?? "").matchAll(/<si>([\s\S]*?)<\/si>/g)].map((m) => texts(m[1]));
+  const shared = Array.from(elements(files.get("xl/sharedStrings.xml") ?? "", "si"), (si) => texts(si.inner ?? ""));
   const targets = new Map(
-    [...rels.matchAll(/<Relationship\s[^>]*>/g)].map((m) => [
-      m[0].match(/Id="([^"]+)"/)?.[1],
-      m[0].match(/Target="([^"]+)"/)?.[1]?.replace(/^\/?(xl\/)?/, "xl/"),
+    Array.from(elements(rels, "Relationship"), ({ attrs }) => [
+      attrs.match(/Id="([^"]+)"/)?.[1],
+      attrs.match(/Target="([^"]+)"/)?.[1]?.replace(/^\/?(xl\/)?/, "xl/"),
     ])
   );
 
   const sheets: Sheets = {};
-  for (const m of workbook.matchAll(/<sheet\s[^>]*>/g)) {
-    const name = unescape(m[0].match(/name="([^"]*)"/)?.[1] ?? "");
-    const xml = files.get(targets.get(m[0].match(/r:id="([^"]+)"/)?.[1]) ?? "");
+  let sheetCount = 0;
+  let cellCount = 0;
+  let textLength = 0;
+  const count = (cells: number) => {
+    cellCount += cells;
+    if (cellCount > MAX_CELLS) throw new Error("the workbook has too many cells");
+  };
+  for (const sheet of elements(workbook, "sheet")) {
+    if (++sheetCount > MAX_SHEETS) throw new Error("the workbook has too many sheets");
+    const name = unescape(sheet.attrs.match(/name="([^"]*)"/)?.[1] ?? "");
+    const path = targets.get(sheet.attrs.match(/r:id="([^"]+)"/)?.[1]) ?? "";
+    const xml = files.get(path);
     if (!xml) continue;
-    sheets[name] = [...xml.matchAll(/<row[^>]*>([\s\S]*?)<\/row>/g)].map((row) => {
+    // Each sheet has its own file, so one is never read twice.
+    files.delete(path);
+    const rows: string[][] = [];
+    for (const row of elements(xml, "row")) {
+      count(1);
+      if (row.inner === null) continue;
       const cells: string[] = [];
-      for (const c of row[1].matchAll(/<c\s([^>]*?)(?:\/>|>([\s\S]*?)<\/c>)/g)) {
-        const attrs = c[1];
-        const inner = c[2] ?? "";
+      for (const { attrs, inner } of elements(row.inner, "c")) {
+        count(1);
         const ref = attrs.match(/r="([A-Z]+\d+)"/)?.[1];
         const index = ref ? column(ref) : cells.length;
+        if (index >= MAX_COLUMNS) throw new Error("the workbook has too many columns");
         const type = attrs.match(/t="(\w+)"/)?.[1];
-        const v = inner.match(/<v>([\s\S]*?)<\/v>/)?.[1];
-        cells[index] = type === "s" ? shared[Number(v)] ?? "" : type === "inlineStr" ? texts(inner) : unescape(v ?? "");
+        const [value] = elements(inner ?? "", "v");
+        const v = value?.inner ?? "";
+        const text = type === "s" ? shared[v ? Number(v) : -1] ?? "" : type === "inlineStr" ? texts(inner ?? "") : unescape(v);
+        textLength += text.length;
+        if (textLength > MAX_TEXT) throw new Error("the workbook has too much text");
+        // The empty cells a gap makes.
+        if (index > cells.length) count(index - cells.length);
+        cells[index] = text;
       }
-      return Array.from(cells, (x) => x ?? "");
-    });
+      rows.push(Array.from(cells, (x) => x ?? ""));
+    }
+    sheets[name] = rows;
   }
   return sheets;
 }

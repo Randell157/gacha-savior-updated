@@ -282,3 +282,13 @@ test("capTimeline keeps the higher constellation when it moves a dropped point's
   ];
   assert.deepEqual(capTimeline(points, 3)[1].added?.constellations, { Furina: 2, Bennett: 1 });
 });
+
+test("capTimeline moves a constellation under any key", () => {
+  const points = [
+    pointOn(0),
+    pointOn(10, { characters: ["Furina"], weapons: [] }),
+    pointOn(11, { characters: [], weapons: [], constellations: { constructor: 1 } as unknown as Record<string, number> }),
+    pointOn(40),
+  ];
+  assert.deepEqual(Object.entries(capTimeline(points, 3)[1].added?.constellations ?? {}), [["constructor", 1]]);
+});

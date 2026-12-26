@@ -132,3 +132,7 @@ test("the two sample exports, 2024 then 2026", () => {
   assert.ok(leveled <= before - removed);
   assert.equal(noUploadChanges(uploadChanges(newer, structuredClone(newer))), true);
 });
+
+test("a character the last upload didn't have is new, whatever its key", () => {
+  assert.deepEqual(uploadChanges(data([char("Furina")]), data([char("Furina"), char("constructor")])).newCharacters, ["constructor"]);
+});

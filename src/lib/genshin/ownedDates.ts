@@ -8,6 +8,7 @@
 
 import { DAY_PATTERN, dayNumber, localDay } from "../dates.ts";
 import { MONTHS } from "../months.ts";
+import { ownEntry } from "../utils.ts";
 import { isTravelerKey } from "./equipment.ts";
 
 /** Character key → the day they were got, "YYYY-MM-DD". The Traveler is always under `TRAVELER`. */
@@ -63,7 +64,7 @@ export function mergeOwnedDates(saved: OwnedDates, incoming: OwnedDates): OwnedD
 
 /** A character's date, by the export key the upload uses (any Traveler key finds the Traveler's). */
 export function ownedDateOf(dates: OwnedDates, key: string): string | undefined {
-  return dates[datesKey(key)];
+  return ownEntry(dates, datesKey(key));
 }
 
 /** The saved dates keyed by the upload's own character keys, for the characters it has. */

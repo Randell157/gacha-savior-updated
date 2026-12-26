@@ -194,3 +194,13 @@ test("two equipped copies with no spare leave the spare column empty, not 0", ()
   const weapons = rowsOf(spreadsheetSheets({ ...input, data: held })[1]);
   assert.deepEqual(weapons.map((w) => w["Spare copies"]), [null, null]);
 });
+
+test("a character with no saved note has an empty one, whatever its key", () => {
+  const [characters] = spreadsheetSheets({
+    ...input,
+    data: { ...input.data, characters: [{ key: "constructor", level: 1, constellation: 0 }] as GenshinData["characters"] },
+  });
+  const [row] = rowsOf(characters);
+  assert.equal(row.Notes, null);
+  assert.equal(row.Tags, null);
+});

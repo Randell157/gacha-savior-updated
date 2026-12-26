@@ -23,7 +23,7 @@ import type { CardIcon } from "@/components/IconCardHeader";
 interface FeatureLink {
   label: string;
   href: string;
-  /** The view the Wishes tab opens on in this tab; a new tab has nothing remembered and goes by `?view=` */
+  /** The view the Wishes tab opens on in this tab. A `?view=` in the address wins over it, in any tab. */
   wishesView?: "history" | "banners" | "savings";
 }
 

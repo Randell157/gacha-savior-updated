@@ -1,8 +1,8 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { crc32, inflateRawSync } from "node:zlib";
-import { columnName, readXlsx, sheetName, writeXlsx } from "./xlsx.ts";
+import { crc32, deflateRawSync, inflateRawSync } from "node:zlib";
+import { columnName, MAX_XLSX_BYTES, readXlsx, sheetName, writeXlsx } from "./xlsx.ts";
 
 const file = (name: string) => new Uint8Array(readFileSync(new URL(`../../public/sample-data/test-account/${name}`, import.meta.url)));
 
@@ -71,6 +71,85 @@ test("sheet names follow Excel's rules and columns are lettered past Z", async (
   assert.deepEqual([0, 25, 26, 51, 52, 701, 702].map(columnName), ["A", "Z", "AA", "AZ", "BA", "ZZ", "AAA"]);
 });
 
+test("readXlsx counts empty rows, repeated cells and repeated text toward its limits", async () => {
+  const small = await writeXlsx([{ name: "S", rows: [["a"]] }]);
+  // Over the limit only when all three kinds count.
+  const part = 700_000;
+  const empty = "<row></row>".repeat(part) + "<row/>".repeat(part) + `<row>${'<c r="A1"/>'.repeat(part)}</row>`;
+  await assert.rejects(readXlsx(withSheetXml(small, empty)), /too many cells/);
+
+  const text = `<c t="inlineStr"><is><t>${"a".repeat(1_000_000)}</t></is></c>`;
+  assert.equal((await readXlsx(withSheetXml(small, `<row>${text.repeat(2)}</row>`))).S[0].length, 2);
+  const shared = withParts(small, (name, data) =>
+    name.startsWith("xl/worksheets/")
+      ? new TextEncoder().encode(`<row>${'<c t="s"><v>0</v></c>'.repeat(51)}</row>`)
+      : name === "xl/sharedStrings.xml"
+        ? new TextEncoder().encode(`<si><t>${"a".repeat(1_000_000)}</t></si>`)
+        : data
+  );
+  await assert.rejects(readXlsx(shared), /too much text/);
+});
+
+test("readXlsx reads each sheet's file once", async () => {
+  const two = await writeXlsx([{ name: "One", rows: [["a"]] }, { name: "Two", rows: [["b"]] }]);
+  const same = withParts(two, (name, data) =>
+    name === "xl/_rels/workbook.xml.rels"
+      ? new TextEncoder().encode(new TextDecoder().decode(data).replaceAll("sheet2.xml", "sheet1.xml"))
+      : data
+  );
+  assert.deepEqual(await readXlsx(same), { One: [["a"]] });
+});
+
+test("readXlsx reads a sheet with unfinished rows, cells or text only once", async () => {
+  // The writer always closes its tags, so the sheet's XML is swapped for one that doesn't.
+  for (const tag of ["row", "c", "v", "t"]) {
+    const filler = `<${tag}>`.repeat(300_000);
+    const xml = tag === "row" ? filler : `<row><c r="A1" t="inlineStr">${tag === "c" ? "</c>" : ""}${filler}</c></row>`;
+    const started = performance.now();
+    const sheets = await readXlsx(withSheetXml(await writeXlsx([{ name: "S", rows: [["a"]] }]), xml));
+    assert.ok(sheets.S.length <= 1, tag);
+    // Normally about 30 ms.
+    assert.ok(performance.now() - started < 5_000, tag);
+  }
+});
+
+/** The same workbook with its one sheet's XML replaced. */
+const withSheetXml = (bytes: Uint8Array, xml: string) =>
+  withParts(bytes, (name, data) => (name.startsWith("xl/worksheets/") ? new TextEncoder().encode(xml) : data));
+
+/** The same workbook with its files changed. The unread styles become the shared texts' file. */
+function withParts(bytes: Uint8Array, change: (name: string, data: Uint8Array) => Uint8Array): Uint8Array {
+  const text = new TextEncoder();
+  const local: Uint8Array[] = [];
+  const directory: Uint8Array[] = [];
+  let offset = 0;
+  const entries = zipEntries(bytes);
+  for (const e of entries) {
+    const path = e.name === "xl/styles.xml" ? "xl/sharedStrings.xml" : e.name;
+    const name = text.encode(path);
+    const data = deflateRawSync(change(path, e.data));
+    const head = new DataView(new ArrayBuffer(30));
+    head.setUint32(0, 0x04034b50, true);
+    head.setUint32(18, data.length, true);
+    head.setUint16(8, 8, true);
+    head.setUint16(26, name.length, true);
+    local.push(new Uint8Array(head.buffer), name, data);
+    const entry = new DataView(new ArrayBuffer(46));
+    entry.setUint32(0, 0x02014b50, true);
+    entry.setUint32(20, data.length, true);
+    entry.setUint16(10, 8, true);
+    entry.setUint16(28, name.length, true);
+    entry.setUint32(42, offset, true);
+    directory.push(new Uint8Array(entry.buffer), name);
+    offset += 30 + name.length + data.length;
+  }
+  const end = new DataView(new ArrayBuffer(22));
+  end.setUint32(0, 0x06054b50, true);
+  end.setUint16(10, entries.length, true);
+  end.setUint32(16, offset, true);
+  return new Uint8Array(Buffer.concat([...local, ...directory, new Uint8Array(end.buffer)]));
+}
+
 /** Each file in a zip with its stated CRC and size, inflated with Node's own zlib. */
 function zipEntries(bytes: Uint8Array) {
   const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
@@ -98,3 +177,17 @@ function zipEntries(bytes: Uint8Array) {
 
 const unzipText = (bytes: Uint8Array, name: string) =>
   new TextDecoder().decode(zipEntries(bytes).find((e) => e.name === name)!.data);
+
+test("readXlsx refuses a workbook over its limits", async () => {
+  await assert.rejects(readXlsx(new Uint8Array(MAX_XLSX_BYTES + 1)), /too big/);
+  const text = "a".repeat(9 * 1024 * 1024);
+  await assert.rejects(readXlsx(await writeXlsx([{ name: "Long", rows: Array.from({ length: 6 }, () => [text]) }])), /too big/);
+
+  const wide = (columns: number) => writeXlsx([{ name: "Wide", rows: [Array.from({ length: columns }, (_, i) => i)] }]);
+  assert.equal((await readXlsx(await wide(100))).Wide[0].length, 100);
+  await assert.rejects(readXlsx(await wide(101)), /too many columns/);
+
+  const row = [...Array.from({ length: 99 }, () => null), 1];
+  await assert.rejects(readXlsx(await writeXlsx([{ name: "Many", rows: Array.from({ length: 20_001 }, () => row) }])), /too many cells/);
+  await assert.rejects(readXlsx(await writeXlsx(Array.from({ length: 51 }, (_, i) => ({ name: `S${i}`, rows: [["a"]] })))), /too many sheets/);
+});

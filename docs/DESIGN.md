@@ -58,6 +58,7 @@ Each phase builds on the one before it. Phase 2 comes first so later phases buil
 | 11 | Version 1.6: crafting hints, endgame modes (Spiral Abyss and Imaginarium Theater), public profiles, installable app | 10 | **Done** (2026-12-22, released as v1.6.0) |
 | 1.6.1 | Fixes: a second tab showing only part of the account's data, and black backgrounds on some portraits | 11 | **Done** (2026-12-24, released as v1.6.1) |
 | 12 | Version 1.7: code cleanup with `/simplify` (and a Ponytail trial), a text pass with the `humanizer` skill, Planner speed, showcase fixes, About and Features pages | 11 | **Done** (2026-12-25, released as v1.7.0) |
+| 1.7.1 | Fixes: stricter wish and Excel imports, safer name lookups, the Wishes links | 12 | In progress (planned 2026-12-25) |
 
 ---
 
@@ -65,15 +66,62 @@ Finished phases (Phase 0 through Phase 12, including patch versions, UI addition
 
 ---
 
+## Version 1.7.1: import checks and small fixes
+
+> **Planned 2026-12-25, on a `version-1.7.1` branch from `main`.** A patch to the live 1.7.0: three fixes to older code suggested in security audit run 11, and three small items from 1.7's ship check. The audit details stay outside the repo (`~/security-audit-skill/gacha-savior-updated/run-11/`), since the repo is public. A patch gets no version name and no About step.
+
+### What the user decided (2026-12-25)
+
+- **The safe name lookup goes in five more places** than the audit's main findings listed: owned dates, the timeline's trimming, upload changes, showcase changes and the spreadsheet download. No size limit on .json files for now.
+- **Saved wishes with impossible dates are left out quietly,** as other broken wishes already are, and the next import takes them out of the saved history. Any real date from 2020 to 2099 counts, so a wrong clock on the device can't hide real wishes.
+- **Package updates stay out** (`genshin-db` 5.2.18, `next` 16.5.3).
+- **Profile's line** becomes "Upload your export first, so there's something to show."
+
+### Steps, and what finished means for each
+
+1. **Import checks**
+   - [x] A wish whose date isn't a real one from 2020 to 2099 is skipped on import (UIGF and paimon.moe) and when the saved history loads, and the monthly chart always ends, with a test for each. (`isWishTime` and `monthlyCounts` in `wishes.ts`, two new unit tests; on an emulator production build, 2026-12-25: a file with one such wish imported the other 1,004, and a history saved with one opened normally.)
+   - [x] An Excel file over the limits (10 MB, 50 MB unpacked, 100 columns, 50 sheets, 2 million cells and rows, 50 million characters) gets the existing "This Excel file couldn't be read" message, with tests; the test paimon.moe export still imports. (`xlsx.ts`, a new unit test for each limit; on an emulator production build, 2026-12-25: a file over 10 MB got the message, and the paimon.moe file made 1,781 wishes. The user added after the audit: a file with unfinished rows, cells or text is read only once, so it can't freeze the tab; one more test, and the test workbook reads the same as before.)
+   - [x] Lookups by a name from a file use the table's own entries only: wish banners, sheets and items, character notes, owned dates, timeline trimming, upload changes, showcase changes and the spreadsheet, with tests. The user added artifact scores and the Materials page after the ship check. (eight new unit tests; the Materials page by reading; on an emulator production build, 2026-12-25: a character page and the roster open with a key the site doesn't know.)
+2. **Wishes links**
+   - [x] Both Primogems links open Pull savings, in the same tab and in a new one, and a new tab leaves this tab's remembered view alone. (on an emulator production build, 2026-12-25: a normal, Ctrl and middle click on both links; this tab still remembered Banners.)
+   - [x] A `?view=` address wins over the remembered view, then leaves the address bar; a reload keeps the player's choice, and Back returns to the overview. Checked offline too, on a production build. (on an emulator production build, 2026-12-25: both links, reload, Back and Forward, then the same offline with the service worker answering.)
+   - [x] End-to-end specs cover both links, a reload, Back and offline (run only when the user asks). (In `wishes.spec.ts`. The user asked for the full run on 2026-12-25: 127 of 127 pass. The dev server has no service worker, so opening the page offline was checked on the production build instead.)
+3. **Small fixes**
+   - [x] Profile's public profile row uses the approved line. (Approved by the user 2026-12-25; checked at 375 px in dark.)
+   - [x] `changeField` puts a failed save back only for the same account. (By reading: the undo checks `s?.uid === uid`, like the other saves. There's no practical way to reach it in the browser.)
+4. **Review and release**
+   - [x] Lint, type check, unit tests and build pass, and the changes are checked on the emulators with no console errors. (2026-12-25: 530 unit tests, lint, types and build pass; 33 browser checks. The only console error is the 404 for a portrait the site doesn't have, which shows the letter tile as before.)
+   - [x] `docs/ARCHITECTURE.md` matches the code. (The Wishes view, `asked`, the Excel limits, wish dates, keys from a file, the overview's link.)
+   - [x] Security audit in diff mode over `main..version-1.7.1`, the findings shown to the user before any fix. (Run 12, 2026-12-25: nothing introduced, gate exit 0. One older gap in the Excel reader was shown to the user, who chose to fix it here. Report outside the repo.)
+   - [x] Contradiction check and private-data sweep. (2026-12-25: Gemini Helium (medium) found three stale lines, fixed. No private data, debug code or new files in the change.)
+   - [x] `package.json`, the lock file and the README say 1.7.1, and the full checks pass again after the bump. (2026-12-25: 530 unit tests, lint, types, build and the 33 browser checks.)
+   - [x] Ship check: a Claude and a Gemini model each review the release, and both say "ship". (2026-12-25, two rounds: Claude Opus 5.6 (medium) and Gemini Neon (high) both say ship on the final code. Round 1 found gaps in the Excel limits and two more lookups, fixed. One small Excel limit went to Later.)
+   - [x] **The user tries the test build** (playtest list below). (2026-12-25: run in the user's logged-in tab at their request; then they said to commit.)
+   - [ ] **The user says to commit, merge, tag, push, deploy and publish.** Then the live site is checked.
+
+### Playtest list for the test build
+
+Run 2026-12-25 on the test build by Claude, in the user's own logged-in browser tab at the user's request. The middle click stood in for Ctrl+click. The user's own export said "No new wishes", and the wish count stayed the same.
+
+- [x] On the Genshin overview, click the Primogems link (the number, or "Add them in Pull savings"). Wishes opens on Pull savings, and the address has no `?view=`.
+- [x] Pick Banners on Wishes, go back to the overview, and Ctrl+click or middle-click the same link. The new tab shows Pull savings. In the first tab, Wishes still opens on Banners.
+- [x] After opening Pull savings from the link, pick History and reload. It stays on History.
+- [x] From Pull savings, press Back. You return to the overview.
+- [x] Your wish history has the same number of wishes as before, and "Wishes per month" looks the same.
+- [x] Import your own paimon.moe Excel file. It says "No new wishes", or adds only new ones, and nothing says the file couldn't be read.
+- [x] On the Features page, "Open Wishes", "Open Banners" and "Open Pull savings" each open the right view.
+- [x] A character's artifact score, notes and owned date look the same as before. (The user checked Furina, 2026-12-25.)
+- [ ] Optional, only on an account with no upload: Profile's public profile row says "Upload your export first, so there's something to show."
+
+---
+
 ## Later
 
-Version 1.7.1 comes next. The rest are ideas that came up but aren't scheduled yet:
+Ideas that came up but aren't scheduled yet:
 
-- **Version 1.7.1, right after 1.7** (the user's choice, 2026-12-25): the three fixes to older code suggested in security audit run 11, with tests for each. The details are outside the repo (`~/security-audit-skill/gacha-savior-updated/run-11/`), since the repo is public. Also from 1.7's ship check, both reviewers agreeing they could wait:
-  - Wishes links: the overview's two Primogems links open History in a new tab (they need `?view=savings`, and must not change the current tab's remembered view then). A `?view=` address should win when the page opens, even if the tab remembers another view, and then leave the address bar so a reload keeps the player's choice. End-to-end tests for both, for a reload, Back and offline.
-  - Profile's public profile row still says "Upload your account"; other pages say "Upload your export" (the user approves the wording).
-  - `changeField` in `GenshinDataContext.tsx` undoes a failed save without checking it's still the same account, unlike the other saves there. No practical way to reach it was found.
-- **Package updates after 1.7** (found 2026-12-25; the user left them out of 1.7): `genshin-db` 5.2.18 has Genshin 7.3, so it could replace the 7.3 add-on from AnimeGameData2 (then check its credits on About and in the README); `next` and `eslint-config-next` 16.5.3 have small fixes.
+- **One more limit in the Excel reader** (1.7.1's ship check, 2026-12-25, both reviewers agreeing it can wait). Details outside the repo (`~/security-audit-skill/gacha-savior-updated/ship-check-1.7.1/`).
+- **Package updates after 1.7** (found 2026-12-25; the user left them out of 1.7 and 1.7.1): `genshin-db` 5.2.18 has Genshin 7.3, so it could replace the 7.3 add-on from AnimeGameData2 (then check its credits on About and in the README); `next` and `eslint-config-next` 16.5.3 have small fixes.
 - **More unit tests.** `parseGood`, CV scoring, the stat helpers and Phase 5's wish logic (UIGF and paimon.moe reading, merging, pity, storage chunks) are covered by `npm test`. Other pure helpers could follow. These are the parts where a silent bug gives users wrong numbers.
 - **Per-character artifact scoring**: moved to [Phase 10](DESIGN_ARCHIVE.md#phase-10-version-15-per-character-score-banners-pull-savings) (2026-12-04).
 - **Honkai: Star Rail and Zenless Zone Zero**, using the `games/{gameId}` structure from Phase 1.

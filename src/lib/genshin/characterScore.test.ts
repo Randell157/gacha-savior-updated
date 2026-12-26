@@ -35,6 +35,13 @@ test("rolled values count, not how many substats are wanted", () => {
   assert.equal(small.rolls.toFixed(2), "1.00");
 });
 
+test("a substat the game doesn't have adds nothing, whatever its key", () => {
+  const odd = piece("hp", [["constructor", 5]]);
+  assert.equal(substatWeight(FURINA, "constructor"), 0);
+  assert.equal(scorePiece(odd, FURINA).rolls, 0);
+  assert.equal(topSubstat(odd, FURINA), null);
+});
+
 test("a piece with no wanted substats scores 0", () => {
   const score = scorePiece(piece("atk", [["critRate_", 10.5], ["critDMG_", 21], ["atk", 35], ["eleMas", 40]]), BENNETT);
   assert.equal(score.rolls, 0);

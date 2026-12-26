@@ -6,6 +6,7 @@ import {
   chunkPulls,
   compareIds,
   isPaimonId,
+  itemLookup,
   monthlyCounts,
   nameLookup,
   parsePaimon,
@@ -38,7 +39,7 @@ const ITEMS: Record<string, { name: string; rarity: number; type: "Character" | 
   "13401": { name: "Dragon's Bane", rarity: 4, type: "Weapon" },
   "15301": { name: "Raven Bow", rarity: 3, type: "Weapon" },
 };
-const lookup: ItemLookup = (id) => ITEMS[id];
+const lookup = itemLookup(ITEMS);
 
 const raw = (id: number | string, itemId: string, extra: Record<string, unknown> = {}) => ({
   uigf_gacha_type: "301",
@@ -459,4 +460,59 @@ test("softPityStart: where the Soft pity band begins, agreeing with pityBand", (
     assert.equal(pityBand(pool, start - 1), "early");
     assert.equal(pityBand(pool, start), "soft");
   }
+});
+
+test("a wish needs a real date from 2020 to 2099, in either file and in the saved history", () => {
+  const dates: [string, boolean][] = [
+    ["2020-09-28 10:00:00", true],
+    ["2024-02-29 23:59:59", true],
+    ["2099-12-31 00:00:00", true],
+    ["2023-02-29 12:00:00", false],
+    ["2024-13-01 12:00:00", false],
+    ["2024-00-10 12:00:00", false],
+    ["2024-01-01 24:00:00", false],
+    ["2019-12-31 12:00:00", false],
+    ["2100-01-01 12:00:00", false],
+  ];
+  const kept = dates.filter(([, real]) => real).map(([time]) => time);
+  const uigfFile = parseOk(v4(dates.map(([time], i) => raw(i + 1, "15301", { time }))));
+  assert.deepEqual(uigfFile.accounts[0].pulls.map((p) => p.time), kept);
+  assert.deepEqual(uigfFile.warnings, ["Skipped 6 wishes for UID 800000001 with missing or unknown details."]);
+
+  const paimon = parsePaimon(
+    {
+      Information: [["Paimon.moe Wish History Export"]],
+      Standard: [["Type", "Name", "Time", "⭐"], ...dates.map(([time]) => ["Weapon", "Raven Bow", time, "3"])],
+    },
+    nameLookup(ITEMS)
+  );
+  assert.ok(paimon.ok);
+  assert.deepEqual(paimon.accounts[0].pulls.map((p) => p.time), kept);
+
+  const saved = dates.map(([time], i) => ({ ...pulls("3")[0], id: String(i + 1), time }));
+  assert.deepEqual(pullsFromChunks([saved]).map((p) => p.time), kept);
+});
+
+test("monthlyCounts ends whatever the dates say", () => {
+  const months = (...times: string[]) =>
+    monthlyCounts(times.flatMap((time) => pulls("3", "301", time)), "character").map((m) => m.month);
+  assert.deepEqual(months("2024-11-01 12:00:00", "2024-13-01 12:00:00"), ["2024-11", "2024-12", "2025-01"]);
+  assert.equal(months("0001-01-01 12:00:00").length, 1);
+});
+
+test("banners and items are found by their own names only", () => {
+  assert.equal(poolOf("constructor"), undefined);
+  const find = itemLookup(ITEMS);
+  assert.equal(find("10000089")?.name, "Furina");
+  assert.equal(find("constructor"), undefined);
+  const file = parseOk(v4([raw(1, "15301"), raw(2, "15301", { gacha_type: "constructor" }), raw(3, "constructor", { rank_type: "3" })]));
+  assert.deepEqual(file.accounts[0].pulls.map((p) => p.id), ["1"]);
+  const row = ["Weapon", "Raven Bow", "2024-01-01 12:00:00", "3"];
+  const header = ["Type", "Name", "Time", "⭐"];
+  const book = parsePaimon(
+    { Information: [["Paimon.moe Wish History Export"]], Standard: [header, row], constructor: [header, row] },
+    nameLookup(ITEMS)
+  );
+  assert.ok(book.ok);
+  assert.deepEqual(book.accounts[0].pulls.map((p) => p.gachaType), ["200"]);
 });

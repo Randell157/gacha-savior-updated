@@ -6,7 +6,9 @@
  * v4 keeps Genshin accounts under `hk4e: [{ uid, timezone, list }]`; v3 has one
  * account, with `info.uid` and a top-level `list`.
  */
+import { dayNumber } from "../dates.ts";
 import { MONTHS } from "../months.ts";
+import { ownEntry } from "../utils.ts";
 import { itemKey } from "./itemKey.ts";
 
 export type WishPool = "character" | "weapon" | "standard" | "chronicled" | "beginner";
@@ -85,7 +87,7 @@ const POOL_BY_GACHA_TYPE: Record<string, WishPool> = {
 };
 
 export function poolOf(gachaType: string): WishPool | undefined {
-  return POOL_BY_GACHA_TYPE[gachaType];
+  return ownEntry(POOL_BY_GACHA_TYPE, gachaType);
 }
 
 /**
@@ -153,7 +155,16 @@ const isObject = (v: unknown): v is Raw => typeof v === "object" && v !== null &
 /** UIGF fields are strings, but some tools write numbers. */
 const str = (v: unknown) => (typeof v === "string" ? v : typeof v === "number" && Number.isFinite(v) ? String(v) : "");
 
-const TIME = /^\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2}$/;
+const TIME = /^(20[2-9]\d-\d{2}-\d{2}) ([01]\d|2[0-3]):[0-5]\d:[0-5]\d$/;
+/**
+ * A real date and time from 2020 (the game's first year) to 2099. It isn't held
+ * to today's date: with the device's clock set wrong, real wishes would be left
+ * out, and the next import would save the history without them.
+ */
+function isWishTime(time: string): boolean {
+  const day = TIME.exec(time)?.[1];
+  return day !== undefined && !Number.isNaN(dayNumber(day));
+}
 const ID = /^\d{1,19}$/;
 const isRarity = (n: unknown): n is Pull["rarity"] => n === 3 || n === 4 || n === 5;
 
@@ -163,7 +174,7 @@ function parsePull(raw: unknown, lookup: ItemLookup): Pull | null {
   const gachaType = str(raw.gacha_type) || str(raw.uigf_gacha_type);
   const time = str(raw.time);
   const itemId = str(raw.item_id);
-  if (!ID.test(id) || !poolOf(gachaType) || !TIME.test(time)) return null;
+  if (!ID.test(id) || !poolOf(gachaType) || !isWishTime(time)) return null;
 
   const known = itemId ? lookup(itemId) : undefined;
   const rarity = known?.rarity ?? Number(str(raw.rank_type));
@@ -288,6 +299,9 @@ export function mergePulls(existing: Pull[], incoming: Pull[]): { pulls: Pull[];
   return { pulls: all.sort(byOrder), added };
 }
 
+/** Builds an ItemLookup from `wishItems.json`'s `items`. The ids come from the player's file. */
+export const itemLookup = (items: Record<string, WishItem>): ItemLookup => (id) => ownEntry(items, id);
+
 /** Looks up an item by its English name, for paimon.moe exports, which have no item ids. */
 export type NameLookup = (name: string) => (WishItem & { itemId: string }) | undefined;
 
@@ -336,7 +350,7 @@ export function parsePaimon(sheets: Record<string, string[][]>, lookup: NameLook
   for (const [sheet, rows] of Object.entries(sheets)) {
     const header = rows[0] ?? [];
     if (!PAIMON_HEADER.every((h, i) => header[i] === h)) continue;
-    const gachaType = PAIMON_SHEETS[sheet];
+    const gachaType = ownEntry(PAIMON_SHEETS, sheet);
     if (!gachaType) {
       if (rows.length > 1) warnings.push(`Skipped the "${sheet}" sheet, which isn't a banner this site knows.`);
       continue;
@@ -345,7 +359,7 @@ export function parsePaimon(sheets: Record<string, string[][]>, lookup: NameLook
       const [type, rawName, time, stars, , , , , part] = row;
       const known = rawName ? lookup(rawName) : undefined;
       const rarity = Number(stars);
-      if (!TIME.test(time ?? "") || !rawName || !isRarity(rarity)) {
+      if (!isWishTime(time ?? "") || !rawName || !isRarity(rarity)) {
         skipped++;
         continue;
       }
@@ -457,17 +471,12 @@ export function monthlyCounts(pulls: Pull[], pool: WishPool): MonthCount[] {
     byMonth.set(month, entry);
   }
   const out: MonthCount[] = [];
-  let [y, m] = list[0].time.slice(0, 7).split("-").map(Number);
-  const last = list.at(-1)!.time.slice(0, 7);
-  for (;;) {
-    const month = `${y}-${String(m).padStart(2, "0")}`;
+  // Counted as months since year 0, so the loop ends whatever the dates say.
+  const monthNumber = (time: string) => Number(time.slice(0, 4)) * 12 + Number(time.slice(5, 7)) - 1;
+  const last = monthNumber(list.at(-1)!.time);
+  for (let n = monthNumber(list[0].time); n <= last; n++) {
+    const month = `${Math.floor(n / 12)}-${String((n % 12) + 1).padStart(2, "0")}`;
     out.push(byMonth.get(month) ?? { month, wishes: 0, fiveStars: [] });
-    if (month === last) break;
-    m++;
-    if (m > 12) {
-      m = 1;
-      y++;
-    }
   }
   return out;
 }
@@ -524,7 +533,7 @@ const isPull = (p: unknown): p is Pull =>
   typeof p.name === "string" && p.name !== "" &&
   isRarity(p.rarity) &&
   (p.type === "Character" || p.type === "Weapon") &&
-  typeof p.time === "string" && TIME.test(p.time);
+  typeof p.time === "string" && isWishTime(p.time);
 
 /** Puts saved chunks back together, dropping anything that isn't a valid pull. */
 export function pullsFromChunks(chunks: unknown[]): Pull[] {

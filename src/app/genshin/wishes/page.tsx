@@ -1,7 +1,8 @@
 "use client";
 
-import { useRef, useState, type RefObject } from "react";
+import { useEffect, useRef, useState, type RefObject } from "react";
 import Link from "next/link";
+import { useSearchParams } from "next/navigation";
 import { AlertCircle, CalendarDays, CheckCircle2, Download } from "lucide-react";
 import GenshinShell from "@/components/GenshinShell";
 import OfflineNote from "@/components/OfflineNote";
@@ -23,9 +24,9 @@ import { useSampleWishes } from "@/hooks/useSampleWishes";
 import { useRememberedState } from "@/hooks/useRememberedState";
 import { useWishData } from "@/hooks/useWishData";
 import { localDay } from "@/lib/dates";
-import { isGameUid, nameLookup, parsePaimon, parseUigfText, toUigf, wishDate, type ParseUigfResult, type Pull, type WishAccount, type WishItem } from "@/lib/genshin/wishes";
+import { isGameUid, itemLookup, nameLookup, parsePaimon, parseUigfText, toUigf, wishDate, type ParseUigfResult, type Pull, type WishAccount, type WishItem } from "@/lib/genshin/wishes";
 import { formatUploadTime, cn } from "@/lib/utils";
-import { readXlsx } from "@/lib/xlsx";
+import { MAX_XLSX_BYTES, readXlsx } from "@/lib/xlsx";
 import { version } from "../../../../package.json";
 
 // /genshin/wishes: the wish tracker (Phase 5; picks 1A 2A 3A 4A 5B from
@@ -36,7 +37,7 @@ import { version } from "../../../../package.json";
 // asks for the UID each time when none is saved, as with paimon.moe imports).
 
 const ITEMS = wishItems.items as Record<string, WishItem>;
-const lookupId = (id: string) => ITEMS[id];
+const lookupId = itemLookup(ITEMS);
 const lookupName = nameLookup(ITEMS);
 const n = (value: number) => value.toLocaleString("en-US");
 const wishes = (count: number) => `${n(count)} ${count === 1 ? "wish" : "wishes"}`;
@@ -77,6 +78,7 @@ const HOW_TO = (
 async function readWishFile(file: File): Promise<ParseUigfResult> {
   if (file.name.toLowerCase().endsWith(".xlsx")) {
     try {
+      if (file.size > MAX_XLSX_BYTES) throw new Error("the file is too big");
       return parsePaimon(await readXlsx(new Uint8Array(await file.arrayBuffer())), lookupName);
     } catch (error) {
       console.error("Reading the Excel file failed:", error);
@@ -406,10 +408,11 @@ function DownloadDialog({
 
 type WishView = "history" | "banners" | "savings";
 
-/** The view a link asks for with `?view=`, used when this browser tab hasn't remembered one yet. */
-function viewFromAddress(): WishView {
-  const view = typeof window === "undefined" ? null : new URLSearchParams(window.location.search).get("view");
-  return view === "banners" || view === "savings" ? view : "history";
+/** The view a link asks for with `?view=`, or null. */
+function useAskedView(): WishView | null {
+  // Not `window.location`, which still has the last page's address while a pressed link opens this one.
+  const view = useSearchParams().get("view");
+  return view === "history" || view === "banners" || view === "savings" ? view : null;
 }
 
 /** The made-up test history's UID (an Asia server one), for placing its wishes on banners. */
@@ -420,8 +423,9 @@ const SAMPLE_UID = "800000001";
  * steps 4 and 7, from .mockups/banners-view.html and pull-savings.html).
  * Signed in, Pull savings keeps its inputs with the account (`savings`);
  * the signed-out sample leaves it out, so they last only while the view is open.
- * The view is remembered for the browser tab (`wishes:view`), so the overview's
- * Primogems line can open Pull savings.
+ * The view is remembered for the browser tab (`wishes:view`). A link's `?view=`
+ * wins over that when the page opens, then leaves the address, so a reload keeps
+ * the view the player picked since.
  */
 function WishViews({
   pulls,
@@ -432,7 +436,14 @@ function WishViews({
   uid: string;
   savings?: Pick<ReturnType<typeof useWishData>, "savings" | "updateSavings" | "savingsError" | "savingsVersion">;
 }) {
-  const [view, setView] = useRememberedState<WishView>("wishes:view", viewFromAddress());
+  const asked = useAskedView();
+  const [view, setView] = useRememberedState<WishView>("wishes:view", "history", "tab", asked);
+  useEffect(() => {
+    const url = new URL(window.location.href);
+    if (!url.searchParams.has("view")) return;
+    url.searchParams.delete("view");
+    window.history.replaceState(null, "", url);
+  }, []);
   return (
     <>
       <Segmented

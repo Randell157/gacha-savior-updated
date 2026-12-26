@@ -77,7 +77,7 @@ export default function PublicProfileRow({ lock }: { lock: OfflineLock }) {
       {nothingToShow && !loadError && (
         <p className="mt-2">
           <Link href="/genshin" className={ROW_LINK_WITH_ICON}>
-            Upload your account
+            Upload your export
           </Link>{" "}
           first, so there&apos;s something to show.
         </p>

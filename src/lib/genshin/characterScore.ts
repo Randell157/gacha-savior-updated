@@ -1,3 +1,4 @@
+import { ownEntry } from "../utils.ts";
 import type { GoodArtifact } from "./types";
 
 /**
@@ -38,9 +39,9 @@ const UPGRADES = 5;
 
 /** How much one full-size roll of a substat is worth to the character: 1, 0.5, a third of that for flat stats, or 0. */
 export function substatWeight(weights: SubstatWeights, key: string): number {
-  const flat = FLAT_OF[key];
+  const flat = ownEntry(FLAT_OF, key);
   if (flat) return (weights[flat] ?? 0) * FLAT_SHARE;
-  return weights[key as WeightedStat] ?? 0;
+  return ownEntry(weights as Record<string, number>, key) ?? 0;
 }
 
 /** How a substat counts for the character: fully, half, as a flat stat (a third of its percentage one), or null for not at all. */
@@ -65,7 +66,7 @@ export function scorePiece(
 ): Score {
   let rolls = 0;
   for (const { key, value } of artifact.substats) {
-    const max = MAX_ROLL[key];
+    const max = ownEntry(MAX_ROLL, key);
     if (max) rolls += (value / max) * substatWeight(weights, key);
   }
   return { rolls, best: bestPieceScore(artifact.mainStatKey, weights) };
@@ -121,7 +122,7 @@ export interface SubstatShare {
 export function topSubstat(artifact: Pick<GoodArtifact, "substats">, weights: SubstatWeights): SubstatShare | null {
   let top: SubstatShare | null = null;
   for (const { key, value } of artifact.substats) {
-    const max = MAX_ROLL[key];
+    const max = ownEntry(MAX_ROLL, key);
     if (!max) continue;
     const rolls = value / max;
     const adds = rolls * substatWeight(weights, key);

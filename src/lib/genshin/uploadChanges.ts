@@ -1,4 +1,5 @@
 import { buildChanges, snapshotBuilds, type BuildChange } from "./showcaseBuild.ts";
+import { ownEntry } from "../utils.ts";
 import type { GenshinData, GoodArtifact } from "./types.ts";
 
 // What changed between two uploads of the same account, for the summary shown
@@ -147,7 +148,7 @@ export function uploadChanges(earlier: GenshinData, next: GenshinData): UploadCh
   const newCharacters: string[] = [];
   const characters: CharacterChanges[] = [];
   for (const char of next.characters) {
-    if (!snapshot[char.key]) {
+    if (!ownEntry(snapshot, char.key)) {
       newCharacters.push(char.key);
       continue;
     }

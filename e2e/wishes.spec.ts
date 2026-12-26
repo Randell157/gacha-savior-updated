@@ -9,6 +9,7 @@ import { COUNTS_FILE, createUser, logIn, uploadSample, WISH_FILE, wishInput } fr
 // 17 5★s averaging 66.5, and the next 5★ a 50/50.
 
 const importDone = (page: Page) => page.getByRole("alert").filter({ hasText: "Import complete" });
+const viewButton = (page: Page, name: string) => page.getByRole("group", { name: "View" }).getByRole("button", { name });
 const importFailed = (page: Page) => page.getByRole("alert").filter({ hasText: "Import failed" });
 
 test("signed out, the page shows the made-up history with a log-in banner", async ({ page }) => {
@@ -123,8 +124,51 @@ test("Pull savings counts wishes by a day from the saved pity and keeps the numb
   await uploadSample(page);
   const primogems = page.getByRole("link", { name: /^12,480, from Pull savings/ });
   await expect(primogems).toBeVisible();
+  await expect(primogems).toHaveAttribute("href", "/genshin/wishes?view=savings");
   await primogems.click();
-  await expect(page.getByRole("group", { name: "View" }).getByRole("button", { name: "Pull savings" })).toHaveAttribute("aria-pressed", "true");
+  await expect(viewButton(page, "Pull savings")).toHaveAttribute("aria-pressed", "true");
+});
+
+test("the overview's Primogems link opens Pull savings here and in a new tab", async ({ page, context }) => {
+  await logIn(page, await createUser());
+  await page.goto("/genshin/wishes");
+  await wishInput(page).setInputFiles(WISH_FILE("wishes-newer.json"));
+  await expect(importDone(page)).toBeVisible();
+  await viewButton(page, "Banners").click();
+  await uploadSample(page);
+  // Nothing saved in Pull savings yet, so the link asks for the numbers.
+  const link = page.getByRole("link", { name: "Add them in Pull savings" });
+
+  // A new tab opens on Pull savings, and this tab keeps its own view.
+  const [opened] = await Promise.all([context.waitForEvent("page"), link.click({ modifiers: ["ControlOrMeta"] })]);
+  await expect(viewButton(opened, "Pull savings")).toHaveAttribute("aria-pressed", "true");
+  await opened.close();
+  await page.getByRole("link", { name: "Wishes", exact: true }).first().click();
+  await expect(viewButton(page, "Banners")).toHaveAttribute("aria-pressed", "true");
+
+  // In this tab the address wins over the remembered view, and Back returns to the overview.
+  await page.goBack();
+  await link.click();
+  await expect(viewButton(page, "Pull savings")).toHaveAttribute("aria-pressed", "true");
+  await expect(page).toHaveURL(/\/genshin\/wishes$/);
+  await page.goBack();
+  await expect(page).toHaveURL(/\/genshin$/);
+  await expect(link).toBeVisible();
+});
+
+test("a ?view= address wins once, then a reload keeps the player's choice, offline too", async ({ page, context }) => {
+  await page.goto("/genshin/wishes");
+  await viewButton(page, "Banners").click();
+  await page.goto("/genshin/wishes?view=savings");
+  await expect(viewButton(page, "Pull savings")).toHaveAttribute("aria-pressed", "true");
+  await expect(page).toHaveURL(/\/genshin\/wishes$/);
+  // The dev server has no service worker, so offline only the open page is checked here.
+  await context.setOffline(true);
+  await viewButton(page, "History").click();
+  await expect(viewButton(page, "History")).toHaveAttribute("aria-pressed", "true");
+  await context.setOffline(false);
+  await page.reload();
+  await expect(viewButton(page, "History")).toHaveAttribute("aria-pressed", "true");
 });
 
 test("Pull savings fills from an Inventory Kamera counts file and counts Starglitter and Stardust", async ({ page }) => {

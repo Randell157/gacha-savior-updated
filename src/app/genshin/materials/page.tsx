@@ -41,7 +41,7 @@ import { serverOffsetOf } from "@/lib/genshin/wishes";
 import { getWeaponRarity, weaponHref, weaponIcon, weaponName } from "@/lib/genshin/weapons";
 import { listWords } from "@/lib/listWords";
 import { characterHref, rarityBackground } from "@/lib/genshinCharacters";
-import { cn, formatCharacterDisplayName } from "@/lib/utils";
+import { cn, formatCharacterDisplayName, ownEntry } from "@/lib/utils";
 
 /** Tiles drawn per group before "Show more". */
 const PAGE_SIZE = 24;
@@ -547,7 +547,7 @@ function WhoUsesIt({
   loading: boolean;
   failed: boolean;
 }) {
-  const leveling = LEVELING[item.id];
+  const leveling = ownEntry(LEVELING, item.id);
   let body: React.ReactNode;
   if (leveling) body = <p className="text-sm text-muted-foreground">{leveling}</p>;
   else if (failed) body = <p className="text-sm text-muted-foreground">Couldn&apos;t load who uses it. Reload the page to try again.</p>;

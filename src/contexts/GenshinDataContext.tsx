@@ -401,8 +401,8 @@ export function GenshinDataProvider({ children }: { children: React.ReactNode })
       } catch (error) {
         console.error(`Saving ${name} failed:`, error);
         if (shown) setShownSaveFailed(uid);
-        // Only while the screen still shows this change: a reload may have replaced it.
-        setState((s) => (s?.stored?.[key] === value ? withStored(s, { [key]: stored[key] }) : s));
+        // Only while the screen still shows this change for this account: a reload may have replaced it.
+        setState((s) => (s?.uid === uid && s.stored?.[key] === value ? withStored(s, { [key]: stored[key] }) : s));
         return false;
       }
     },

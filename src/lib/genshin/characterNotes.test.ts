@@ -4,6 +4,7 @@ import {
   alignTravelerFavorite,
   alignTravelerNote,
   allTags,
+  noteOf,
   favoritesFirst,
   readFavorites,
   toggleFavorite,
@@ -179,4 +180,11 @@ test("tagSuggestions leaves out the character's own tags and matches what's type
   const known = ["Abyss team A", "Abyss team B", "Favorites"];
   assert.deepEqual(tagSuggestions(known, ["abyss team a"], ""), ["Abyss team B", "Favorites"]);
   assert.deepEqual(tagSuggestions(known, [], "abyss"), ["Abyss team A", "Abyss team B"]);
+});
+
+test("noteOf finds only notes the player saved", () => {
+  const notes = { Furina: { note: "Needs a goblet", tags: [] } };
+  assert.equal(noteOf(notes, "Furina")?.note, "Needs a goblet");
+  assert.equal(noteOf(notes, "constructor"), undefined);
+  assert.deepEqual(tagCounts(notes, ["Furina", "constructor"]), []);
 });

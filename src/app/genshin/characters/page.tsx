@@ -9,6 +9,7 @@ import { useGenshinData } from "@/hooks/useGenshinData";
 import { useRememberedState } from "@/hooks/useRememberedState";
 import { useOwnedSince } from "@/hooks/useOwnedSince";
 import { formatOwnedDay } from "@/lib/genshin/ownedDates";
+import { noteOf } from "@/lib/genshin/characterNotes";
 import { useAuth } from "@/contexts/AuthContext";
 import SignedOutBanner from "@/components/SignedOutBanner";
 import CharacterQuickView from "@/components/CharacterQuickView";
@@ -330,7 +331,7 @@ export default function CharactersPage() {
           {roster.map((character) => {
             const displayName = formatCharacterDisplayName(character.key);
             // Only owned characters have notes and tags (design "3B" from `.mockups/notes-tags.html`).
-            const mine = character.owned ? characterNotes[character.owned.key] : undefined;
+            const mine = character.owned ? noteOf(characterNotes, character.owned.key) : undefined;
             const favorite = !!character.owned && favoriteKeys.has(character.owned.key);
             const element = getCharacterDetails(character.key)?.element;
             const elementClass = (element && ELEMENT_CLASS[element]) || "";

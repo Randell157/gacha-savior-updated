@@ -39,13 +39,17 @@ function read<T>(key: string, initial: T, scope: Scope): T {
  * The saved value is read during the first render, so the component must not show
  * it in the markup the server prerenders: use this behind the loading state, as
  * `RequireAuth` and the roster's skeleton do.
+ *
+ * `asked` is what the page's address asks for, if anything: it wins over the
+ * saved value when the page opens, and is remembered from then on.
  */
 export function useRememberedState<T>(
   key: string,
   initial: T,
-  scope: Scope = "tab"
+  scope: Scope = "tab",
+  asked: T | null = null
 ): [T, Dispatch<SetStateAction<T>>] {
-  const [value, setValue] = useState<T>(() => read(key, initial, scope));
+  const [value, setValue] = useState<T>(() => asked ?? read(key, initial, scope));
   // Follow changes made elsewhere in this tab, so a page that's already open shows them.
   useEffect(() => {
     const onChange = (event: Event) => {

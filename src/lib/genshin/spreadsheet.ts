@@ -6,7 +6,7 @@
 import { localDay } from "../dates.ts";
 import { critValue, roundCv } from "./artifactScore.ts";
 import { cleanupList, matchKeepMarks, type CleanupReason, type KeepMark } from "./artifactCleanup.ts";
-import type { CharacterNotes } from "./characterNotes.ts";
+import { noteOf, type CharacterNotes } from "./characterNotes.ts";
 import { buildEquipmentIndex, ownedCharacterKey } from "./equipment.ts";
 import { SLOT_ORDER, mainStatValue, totalCritValue } from "./showcaseBuild.ts";
 import { formatSlotName, formatStat, formatStatName } from "./stats.ts";
@@ -60,7 +60,7 @@ function characterRows({ data, notes, names }: SpreadsheetInput): Cell[][] {
     const info = names.characterInfo(c.key);
     const gear = equipment.get(c.key);
     const pieces = gear?.artifacts ?? [];
-    const note = notes[c.key];
+    const note = noteOf(notes, c.key);
     return [
       names.character(c.key),
       info.rarity ?? null,

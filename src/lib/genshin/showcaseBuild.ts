@@ -1,4 +1,5 @@
 import { critValue, roundCv } from "./artifactScore.ts";
+import { ownEntry } from "../utils.ts";
 import type { GenshinData, GoodArtifact, GoodCharacter, GoodWeapon } from "./types.ts";
 
 // What a showcase slot says about a build, beyond the pieces themselves:
@@ -221,7 +222,7 @@ export function buildChanges(
   pieces: GoodArtifact[]
 ): BuildChange[] {
   if (!previous) return [];
-  const before = previous[char.key];
+  const before = ownEntry(previous, char.key);
   if (!before) return [{ kind: "new" }];
   const now = entryFor(char, weapon, pieces);
   const changes: BuildChange[] = [];

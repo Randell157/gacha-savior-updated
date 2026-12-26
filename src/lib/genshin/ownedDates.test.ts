@@ -102,3 +102,8 @@ test("Amber on the game's first day, Sep 27 or 28, 2020, makes a Day One Player"
   // Only her own date: nothing inherited from the object's prototype counts.
   assert.equal(dayOneDay(Object.create({ Amber: "2020-09-27" })), null);
 });
+
+test("a character with no saved date has none, whatever its key", () => {
+  assert.equal(ownedDateOf({ Amber: "2024-01-01" }, "constructor"), undefined);
+  assert.deepEqual(datesForOwned({ Amber: "2024-01-01" }, ["Amber", "constructor"]), { Amber: "2024-01-01" });
+});

@@ -10,7 +10,6 @@ import {
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { useAuth } from "@/contexts/AuthContext";
-import { setRememberedTabState } from "@/hooks/useRememberedState";
 import { loadSavings } from "@/lib/genshin/wishStore";
 import { ArrowRight } from "lucide-react";
 import { cn, formatCharacterDisplayName } from "@/lib/utils";
@@ -31,6 +30,9 @@ import FarmingToday from "@/components/FarmingToday";
 
 /** Materials `npm run icons:materials` found no icon for; they show the placeholder. */
 const NO_ICON = new Set(iconGaps.ids);
+
+/** The Wishes tab on its Pull savings view, in this tab or a new one. */
+const SAVINGS = "/genshin/wishes?view=savings";
 
 /**
  * Mora (from the upload) and Primogems (what Pull savings on the Wishes tab last saved) on one line
@@ -57,7 +59,6 @@ function Currency({ mora, primogems }: { mora: number | undefined; primogems: bo
   }, [uid]);
   const count = saved && saved.uid === uid ? saved.count : undefined;
   if (mora === undefined && !uid) return null;
-  const openSavings = () => setRememberedTabState({ "wishes:view": "savings" });
   return (
     <dl className={cn("mb-2 grid border border-line bg-background text-sm", uid ? "grid-cols-2" : "grid-cols-1")}>
       <div className="px-3 py-2">
@@ -74,16 +75,14 @@ function Currency({ mora, primogems }: { mora: number | undefined; primogems: bo
               <span className="block h-7 w-24 animate-pulse bg-muted motion-reduce:animate-none" aria-label="Loading" />
             ) : count === null ? (
               <Link
-                href="/genshin/wishes"
-                onClick={openSavings}
+                href={SAVINGS}
                 className="text-sm font-semibold text-gold underline underline-offset-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
               >
                 Add them in Pull savings
               </Link>
             ) : (
               <Link
-                href="/genshin/wishes"
-                onClick={openSavings}
+                href={SAVINGS}
                 aria-label={`${count.toLocaleString()}, from Pull savings`}
                 title="From Pull savings on the Wishes tab"
                 className="group inline-flex items-center gap-1 rounded-sm font-display text-lg font-semibold tabular-nums text-gold focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
