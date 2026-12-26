@@ -7,8 +7,18 @@ test("ownedCharacterKey: any Traveler key finds the Traveler you own", () => {
   assert.equal(ownedCharacterKey("Traveler", ["Furina", "TravelerAnemo"]), "TravelerAnemo");
   assert.equal(ownedCharacterKey("TravelerAnemo", ["Traveler", "Furina"]), "Traveler");
   assert.equal(ownedCharacterKey("Traveler", ["Traveler"]), "Traveler");
+  assert.equal(ownedCharacterKey("Traveler", ["TravelerAnemo", "TravelerCryo"]), "TravelerCryo", "two Travelers: the last");
+  assert.equal(ownedCharacterKey("Traveler", ["Traveler", "TravelerPyro"]), "TravelerPyro", "a plain one listed first");
   assert.equal(ownedCharacterKey("Traveler", ["Furina"]), "Traveler", "no Traveler owned: unchanged");
   assert.equal(ownedCharacterKey("Furina", ["Furina", "TravelerAnemo"]), "Furina");
+});
+
+test("ownedCharacterKey: finds your character whatever the capitals", () => {
+  assert.equal(ownedCharacterKey("Anastasya", ["anastasya", "Furina"]), "anastasya");
+  assert.equal(ownedCharacterKey("HuTao", ["Hutao"]), "Hutao");
+  assert.equal(ownedCharacterKey("travelerpyro", ["TravelerPyro"]), "TravelerPyro");
+  assert.equal(ownedCharacterKey("traveler", ["TravelerAnemo"]), "TravelerAnemo");
+  assert.equal(ownedCharacterKey("Anastasya", ["Furina"]), "Anastasya", "not owned: unchanged");
 });
 
 test("buildEquipmentIndex: gear held by \"Traveler\" goes to a \"TravelerAnemo\" character", () => {

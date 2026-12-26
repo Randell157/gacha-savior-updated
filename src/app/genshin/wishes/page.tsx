@@ -27,7 +27,6 @@ import { localDay } from "@/lib/dates";
 import { isGameUid, itemLookup, nameLookup, parsePaimon, parseUigfText, toUigf, wishDate, type ParseUigfResult, type Pull, type WishAccount, type WishItem } from "@/lib/genshin/wishes";
 import { formatUploadTime, cn } from "@/lib/utils";
 import { MAX_XLSX_BYTES, readXlsx } from "@/lib/xlsx";
-import { version } from "../../../../package.json";
 
 // /genshin/wishes: the wish tracker (Phase 5; picks 1A 2A 3A 4A 5B from
 // .mockups/wishes.html). Imports UIGF .json and paimon.moe .xlsx files,
@@ -326,7 +325,7 @@ function DownloadDialog({
       setTried(true);
       return;
     }
-    const file = toUigf(uid, pulls, { name: "Gacha Savior", version, exportedAt: new Date() });
+    const file = toUigf(uid, pulls, { name: "Gacha Savior", version: process.env.SITE_VERSION ?? "", exportedAt: new Date() });
     const url = URL.createObjectURL(new Blob([JSON.stringify(file, null, 2)], { type: "application/json" }));
     const link = document.createElement("a");
     link.href = url;

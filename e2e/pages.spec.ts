@@ -2,6 +2,20 @@ import { expect, test, type Page } from "@playwright/test";
 import { createUser, logIn, uploadSample, type TestUser } from "./helpers";
 
 test.describe("signed out", () => {
+  test("a character's address works in any capitals, and the titles read alike", async ({ page }) => {
+    await page.goto("/genshin/characters/anastasya");
+    await expect(page.getByRole("heading", { level: 1, name: "Anastasya" })).toBeVisible();
+    await expect(page).toHaveTitle("Anastasya · Genshin · Gacha Savior");
+    await expect(page).toHaveURL(/\/anastasya$/);
+    await page.goto("/genshin/characters/travelercryo");
+    await expect(page.getByRole("heading", { level: 1, name: "Traveler", exact: true })).toBeVisible();
+    await expect(page).toHaveTitle("Traveler · Genshin · Gacha Savior");
+    await page.goto("/genshin/wishes/year");
+    await expect(page).toHaveTitle("Year in review · Genshin · Gacha Savior");
+    await page.goto("/genshin/wishes");
+    await expect(page).toHaveTitle("Wishes · Genshin · Gacha Savior");
+  });
+
   test("the footer's Credits link opens the About page's credits", async ({ page }) => {
     await page.goto("/contact");
     await page.getByRole("navigation", { name: "Footer" }).getByRole("link", { name: "Credits" }).click();

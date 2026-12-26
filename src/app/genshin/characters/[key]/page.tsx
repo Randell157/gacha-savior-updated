@@ -30,7 +30,7 @@ import RequireAuth from "@/components/RequireAuth";
 import { QuickViewBody } from "@/components/CharacterQuickView";
 import SignedOutBanner from "@/components/SignedOutBanner";
 import WeaponPassive from "@/components/WeaponPassive";
-import { cn, formatCharacterDisplayName, safeDecode } from "@/lib/utils";
+import { cn, safeDecode } from "@/lib/utils";
 import { buildEquipmentIndex, ownedCharacterKey } from "@/lib/genshin/equipment";
 import { getWeaponRarity, weaponHref, weaponName } from "@/lib/genshin/weapons";
 import { getWeaponStats } from "@/lib/genshin/weaponDetails";
@@ -40,7 +40,7 @@ import { getSplashArt } from "@/lib/genshin/splashArt";
 import { scoreBuild, type ScoreMode } from "@/lib/genshin/characterScore";
 import { getSubstatWeights } from "@/lib/genshin/substatWeights";
 import { TALENT_KINDS, type GameText } from "@/lib/genshin/characterExtras";
-import { getCharacterPortrait, getCharacterRarity, rarityEdge } from "@/lib/genshinCharacters";
+import { characterPageName, getCharacterPortrait, getCharacterRarity, properCharacterKey, rarityEdge } from "@/lib/genshinCharacters";
 import type { GoodArtifact, GoodCharacter, GoodWeapon } from "@/lib/genshin/types";
 
 /** A piece's place in the game's slot order. */
@@ -60,7 +60,8 @@ export default function CharacterDetailPage() {
 function CharacterDetail({ signedOut = false }: { signedOut?: boolean }) {
   const params = useParams();
   const rawKey = typeof params.key === "string" ? params.key : "";
-  const urlKey = safeDecode(rawKey);
+  // Typed in any capitals, the address means the same character.
+  const urlKey = properCharacterKey(safeDecode(rawKey));
   const { data: genshinData, travelerElement } = useGenshinData();
   // A weapon held by "Traveler" links here as /Traveler even when the export calls
   // the character "TravelerAnemo", so any Traveler key opens the Traveler you own.
@@ -80,7 +81,8 @@ function CharacterDetail({ signedOut = false }: { signedOut?: boolean }) {
   const weapon = equipment?.weapon ?? null;
   const artifacts = equipment?.artifacts ?? [];
 
-  const displayName = formatCharacterDisplayName(characterKey);
+  // The export may spell the key its own way.
+  const displayName = characterPageName(characterKey);
   if (!character) {
     // A character in the game data (design "A" from `.mockups/unowned-pages.html`):
     // its game info, as the roster's quick view shows it, under a banner or a note.

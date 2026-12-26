@@ -1,3 +1,4 @@
+import { normalizeCharacterKey } from "../genshinCharacters.ts";
 import type { GenshinData, GoodArtifact, GoodWeapon } from "./types";
 
 export interface CharacterEquipment {
@@ -10,12 +11,18 @@ export const isTravelerKey = (key: string) => /^traveler/i.test(key);
 /**
  * The owned character a key means. Exports can name the Traveler two ways in one
  * file: older GOOD files list the character as "TravelerAnemo" but its gear as
- * held by "Traveler", so any Traveler key finds the Traveler you own. Other keys
- * come back as they are.
+ * held by "Traveler", so any Traveler key finds the Traveler you own. Capitals
+ * don't matter. A key you don't own comes back as it is.
  */
 export function ownedCharacterKey(key: string, ownedKeys: readonly string[]): string {
-  if (ownedKeys.includes(key) || !isTravelerKey(key)) return key;
-  return ownedKeys.find(isTravelerKey) ?? key;
+  const wanted = normalizeCharacterKey(key);
+  // A plain "Traveler" means the one the roster shows: the last, if a file lists several.
+  const lastTraveler = () => [...ownedKeys].reverse().find(isTravelerKey) ?? key;
+  if (wanted === "traveler") return lastTraveler();
+  if (ownedKeys.includes(key)) return key;
+  const same = ownedKeys.find((owned) => normalizeCharacterKey(owned) === wanted);
+  if (same !== undefined) return same;
+  return isTravelerKey(key) ? lastTraveler() : key;
 }
 
 /**

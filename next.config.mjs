@@ -1,3 +1,5 @@
+import packageJson from "./package.json" with { type: "json" };
+
 const isDev = process.env.NODE_ENV === "development";
 const useEmulators = process.env.NEXT_PUBLIC_USE_FIREBASE_EMULATORS === "true";
 
@@ -42,7 +44,9 @@ const nextConfig = {
   },
   // A new value for each build, written into the site's scripts: it's in the
   // service worker's address, so each deploy replaces the pages the last one saved.
-  env: { SITE_BUILD: Date.now().toString(36) },
+  // SITE_VERSION is for the UIGF download: a page that imports package.json
+  // sends the whole file, dependency list and all, to the browser.
+  env: { SITE_BUILD: Date.now().toString(36), SITE_VERSION: packageJson.version },
   // The Genshin pages moved under /genshin when the games hub was added.
   // Keep the old addresses working for bookmarks and links.
   async redirects() {

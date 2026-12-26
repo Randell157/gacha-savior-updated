@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
-import { formatCharacterDisplayName, safeDecode } from "@/lib/utils";
+import { characterPageName } from "@/lib/genshinCharacters";
+import { safeDecode } from "@/lib/utils";
 
 export async function generateMetadata({
   params,
@@ -7,7 +8,7 @@ export async function generateMetadata({
   params: Promise<{ key: string }>;
 }): Promise<Metadata> {
   const { key } = await params;
-  return { title: formatCharacterDisplayName(safeDecode(key)) };
+  return { title: characterPageName(safeDecode(key)) };
 }
 
 export default function Layout({ children }: { children: React.ReactNode }) {

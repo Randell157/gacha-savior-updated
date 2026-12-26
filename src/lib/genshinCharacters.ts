@@ -1,4 +1,4 @@
-import { formatCharacterIconFilename } from "./utils.ts";
+import { formatCharacterDisplayName, formatCharacterIconFilename } from "./utils.ts";
 
 /**
  * Playable Genshin roster derived from portrait files (skins, Paimon,
@@ -146,9 +146,33 @@ export function rosterKey(key: string): string {
   return normalized.startsWith("traveler") ? "traveler" : normalized;
 }
 
-/** The address of a character's page. */
+const TRAVELER_SPELLINGS = new Map(
+  ["", "Anemo", "Geo", "Electro", "Dendro", "Hydro", "Pyro", "Cryo"].map((element) => {
+    const key = `Traveler${element}`;
+    return [normalizeCharacterKey(key), key];
+  })
+);
+
+/**
+ * The proper spelling of a character key typed in any capitals, such as in an
+ * address ("anastasya" → "Anastasya", "travelerpyro" → "TravelerPyro"). A key
+ * that names nobody comes back as it is.
+ */
+export function properCharacterKey(key: string): string {
+  const normalized = normalizeCharacterKey(key);
+  return TRAVELER_SPELLINGS.get(normalized) ?? ROSTER_BY_KEY.get(normalized)?.key ?? key;
+}
+
+/** The name in a character page's heading and tab title, from an address or an export key. A Traveler is just "Traveler". */
+export function characterPageName(key: string): string {
+  if (rosterKey(key) === "traveler") return "Traveler";
+  return formatCharacterDisplayName(properCharacterKey(key));
+}
+
+/** The address of a character's page. Every Traveler's is plain "Traveler", whatever their element. */
 export function characterHref(key: string): string {
-  return `/genshin/characters/${encodeURIComponent(key)}`;
+  const name = rosterKey(key) === "traveler" ? "Traveler" : key;
+  return `/genshin/characters/${encodeURIComponent(name)}`;
 }
 
 /**
