@@ -60,6 +60,7 @@ Each phase builds on the one before it. Phase 2 comes first so later phases buil
 | 12 | Version 1.7: code cleanup with `/simplify` (and a Ponytail trial), a text pass with the `humanizer` skill, Planner speed, showcase fixes, About and Features pages | 11 | **Done** (2026-12-25, released as v1.7.0) |
 | 1.7.1 | Fixes: stricter wish and Excel imports, safer name lookups, the Wishes links | 12 | **Done** (2026-12-25, released as v1.7.1) |
 | 1.7.2 | Package updates: Next.js 16.5.3, `firebase-tools` 16, Genshin 7.3 data from `genshin-db`, small fixes, unoptimized small icons | 1.7.1 | **Done** (2026-12-26, released as v1.7.2) |
+| 13 | Version 1.8 ("The Onslaught & Guide Update"): enemy icons without resizing, Excel reader limit + tests, small UI polish + Features card icons, local specialties by region, Stygian Onslaught on Endgame, quick website tutorial for new players | 1.7.2 | Planned (not started) |
 
 ---
 
@@ -67,22 +68,150 @@ Finished phases (Phase 0 through Phase 12 and version 1.7.2, including patch ver
 
 ---
 
+## Phase 13: Version 1.8 ("The Onslaught & Guide Update")
+
+Planned 2026-12-26 on a new local branch `phase-13` (not created yet). **Goal:** finish the third Endgame mode (Stygian Onslaught), polish small visual rough edges, group Local specialties by region, and add a short tutorial last so new players see every finished tab cleanly.
+
+### Decisions for Phase 13
+
+- **Version name:** **The Onslaught & Guide Update** (shown beside 1.8 on About, README, and the GitHub release).
+- **Order of work:** enemy icons without resizing first (so Stygian's new icons skip Vercel image transforms from day one), then the Excel reader guard + tests, then one shared mockup round for the small UI polish + Features card icons, then Local specialties by region, then Stygian Onslaught (data + view), then the quick website tutorial **last**, then docs and release. *(If 1.8 feels long, Step 4 — Local specialties by region — is the easiest one to bump.)*
+- **Stygian Onslaught:** shows bosses, rules, and roster readiness (matching Abyss and Theater, with no team suggestions), covering the top 3 no-repeat difficulties (Menacing, Fearless, Dire). Each season is a hand-written JSON file drafted from the wiki (or pasted by the user if the wiki blocks scripts) and checked by the user against the live game, just like Abyss and Theater.
+- **Quick website tutorial:** a short 3–4 step dialog (Next, Back, Skip) covering getting an export, uploading it, and finding the main tabs. Opens automatically once on `/genshin` for signed-in users with no upload yet (never while loading, after a load error, or offline). "Already seen" is stored in `localStorage` on this browser (no `firestore.rules` change), and any close action (Skip, Escape, close button, or finishing) marks it seen. Replayable from the account menu ("Quick guide"), the `/genshin` empty upload box (not Wishes), and `/features` (available to signed-out visitors too).
+- **Local specialties by region:** shows all Local specialties under region headings in the game's order with no "Show more" (matching Talent books), keeping the existing "Local specialties (N)" group count and flat search unchanged.
+- **Team suggestions** move to **version 1.9** (paired with My teams), after all three Endgame views are settled in 1.8.
+
+**Done when:**
+
+- [ ] All steps 1–8 below are checked off with proof.
+- [ ] `npm run lint`, `npx tsc --noEmit`, `npm test`, and `npm run build` pass on the final branch.
+- [ ] **User approves the local production test build** and authorizes commit, tag `v1.8.0`, push, deploy, and GitHub release.
+
+### Step 1: Enemy icons without resizing
+
+Serve the ~20 icons in `public/enemy-icons/` directly (matching 1.7.2's `src/lib/smallIcons.ts`), so existing Endgame icons and Stygian Onslaught's new boss icons skip Vercel's image transformations.
+
+- [ ] Add `enemy-icons` to `isSmallIcon` in `src/lib/smallIcons.ts`, use it in `EndgameParts.tsx` (keeping dimensions and alt text intact), and add a test case in `smallIcons.test.ts`.
+- [ ] Update `docs/ARCHITECTURE.md` (Endgame enemy icons note) in the same change.
+- [ ] Checked on the emulators (light/dark, desktop/tablet/phone, zero console errors) and offline cache behavior verified.
+- [ ] Fresh reviewer passes against `docs/REVIEW_RUBRIC.md`.
+- [ ] `npm run lint`, `npx tsc --noEmit`, `npm test`, and `npm run build` pass.
+- [ ] **User checks the local test build and approves the commit.**
+
+### Step 2: Excel reader limit + unit tests
+
+Add the extra guard noted in the 1.7.1 ship check to the paimon.moe Excel reader and add unit tests covering it (plus any pure helpers touched in 1.8). Details outside the repo (`~/security-audit-skill/gacha-savior-updated/ship-check-1.7.1/`, `claude-final.md`).
+
+- [ ] Guard implemented in the Excel reader with a clear user-facing error message when exceeded.
+- [ ] Unit tests added and passing in `npm test` (valid files still import cleanly; oversized/edge input is rejected cleanly).
+- [ ] Docs updated in this step if any documented behavior changes.
+- [ ] Fresh reviewer passes against `docs/REVIEW_RUBRIC.md`.
+- [ ] `npm run lint`, `npx tsc --noEmit`, `npm test`, and `npm run build` pass.
+- [ ] **User checks the local test build and approves the commit.**
+
+### Step 3: Small UI polish bundle + Features card icons
+
+One shared tabbed mockup round covering five small visual fixes before the tutorial is built: (a) active tab diamond overlapping the tab word when the Genshin tab bar scrolls sideways, (b) Artifacts "Show" buttons overflowing ~11 px on 375 px phones, (c) a "Logging out…" visible wait state during slow sign-outs, (d) replacing `/placeholder.svg` with `NameLetter` + `useNoPortrait` in these two places (`ShowcaseSlot.tsx`, `src/app/dashboard/page.tsx`), and (e) small icons beside each link on the Features page cards (`src/components/GenshinFeatures.tsx`).
+
+- [ ] **Tabbed mockup built, user picks recorded, design critique run and fixes folded in, and user approves the whole mockup.**
+- [ ] All five items built using Codex tokens; verified on the emulators in light/dark at 375 px, tablet, and desktop, with reduced motion and zero console errors.
+- [ ] `docs/ARCHITECTURE.md` and E2E specs updated in this step (E2E not run unless asked).
+- [ ] Fresh reviewer passes against `docs/REVIEW_RUBRIC.md`.
+- [ ] `npm run lint`, `npx tsc --noEmit`, `npm test`, and `npm run build` pass.
+- [ ] **User checks the local test build and approves the commit.**
+
+### Step 4: Local specialties by region on Materials
+
+Group all Local specialties on `/genshin/materials` under region headings in the game's order with no "Show more" (matching Talent books), keeping the "Local specialties (N)" chip count and flat search unchanged.
+
+- [ ] **Mockup built, user picks recorded, design critique run and fixes folded in, and user approves the whole mockup.**
+- [ ] `scripts/build-game-data.mjs` writes each local specialty's region into `materialBag.json`, and `src/lib/genshin/materialBag.ts` (`byRegion`, reading the new region field since local specialties have no farming domain) groups them in `REGION_ORDER` with unit tests in `materialBag.test.ts`.
+- [ ] `/genshin/materials` renders all Local specialties by region with tile details opening cleanly under each row; verified on the emulators (light/dark, phone/tablet/desktop, zero console errors).
+- [ ] `docs/ARCHITECTURE.md` and E2E specs updated in this step (E2E not run unless asked).
+- [ ] Fresh reviewer passes against `docs/REVIEW_RUBRIC.md`.
+- [ ] `npm run lint`, `npx tsc --noEmit`, `npm test`, and `npm run build` pass.
+- [ ] **User checks the local test build and approves the commit.**
+
+### Step 5: Stygian Onslaught season data + readiness helper
+
+Add hand-written season data under `src/data/genshin/stygian/<start day>.json` and pure readiness helpers in `src/lib/genshin/endgame.ts`, covering the top 3 no-repeat difficulties (Menacing, Fearless, Dire), bosses, rules, and suited elements (no team suggestions).
+
+- [ ] File shape defined: shared season `start`/`end` (confirm exact reset time against `endgame.test.ts`'s 04:00 rule), 3 bosses with suited `elements` and a `why` (labeled as the site's picks), and per-difficulty fields (name, boss level, rules, including whether weapons/artifacts also cannot repeat).
+- [ ] Current Stygian Onslaught season drafted from the wiki (or pasted by the user) into `src/data/genshin/stygian/<start day>.json` and imported in `src/lib/genshin/endgameData.ts`.
+- [ ] **User checks the season file against the live game (dates, reset time, bosses, rules, difficulties, suited elements).**
+- [ ] Extend `scripts/fetch-enemy-icons.mjs` to read `stygian/` alongside `abyss/` and `theater/`, and run `npm run icons:enemies` to fetch any missing boss icons into `public/enemy-icons/` and update `enemyIcons.json`.
+- [ ] Pure readiness helper added to `src/lib/genshin/endgame.ts` using a real 3-team assignment check (4 different level 80+ characters per boss matching its suited elements, nobody used twice), with unit tests in `endgame.test.ts` (including a case where bosses share overlapping elements) and `src/data/genshin/endgame.test.ts`.
+- [ ] `docs/ARCHITECTURE.md` updated in this step.
+- [ ] Fresh reviewer passes against `docs/REVIEW_RUBRIC.md`.
+- [ ] `npm run lint`, `npx tsc --noEmit`, `npm test`, and `npm run build` pass.
+- [ ] **User approves the commit.**
+
+### Step 6: Stygian Onslaught view on Endgame modes
+
+Add Stygian Onslaught as the third choice in the `/genshin/endgame` `Segmented` switch beside Spiral Abyss and Imaginarium Theater, showing bosses, rules, roster readiness, and a clear "no season on file" state when no file covers today.
+
+- [ ] **Mockup built, user picks recorded, design critique run and fixes folded in, and user approves the whole mockup.**
+- [ ] Copy reviewed through Claude Sonnet 5.6 (Medium) with the `humanizer` skill.
+- [ ] View built in `src/components/EndgameViews.tsx` and `/genshin/endgame`; update the Endgame page intro line, the Endgame Features card, and the README line (all currently name only Abyss and Theater). Signed-out, no-upload, active-season, and no-season-on-file states verified on the emulators (light/dark, phone/tablet/desktop, reduced motion, zero console errors).
+- [ ] `docs/ARCHITECTURE.md` and E2E specs updated in this step (E2E not run unless asked).
+- [ ] Fresh reviewer passes against `docs/REVIEW_RUBRIC.md`.
+- [ ] `npm run lint`, `npx tsc --noEmit`, `npm test`, and `npm run build` pass.
+- [ ] **User checks the local test build and approves the commit.**
+
+### Step 7: Quick website tutorial for new players
+
+Built **last** so it accurately reflects every finished tab. A short 3–4 step Codex dialog (Next, Back, Skip) covering getting an export, uploading it, and finding the main tabs. Opens automatically once on `/genshin` when signed in with no upload yet (never while loading, after a load error, or offline). "Already seen" is stored in `localStorage` on this browser; Skip, Escape, the close button, and finishing all mark it seen. Replayable from the account menu ("Quick guide"), `/genshin`'s empty `UploadDropZone` (not Wishes), and `/features` (for both signed-in and signed-out visitors).
+
+- [ ] **Mockup built, user picks recorded, design critique run and fixes folded in, and user approves the whole mockup.**
+- [ ] Copy reviewed through Claude Sonnet 5.6 (Medium) with the `humanizer` skill.
+- [ ] Tutorial dialog, guarded auto-open trigger, `localStorage` seen flag, and all three replay triggers built and keyboard/screen-reader verified on the emulators (light/dark, phone/tablet/desktop, reduced motion, zero console errors).
+- [ ] `docs/ARCHITECTURE.md` and E2E specs updated in this step (including shared E2E helpers so the auto-opening dialog does not block signed-in-no-upload specs; E2E not run unless asked).
+- [ ] Fresh reviewer passes against `docs/REVIEW_RUBRIC.md`.
+- [ ] `npm run lint`, `npx tsc --noEmit`, `npm test`, and `npm run build` pass.
+- [ ] **User checks the local test build and approves the commit.**
+
+### Step 8: Docs, pre-release checks, and release of version 1.8.0
+
+- [ ] Bump `package.json` to `1.8.0` and update `CLAUDE.md`, `docs/ARCHITECTURE.md`, `PRODUCT.md`, `README.md` (version 1.8.0 + any new credits), and the About page (`"Version 1.8, Month YYYY: The Onslaught & Guide Update"`).
+- [ ] Run pre-release security audit, contradiction check, and dual-model release check (Claude + Gemini); draft release notes (Prism Launcher layout) through Sonnet + `humanizer`.
+- [ ] Run `npm run lint`, `npx tsc --noEmit`, `npm test`, `npm run build` (and `npm run test:e2e` if asked).
+- [ ] **User approves the local test build, release notes, commit, merge into `main`, tag `v1.8.0`, push, Vercel deploy, and GitHub release.**
+- [ ] After release, move Phase 13 to `docs/DESIGN_ARCHIVE.md`.
+
+---
+
 ## Later
 
 Ideas that came up but aren't scheduled yet:
 
-**Chosen by the user for version 1.8** (2026-12-26; not planned yet, so ask the questions first):
+**Moved into Phase 13 (version 1.8, planned 2026-12-26):**
 
-- **Stygian Onslaught**: a third view on the Endgame modes tab, beside Abyss and Theater. To settle: enemies and rules only or also a readiness check, which difficulties, who writes each season's data, and whether team suggestions belong with it (the 1.8 side chat suggested leaving those for 1.9; the user hasn't decided). A mockup first.
-- **Quick website tutorial for new players**: getting the export file, uploading it, finding the main tabs. To settle: the format, when it appears and where to replay it. A mockup first.
+- **Stygian Onslaught**, **Quick website tutorial for new players**, **Enemy icons without resizing**, **One more limit in the Excel reader**, **Tab diamond over the word**, **A "Logging out…" state**, **The Artifacts "Show" buttons on phones**, **Other small places still using the gray placeholder picture**, **Icons on the feature card links**, and **Local specialties by region on the Materials tab**: all moved to [Phase 13](#phase-13-version-18-the-onslaught--guide-update).
 
-**Suggested for 1.8, not picked by the user yet** (2026-12-26):
+**Planned for version 1.9 (not started yet):**
+
+- **My teams (4-character squads + no-repeat checks)** *(new, liked 2026-12-26; inspired by Genshin Optimizer, HoYoLAB Lineup Simulator)*: distinct from the 5-slot display Showcase; build named 4-character teams (or 2-team Abyss / 3-team Stygian lineups) with warnings when two teams share a character or weapon.
+- **Team suggestions on the Endgame tab** *(moved to 1.9 on 2026-12-26; asked 2026-12-17)*: clicking a character in an Abyss half (or Stygian Onslaught) would show team comps built from the player's own ready characters. Phase 11 and `PRODUCT.md` currently leave team suggestions out on purpose, so 1.9 will update that decision. Settle before planning: where teams come from (hand-written per cycle, KQM's quick guides — the user's preferred source for teams — or a rule from roles and reactions), owned-only vs. naming ones to build, no-repeat halves/bosses, phone layout, and the Theater equivalent if any. A mockup first.
+- *(If there is room in 1.9, or later)* **Saved gear loadouts ("Swap-back" snapshots)** *(new, liked 2026-12-26; inspired by Genshin Optimizer)*: snapshot a character's current weapon and 5 artifacts (using Keep-mark style matching) so you can see who took which piece after swapping gear for Abyss, Theater, or Stygian.
+
+**New ideas liked by the user for later versions (not scheduled yet, 2026-12-26):**
+
+- *Weekly planning & endgame history:*
+  - **Weekly reset checklist** *(inspired by paimon.moe)*: tick off weekly bosses and recurring resets (needs its own saved field separate from daily `farmingTicks`, no resin timers).
+  - **Weekly boss & conversion planner (Dream Solvent + Dust of Azoth)** *(inspired by Seelie.me, paimon.moe)*: group needed boss drops by boss, add Dream Solvent and Dust of Azoth conversions to `crafting.ts`, and show which 3 Trounce Domains give the most value for active plans (no resin or day timers). *Note: changes Phase 11's decision to leave Dust of Azoth conversions out of crafting.*
+  - **Endgame clear log** *(inspired by HoYoLAB Battle Chronicle)*: hand-entered record of the teams and stars/difficulty you cleared each Abyss, Theater, or Stygian season with, beside Timeline.
+  - **Birthdays this month** *(inspired by paimon.moe)*: upcoming character birthdays (owned first) using dates the site already stores.
+- *Collection & wishes:*
+  - **Artifact set shelf & rare main-stat grid** *(inspired by Genshin Optimizer, Akasha.cv)*: per-set piece counts per slot (can you make a 4-piece?) plus counts/best CV for rare main stats (Elemental goblets, EM pieces, CRIT circlets, ER sands).
+  - **4★ pull tracker & C6-overflow summary on Wishes** *(inspired by paimon.moe, Star Rail Station)*: total pulls per 4★, Starglitter earned from post-C6 copies, and which 4★s have gone longest without appearing.
+- *Sharing & fun:*
+  - **Roster poster image** *(inspired by fan-made roster cards)*: save your whole owned roster as one downloadable image.
+  - **Team roulette** *(inspired by fan-made randomizers)*: pick a random 4-character team from your built roster for a fun challenge (labeled as random, not advice).
+  - **Public profile extras (Account Codex card)** *(inspired by Enka.Network, Akasha.cv)*: opt-in extras on `/u/{username}` (short bio, Day-One seal, collection %, endgame card). *Note: bends `PRODUCT.md`'s "only their showcase" rule.*
+
+**Saved ideas, not picked by the user yet** (2026-12-26; checked only lightly against the code, so look for overlap before planning; keep until the user says they're included):
 
 - **"What should I work on next?"**: a short list on the overview combining plans, missing gear and today's farming.
-- **Local specialties by region** and a few of the small fixes, all listed below.
-
-**New ideas with no version, not picked by the user yet** (2026-12-26; checked only against the docs and a quick search, so look for overlap in the code before planning):
-
 - **Farming time estimate**: rough Resin and days per plan. This would change Phase 6's decision that the planner "doesn't estimate resin or days".
 - **Best artifact upgrades**: for one character, spare pieces that would score higher than what they wear, and who holds each one. Would build on the per-character score.
 - **Compare two characters or builds** side by side.
@@ -90,28 +219,18 @@ Ideas that came up but aren't scheduled yet:
 
 **Everything else:**
 
-- **Tab diamond over the word** (the user, 2026-12-26, "maybe a fix for later"): when the Genshin tab bar is narrow enough to scroll sideways, the active tab's diamond overlaps the tab's name (seen on Wishes, desktop, dark).
-
-- **Enemy icons without resizing** (the user, 2026-12-26, "save enemy icons for later"): the 20 or so icons in `public/enemy-icons/` (Endgame tab, `EndgameParts.tsx`) still use Vercel's image transformations. Serve them as they are, as 1.7.2 step 5 did for weapon, artifact and material icons (`src/lib/smallIcons.ts`).
-- **One more limit in the Excel reader** (1.7.1's ship check, 2026-12-25, both reviewers agreeing it can wait). Details outside the repo (`~/security-audit-skill/gacha-savior-updated/ship-check-1.7.1/`).
 - **Package updates after 1.7**: moved to [version 1.7.2](DESIGN_ARCHIVE.md#version-172-package-updates) (2026-12-25).
 - **Firebase 13** (suggested 2026-12-25; its own separate release, number undecided, since the user gave 1.8 to the features above on 2026-12-26): `firebase` 11.10.0 to 13.x, two major versions. It clears the last high `npm audit` findings (`@grpc/grpc-js`). Read both upgrade notes first, then test login, sign-up, password changes, offline use, uploads and saved data on the emulators.
-- **More unit tests.** `parseGood`, CV scoring, the stat helpers and Phase 5's wish logic (UIGF and paimon.moe reading, merging, pity, storage chunks) are covered by `npm test`. Other pure helpers could follow. These are the parts where a silent bug gives users wrong numbers.
+- **More unit tests.** `parseGood`, CV scoring, the stat helpers and Phase 5's wish logic (UIGF and paimon.moe reading, merging, pity, storage chunks) are covered by `npm test`. Other pure helpers could follow (Phase 13 covers the ones 1.8 touches). These are the parts where a silent bug gives users wrong numbers.
 - **Per-character artifact scoring**: moved to [Phase 10](DESIGN_ARCHIVE.md#phase-10-version-15-per-character-score-banners-pull-savings) (2026-12-04).
 - **Honkai: Star Rail and Zenless Zone Zero**, using the `games/{gameId}` structure from Phase 1.
-- **Team suggestions on the Endgame tab** (asked 2026-12-17, while checking step 5 on the test build). Clicking a character in a floor's half would show team comps that use them for that floor, built from the player's own ready characters. Phase 11 left team suggestions out on purpose ("No team suggestions"), so this changes that decision. When it's scheduled, settle first: where the teams come from (hand-written per cycle like the suggested elements, KQM's quick guides (the user's preferred source for teams), or a rule from roles and reactions), whether it shows only owned characters or also names ones to build, how Floor 11's shared halves avoid using anyone twice, what it shows on phones (a dialog or a panel under the tile), and the Theater's equivalent if any. A mockup first.
-- **Local specialties by region on the Materials tab** (asked 2026-12-17, after the 7.3 upload). Today the Local specialties group is one list in the game's bag order, 61 items across eight regions. It could use the same region shelves as talent books and weapon materials (`byRegion` and `REGION_ORDER` in `src/lib/genshin/materialBag.ts`), with a heading per region in the game's order. The region is already in genshin-db's item type ("Local Specialty (Snezhnaya)"), but `materialBag.json` doesn't keep it yet, so `bagGroup` in `scripts/build-game-data.mjs` would need to write it. A small fix: a mockup first, then the usual checks; when it's scheduled, settle whether search and the group counts change.
 - **Security audit run 8 leads** (2026-12-05, both `needs_validation`, details in `~/security-audit-skill/gacha-savior-updated/run-8/NEEDS-VALIDATION.md`): (1) the 100-a-day reset cap can still be drained by someone with about 20 IPs, and a direct Identity Toolkit reset call with the public key may skip the server while App Check is off (an owner check with a test account; App Check on the `app-check` branch would close it); (2) the per-instance route ceiling still multiplies by instance count: using up Firestore's free daily quota takes about 10 warm instances all day, with username login (no daily per-IP cap) the remaining cost; fixes: a daily per-IP cap for login in the same document, or a Vercel Firewall rule on `/api/auth/*`. Not yet planned.
-- **A "Logging out…" state** (ship check of 1.6, 2026-12-22): logging out usually takes under a second, but up to 7 when a save is stuck or another tab holds the saved data, with nothing on screen meanwhile. A mockup first.
-- **The Artifacts "Show" buttons on phones** (found 2026-12-22, the same check): with four-digit counts, like "Unequipped (1,662)", the row sticks out about 11 px past the right margin at 375 px. The page doesn't scroll sideways. A mockup first.
 - **Public profile reads and the free daily quota** (security audit run 10, 2026-12-21, `needs_validation`, details in `~/security-audit-skill/gacha-savior-updated/run-10/NEEDS-VALIDATION.md`): anyone may read a public profile, and those reads share Firestore's free daily reads with the rest of the site. 1.6 caches and limits the server's own reads; the browser's read goes straight to Firestore under `firestore.rules`, kept as it is for 1.6. App Check (below) would limit it. The two run 8 leads above were checked again in runs 9 and 10 and stay deferred.
 - **Public profiles**: moved to [Phase 11](DESIGN_ARCHIVE.md#phase-11-version-16-crafting-endgame-modes-public-profiles-installable-app) (2026-12-04).
 - **"Day One Player" tag**: planned as [version 1.4.1](DESIGN_ARCHIVE.md#version-141-day-one-player-tag) (2026-12-04).
 - **Security audit run 4 leads**: moved to [Phase 9](DESIGN_ARCHIVE.md#phase-9-version-14-features) step 1 (2026-11-28).
 - **Firebase App Check** (held 2026-11-28, see [version 1.3.1](DESIGN_ARCHIVE.md#version-131-security-fixes)): ready on the local branch `app-check` (commit `c625e08`): Fraud Defense (reCAPTCHA Enterprise) score-based key "Gacha Savior web" in Google Cloud (domain `gacha-savior-updated.vercel.app`), registered in Firebase App Check with a 1-hour token, `NEXT_PUBLIC_RECAPTCHA_SITE_KEY` already in Vercel (Production and Preview, Config) and `.env.local`; the debug provider on localhost; the login and reset routes pass the token on; the badge hidden with Google's notice in the footer (option A from `.mockups/recaptcha-footer.html`). It would also close the direct-call half of the reset-email lead from audit runs 3-5 (`reset-password/per-account-cap-does-not-bound-project-email-quota`, kept here by the user's choice on 2026-11-29: anyone can drain the 100-a-day reset budget, or call Firebase's reset endpoint directly with the public key). Turn it on when the site has real users or sees abuse: rebase the branch, register the debug token, ship, watch the metrics for a few days, then enforce for Authentication and Firestore.
 - **Rest of the run 3 hardening notes:** a full Content-Security-Policy, and the timing difference between known and unknown accounts on the signed-out routes (a fix: answer at once and send in the background with `waitUntil`, or pad every reply to a fixed time). Also from the 1.2.1 commit review: a stricter per-IP daily limit (or App Check) before a reset counts against the 100-a-day cap, so one person with a few IPs can't pause resets for everyone. Details in the run 3 report outside the repo (`~/security-audit-skill/gacha-savior-updated/run-3/REPORT.md`), since the repo is public. The rest is in [version 1.2.1](DESIGN_ARCHIVE.md#version-121-security-fixes). Done in [version 1.4.2](DESIGN_ARCHIVE.md#version-142-security-hardening) (2026-12-05).
-- **Other small places still using the gray placeholder picture** (noticed during Phase 12 step 11 critique and code review, 2026-12-24): Edit showcase slots (`ShowcaseSlot.tsx`) and the showcase squares on Your games (`src/app/dashboard/page.tsx`) still show `/placeholder.svg` for a character with no portrait; switch them to `NameLetter` + `useNoPortrait` to match the strip buttons and build cards.
-- **Icons on the feature card links** (the user's idea, 2026-12-25, approving Phase 12 step 13): a small icon beside each link on the Features page cards (`FEATURES` in `src/components/GenshinFeatures.tsx`). A mockup first.
 
 Kept for a later release from the 1.2 ideas list (2026-11-15):
 
