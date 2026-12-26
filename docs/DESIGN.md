@@ -71,12 +71,31 @@ Finished phases (Phase 0 through Phase 12 and version 1.7.2, including patch ver
 
 Ideas that came up but aren't scheduled yet:
 
+**Chosen by the user for version 1.8** (2026-12-26; not planned yet, so ask the questions first):
+
+- **Stygian Onslaught**: a third view on the Endgame modes tab, beside Abyss and Theater. To settle: enemies and rules only or also a readiness check, which difficulties, who writes each season's data, and whether team suggestions belong with it (the 1.8 side chat suggested leaving those for 1.9; the user hasn't decided). A mockup first.
+- **Quick website tutorial for new players**: getting the export file, uploading it, finding the main tabs. To settle: the format, when it appears and where to replay it. A mockup first.
+
+**Suggested for 1.8, not picked by the user yet** (2026-12-26):
+
+- **"What should I work on next?"**: a short list on the overview combining plans, missing gear and today's farming.
+- **Local specialties by region** and a few of the small fixes, all listed below.
+
+**New ideas with no version, not picked by the user yet** (2026-12-26; checked only against the docs and a quick search, so look for overlap in the code before planning):
+
+- **Farming time estimate**: rough Resin and days per plan. This would change Phase 6's decision that the planner "doesn't estimate resin or days".
+- **Best artifact upgrades**: for one character, spare pieces that would score higher than what they wear, and who holds each one. Would build on the per-character score.
+- **Compare two characters or builds** side by side.
+- **Pull wishlist**: characters the player wants, and whether their savings could reach each one. Builds on Pull savings, where PRODUCT.md currently rules out odds and multi-banner planning.
+
+**Everything else:**
+
 - **Tab diamond over the word** (the user, 2026-12-26, "maybe a fix for later"): when the Genshin tab bar is narrow enough to scroll sideways, the active tab's diamond overlaps the tab's name (seen on Wishes, desktop, dark).
 
 - **Enemy icons without resizing** (the user, 2026-12-26, "save enemy icons for later"): the 20 or so icons in `public/enemy-icons/` (Endgame tab, `EndgameParts.tsx`) still use Vercel's image transformations. Serve them as they are, as 1.7.2 step 5 did for weapon, artifact and material icons (`src/lib/smallIcons.ts`).
 - **One more limit in the Excel reader** (1.7.1's ship check, 2026-12-25, both reviewers agreeing it can wait). Details outside the repo (`~/security-audit-skill/gacha-savior-updated/ship-check-1.7.1/`).
 - **Package updates after 1.7**: moved to [version 1.7.2](DESIGN_ARCHIVE.md#version-172-package-updates) (2026-12-25).
-- **Firebase 13** (suggested 2026-12-25 for its own release, such as 1.8): `firebase` 11.10.0 to 13.x, two major versions. It clears the last high `npm audit` findings (`@grpc/grpc-js`). Read both upgrade notes first, then test login, sign-up, password changes, offline use, uploads and saved data on the emulators.
+- **Firebase 13** (suggested 2026-12-25; its own separate release, number undecided, since the user gave 1.8 to the features above on 2026-12-26): `firebase` 11.10.0 to 13.x, two major versions. It clears the last high `npm audit` findings (`@grpc/grpc-js`). Read both upgrade notes first, then test login, sign-up, password changes, offline use, uploads and saved data on the emulators.
 - **More unit tests.** `parseGood`, CV scoring, the stat helpers and Phase 5's wish logic (UIGF and paimon.moe reading, merging, pity, storage chunks) are covered by `npm test`. Other pure helpers could follow. These are the parts where a silent bug gives users wrong numbers.
 - **Per-character artifact scoring**: moved to [Phase 10](DESIGN_ARCHIVE.md#phase-10-version-15-per-character-score-banners-pull-savings) (2026-12-04).
 - **Honkai: Star Rail and Zenless Zone Zero**, using the `games/{gameId}` structure from Phase 1.
