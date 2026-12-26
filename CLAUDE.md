@@ -6,7 +6,7 @@ Gacha Savior is a website where players track and organize their gacha game acco
 
 ## What the code doesn't show
 
-- **Live site:** https://gacha-savior-updated.vercel.app/, Vercel project `gacha-savior-updated`, deployed from this folder with `npx vercel --prod`. Its environment variables are set in the Vercel dashboard: the `NEXT_PUBLIC_FIREBASE_*` values as Config, `FIREBASE_SERVICE_ACCOUNT_KEY` as Secret. https://gachasavior.vercel.app/ is a separate, older project linked to the old GitHub repo.
+- **Live site:** https://gacha-savior-updated.vercel.app/, Vercel project `gacha-savior-updated`, deployed from this folder with `npx vercel --prod`. Its environment variables are set in the Vercel dashboard: the `NEXT_PUBLIC_FIREBASE_*` values as Config, `FIREBASE_SERVICE_ACCOUNT_KEY` as Secret. The older `gachasavior` site was retired on 2026-12-25 (see docs/LOCAL_SETUP.md).
 - **Firebase is on the free Spark plan**, so no paid services or products.
 - **The GitHub repo is public.** Commits use the GitHub no-reply email already set for this repo; keep personal emails and private files out of commits and docs.
 

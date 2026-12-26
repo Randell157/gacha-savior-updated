@@ -36,4 +36,4 @@ Read the part you need when working on preview servers, Playwright, the ESLint c
 
 ## The old site
 
-- https://gachasavior.vercel.app/ still runs the pre-Phase 0 code. The project began as the user's CS capstone. The new repo has been public since version 1.0 (tag `v1.0.0`, 2026-11-11).
+- Retired on 2026-12-25: the old Vercel projects (`gachasavior`, `gacha-savior-app`) are deleted and both GitHub repos are archived. Unfinished capstone edits are on the `capstone-unfinished-work` branch of `Randell157/gachasavior`. The Firebase project is shared with the live site, so never delete it. The project began as the user's CS capstone. The new repo has been public since version 1.0 (tag `v1.0.0`, 2026-11-11).
