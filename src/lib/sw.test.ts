@@ -220,6 +220,15 @@ describe("the service worker", () => {
     assert.deepEqual(b.net.asked, []);
   });
 
+  it("keeps an icon served from its own address, and shows it offline", async () => {
+    const w = b.start("a");
+    await w.install();
+    b.site.set("/material-icons/mora.webp", { html: "mora", kind: "image/webp" });
+    await w.send("message", { data: { type: "save-page", path: "/genshin", assets: [`${ORIGIN}/material-icons/mora.webp`] } });
+    b.net.on = false;
+    assert.equal((await w.get("/material-icons/mora.webp"))?.body, "mora");
+  });
+
   it("shows the placeholder for a picture that was never saved", async () => {
     const w = b.start("a");
     await w.install();

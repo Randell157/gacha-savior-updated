@@ -520,7 +520,7 @@ test.describe("signed in with the sample upload", () => {
     // Phones get slim rows in place of the cards, so the page holds both and shows one.
     await expect(page.getByText("Amos' Bow").locator("visible=true").first()).toBeVisible();
     // Real icons, not the placeholder.
-    await expect(page.locator('main img[src*="weapon-icons%2Famosbow.webp"]').locator("visible=true").first()).toBeVisible();
+    await expect(page.locator('main img[src*="weapon-icons/amosbow.webp"]').locator("visible=true").first()).toBeVisible();
     await expect(page.getByText("Aquila Favonia")).toHaveCount(0);
 
     // An empty list offers the way out beside its message.
@@ -679,7 +679,7 @@ test.describe("signed in with the sample upload", () => {
     await expect(page.getByRole("link", { name: "Chongyun" })).toBeVisible();
 
     // Each piece shows its set's icon for its slot.
-    await expect(page.locator('main img[src*="artifact-icons%2Fsilkenmoonsserenade-flower.webp"]').locator("visible=true").first()).toBeVisible();
+    await expect(page.locator('main img[src*="artifact-icons/silkenmoonsserenade-flower.webp"]').locator("visible=true").first()).toBeVisible();
 
     await show.getByRole("button", { name: "All (1,717)" }).click();
     await expect(page.getByRole("button", { name: "Show 60 more" })).toBeVisible();

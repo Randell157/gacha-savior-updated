@@ -3,6 +3,7 @@
 import { useState } from "react";
 import Image from "next/image";
 import { rarityBackground } from "@/lib/genshinCharacters";
+import { isSmallIcon } from "@/lib/smallIcons";
 import { cn } from "@/lib/utils";
 
 /**
@@ -25,6 +26,7 @@ export default function RarityIcon({
   dashed?: boolean;
 }) {
   const [failed, setFailed] = useState(false);
+  const shown = !src || failed ? "/placeholder.svg" : src;
   return (
     <div
       className={cn(
@@ -36,10 +38,12 @@ export default function RarityIcon({
       style={{ width: size, height: size }}
     >
       <Image
-        src={!src || failed ? "/placeholder.svg" : src}
+        src={shown}
         alt=""
         fill
         sizes={`${size}px`}
+        // Portraits come through here too, and those are resized.
+        unoptimized={isSmallIcon(shown)}
         className="object-contain"
         onError={() => setFailed(true)}
       />

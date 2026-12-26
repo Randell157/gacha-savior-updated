@@ -169,7 +169,7 @@ export default function PullSavings({
   const numberField = (key: CountKey, icon: string) => (
     <div className="flex flex-col gap-1">
       <label htmlFor={`${id}-${key}`} className="flex items-start gap-1.5 text-sm font-bold leading-tight text-ink-2">
-        <Image src={`/material-icons/${icon}.webp`} alt="" width={20} height={20} className="h-5 w-5 shrink-0" />
+        <Image src={`/material-icons/${icon}.webp`} alt="" width={20} height={20} unoptimized className="h-5 w-5 shrink-0" />
         {COUNT_NAMES[key]}
       </label>
       <Input
@@ -235,7 +235,7 @@ export default function PullSavings({
           </div>
           {scan && scan.acquaint !== 0 && (
             <p className="flex items-start gap-1.5 text-xs text-muted-foreground">
-              <Image src="/material-icons/acquaintfate.webp" alt="" width={16} height={16} className="h-4 w-4 shrink-0" />
+              <Image src="/material-icons/acquaintfate.webp" alt="" width={16} height={16} unoptimized className="h-4 w-4 shrink-0" />
               <span>
                 {scan.acquaint === null
                   ? "Your scan couldn't read Acquaint Fates (Standard banner only, not counted)."

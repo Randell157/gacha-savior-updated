@@ -18,9 +18,9 @@ export async function downloadPicture(node: HTMLElement | null, fileName: string
     pixelRatio: 2,
     // html-to-image paints this on the card itself, so it's the card's own fill.
     backgroundColor: getComputedStyle(node).backgroundColor,
-    // Every Next.js image is /_next/image?url=…, so without the query they'd all share one cached picture.
+    // Every resized picture is /_next/image?url=…, so without the query they'd all share one cached picture.
     includeQueryParams: true,
-    // Without the browser's usual Accept header, Next.js sends the transparent WebP icons as JPEGs on black.
+    // Without the browser's usual Accept header, Next.js sends the see-through portraits as JPEGs on black.
     fetchRequestInit: { headers: { Accept: "image/avif,image/webp,image/png,image/*,*/*;q=0.8" } },
   });
   const link = document.createElement("a");

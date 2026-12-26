@@ -378,7 +378,7 @@ function TileArt({ item }: { item: BagItem }) {
           src={`/material-icons/${item.icon}.webp`}
           alt=""
           fill
-          sizes="96px"
+          unoptimized
           className="object-contain p-1.5"
           onError={() => setFailed(true)}
         />
