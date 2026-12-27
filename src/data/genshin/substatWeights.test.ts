@@ -68,12 +68,3 @@ test("every playable character and Traveler element has weights, or waits for a 
   ];
   assert.deepEqual(missing.sort(), [...data.noGuideYet].sort());
 });
-
-// The test above also rules out a name that is both waiting and weighted.
-test("everyone waiting for a guide is a roster character or Traveler element", () => {
-  for (const name of data.noGuideYet) {
-    const element = /^Traveler \((\w+)\)$/.exec(name)?.[1];
-    if (element) assert.ok(travelerElements.includes(element), `${name} isn't a Traveler element`);
-    else assert.ok(rosterKeys.includes(name), `${name} isn't in the roster`);
-  }
-});

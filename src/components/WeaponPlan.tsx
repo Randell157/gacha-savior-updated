@@ -7,7 +7,7 @@ import { Button } from "@/components/ui/button";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import OfflineNote from "@/components/OfflineNote";
 import MaterialList, { MaterialViewToggle, useMaterialView, type ExpRow } from "@/components/MaterialList";
-import { CRAFTING_NOTE, PlanSummary } from "@/components/CharacterPlan";
+import PlanSummary, { CRAFTING_NOTE } from "@/components/PlanSummary";
 import { LevelTarget } from "@/components/PlanTargets";
 import { useGenshinData } from "@/hooks/useGenshinData";
 import { useMaterialCosts } from "@/hooks/useMaterialCosts";

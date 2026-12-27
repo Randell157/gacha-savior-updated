@@ -9,8 +9,6 @@
     "lint": "eslint .",
     "emulators": "firebase emulators:start --project demo-gachasavior --import=./.emulator-data --export-on-exit",
     "dev:emu": "cross-env NEXT_PUBLIC_USE_FIREBASE_EMULATORS=true NEXT_PUBLIC_FIREBASE_PROJECT_ID=demo-gachasavior FIRESTORE_EMULATOR_HOST=127.0.0.1:8080 FIREBASE_AUTH_EMULATOR_HOST=127.0.0.1:9099 next dev",
-    "migrate:usernames": "node scripts/migrate-usernames.mjs",
-    "migrate:usernames:emu": "cross-env FIRESTORE_EMULATOR_HOST=127.0.0.1:8080 GCLOUD_PROJECT=demo-gachasavior node scripts/migrate-usernames.mjs",
     "data:genshin": "node scripts/build-game-data.mjs",
     "icons:weapons": "node scripts/fetch-weapon-icons.mjs",
     "icons:artifacts": "node scripts/fetch-artifact-icons.mjs",

@@ -147,15 +147,6 @@ test("a weapon or Chronicled banner starting with a character banner shares its 
   }
 });
 
-test("no phase of a wish type is listed twice", () => {
-  const seen = new Set<string>();
-  for (const b of banners) {
-    const id = `${b.type} ${b.version} ${b.phase}`;
-    assert.ok(!seen.has(id), `${id} is listed twice`);
-    seen.add(id);
-  }
-});
-
 test("the newest banner matches the game data's version", () => {
   const dataVersion = [...Object.values(characters), ...Object.values(weapons)]
     .map((x) => x.version)

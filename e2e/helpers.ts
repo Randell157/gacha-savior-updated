@@ -125,7 +125,8 @@ export async function idTokenFor(user: TestUser): Promise<string> {
 
 /**
  * Logs in through the login page and waits for the games hub. Uses the email
- * by default: username logins go through a route limited to 10 a minute.
+ * by default: username logins go through a route limited to 10 a minute, so
+ * only one test each in the timeline, upload and wishes specs uses them.
  */
 export async function logIn(page: Page, user: TestUser, by: "email" | "username" = "email") {
   await page.goto("/login");

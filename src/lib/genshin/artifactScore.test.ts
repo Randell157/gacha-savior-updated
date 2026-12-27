@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { critValue, isCritCirclet, isLikelyFodder, roundCv, scoreTier, tierLabel, SCORE_TIERS } from "./artifactScore.ts";
+import { critValue, isCritCirclet, isLikelyFodder, roundCv, scoreTier, tierLabel } from "./artifactScore.ts";
 import type { GoodArtifact, GoodSubstat } from "./types.ts";
 
 const piece = (substats: GoodSubstat[], extra: Partial<GoodArtifact> = {}): GoodArtifact => ({
@@ -64,7 +64,6 @@ test("isLikelyFodder means unequipped with a Low score", () => {
   assert.equal(isLikelyFodder(piece(cv(10), { level: 8 })), false);
 });
 
-test("every tier has a label", () => {
-  for (const { value, label } of SCORE_TIERS) assert.equal(tierLabel(value), label);
+test("tierLabel gives a tier's words", () => {
   assert.equal(tierLabel("leveling"), "Still leveling");
 });

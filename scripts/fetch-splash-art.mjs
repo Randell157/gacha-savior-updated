@@ -144,7 +144,6 @@ for (const entry of entries) {
     // address, so a new picture under an old name would keep showing the old one.
     const file = `${key}-${createHash("sha1").update(image).digest("hex").slice(0, 8)}.webp`;
     writeFileSync(`${OUT}/${file}`, image);
-    if (saved[key] && saved[key] !== file && existsSync(`${OUT}/${saved[key]}`)) unlinkSync(`${OUT}/${saved[key]}`);
     saved[key] = file;
     downloaded++;
   } catch (error) {

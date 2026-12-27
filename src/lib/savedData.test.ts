@@ -81,14 +81,6 @@ test("finishesWithin: true when done in time, false when late or failed", async 
   assert.equal(await finishesWithin(1000, throws), false);
 });
 
-test("finishing a wipe also drops the keys Firestore names after the account", () => {
-  store.set("firestore_mutations_firestore/x_1_someuid", "{}");
-  store.set("gachasavior:search:recent", "[]");
-  finishWipe("firestore/x/main");
-  deleted[0].request.onsuccess!();
-  assert.deepEqual([...store.keys()], ["gachasavior:search:recent"]);
-});
-
 test("saves under way are waited for until they settle, saved or not", async () => {
   let save!: () => void;
   let fail!: (error: Error) => void;

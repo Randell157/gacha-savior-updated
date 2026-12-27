@@ -5,7 +5,7 @@ test("the timeline seeds a point for an older upload, adds one per upload and go
   const user = await createUser("timeline");
   const token = await idTokenFor(user);
   const timelineDoc = `users/${user.uid}/games/genshin/timeline/points`;
-  await logIn(page, user);
+  await logIn(page, user, "username");
   await uploadSample(page);
 
   // Make it look like an upload from before 1.4: no timeline yet.

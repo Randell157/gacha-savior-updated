@@ -139,7 +139,8 @@ test("rejects files that aren't Genshin UIGF exports", () => {
   assert.match(error({ format: "GOOD", version: 2, characters: [] }), /isn't a UIGF/);
   assert.match(error({ info: { version: "v4.0" }, hkrpg: [{ uid: "1", list: [] }] }), /no Genshin Impact wishes/);
   assert.match(error(v4([])), /No wishes were found/);
-  assert.match(parseUigfText("{", lookup).ok ? "" : "couldn't be read", /couldn't be read/);
+  const broken = parseUigfText("{", lookup);
+  assert.match(broken.ok ? "" : broken.error, /couldn't be read/);
 });
 
 test("compareIds orders 19-digit ids correctly", () => {

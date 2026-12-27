@@ -4,7 +4,7 @@ import { readXlsx } from "../src/lib/xlsx";
 import { createUser, logIn, OLDER_EXPORT, SAMPLE_EXPORT, uploadSample, uploadText } from "./helpers";
 
 test("an upload is saved to the account and shown on the overview and hub", async ({ page }) => {
-  await logIn(page, await createUser());
+  await logIn(page, await createUser(), "username");
   await uploadSample(page);
 
   const counts = page.getByRole("main");

@@ -6,6 +6,7 @@ import { Check } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import OfflineNote from "@/components/OfflineNote";
 import MaterialList, { MaterialViewToggle, useMaterialView, type ExpRow } from "@/components/MaterialList";
+import PlanSummary, { CRAFTING_NOTE } from "@/components/PlanSummary";
 import { CharacterTargets } from "@/components/PlanTargets";
 import { useGenshinData } from "@/hooks/useGenshinData";
 import { useMaterialCosts } from "@/hooks/useMaterialCosts";
@@ -15,47 +16,13 @@ import { isTraveler } from "@/lib/genshin/characterDetails";
 import {
   CHARACTER_EXP_ITEMS,
   characterNow,
-  craftCount,
   planCharacter,
-  shortCount,
   targetFrom,
   upsertPlan,
   MAX_PLANS,
   type CharacterTarget,
-  type Plan,
 } from "@/lib/genshin/materialPlanner";
 import type { GoodCharacter } from "@/lib/genshin/types";
-
-/** The sentence above a plan's materials: what's still short, and what crafting covers. */
-export function PlanSummary({ plan }: { plan: Plan }) {
-  if (plan.materials.length === 0 && !plan.exp) return null;
-  const short = shortCount(plan);
-  const craft = craftCount(plan);
-  const materials = (count: number) => `${count} ${count === 1 ? "material" : "materials"}`;
-  if (!short && !craft) return <span className="font-semibold text-gold">You have everything this needs.</span>;
-  if (!short) {
-    return (
-      <span className="font-semibold text-gold">
-        You have everything this needs once you craft {materials(craft)} from lower tiers.
-      </span>
-    );
-  }
-  return (
-    <>
-      <span className="font-semibold text-foreground">{materials(short)}</span> still short.
-      {craft > 0 && (
-        <>
-          {" "}
-          <span className="font-semibold text-gold">You can craft {craft} more from lower tiers.</span>
-        </>
-      )}
-    </>
-  );
-}
-
-/** What the planner counts, under each plan's materials. */
-export const CRAFTING_NOTE =
-  "and crafting at the Alchemy bench (3 of one tier make 1 of the next). It doesn't count the Mora that crafting costs, resin or days.";
 
 const sameTarget = (a: CharacterTarget, b: CharacterTarget) =>
   a.level === b.level && a.talent.auto === b.talent.auto && a.talent.skill === b.talent.skill && a.talent.burst === b.talent.burst;

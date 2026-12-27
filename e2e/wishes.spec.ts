@@ -175,7 +175,7 @@ test("Pull savings fills from an Inventory Kamera counts file and counts Stargli
   // Phase 10 step 8 (picks A and 2 from .mockups/pull-savings.html). The made-up counts file has
   // 14,320 Primogems, 9 Intertwined Fates, 31 Acquaint Fates, 67 Starglitter and 425 Stardust.
   // Wishing today: no income and no shop reset, so 89 + 9 + 13 + 0 = 111 wishes.
-  await logIn(page, await createUser());
+  await logIn(page, await createUser(), "username");
   await page.goto("/genshin/wishes");
   await wishInput(page).setInputFiles(WISH_FILE("wishes-newer.json"));
   await expect(importDone(page)).toBeVisible();

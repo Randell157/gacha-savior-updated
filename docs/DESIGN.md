@@ -131,6 +131,17 @@ Add the extra guard noted in the 1.7.1 ship check to the paimon.moe Excel reader
 - [x] `docs/ARCHITECTURE.md` updated; lint, type check, unit tests and build pass. *(Checked 2026-12-26: 543/543 unit tests, the rest clean. E2E not run. Small fix, so no fresh reviewer.)*
 - [x] **User re-imports a normal paimon.moe `.xlsx` on the local test build and approves the commit.** *(2026-12-26: "It works", then approved the commit.)*
 
+**Slop audit cleanup** (user's picks from the report, 2026-12-26: groups 1 to 3, both bug fixes, and the plan move). No change to what players see.
+
+- [x] Removed the finished `scripts/migrate-usernames.mjs` with its two npm commands and doc lines (it's in git history), the second zip writer in `xlsx.test.ts`, six repeated unit tests and one loop that couldn't fail.
+- [x] The broken-JSON check in `wishes.test.ts` compares the real error message, and `fetch-splash-art.mjs` deletes old pictures only after the new list is saved (script not run).
+- [x] `PlanSummary` and `CRAFTING_NOTE` moved from `CharacterPlan.tsx` to `src/components/PlanSummary.tsx`. The weapon page still loads character data through `Stars` in `CharacterGameInfo.tsx`.
+- [x] One test each in the `timeline`, `upload` and `wishes` specs logs in by username (E2E not run).
+- [x] Lint, type check and unit tests pass. *(Checked 2026-12-26: 537/537, six fewer than 543. The production build passes too.)*
+- [x] **User checks the local test build and approves the commit.** *(2026-12-26: at the user's request, Claude looked at the Planner, Xianyun and Oathsworn Eye pages on their account, without changing anything; the plan sentence and notes show. The user then approved the commit.)*
+
+**Left from the audit, not picked:** props that never vary (`wide` in `CharacterScore.tsx`, `className` in `BuildCardShaped.tsx`), small test setup repeats, `./src/pages` in `tailwind.config.ts`, three repeated e2e steps, `craftState` (only tests use it), the download code repeated in four icon scripts (with step 5), the leftover click handler in `GenshinFeatures.tsx` (with step 3), and the extra reloads in `install.spec.ts` (after 1.8).
+
 ### Step 3: Small UI polish bundle + Features card icons
 
 One shared tabbed mockup round covering five small visual fixes before the tutorial is built: (a) active tab diamond overlapping the tab word when the Genshin tab bar scrolls sideways, (b) Artifacts "Show" buttons overflowing ~11 px on 375 px phones, (c) a "Logging out…" visible wait state during slow sign-outs, (d) replacing `/placeholder.svg` with `NameLetter` + `useNoPortrait` in these two places (`ShowcaseSlot.tsx`, `src/app/dashboard/page.tsx`), and (e) small icons beside each link on the Features page cards (`src/components/GenshinFeatures.tsx`).

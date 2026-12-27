@@ -62,12 +62,6 @@ test("exactly enough counts as reached", () => {
   assert.equal(short.answer, "short");
 });
 
-test("zero income: only what you have now", () => {
-  const r = ok(pullSavings(input({ income: 0 }), TODAY, { pity: 6, guaranteed: false }));
-  assert.equal(r.earned, 0);
-  assert.equal(r.wishes, 78 + 14);
-});
-
 test("a date in the past, no date, and today", () => {
   assert.deepEqual(pullSavings(input({ date: "2026-12-12" }), TODAY, null), { status: "past" });
   assert.deepEqual(pullSavings(input({ date: "" }), TODAY, null), { status: "noDate" });

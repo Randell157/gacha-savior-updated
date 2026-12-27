@@ -64,10 +64,6 @@ test("the best piece leaves out its own main stat", () => {
   assert.equal(bestPieceScore("enerRech_", BENNETT), 1 + 1 / 3 + 5);
 });
 
-test("unknown substats are skipped", () => {
-  assert.equal(scorePiece(piece("hp", [["madeUp_", 50]]), FURINA).rolls, 0);
-});
-
 test("a full build: Furina's five pieces from the sample export", () => {
   const data = JSON.parse(
     readFileSync("public/sample-data/inventory-kamera/genshin_export_2026-02-11_12-16.json", "utf8")

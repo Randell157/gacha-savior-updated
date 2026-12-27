@@ -117,38 +117,48 @@ test("readXlsx reads a sheet with unfinished rows, cells or text only once", asy
 const withSheetXml = (bytes: Uint8Array, xml: string) =>
   withParts(bytes, (name, data) => (name.startsWith("xl/worksheets/") ? new TextEncoder().encode(xml) : data));
 
-/** The same workbook with its files changed. The unread styles become the shared texts' file. */
-function withParts(bytes: Uint8Array, change: (name: string, data: Uint8Array) => Uint8Array): Uint8Array {
-  const text = new TextEncoder();
+/** A zip of these packed files. Files given the same `packed` array share one block in it. */
+function zip(files: { name: string; packed: Uint8Array }[]): Uint8Array {
   const local: Uint8Array[] = [];
   const directory: Uint8Array[] = [];
+  const offsets = new Map<Uint8Array, number>();
   let offset = 0;
-  const entries = zipEntries(bytes);
-  for (const e of entries) {
-    const path = e.name === "xl/styles.xml" ? "xl/sharedStrings.xml" : e.name;
-    const name = text.encode(path);
-    const data = deflateRawSync(change(path, e.data));
-    const head = new DataView(new ArrayBuffer(30));
-    head.setUint32(0, 0x04034b50, true);
-    head.setUint32(18, data.length, true);
-    head.setUint16(8, 8, true);
-    head.setUint16(26, name.length, true);
-    local.push(new Uint8Array(head.buffer), name, data);
+  for (const { name: path, packed } of files) {
+    const name = new TextEncoder().encode(path);
+    if (!offsets.has(packed)) {
+      const head = new DataView(new ArrayBuffer(30));
+      head.setUint32(0, 0x04034b50, true);
+      head.setUint16(8, 8, true);
+      head.setUint32(18, packed.length, true);
+      head.setUint16(26, name.length, true);
+      local.push(new Uint8Array(head.buffer), name, packed);
+      offsets.set(packed, offset);
+      offset += 30 + name.length + packed.length;
+    }
     const entry = new DataView(new ArrayBuffer(46));
     entry.setUint32(0, 0x02014b50, true);
-    entry.setUint32(20, data.length, true);
     entry.setUint16(10, 8, true);
+    entry.setUint32(20, packed.length, true);
     entry.setUint16(28, name.length, true);
-    entry.setUint32(42, offset, true);
+    entry.setUint32(42, offsets.get(packed)!, true);
     directory.push(new Uint8Array(entry.buffer), name);
-    offset += 30 + name.length + data.length;
   }
   const end = new DataView(new ArrayBuffer(22));
   end.setUint32(0, 0x06054b50, true);
-  end.setUint16(10, entries.length, true);
+  end.setUint16(8, files.length, true);
+  end.setUint16(10, files.length, true);
   end.setUint32(16, offset, true);
   return new Uint8Array(Buffer.concat([...local, ...directory, new Uint8Array(end.buffer)]));
 }
+
+/** The same workbook with its files changed. The unread styles become the shared texts' file. */
+const withParts = (bytes: Uint8Array, change: (name: string, data: Uint8Array) => Uint8Array) =>
+  zip(
+    zipEntries(bytes).map((e) => {
+      const name = e.name === "xl/styles.xml" ? "xl/sharedStrings.xml" : e.name;
+      return { name, packed: deflateRawSync(change(name, e.data)) };
+    })
+  );
 
 /** Each file in a zip with its stated CRC and size, inflated with Node's own zlib. */
 function zipEntries(bytes: Uint8Array) {
@@ -276,56 +286,9 @@ test("readXlsx refuses a zip whose files add up to more than the zip itself", as
   await assert.rejects(readXlsx(withExtraEntries(base, MAX_XLSX_ENTRIES, slow)), /broken zip directory/);
 });
 
-/** Rebuilds a valid workbook zip with extra empty XML entries sharing one packed payload, up to `totalEntries`. */
+/** The same workbook with extra empty files that share one packed block, up to `totalEntries`. */
 function withExtraEntries(bytes: Uint8Array, totalEntries: number, emptyPacked: Uint8Array = deflateRawSync(new Uint8Array(0))): Uint8Array {
-  const text = new TextEncoder();
-  const existing = zipEntries(bytes);
-  const local: Uint8Array[] = [];
-  const directory: Uint8Array[] = [];
-  let offset = 0;
-
-  const addLocalAndDir = (path: string, data: Uint8Array) => {
-    const name = text.encode(path);
-    const head = new DataView(new ArrayBuffer(30));
-    head.setUint32(0, 0x04034b50, true);
-    head.setUint16(8, 8, true);
-    head.setUint32(18, data.length, true);
-    head.setUint16(26, name.length, true);
-    local.push(new Uint8Array(head.buffer), name, data);
-
-    const entry = new DataView(new ArrayBuffer(46));
-    entry.setUint32(0, 0x02014b50, true);
-    entry.setUint16(10, 8, true);
-    entry.setUint32(20, data.length, true);
-    entry.setUint16(28, name.length, true);
-    entry.setUint32(42, offset, true);
-    directory.push(new Uint8Array(entry.buffer), name);
-    const savedOffset = offset;
-    offset += 30 + name.length + data.length;
-    return savedOffset;
-  };
-
-  for (const e of existing) addLocalAndDir(e.name, deflateRawSync(e.data));
-
-  const extraCount = totalEntries - existing.length;
-  if (extraCount > 0) {
-    const sharedOffset = addLocalAndDir("extra/0.xml", emptyPacked);
-    for (let i = 1; i < extraCount; i++) {
-      const name = text.encode(`extra/${i}.xml`);
-      const entry = new DataView(new ArrayBuffer(46));
-      entry.setUint32(0, 0x02014b50, true);
-      entry.setUint16(10, 8, true);
-      entry.setUint32(20, emptyPacked.length, true);
-      entry.setUint16(28, name.length, true);
-      entry.setUint32(42, sharedOffset, true);
-      directory.push(new Uint8Array(entry.buffer), name);
-    }
-  }
-
-  const end = new DataView(new ArrayBuffer(22));
-  end.setUint32(0, 0x06054b50, true);
-  end.setUint16(8, totalEntries, true);
-  end.setUint16(10, totalEntries, true);
-  end.setUint32(16, offset, true);
-  return new Uint8Array(Buffer.concat([...local, ...directory, new Uint8Array(end.buffer)]));
+  const files = zipEntries(bytes).map((e) => ({ name: e.name, packed: deflateRawSync(e.data) as Uint8Array }));
+  for (let i = 0; files.length < totalEntries; i++) files.push({ name: `extra/${i}.xml`, packed: emptyPacked });
+  return zip(files);
 }
