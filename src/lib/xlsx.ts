@@ -71,6 +71,7 @@ async function unzip(bytes: Uint8Array): Promise<Map<string, string>> {
   const decoder = new TextDecoder();
   const files = new Map<string, string>();
   let room = MAX_UNPACKED_BYTES;
+  let packed = 0;
   for (let n = 0; n < count; n++) {
     if (at + 46 > bytes.length || u32(bytes, at) !== 0x02014b50) throw new Error("broken zip directory");
     const method = u16(bytes, at + 10);
@@ -86,6 +87,10 @@ async function unzip(bytes: Uint8Array): Promise<Map<string, string>> {
     if (local + 30 > bytes.length) throw new Error("broken zip directory");
     const start = local + 30 + u16(bytes, local + 26) + u16(bytes, local + 28);
     if (start + size > bytes.length) throw new Error("broken zip directory");
+    // Each file has its own bytes in a real zip. Without this, many entries could share
+    // one big block that unpacks to nothing, and keep the reader busy for half a minute.
+    packed += size;
+    if (packed > bytes.length) throw new Error("broken zip directory");
     const raw = bytes.subarray(start, start + size);
     if (method !== 0 && method !== 8) continue;
     const content = method === 0 ? raw : await inflate(raw, room);

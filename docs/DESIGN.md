@@ -125,6 +125,12 @@ Add the extra guard noted in the 1.7.1 ship check to the paimon.moe Excel reader
 - [x] (Optional) Re-import a normal paimon.moe `.xlsx` export to confirm valid files still import cleanly without errors. *(User, 2026-12-26: good.)*
 - [x] Confirm the new error wording reads naturally: *"This Excel file is too large for a wish history export. Check that you chose the paimon.moe file, or export it again and import the new file."* *(User, 2026-12-26: good.)*
 
+**Follow-up: files that share one block** (user's request, 2026-12-26). Step 2's reviewer noted that the 1,000-entry limit makes the slow case smaller but doesn't remove it. A made-up 9 MB file with 1,000 entries sharing one block took 26 seconds to refuse.
+
+- [x] `src/lib/xlsx.ts` refuses a zip whose files add up to more than the zip itself, and normal files still import. *(Checked 2026-12-26: the same 9 MB file is refused in 0.05 seconds, timed in Node. The new test in `xlsx.test.ts` fails on the old reader and passes on this one; the sample `wishes-paimon.xlsx` still reads.)*
+- [x] `docs/ARCHITECTURE.md` updated; lint, type check, unit tests and build pass. *(Checked 2026-12-26: 543/543 unit tests, the rest clean. E2E not run. Small fix, so no fresh reviewer.)*
+- [x] **User re-imports a normal paimon.moe `.xlsx` on the local test build and approves the commit.** *(2026-12-26: "It works", then approved the commit.)*
+
 ### Step 3: Small UI polish bundle + Features card icons
 
 One shared tabbed mockup round covering five small visual fixes before the tutorial is built: (a) active tab diamond overlapping the tab word when the Genshin tab bar scrolls sideways, (b) Artifacts "Show" buttons overflowing ~11 px on 375 px phones, (c) a "Logging out…" visible wait state during slow sign-outs, (d) replacing `/placeholder.svg` with `NameLetter` + `useNoPortrait` in these two places (`ShowcaseSlot.tsx`, `src/app/dashboard/page.tsx`), and (e) small icons beside each link on the Features page cards (`src/components/GenshinFeatures.tsx`).

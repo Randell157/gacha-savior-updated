@@ -264,8 +264,20 @@ test("readXlsx limits the number of files in the zip and refuses truncated zips"
   await assert.rejects(readXlsx(badData), /broken zip directory/);
 });
 
+test("readXlsx refuses a zip whose files add up to more than the zip itself", async () => {
+  // 10 KB of empty deflate blocks: it unpacks to nothing, but takes time each time it's read.
+  const emptyBlock = [0, 0, 0, 0xff, 0xff];
+  const slow = new Uint8Array([...Array.from({ length: 2_000 }, () => emptyBlock).flat(), 3, 0]);
+  assert.equal(inflateRawSync(slow).length, 0);
+
+  const base = await writeXlsx([{ name: "S", rows: [["a"]] }]);
+  const entries = zipEntries(base).length;
+  assert.deepEqual(await readXlsx(withExtraEntries(base, entries + 1, slow)), { S: [["a"]] });
+  await assert.rejects(readXlsx(withExtraEntries(base, MAX_XLSX_ENTRIES, slow)), /broken zip directory/);
+});
+
 /** Rebuilds a valid workbook zip with extra empty XML entries sharing one packed payload, up to `totalEntries`. */
-function withExtraEntries(bytes: Uint8Array, totalEntries: number): Uint8Array {
+function withExtraEntries(bytes: Uint8Array, totalEntries: number, emptyPacked: Uint8Array = deflateRawSync(new Uint8Array(0))): Uint8Array {
   const text = new TextEncoder();
   const existing = zipEntries(bytes);
   const local: Uint8Array[] = [];
@@ -297,7 +309,6 @@ function withExtraEntries(bytes: Uint8Array, totalEntries: number): Uint8Array {
 
   const extraCount = totalEntries - existing.length;
   if (extraCount > 0) {
-    const emptyPacked = deflateRawSync(new Uint8Array(0));
     const sharedOffset = addLocalAndDir("extra/0.xml", emptyPacked);
     for (let i = 1; i < extraCount; i++) {
       const name = text.encode(`extra/${i}.xml`);
