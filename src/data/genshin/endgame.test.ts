@@ -1,10 +1,10 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readdirSync, readFileSync } from "node:fs";
-import type { AbyssCycle, TheaterSeason } from "../../lib/genshin/endgame.ts";
-import { ABYSS_FLOORS, ABYSS_HALVES } from "../../lib/genshin/endgame.ts";
+import type { AbyssCycle, StygianSeason, TheaterSeason } from "../../lib/genshin/endgame.ts";
+import { ABYSS_FLOORS, ABYSS_HALVES, STYGIAN_BOSSES, STYGIAN_DIFFICULTIES } from "../../lib/genshin/endgame.ts";
 
-/** Checks the hand-written Spiral Abyss cycles and Imaginarium Theater seasons (Phase 11 step 4). */
+/** Checks the hand-written Spiral Abyss cycles, Imaginarium Theater seasons, and Stygian Onslaught seasons. */
 
 const readJson = (path: string) => JSON.parse(readFileSync(path, "utf8"));
 const filesIn = (dir: string) =>
@@ -14,8 +14,10 @@ const filesIn = (dir: string) =>
 
 const abyssFiles = filesIn("abyss");
 const theaterFiles = filesIn("theater");
+const stygianFiles = filesIn("stygian");
 const cycles: [string, AbyssCycle][] = abyssFiles.map((f) => [f, readJson(`src/data/genshin/abyss/${f}`)]);
 const seasons: [string, TheaterSeason][] = theaterFiles.map((f) => [f, readJson(`src/data/genshin/theater/${f}`)]);
+const stygianSeasons: [string, StygianSeason][] = stygianFiles.map((f) => [f, readJson(`src/data/genshin/stygian/${f}`)]);
 
 const characters: Record<string, { element: string | null }> = readJson("src/data/genshin/characters.json").characters;
 const enemyNames = new Set<string>(readJson("src/data/genshin/enemyNames.json").names);
@@ -28,40 +30,44 @@ const enemyNames = new Set<string>(readJson("src/data/genshin/enemyNames.json").
 const NOT_IN_GAME_DATA: Record<string, string> = {
   "Battle-Hardened Prism Slime": "an Abyss variant; genshin-db 5.2.18 has no Prism Slime",
   "Veteran Arithmetic Enhancer Mek": "a Theater variant of Arithmetic Enhancer Mek",
+  "Battle-Hardened Glacial Wolf": "a Stygian Onslaught variant of Radiant Glacial Wolf",
 };
 
 const ELEMENTS = new Set(["Pyro", "Hydro", "Anemo", "Electro", "Dendro", "Cryo", "Geo"]);
-const TIME = /^\d{4}-\d{2}-\d{2} 04:00:00$/;
+const TIME_04 = /^\d{4}-\d{2}-\d{2} 04:00:00$/;
+const TIME_ANY = /^\d{4}-\d{2}-\d{2} (?:[01]\d|2[0-3]):[0-5]\d:[0-5]\d$/;
 
 test("each folder has at least one file", () => {
   assert.ok(abyssFiles.length > 0, "no Abyss cycles");
   assert.ok(theaterFiles.length > 0, "no Theater seasons");
+  assert.ok(stygianFiles.length > 0, "no Stygian Onslaught seasons");
 });
 
 test("every file is listed in endgameData.ts", () => {
   const loader = readFileSync("src/lib/genshin/endgameData.ts", "utf8");
-  for (const [dir, files] of [
-    ["abyss", abyssFiles],
-    ["theater", theaterFiles],
+  for (const [dir, files, listPattern] of [
+    ["abyss", abyssFiles, /ABYSS_CYCLES[^=]*=\s*\[([^\]]*)\]/],
+    ["theater", theaterFiles, /THEATER_SEASONS[^=]*=\s*\[([^\]]*)\]/],
+    ["stygian", stygianFiles, /STYGIAN_SEASONS[^=]*=\s*\[([^\]]*)\]/],
   ] as const) {
     for (const f of files) {
       const imported = loader.match(new RegExp(`import (\\w+) from "@/data/genshin/${dir}/${f.replace(".", "\\.")}"`));
       assert.ok(imported, `${dir}/${f} isn't imported in endgameData.ts`);
-      const list = dir === "abyss" ? /ABYSS_CYCLES[^=]*=\s*\[([^\]]*)\]/ : /THEATER_SEASONS[^=]*=\s*\[([^\]]*)\]/;
-      const listed = loader.match(list)?.[1].split(",").map((x) => x.trim()) ?? [];
+      const listed = loader.match(listPattern)?.[1].split(",").map((x) => x.trim()) ?? [];
       assert.ok(listed.includes(imported[1]), `${dir}/${f} is imported but not in its list in endgameData.ts`);
     }
   }
 });
 
-for (const [dir, entries] of [
-  ["abyss", cycles],
-  ["theater", seasons],
+for (const [dir, entries, pattern, label] of [
+  ["abyss", cycles, TIME_04, "the 04:00 reset"],
+  ["theater", seasons, TIME_04, "the 04:00 reset"],
+  ["stygian", stygianSeasons, TIME_ANY, "a valid server timestamp"],
 ] as const) {
-  test(`${dir}: each file is named for its start, starts and ends at the 04:00 reset, and none overlap`, () => {
+  test(`${dir}: each file is named for its start, starts and ends at ${label}, and none overlap`, () => {
     for (const [file, e] of entries) {
-      assert.match(e.start, TIME, `${dir}/${file}: start`);
-      assert.match(e.end, TIME, `${dir}/${file}: end`);
+      assert.match(e.start, pattern, `${dir}/${file}: start`);
+      assert.match(e.end, pattern, `${dir}/${file}: end`);
       assert.equal(file, `${e.start.slice(0, 10)}.json`, `${dir}/${file}: named for another day than its start`);
       assert.ok(e.start < e.end, `${dir}/${file}: starts after it ends`);
     }
@@ -146,6 +152,42 @@ test("theater: three real elements, guests and opening characters that exist, mo
   }
 });
 
+test("stygian: three bosses with real suited elements and the top three difficulties in order", () => {
+  for (let i = 0; i < stygianSeasons.length; i++) {
+    const [file, s] = stygianSeasons[i];
+    assert.ok(Number.isInteger(s.season) && s.season > 0, `${file}: season`);
+    if (i > 0) assert.equal(s.season, stygianSeasons[i - 1][1].season + 1, `${file}: season number doesn't follow the last`);
+    assert.ok(s.name.trim(), `${file}: name`);
+    assert.equal(s.bosses.length, STYGIAN_BOSSES, `${file}: bosses count`);
+    assert.deepEqual(
+      s.bosses.map((b) => b.battlefield),
+      [1, 2, 3],
+      `${file}: battlefields`,
+    );
+    for (const b of s.bosses) {
+      const tag = `${file} battlefield ${b.battlefield}`;
+      assert.ok(b.name.trim(), `${tag}: boss name`);
+      assert.ok(b.why.trim(), `${tag}: no reason for its elements`);
+      assert.ok(b.elements.length > 0, `${tag}: no suited elements`);
+      assert.equal(new Set(b.elements).size, b.elements.length, `${tag}: an element twice`);
+      for (const el of b.elements) assert.ok(ELEMENTS.has(el), `${tag}: "${el}" isn't an element`);
+    }
+    assert.deepEqual(
+      s.difficulties.map((d) => d.name),
+      [...STYGIAN_DIFFICULTIES],
+      `${file}: difficulties`,
+    );
+    s.difficulties.forEach((d, j) => {
+      const tag = `${file} ${d.name}`;
+      assert.ok(Number.isInteger(d.level) && d.level > 0 && d.level <= 120, `${tag}: level`);
+      if (j > 0) assert.ok(d.level > s.difficulties[j - 1].level, `${tag}: level not higher than previous difficulty`);
+      assert.ok(Number.isInteger(d.timeLimitSeconds) && d.timeLimitSeconds > 0, `${tag}: timeLimitSeconds`);
+      assert.equal(typeof d.noRepeatGear, "boolean", `${tag}: noRepeatGear`);
+      assert.ok(d.rules.length > 0 && d.rules.every((r) => r.trim()), `${tag}: rules`);
+    });
+  }
+});
+
 test("every enemy is in the game data or listed as too new for it", () => {
   const named = new Set<string>();
   for (const [file, c] of cycles) {
@@ -156,6 +198,7 @@ test("every enemy is in the game data or listed as too new for it", () => {
     }
   }
   for (const [file, s] of seasons) for (const e of s.enemies) named.add(`${e.name}\u0000theater/${file}`);
+  for (const [file, s] of stygianSeasons) for (const b of s.bosses) named.add(`${b.name}\u0000stygian/${file}`);
   const used = new Set<string>();
   for (const entry of named) {
     const [name, where] = entry.split("\u0000");

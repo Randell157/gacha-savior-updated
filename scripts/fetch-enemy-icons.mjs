@@ -1,5 +1,6 @@
-// Downloads an icon for every enemy named in the hand-written Spiral Abyss and
-// Imaginarium Theater files (src/data/genshin/abyss/ and theater/) into
+// Downloads an icon for every enemy named in the hand-written Spiral Abyss,
+// Imaginarium Theater, and Stygian Onslaught files (src/data/genshin/abyss/,
+// theater/, and stygian/) into
 // public/enemy-icons/<id>.webp, where <id> is the enemy's name lowercased,
 // letters and digits only. Icons are resized to 64 px, enough for the 34 px
 // they're shown at on high-density screens. The files are committed; rerun
@@ -65,6 +66,7 @@ function wikiIcon(name) {
 const HAND_PICKED = {
   "Veteran Arithmetic Enhancer Mek": "UI_MonsterIcon_MachinaIustitia_Pylon",
   "Battle-Hardened Prism Slime": wikiIcon("Prism Slime"),
+  "Battle-Hardened Glacial Wolf": "UI_MonsterIcon_Magbeast_Steppenwolf",
 };
 const normalize = (s) => s.toLowerCase().replace(/[^a-z0-9]/g, "");
 const readDir = (dir) =>
@@ -79,6 +81,7 @@ for (const cycle of readDir("src/data/genshin/abyss")) {
   }
 }
 for (const season of readDir("src/data/genshin/theater")) for (const e of season.enemies) names.add(e.name);
+for (const season of readDir("src/data/genshin/stygian")) for (const b of season.bosses) names.add(b.name);
 
 mkdirSync(OUT, { recursive: true });
 let saved = 0;

@@ -1,6 +1,7 @@
 /**
- * Spiral Abyss cycles and Imaginarium Theater seasons (Phase 11 step 4): the
- * hand-written files in src/data/genshin/abyss/ and theater/, which one covers
+ * Spiral Abyss cycles, Imaginarium Theater seasons, and Stygian Onslaught
+ * seasons (Phase 11 step 4; Stygian added in Phase 13 step 5): the hand-written
+ * files in src/data/genshin/abyss/, theater/, and stygian/, which one covers
  * today, and how the player's characters line up against it. Pure, with no
  * `@/` imports, so `npm test` can load it; the caller passes each character's
  * element (the Traveler's is the one the player picked).
@@ -8,10 +9,10 @@
 
 import { itemKey } from "./itemKey.ts";
 
-/** "YYYY-MM-DD HH:MM:SS" on each server's own clock (both modes reset at 04:00 server time). */
+/** "YYYY-MM-DD HH:MM:SS" on each server's own clock (Abyss and Theater reset at 04:00; Stygian uses its own start/end times). */
 interface Window {
   start: string;
-  /** The moment the next one starts; not included. */
+  /** The moment this one ends; not included. */
   end: string;
 }
 
@@ -79,6 +80,36 @@ export interface TheaterSeason extends Window {
   modes: TheaterMode[];
 }
 
+export interface StygianBoss {
+  /** Battlefield 1, 2, or 3 */
+  battlefield: number;
+  name: string;
+  /** Hand-picked: the elements that suit this boss. The site's picks, not game data. */
+  elements: string[];
+  /** One line on why those elements */
+  why: string;
+}
+
+export interface StygianDifficulty {
+  name: string;
+  level: number;
+  /** Time limit per boss in seconds */
+  timeLimitSeconds: number;
+  /** Whether weapons and artifacts also cannot repeat across the three bosses */
+  noRepeatGear: boolean;
+  /** Short rules in the site's own words */
+  rules: string[];
+}
+
+export interface StygianSeason extends Window {
+  season: number;
+  name: string;
+  /** Three bosses, battlefields 1 to 3, in order */
+  bosses: StygianBoss[];
+  /** Top three no-repeat difficulties (Menacing, Fearless, Dire) in ascending order */
+  difficulties: StygianDifficulty[];
+}
+
 /** One owned character as the endgame views need it. */
 export interface EndgameCharacter {
   key: string;
@@ -89,8 +120,13 @@ export interface EndgameCharacter {
 
 export const ABYSS_READY_LEVEL = 80;
 export const THEATER_READY_LEVEL = 70;
+export const STYGIAN_READY_LEVEL = 80;
 /** Each floor takes two teams of four, and no character can be on both. */
 export const ABYSS_TEAM_SIZE = 4;
+/** Menacing, Fearless, and Dire each take three teams of four with nobody repeated across bosses. */
+export const STYGIAN_TEAM_SIZE = 4;
+export const STYGIAN_BOSSES = 3;
+export const STYGIAN_DIFFICULTIES = ["Menacing", "Fearless", "Dire"] as const;
 
 /**
  * The time on the account's server clock, as the files write it. With no
@@ -221,4 +257,105 @@ export function theaterReadiness(season: TheaterSeason, characters: EndgameChara
       return { ...m, have, enough: have >= m.characters };
     }),
   };
+}
+
+export interface StygianBossReadiness {
+  battlefield: number;
+  name: string;
+  /** Owned characters of this boss's suited elements, ready (level 80+) or not */
+  characters: ReadySplit;
+}
+
+export interface StygianReadiness {
+  /** Each boss in battlefield order, with owned characters of its suited elements */
+  bosses: StygianBossReadiness[];
+  /** Different ready characters across all bosses */
+  readyCount: number;
+  /** How many of the 12 places ready characters can fill across the 3 bosses, nobody used twice (at most 4 per boss) */
+  placeable: number;
+  /** Four ready for each boss without using anyone twice */
+  twelveReady: boolean;
+}
+
+/**
+ * Maximum places ready characters can fill across all bosses (up to
+ * `STYGIAN_TEAM_SIZE` per boss, each character used at most once), via
+ * augmenting-path bipartite matching so overlapping suited elements are solved
+ * exactly.
+ */
+function maxPlaceable(bosses: StygianBoss[], ready: EndgameCharacter[]): number {
+  const sets = bosses.map((b) => new Set(b.elements));
+  const slotCount = bosses.length * STYGIAN_TEAM_SIZE;
+  const match = new Array<number>(slotCount).fill(-1);
+
+  const canMatch = (charIdx: number, visited: boolean[]): boolean => {
+    const el = ready[charIdx].element;
+    if (el === null) return false;
+    for (let b = 0; b < bosses.length; b++) {
+      if (!sets[b].has(el)) continue;
+      const base = b * STYGIAN_TEAM_SIZE;
+      for (let k = 0; k < STYGIAN_TEAM_SIZE; k++) {
+        const slot = base + k;
+        if (visited[slot]) continue;
+        visited[slot] = true;
+        if (match[slot] === -1 || canMatch(match[slot], visited)) {
+          match[slot] = charIdx;
+          return true;
+        }
+      }
+    }
+    return false;
+  };
+
+  let matched = 0;
+  for (let i = 0; i < ready.length; i++) {
+    if (matched === slotCount) break;
+    if (canMatch(i, new Array<boolean>(slotCount).fill(false))) matched++;
+  }
+  return matched;
+}
+
+/** How the player's roster lines up against a Stygian Onslaught season's three bosses. */
+export function stygianReadiness(season: StygianSeason, characters: EndgameCharacter[]): StygianReadiness {
+  const all = sorted(characters);
+  const bosses: StygianBossReadiness[] = season.bosses.map((boss) => {
+    const elements = new Set(boss.elements);
+    return {
+      battlefield: boss.battlefield,
+      name: boss.name,
+      characters: split(all.filter((c) => c.element !== null && elements.has(c.element)), STYGIAN_READY_LEVEL),
+    };
+  });
+  const readyByKey = new Map<string, EndgameCharacter>();
+  for (const b of bosses) {
+    for (const c of b.characters.ready) readyByKey.set(itemKey(c.key), c);
+  }
+  const uniqueReady = [...readyByKey.values()];
+  const placeable = maxPlaceable(season.bosses, uniqueReady);
+  const needed = season.bosses.length * STYGIAN_TEAM_SIZE;
+  return {
+    bosses,
+    readyCount: uniqueReady.length,
+    placeable,
+    twelveReady: placeable === needed,
+  };
+}
+
+export interface StygianThinSpot {
+  battlefield: number;
+  element: string;
+  ready: number;
+}
+
+/**
+ * Each boss's suggested elements the player has fewer than `THIN_BELOW` ready
+ * characters of, in battlefield order.
+ */
+export function stygianThinSpots(season: StygianSeason, readiness: StygianReadiness): StygianThinSpot[] {
+  return season.bosses.flatMap((boss, i) => {
+    const ready = readiness.bosses[i]?.characters.ready ?? [];
+    return boss.elements
+      .map((element) => ({ battlefield: boss.battlefield, element, ready: ready.filter((c) => c.element === element).length }))
+      .filter((s) => s.ready < THIN_BELOW);
+  });
 }

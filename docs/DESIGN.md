@@ -1,6 +1,6 @@
 # Gacha Savior: Roadmap and Design
 
-Status: draft · Last updated: 2026-12-26
+Status: draft · Last updated: 2026-12-27
 
 This document describes what comes next for Gacha Savior and how each piece will be built. For how the app works today, see [CLAUDE.md](../CLAUDE.md).
 
@@ -60,7 +60,7 @@ Each phase builds on the one before it. Phase 2 comes first so later phases buil
 | 12 | Version 1.7: code cleanup with `/simplify` (and a Ponytail trial), a text pass with the `humanizer` skill, Planner speed, showcase fixes, About and Features pages | 11 | **Done** (2026-12-25, released as v1.7.0) |
 | 1.7.1 | Fixes: stricter wish and Excel imports, safer name lookups, the Wishes links | 12 | **Done** (2026-12-25, released as v1.7.1) |
 | 1.7.2 | Package updates: Next.js 16.5.3, `firebase-tools` 16, Genshin 7.3 data from `genshin-db`, small fixes, unoptimized small icons | 1.7.1 | **Done** (2026-12-26, released as v1.7.2) |
-| 13 | Version 1.8 ("The Onslaught & Guide Update"): enemy icons without resizing, Excel reader limit + tests, small UI polish + Features card icons, local specialties by region, Stygian Onslaught on Endgame, quick website tutorial for new players | 1.7.2 | In progress (step 4 of 9 done) |
+| 13 | Version 1.8 ("The Onslaught & Guide Update"): enemy icons without resizing, Excel reader limit + tests, small UI polish + Features card icons, local specialties by region, Stygian Onslaught on Endgame, quick website tutorial for new players | 1.7.2 | In progress (step 5 of 9 done) |
 
 ---
 
@@ -221,15 +221,15 @@ Group all Local specialties on `/genshin/materials` under region headings in the
 
 Add hand-written season data under `src/data/genshin/stygian/<start day>.json` and pure readiness helpers in `src/lib/genshin/endgame.ts`, covering the top 3 no-repeat difficulties (Menacing, Fearless, Dire), bosses, rules, and suited elements (no team suggestions).
 
-- [ ] File shape defined: shared season `start`/`end` (confirm exact reset time against `endgame.test.ts`'s 04:00 rule), 3 bosses with suited `elements` and a `why` (labeled as the site's picks), and per-difficulty fields (name, boss level, rules, including whether weapons/artifacts also cannot repeat).
-- [ ] Current Stygian Onslaught season drafted from the wiki (or pasted by the user) into `src/data/genshin/stygian/<start day>.json` and imported in `src/lib/genshin/endgameData.ts`.
-- [ ] **User checks the season file against the live game (dates, reset time, bosses, rules, difficulties, suited elements).**
-- [ ] Extend `scripts/fetch-enemy-icons.mjs` to read `stygian/` alongside `abyss/` and `theater/`, and run `npm run icons:enemies` to fetch any missing boss icons into `public/enemy-icons/` and update `enemyIcons.json`.
-- [ ] Pure readiness helper added to `src/lib/genshin/endgame.ts` using a real 3-team assignment check (4 different level 80+ characters per boss matching its suited elements, nobody used twice), with unit tests in `endgame.test.ts` (including a case where bosses share overlapping elements) and `src/data/genshin/endgame.test.ts`.
-- [ ] `docs/ARCHITECTURE.md` updated in this step.
-- [ ] Fresh reviewer passes against `docs/REVIEW_RUBRIC.md`.
-- [ ] `npm run lint`, `npx tsc --noEmit`, `npm test`, and `npm run build` pass.
-- [ ] **User approves the commit.**
+- [x] File shape defined: shared season `start`/`end` (confirm exact reset time against `endgame.test.ts`'s 04:00 rule), 3 bosses with suited `elements` and a `why` (labeled as the site's picks), and per-difficulty fields (name, boss level, rules, including whether weapons/artifacts also cannot repeat). *(Checked 2026-12-27: `StygianSeason`, `StygianBoss`, and `StygianDifficulty` added in `src/lib/genshin/endgame.ts`; `stygian/` allows real `HH:MM:SS` server timestamps while `abyss/` and `theater/` keep `04:00:00`.)*
+- [x] Current Stygian Onslaught season drafted from the wiki (or pasted by the user) into `src/data/genshin/stygian/<start day>.json` and imported in `src/lib/genshin/endgameData.ts`. *(Checked 2026-12-27: Season 14 "Frostblade Clash" drafted in `src/data/genshin/stygian/2026-12-23.json` and exported via `STYGIAN_SEASONS` in `src/lib/genshin/endgameData.ts`.)*
+- [x] **User checks the season file against the live game (dates, reset time, bosses, rules, difficulties, suited elements).** *(Checked 2026-12-27: user confirmed the `2027-01-26 04:00:00` end date, set Battlefield 1's elements to `Cryo`, `Electro`, `Anemo`, and approved the remaining bosses, levels, rules, and Battlefields 2–3 elements.)*
+- [x] Extend `scripts/fetch-enemy-icons.mjs` to read `stygian/` alongside `abyss/` and `theater/`, and run `npm run icons:enemies` to fetch any missing boss icons into `public/enemy-icons/` and update `enemyIcons.json`. *(Checked 2026-12-27: `npm run icons:enemies` saved 2 new icons — `chimericshellspinner.webp` and `battlehardenedglacialwolf.webp` — 20 already there, 0 missing; `enemyIcons.json` updated; both served as `image/webp` on the local production build.)*
+- [x] Pure readiness helper added to `src/lib/genshin/endgame.ts` using a real 3-team assignment check (4 different level 80+ characters per boss matching its suited elements, nobody used twice), with unit tests in `endgame.test.ts` (including a case where bosses share overlapping elements) and `src/data/genshin/endgame.test.ts`. *(Checked 2026-12-27: `stygianReadiness` uses augmenting-path bipartite matching (`maxPlaceable`), plus `stygianThinSpots`; 548/548 unit tests pass, including overlapping elements, a 2-boss bottleneck, and an augmenting-path reassignment case.)*
+- [x] `docs/ARCHITECTURE.md` updated in this step. *(Checked 2026-12-27: updated Endgame data, Enemy icons, and Unit tests in `docs/ARCHITECTURE.md`, plus `README.md` credits and `CLAUDE.md`.)*
+- [x] Fresh reviewer passes against `docs/REVIEW_RUBRIC.md`. *(Checked 2026-12-27: Claude Sonnet 5.6 Medium, 1 round: PASS, zero must-fix bugs; folded in all 5 minor suggestions including the augmenting-path test and clearer Exalted Ones wording.)*
+- [x] `npm run lint`, `npx tsc --noEmit`, `npm test`, and `npm run build` pass. *(Checked 2026-12-27 after review fixes: lint clean, `tsc --noEmit` clean, 548/548 unit tests pass, production build passes.)*
+- [x] **User approves the commit.** *(2026-12-27: approved in chat after checking the local production build on `localhost:3000`.)*
 
 ### Step 6: Stygian Onslaught view on Endgame modes
 

@@ -1,0 +1,64 @@
+{
+  "season": 14,
+  "name": "Frostblade Clash",
+  "start": "2026-12-23 10:00:00",
+  "end": "2027-01-26 04:00:00",
+  "bosses": [
+    {
+      "battlefield": 1,
+      "name": "Chimeric Shellspinner",
+      "elements": ["Cryo", "Electro", "Anemo"],
+      "why": "Favors high-frequency hits and Stellar Glimmer reactions (Cryo, Electro, and Anemo)."
+    },
+    {
+      "battlefield": 2,
+      "name": "Guardian Blade of Drifting Snow",
+      "elements": ["Electro", "Anemo", "Pyro"],
+      "why": "In-game fight advice favors Electro, Anemo, Pyro, and Stellar Glimmer characters."
+    },
+    {
+      "battlefield": 3,
+      "name": "Battle-Hardened Glacial Wolf",
+      "elements": ["Anemo", "Pyro", "Electro"],
+      "why": "Rewards Pyro Swirl and Electro Swirl reactions."
+    }
+  ],
+  "difficulties": [
+    {
+      "name": "Menacing",
+      "level": 100,
+      "timeLimitSeconds": 120,
+      "noRepeatGear": true,
+      "rules": [
+        "2-minute limit per boss; characters start with 0 Energy.",
+        "No repeating characters, weapons, or artifacts across the three bosses.",
+        "Featured Exalted Ones characters gain +20% HP, ATK, and DEF.",
+        "Co-op is allowed within the same world (no matchmaking)."
+      ]
+    },
+    {
+      "name": "Fearless",
+      "level": 105,
+      "timeLimitSeconds": 120,
+      "noRepeatGear": true,
+      "rules": [
+        "2-minute limit per boss; characters start with 0 Energy.",
+        "No repeating characters, weapons, or artifacts across the three bosses.",
+        "Bosses gain extra or modified mechanics.",
+        "Featured Exalted Ones characters gain +20% HP, ATK, and DEF; rewards require clearing solo."
+      ]
+    },
+    {
+      "name": "Dire",
+      "level": 110,
+      "timeLimitSeconds": 120,
+      "noRepeatGear": true,
+      "rules": [
+        "2-minute limit per boss; characters start with 0 Energy.",
+        "No repeating characters, weapons, or artifacts across the three bosses.",
+        "Bosses gain extra or modified mechanics.",
+        "No Exalted Ones character buff; rewards require clearing solo."
+      ]
+    }
+  ]
+}

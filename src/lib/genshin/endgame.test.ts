@@ -4,10 +4,13 @@ import {
   abyssReadiness,
   coveringNow,
   serverClock,
+  stygianReadiness,
+  stygianThinSpots,
   theaterReadiness,
   thinSpots,
   type AbyssCycle,
   type EndgameCharacter,
+  type StygianSeason,
   type TheaterSeason,
 } from "./endgame.ts";
 
@@ -185,4 +188,127 @@ test("theater: no characters", () => {
   assert.deepEqual(r.openingOwned, []);
   assert.deepEqual(r.missingGuests, ["chasca", "varesa"]);
   assert.ok(r.modes.every((m) => m.have === 0 && !m.enough));
+});
+
+const stygian = (
+  b1: string[],
+  b2: string[],
+  b3: string[],
+  start = "2026-12-23 10:00:00",
+  end = "2027-01-26 04:00:00",
+): StygianSeason => ({
+  season: 14,
+  name: "Frostblade Clash",
+  start,
+  end,
+  bosses: [
+    { battlefield: 1, name: "Boss One", elements: b1, why: "Reason 1" },
+    { battlefield: 2, name: "Boss Two", elements: b2, why: "Reason 2" },
+    { battlefield: 3, name: "Boss Three", elements: b3, why: "Reason 3" },
+  ],
+  difficulties: [
+    { name: "Menacing", level: 100, timeLimitSeconds: 120, noRepeatGear: true, rules: ["Rule"] },
+    { name: "Fearless", level: 105, timeLimitSeconds: 120, noRepeatGear: true, rules: ["Rule"] },
+    { name: "Dire", level: 110, timeLimitSeconds: 120, noRepeatGear: true, rules: ["Rule"] },
+  ],
+});
+
+test("stygian: coveringNow handles a 10:00 start and 04:00 end on the server clock", () => {
+  const s = stygian(["Cryo"], ["Pyro"], ["Electro"]);
+  // 09:59 Asia (UTC+8) on Dec 23 -> not started yet; 10:00 -> active.
+  assert.equal(coveringNow([s], new Date("2026-12-23T01:59:00Z"), 8), undefined);
+  assert.equal(coveringNow([s], new Date("2026-12-23T02:00:00Z"), 8), s);
+  // 03:59 Asia on Jan 26 -> still active; 04:00 -> ended.
+  assert.equal(coveringNow([s], new Date("2027-01-25T19:59:00Z"), 8), s);
+  assert.equal(coveringNow([s], new Date("2027-01-25T20:00:00Z"), 8), undefined);
+});
+
+test("stygian: each boss splits owned characters at level 80, highest first, ignoring null Traveler and duplicate keys", () => {
+  const s = stygian(["Cryo"], ["Pyro"], ["Electro"]);
+  const r = stygianReadiness(s, [
+    c("ayaka", 80, "Cryo"),
+    c("ganyu", 90, "Cryo"),
+    c("kaeya", 79, "Cryo"),
+    c("Bennett", 70, "Pyro"),
+    c("bennett", 85, "Pyro"),
+    c("Traveler", 90, null),
+    c("zhongli", 90, "Geo"),
+  ]);
+  assert.deepEqual(keys(r.bosses[0].characters.ready), ["ganyu", "ayaka"]);
+  assert.deepEqual(keys(r.bosses[0].characters.notReady), ["kaeya"]);
+  assert.deepEqual(keys(r.bosses[1].characters.ready), ["bennett"]);
+  assert.deepEqual(r.bosses[1].characters.notReady, []);
+  assert.deepEqual(r.bosses[2].characters.ready, []);
+  assert.equal(r.readyCount, 3);
+  assert.equal(r.placeable, 3);
+  assert.equal(r.twelveReady, false);
+});
+
+test("stygian: 3-team assignment catches a 2-boss bottleneck even when every boss has 6+ eligible and 12 total exist", () => {
+  // Boss 1 and Boss 2 can only use Pyro, while Boss 3 accepts Pyro or Hydro.
+  // With 6 Pyro and 6 Hydro (12 total), every boss has >= 6 eligible, yet
+  // Boss 1 + Boss 2 share only 6 Pyro so at most 6 + 4 = 10 places can be filled.
+  const s = stygian(["Pyro"], ["Pyro"], ["Pyro", "Hydro"]);
+  const pyro = ["p1", "p2", "p3", "p4", "p5", "p6"].map((k) => c(k, 90, "Pyro"));
+  const hydro = ["h1", "h2", "h3", "h4", "h5", "h6"].map((k) => c(k, 90, "Hydro"));
+  const r = stygianReadiness(s, [...pyro, ...hydro]);
+  assert.equal(r.readyCount, 12);
+  assert.equal(r.placeable, 10);
+  assert.equal(r.twelveReady, false);
+});
+
+test("stygian: 3-team assignment finds a valid 12-character split across overlapping bosses", () => {
+  // Matches Season 14's overlapping suited elements.
+  const s = stygian(["Cryo", "Electro", "Anemo"], ["Electro", "Anemo", "Pyro"], ["Anemo", "Pyro", "Electro"]);
+  const cryo = ["c1", "c2", "c3", "c4"].map((k) => c(k, 90, "Cryo"));
+  const pyro = ["p1", "p2", "p3", "p4"].map((k) => c(k, 90, "Pyro"));
+  const electro = ["e1", "e2", "e3", "e4"].map((k) => c(k, 90, "Electro"));
+  const full = stygianReadiness(s, [...cryo, ...pyro, ...electro]);
+  assert.equal(full.readyCount, 12);
+  assert.equal(full.placeable, 12);
+  assert.equal(full.twelveReady, true);
+
+  // Drop one Pyro: only 11 unique characters left across all three bosses.
+  const short = stygianReadiness(s, [...cryo, ...pyro.slice(1), ...electro]);
+  assert.equal(short.readyCount, 11);
+  assert.equal(short.placeable, 11);
+  assert.equal(short.twelveReady, false);
+
+  // 8 Cryo + 4 Pyro: Cryo only fits Boss 1 (cap 4), Pyro fits Boss 2 and 3 (4 shared) -> 4 + 4 = 8.
+  const moreCryo = ["c5", "c6", "c7", "c8"].map((k) => c(k, 90, "Cryo"));
+  const lopsided = stygianReadiness(s, [...cryo, ...moreCryo, ...pyro]);
+  assert.equal(lopsided.readyCount, 12);
+  assert.equal(lopsided.placeable, 8);
+  assert.equal(lopsided.twelveReady, false);
+});
+
+test("stygian: 3-team assignment reassigns earlier slots via augmenting paths rather than greedy matching", () => {
+  // Sorted by key, a1–a4 (Pyro) come before h1–h4 (Hydro). A greedy matcher puts
+  // all 4 Pyro into Boss 1 and leaves Boss 2 empty (4); reassigning Pyro to
+  // Boss 2 so Hydro takes Boss 1 fills all 8 places.
+  const s = stygian(["Pyro", "Hydro"], ["Pyro"], ["Geo"]);
+  const pyro = ["a1", "a2", "a3", "a4"].map((k) => c(k, 90, "Pyro"));
+  const hydro = ["h1", "h2", "h3", "h4"].map((k) => c(k, 90, "Hydro"));
+  const r = stygianReadiness(s, [...pyro, ...hydro]);
+  assert.equal(r.readyCount, 8);
+  assert.equal(r.placeable, 8);
+  assert.equal(r.twelveReady, false);
+});
+
+test("stygian: thin spots flag suggested elements with fewer than 2 ready, per battlefield", () => {
+  const s = stygian(["Cryo", "Electro"], ["Pyro"], ["Anemo"]);
+  const r = stygianReadiness(s, [c("ayaka", 90, "Cryo"), c("ganyu", 80, "Cryo"), c("raiden", 90, "Electro"), c("bennett", 70, "Pyro")]);
+  assert.deepEqual(stygianThinSpots(s, r), [
+    { battlefield: 1, element: "Electro", ready: 1 },
+    { battlefield: 2, element: "Pyro", ready: 0 },
+    { battlefield: 3, element: "Anemo", ready: 0 },
+  ]);
+});
+
+test("stygian: no characters", () => {
+  const r = stygianReadiness(stygian(["Cryo"], ["Pyro"], ["Electro"]), []);
+  assert.equal(r.readyCount, 0);
+  assert.equal(r.placeable, 0);
+  assert.equal(r.twelveReady, false);
+  assert.ok(r.bosses.every((b) => b.characters.ready.length === 0 && b.characters.notReady.length === 0));
 });
