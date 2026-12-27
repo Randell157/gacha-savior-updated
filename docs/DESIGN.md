@@ -233,6 +233,19 @@ Ideas that came up but aren't scheduled yet:
 - **Compare two characters or builds** side by side.
 - **Pull wishlist**: characters the player wants, and whether their savings could reach each one. Builds on Pull savings, where PRODUCT.md currently rules out odds and multi-banner planning.
 
+**New ideas from the 1.8 brainstorm, not picked yet** (from 2026-12-26; left out when that plan was written, restored the same day; keep until the user says they're included):
+
+- **Pre-farm unowned & coming-soon characters/weapons in Planner** *(inspired by Seelie.me, Genshin Center)*: plan a character or weapon you don't own yet (starting at Lv 1, talents 1/1/1), so you can farm before a rerun or new patch.
+- **Artifact domain & Strongbox overlap guide** *(inspired by Seelie.me, KeqingMains)*: group favorited or planned characters by the domains their sets drop from and mark Strongbox sets, to show which domain helps the most characters at once.
+- **Multi-account / server switcher** *(inspired by Seelie.me, paimon.moe)*: hold a main and an alt (or two servers) under one login. *Note: doubles Firestore storage and reads per user on the free Spark plan, so it needs a hard cap (e.g., 2 slots) and its own release.*
+- **Share my roster with a friend (co-op compare)** *(inspired by HoYoLAB profiles)*: an opt-in link showing who you and a friend both own. *Note: bends `PRODUCT.md`'s rule that public profiles show only the showcase, and adds public Firestore reads.*
+- **Between-uploads scratchpad ("What-if" tweaks)** *(inspired by Genshin Optimizer, Seelie.me)*: temporary local gear or material overrides until the next upload replaces them. *Note: bends `PRODUCT.md`'s "between uploads the data doesn't change" rule.*
+- **Copy a character's build as text** *(inspired by Enka.Network, Discord build bots)*: a short 3-line summary (level, constellation, weapon, set, CV/score) to paste into Discord or Reddit.
+- **"Who can use this?" for spare gear** *(inspired by KeqingMains, Seelie.me)*: for an unequipped high-score artifact or spare weapon, list owned characters whose weapon type or substat weights match it.
+- **Account health check** *(inspired by Genshin Center)*: one view that flags build gaps across the leveled roster (e.g., a level 80+ character with a low-level weapon, a broken set bonus, or a 4★ artifact still equipped).
+- **Personal wish records & streaks** *(inspired by paimon.moe)*: a "Records" section on Wishes with all-time streaks (longest 50/50 win/loss streak, luckiest early 5★, most-pulled 4★) from the imported wish history.
+- **Shareable single-character link** *(inspired by Enka.Network)*: `/u/{username}/{character}` under the public profile, to share one character's build instead of the whole showcase.
+
 **Everything else:**
 
 - **Package updates after 1.7**: moved to [version 1.7.2](DESIGN_ARCHIVE.md#version-172-package-updates) (2026-12-25).
