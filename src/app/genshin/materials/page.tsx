@@ -234,12 +234,12 @@ function Materials({ initialItem }: { initialItem: string | null }) {
                       {g.items.length.toLocaleString()}
                     </span>
                   </h2>
-                  {(g.key === "talent" || g.key === "weapon") && costs ? (
+                  {g.key === "local" || ((g.key === "talent" || g.key === "weapon") && costs) ? (
                     <div className="space-y-5">
                       {byRegion(g.items, costs).map((shelf) => (
                         <div key={shelf.region ?? "none"}>
                           <h3 className="mb-2 text-sm font-bold">
-                            {shelf.region ?? "Not from a domain"}
+                            {shelf.region ?? (g.key === "local" ? "Other region" : "Not from a domain")}
                             {shelf.domains.length > 0 && (
                               <span className="font-normal text-muted-foreground"> · {shelf.domains.join(", ")}</span>
                             )}
@@ -434,6 +434,7 @@ function MaterialDetail({
           <h3 className="text-lg font-bold leading-tight">{item.name}</h3>
           <p className="mt-0.5 text-sm text-muted-foreground">
             {item.known ? group.label : "Not in the game data"}
+            {item.region ? ` · ${item.region}` : null}
             {item.rarity ? (
               <>
                 {" · "}

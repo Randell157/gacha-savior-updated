@@ -60,7 +60,7 @@ Each phase builds on the one before it. Phase 2 comes first so later phases buil
 | 12 | Version 1.7: code cleanup with `/simplify` (and a Ponytail trial), a text pass with the `humanizer` skill, Planner speed, showcase fixes, About and Features pages | 11 | **Done** (2026-12-25, released as v1.7.0) |
 | 1.7.1 | Fixes: stricter wish and Excel imports, safer name lookups, the Wishes links | 12 | **Done** (2026-12-25, released as v1.7.1) |
 | 1.7.2 | Package updates: Next.js 16.5.3, `firebase-tools` 16, Genshin 7.3 data from `genshin-db`, small fixes, unoptimized small icons | 1.7.1 | **Done** (2026-12-26, released as v1.7.2) |
-| 13 | Version 1.8 ("The Onslaught & Guide Update"): enemy icons without resizing, Excel reader limit + tests, small UI polish + Features card icons, local specialties by region, Stygian Onslaught on Endgame, quick website tutorial for new players | 1.7.2 | In progress (step 2 of 8 done) |
+| 13 | Version 1.8 ("The Onslaught & Guide Update"): enemy icons without resizing, Excel reader limit + tests, small UI polish + Features card icons, local specialties by region, Stygian Onslaught on Endgame, quick website tutorial for new players | 1.7.2 | In progress (step 4 of 9 done) |
 
 ---
 
@@ -78,7 +78,7 @@ Planned 2026-12-26 on the local branch `phase-13` (created from `main` on 2026-1
 - **Order of work:** enemy icons without resizing first (so Stygian's new icons skip Vercel image transforms from day one), then the Excel reader guard + tests, then one shared mockup round for the small UI polish + Features card icons, then Local specialties by region, then Stygian Onslaught (data + view), then the quick website tutorial as the **last feature**, then the Privacy and Terms pages with link previews and search basics (added 2026-12-27 as Step 8; the release moved to Step 9), then docs and release. *(If 1.8 feels long, Step 4 — Local specialties by region — is the easiest one to bump.)*
 - **Stygian Onslaught:** shows bosses, rules, and roster readiness (matching Abyss and Theater, with no team suggestions), covering the top 3 no-repeat difficulties (Menacing, Fearless, Dire). Each season is a hand-written JSON file drafted from the wiki (or pasted by the user if the wiki blocks scripts) and checked by the user against the live game, just like Abyss and Theater.
 - **Quick website tutorial:** a short 3–4 step dialog (Next, Back, Skip) covering getting an export, uploading it, and finding the main tabs. Opens automatically once on `/genshin` for signed-in users with no upload yet (never while loading, after a load error, or offline). "Already seen" is stored in `localStorage` on this browser (no `firestore.rules` change), and any close action (Skip, Escape, close button, or finishing) marks it seen. Replayable from the account menu ("Quick guide"), the `/genshin` empty upload box (not Wishes), and `/features` (available to signed-out visitors too).
-- **Local specialties by region:** shows all Local specialties under region headings in the game's order with no "Show more" (matching Talent books), keeping the existing "Local specialties (N)" group count and flat search unchanged.
+- **Local specialties by region:** shows all Local specialties under region headings in the game's order with no "Show more" (matching Talent books), keeping the existing "Local specialties (N)" group count unchanged; search still searches across all groups and groups matching local specialties by region (matching Talent books and Weapon materials).
 - **Team suggestions** move to **version 1.9** (paired with My teams), after all three Endgame views are settled in 1.8.
 
 **Done when:**
@@ -152,7 +152,7 @@ Add the extra guard noted in the 1.7.1 ship check to the paimon.moe Excel reader
 
 One shared tabbed mockup round covering five small visual fixes before the tutorial is built: (a) active tab diamond overlapping the tab word when the Genshin tab bar scrolls sideways, (b) Artifacts "Show" buttons overflowing ~11 px on 375 px phones, (c) a "Logging out…" visible wait state during slow sign-outs, (d) replacing `/placeholder.svg` with `NameLetter` + `useNoPortrait` in these two places (`ShowcaseSlot.tsx`, `src/app/dashboard/page.tsx`), and (e) small icons beside each link on the Features page cards (`src/components/GenshinFeatures.tsx`).
 
-**The user's picks (2026-12-27, from `.mockups/ui-polish.html`):**
+**The user's picks (2026-12-26, from `.mockups/ui-polish.html`):**
 
 - **1 Tab diamond: A.** The tabs keep their full 44 px and a thin gold scrollbar sits under them, only when the row scrolls. The cause: Windows' scrollbar took 15 px of the row and pushed the diamond onto the word.
 - **1b: Scroll to it.** Opening a page whose tab is off to the side scrolls the row so the tab shows.
@@ -162,7 +162,7 @@ One shared tabbed mockup round covering five small visual fixes before the tutor
 - **5 Features icons: A.** Each link gets its page's icon before it.
 - **5b: Remove** the `wishesView` click handler, and point "Open Wishes" at `/genshin/wishes?view=history`.
 
-**Critique (2026-12-27, 27/36;** Claude Sonnet 5.6 on the design, Gemini Helium on the scan, which found nothing). The user accepted all eight fixes:
+**Critique (2026-12-26, 27/36;** Claude Sonnet 5.6 on the design, Gemini Helium on the scan, which found nothing). The user accepted all eight fixes:
 
 - **Log out box:** it always closes when a log out fails or no page can load (F3), blocks the page from the click on while the box itself waits 0.4 s (F2), is a real dialog with no ✕ that Escape doesn't close (F4), and with reduced motion its ring fades instead of spinning (F5).
 - **Tab scrollbar:** `rail-gold` at 60%, since `rail-line` is only 2.74:1 in light mode (F7), styled for browsers with and without `::-webkit-scrollbar` (F9).
@@ -172,12 +172,12 @@ One shared tabbed mockup round covering five small visual fixes before the tutor
 
 Left for later by the user: a message when a log out fails, and the box in other open tabs. Not recommended, so left out: hover names on the hub's portrait row, and letters in the six other files that use `/placeholder.svg`.
 
-- [x] **Tabbed mockup built, user picks recorded, design critique run and fixes folded in, and user approves the whole mockup.** *(2026-12-27: approved in chat.)*
-- [x] All five items built using Codex tokens; verified on the emulators in light/dark at 375 px, tablet, and desktop, with reduced motion and zero console errors. *(Checked 2026-12-27 in Chrome with real scrollbars at 360, 375, 768 and 1280 px in both themes: no console errors, no sideways scroll. The tabs keep 44 px and Endgame scrolls into view; slow, quick and failed log outs behave, and the box keeps keyboard focus. Fixed on the way: the box vanished when the top bar was drawn again mid log out, so it's in the root layout. Not checked: Firefox and iPad.)*
-- [x] `docs/ARCHITECTURE.md` and E2E specs updated in this step (E2E not run unless asked). *(2026-12-27: `offline.spec.ts` checks the slow log out, `pages.spec.ts` the tabs, the Show buttons and the "Open Wishes" link, with no new logins. E2E not run.)*
-- [x] Fresh reviewer passes against `docs/REVIEW_RUBRIC.md`. *(2026-12-27, Gemini Neon (Medium): every line that applies passes. Fixed: the box could stay up if another tab was logging out as the connection dropped, so it closes after 15 seconds. Left: focus after a failed log out that can't reload, and the page showing for a moment before a failed log out reloads.)*
-- [x] `npm run lint`, `npx tsc --noEmit`, `npm test`, and `npm run build` pass. *(2026-12-27, after the last code change: 537/537 unit tests.)*
-- [x] **User checks the local test build and approves the commit.** *(2026-12-27: "all look good. commit". Claude had looked at Your games, Artifacts, Endgame and Features on the user's account first, without changing anything. The commit also carries the new Step 8 plan in this file.)*
+- [x] **Tabbed mockup built, user picks recorded, design critique run and fixes folded in, and user approves the whole mockup.** *(2026-12-26: approved in chat.)*
+- [x] All five items built using Codex tokens; verified on the emulators in light/dark at 375 px, tablet, and desktop, with reduced motion and zero console errors. *(Checked 2026-12-26 in Chrome with real scrollbars at 360, 375, 768 and 1280 px in both themes: no console errors, no sideways scroll. The tabs keep 44 px and Endgame scrolls into view; slow, quick and failed log outs behave, and the box keeps keyboard focus. Fixed on the way: the box vanished when the top bar was drawn again mid log out, so it's in the root layout. Not checked: Firefox and iPad.)*
+- [x] `docs/ARCHITECTURE.md` and E2E specs updated in this step (E2E not run unless asked). *(2026-12-26: `offline.spec.ts` checks the slow log out, `pages.spec.ts` the tabs, the Show buttons and the "Open Wishes" link, with no new logins. E2E not run.)*
+- [x] Fresh reviewer passes against `docs/REVIEW_RUBRIC.md`. *(2026-12-26, Gemini Neon (Medium): every line that applies passes. Fixed: the box could stay up if another tab was logging out as the connection dropped, so it closes after 15 seconds. Left: focus after a failed log out that can't reload, and the page showing for a moment before a failed log out reloads.)*
+- [x] `npm run lint`, `npx tsc --noEmit`, `npm test`, and `npm run build` pass. *(2026-12-26, after the last code change: 537/537 unit tests.)*
+- [x] **User checks the local test build and approves the commit.** *(2026-12-26: "all look good. commit". Claude had looked at Your games, Artifacts, Endgame and Features on the user's account first, without changing anything. The commit also carries the new Step 8 plan in this file.)*
 
 **Playtest list for step 3 (test build, `localhost:3000`):**
 
@@ -191,13 +191,31 @@ Left for later by the user: a message when a log out fails, and the box in other
 
 Group all Local specialties on `/genshin/materials` under region headings in the game's order with no "Show more" (matching Talent books), keeping the "Local specialties (N)" chip count and flat search unchanged.
 
-- [ ] **Mockup built, user picks recorded, design critique run and fixes folded in, and user approves the whole mockup.**
-- [ ] `scripts/build-game-data.mjs` writes each local specialty's region into `materialBag.json`, and `src/lib/genshin/materialBag.ts` (`byRegion`, reading the new region field since local specialties have no farming domain) groups them in `REGION_ORDER` with unit tests in `materialBag.test.ts`.
-- [ ] `/genshin/materials` renders all Local specialties by region with tile details opening cleanly under each row; verified on the emulators (light/dark, phone/tablet/desktop, zero console errors).
-- [ ] `docs/ARCHITECTURE.md` and E2E specs updated in this step (E2E not run unless asked).
-- [ ] Fresh reviewer passes against `docs/REVIEW_RUBRIC.md`.
-- [ ] `npm run lint`, `npx tsc --noEmit`, `npm test`, and `npm run build` pass.
-- [ ] **User checks the local test build and approves the commit.**
+**The user's picks (2026-12-27, from `.mockups/materials-local-regions.html`):**
+
+- **1 Region headings: A.** Plain region name (`Mondstadt`, `Liyue`, …), matching Talent books' heading style with no "Show more".
+- **2 Tile detail strip: A.** Include the region on the subtitle line (`Local specialties · Mondstadt`).
+
+**Critique (2026-12-27, Claude Sonnet 5.6 Medium):** picks 1A and 2A hold up. The user accepted all four fixes (skipping a second mockup render):
+
+- **Search results:** group matching Local specialties by region while searching, matching Talent books and Weapon materials.
+- **No waiting on `costs`:** shelve Local specialties as soon as `materialBag.json` loads (`byRegion` accepts `MaterialCosts | null`).
+- **Fallback heading:** use `"Other region"` (sorted last) if a local specialty has no region in game data, instead of `"Not from a domain"`.
+- **Heading levels:** keep existing `h3`/`h4` in `MaterialDetail` to match Talent books.
+
+- [x] **Mockup built, user picks recorded, design critique run and fixes folded in, and user approves the whole mockup.** *(2026-12-27: picks 1A and 2A recorded, Claude Sonnet 5.6 Medium critique run, all 4 fixes accepted, approved in chat.)*
+- [x] `scripts/build-game-data.mjs` writes each local specialty's region into `materialBag.json`, and `src/lib/genshin/materialBag.ts` (`byRegion`, reading the new region field since local specialties have no farming domain) groups them in `REGION_ORDER` with unit tests in `materialBag.test.ts`. *(Checked 2026-12-27: `npm run data:genshin` changed only the 63 local specialty entries in `materialBag.json`, adding each region as a 4th field; `byRegion` accepts `MaterialCosts | null`; all 13 tests in `materialBag.test.ts` pass.)*
+- [x] `/genshin/materials` renders all Local specialties by region with tile details opening cleanly under each row; verified on the emulators (light/dark, phone/tablet/desktop, zero console errors). *(Checked 2026-12-27 in Chrome on port 3200: plain region headings in game order, 0 "Show more" buttons, detail strip opens under its row with `Local specialties · <Region>`, Escape returns focus to the tile, search groups matching local specialties by region, `?item=windwheelaster` opens directly; 6 theme/width combinations + reduced motion all have 0 console errors, 0 sideways scroll, and 0 broken icons.)*
+- [x] `docs/ARCHITECTURE.md` and E2E specs updated in this step (E2E not run unless asked). *(Checked 2026-12-27: updated `/genshin/materials` and `materialBag.json` in `docs/ARCHITECTURE.md`, and added local specialty region + search assertions to `e2e/materials.spec.ts`. E2E not run.)*
+- [x] Fresh reviewer passes against `docs/REVIEW_RUBRIC.md`. *(2026-12-27, Claude Sonnet 5.6 Medium, 1 round: PASS, zero bugs. Folded in its 2-line E2E suggestion to assert region headings during search.)*
+- [x] `npm run lint`, `npx tsc --noEmit`, `npm test`, and `npm run build` pass. *(Checked 2026-12-27: lint clean, type check clean, 539/539 unit tests pass, production build passes.)*
+- [x] **User checks the local test build and approves the commit.** *(2026-12-27: "everything does look good", "Go ahead and commit". Checked visually on `localhost:3000` on the user's account: all 8 regions Mondstadt through Snezhnaya render with 0 console errors and `Calla Lily` detail shows `Local specialties · Mondstadt`.)*
+
+**Playtest list for step 4 (test build, `localhost:3000`):**
+
+- [x] Open `/genshin/materials` and click **Local specialties**. Confirm all 8 regions (Mondstadt through Snezhnaya) look right in light and dark mode with no "Show more" button. *(User, 2026-12-27: good.)*
+- [x] Click a specialty tile (including in a narrower/phone window) and check that its detail strip opens cleanly under its row and shows `Local specialties · <Region>`. *(User, 2026-12-27: good.)*
+- [x] Search for a specialty (e.g., `lily` or `flower`) and check that matching local specialties group cleanly under their region headings. *(User, 2026-12-27: good.)*
 
 ### Step 5: Stygian Onslaught season data + readiness helper
 

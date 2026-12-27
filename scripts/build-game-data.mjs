@@ -223,9 +223,10 @@ writeFileSync(
 console.log(`Wrote ${Object.keys(materialNames).length} material names.`);
 
 // The Materials tab's groups, like the game's bag: each material and dish by its
-// export key, as [group, rarity or null, the game's sort order]. Keep the group
-// names in step with MATERIAL_GROUPS in src/lib/genshin/materialBag.ts. Anything
-// not listed (quest items, books, Spincrystals…) goes under "other" there.
+// export key, as [group, rarity or null, the game's sort order, optional region
+// for local specialties]. Keep the group names in step with MATERIAL_GROUPS in
+// src/lib/genshin/materialBag.ts. Anything not listed (quest items, books,
+// Spincrystals…) goes under "other" there.
 const bagGroup = (type) => {
   if (type === "Character EXP Material" || type === "Weapon Enhancement Material" || type === "Common Currency") return "leveling";
   if (type === "Character Talent Material") return "talent";
@@ -238,9 +239,14 @@ const bagGroup = (type) => {
   if (["Food", "Consumable", "Consumables"].includes(type)) return "food";
   return "other";
 };
+const localRegion = (type) => type?.match(/^Local Specialty \((.+)\)$/)?.[1] ?? null;
 const materialBag = {};
 for (const item of db.materials("names", { matchCategories: true, verboseCategories: true })) {
-  const entry = [bagGroup(item.typeText), item.rarity ?? null, item.sortRank ?? 999999];
+  const group = bagGroup(item.typeText);
+  const region = group === "local" ? localRegion(item.typeText) : null;
+  const entry = region
+    ? [group, item.rarity ?? null, item.sortRank ?? 999999, region]
+    : [group, item.rarity ?? null, item.sortRank ?? 999999];
   materialBag[normalize(item.name)] ??= entry;
   materialBag[normalize(item.name.normalize("NFD"))] ??= entry;
 }

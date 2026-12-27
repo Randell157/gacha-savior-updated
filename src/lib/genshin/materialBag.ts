@@ -1,6 +1,7 @@
 // The Materials tab: every material in the upload sorted into groups like the
-// game's bag, who among the player's characters and weapons uses each one, and
-// where and when talent books and weapon materials can be farmed.
+// game's bag, who among the player's characters and weapons uses each one,
+// where and when talent books and weapon materials can be farmed, and which
+// region each local specialty comes from.
 //
 // The groups come from `src/data/genshin/materialBag.json` and the costs from
 // `materialCosts.json` (both written by `npm run data:genshin`); they're passed
@@ -25,8 +26,8 @@ export const MATERIAL_GROUPS = [
 
 export type MaterialGroupKey = (typeof MATERIAL_GROUPS)[number]["key"];
 
-/** `materialBag.json`'s items: export key → [group, rarity or null, the game's sort order] */
-export type MaterialBag = Record<string, [string, number | null, number]>;
+/** `materialBag.json`'s items: export key → [group, rarity or null, the game's sort order, optional region for local specialties] */
+export type MaterialBag = Record<string, [string, number | null, number, string?]>;
 
 export interface BagItem {
   /** The key as the export has it, e.g. "HerosWit" */
@@ -36,6 +37,8 @@ export interface BagItem {
   name: string;
   count: number;
   rarity: number | null;
+  /** Region for local specialties (from `materialBag.json`), or null for everything else */
+  region: string | null;
   /** Whether the item is in the game data */
   known: boolean;
   /** Its icon's file name in public/material-icons (a Delicious dish uses the plain dish's), or null when there's none */
@@ -87,6 +90,7 @@ export function groupMaterials(
       name: nameOf(key),
       count,
       rarity: entry?.[1] ?? null,
+      region: entry?.[3] ?? null,
       known: entry !== null,
       icon: listed && !noIcon.has(listed) ? listed : null,
       sort: entry?.[2] ?? Number.MAX_SAFE_INTEGER,
@@ -180,7 +184,7 @@ export function farmingPlace(costs: MaterialCosts, id: string): FarmingPlace | n
 const REGION_ORDER = ["Mondstadt", "Liyue", "Inazuma", "Sumeru", "Fontaine", "Natlan", "Nod-Krai", "Snezhnaya"];
 
 export interface RegionShelf {
-  /** The region, or null for items from no domain (Crown of Insight, refinement materials) */
+  /** The region, or null for items with no domain or region (Crown of Insight, refinement materials, unknown region) */
   region: string | null;
   /** The domains they drop in, as listed in the cost data */
   domains: string[];
@@ -188,15 +192,17 @@ export interface RegionShelf {
 }
 
 /**
- * Talent books and weapon materials split by the region of the domain they
- * drop in, regions in the game's order and items keeping their order; items
- * from no domain come last.
+ * Talent books, weapon materials and local specialties split by region,
+ * regions in the game's order and items keeping their order; items with no
+ * domain or region come last. Talent books and weapon materials get their
+ * region from `costs`; local specialties use their own `region` field and work
+ * even before `costs` has loaded.
  */
-export function byRegion(items: BagItem[], costs: MaterialCosts): RegionShelf[] {
+export function byRegion(items: BagItem[], costs: MaterialCosts | null = null): RegionShelf[] {
   const shelves = new Map<string | null, RegionShelf>();
   for (const item of items) {
-    const place = farmingPlace(costs, item.id);
-    const region = place?.region ?? null;
+    const place = costs ? farmingPlace(costs, item.id) : null;
+    const region = place?.region ?? item.region ?? null;
     let shelf = shelves.get(region);
     if (!shelf) shelves.set(region, (shelf = { region, domains: [], items: [] }));
     if (place && !shelf.domains.includes(place.domain)) shelf.domains.push(place.domain);

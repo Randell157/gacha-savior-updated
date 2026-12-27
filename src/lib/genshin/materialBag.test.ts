@@ -129,6 +129,62 @@ test("only the bag data's own entries count, not the object's prototype", () => 
   assert.equal(groups[0].items[0].icon, null);
 });
 
+test("local specialties carry their region and split in the game's order without costs", () => {
+  const localEntries = Object.entries(bag).filter(([, [group]]) => group === "local");
+  assert.ok(localEntries.length > 0);
+  for (const [id, entry] of localEntries) assert.ok(typeof entry[3] === "string" && entry[3].length > 0, `${id} has no region`);
+
+  const [local] = groupMaterials(
+    {
+      FairyWormwood: 2,
+      FrostlampFlower: 3,
+      QuenepaBerry: 4,
+      RainbowRose: 5,
+      Padisarah: 6,
+      SakuraBloom: 7,
+      GlazeLily: 8,
+      WindwheelAster: 9,
+      CallaLily: 10,
+    },
+    bag,
+    nameOf
+  );
+  assert.equal(local.items.find((i) => i.key === "WindwheelAster")?.region, "Mondstadt");
+  const expected = [
+    ["Mondstadt", [], ["CallaLily", "WindwheelAster"]],
+    ["Liyue", [], ["GlazeLily"]],
+    ["Inazuma", [], ["SakuraBloom"]],
+    ["Sumeru", [], ["Padisarah"]],
+    ["Fontaine", [], ["RainbowRose"]],
+    ["Natlan", [], ["QuenepaBerry"]],
+    ["Nod-Krai", [], ["FrostlampFlower"]],
+    ["Snezhnaya", [], ["FairyWormwood"]],
+  ];
+  assert.deepEqual(
+    byRegion(local.items, null).map((s) => [s.region, s.domains, s.items.map((i) => i.key)]),
+    expected
+  );
+  assert.deepEqual(
+    byRegion(local.items, costs).map((s) => [s.region, s.domains, s.items.map((i) => i.key)]),
+    expected
+  );
+});
+
+test("a local specialty with no region sorts last under null", () => {
+  const customBag: MaterialBag = {
+    windwheelaster: ["local", null, 1, "Mondstadt"],
+    mysteryflower: ["local", null, 2],
+  };
+  const [local] = groupMaterials({ MysteryFlower: 1, WindwheelAster: 2 }, customBag, nameOf);
+  assert.deepEqual(
+    byRegion(local.items, null).map((s) => [s.region, s.items.map((i) => i.key)]),
+    [
+      ["Mondstadt", ["WindwheelAster"]],
+      [null, ["MysteryFlower"]],
+    ]
+  );
+});
+
 test("a character or weapon named like an object's built-ins uses nothing instead of crashing", () => {
   assert.equal(materialUsers(costs, [{ key: "constructor" }, { key: "Traveler" }], [{ key: "constructor" }], "constructor").has("constructor"), false);
   assert.equal(materialUsers(costs, [{ key: "constructor" }], [{ key: "constructor" }]).size, 0);

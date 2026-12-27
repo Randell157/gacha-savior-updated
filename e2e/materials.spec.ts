@@ -27,6 +27,17 @@ test("the Materials tab groups the bag, searches it and says who uses each item"
   await expect(tiles).toHaveCount(69);
   await expect(page.getByRole("button", { name: /^Show \d+ more/ })).toHaveCount(0);
 
+  // Local specialties also come all at once, under plain region headings in the game's order.
+  await groups.getByRole("button", { name: /^Local specialties/ }).click();
+  await expect(page.getByRole("heading", { level: 3 }).first()).toHaveText("Mondstadt");
+  await expect(page.getByRole("button", { name: /^Show \d+ more/ })).toHaveCount(0);
+  await page.getByRole("button", { name: /^Windwheel Aster, / }).click();
+  await expect(page.getByRole("region", { name: "Windwheel Aster" })).toContainText("Local specialties · Mondstadt");
+  await page.keyboard.press("Escape");
+
+  // Back to Weapon materials for the domain, days and weapons check.
+  await groups.getByRole("button", { name: /^Weapon materials/ }).click();
+
   // A weapon material: its domain and days, and the weapons that use it.
   const tile = page.getByRole("button", { name: /^Tile of Decarabian's Tower, 23/ });
   await tile.click();
@@ -60,6 +71,8 @@ test("the Materials tab groups the bag, searches it and says who uses each item"
   await expect(book.getByRole("link", { name: "Amber" })).toHaveAttribute("href", "/genshin/characters/Amber");
 
   // Plain words for an item nothing uses, and for an empty search.
+  await page.getByLabel("Search materials").fill("windwheel");
+  await expect(page.getByRole("heading", { level: 3, name: "Mondstadt" })).toBeVisible();
   await page.getByLabel("Search materials").fill("apple");
   await page.getByRole("button", { name: /^Apple, / }).click();
   await expect(page.getByRole("region", { name: "Apple" })).toContainText("None of your characters or weapons use this.");
