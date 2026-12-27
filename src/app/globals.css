@@ -300,6 +300,24 @@
   .frame::after {
     @apply -right-[5px];
   }
+  /* The top bar's links when they scroll sideways: a thin gold scrollbar, 3:1 or more on the bar in both
+     themes. Browsers without ::-webkit-scrollbar (Firefox) get the standard properties; setting those
+     everywhere would turn the first kind off in Chrome. */
+  .rail-scroll::-webkit-scrollbar {
+    height: 10px;
+  }
+  .rail-scroll::-webkit-scrollbar-thumb {
+    border: 2px solid hsl(var(--rail));
+    border-radius: 5px;
+    background: hsl(var(--rail-gold) / 0.6);
+    background-clip: padding-box;
+  }
+  @supports not selector(::-webkit-scrollbar) {
+    .rail-scroll {
+      scrollbar-width: thin;
+      scrollbar-color: hsl(var(--rail-gold) / 0.6) transparent;
+    }
+  }
   /* A section heading in Cinzel with a gold rule fading out after it. */
   .section-title {
     @apply flex items-center gap-2.5 font-display text-base font-semibold tracking-[0.03em] text-gold;

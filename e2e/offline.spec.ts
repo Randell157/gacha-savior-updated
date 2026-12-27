@@ -115,9 +115,22 @@ test.describe("offline", () => {
     await other.goto("/dashboard");
     await expect(other.getByText(`Hello, ${user.username}!`)).toBeVisible();
 
+    // A slow log out says so, and can't be closed: hold the first thing it waits on.
+    await page.evaluate(() => {
+      const keys = caches.keys.bind(caches);
+      caches.keys = async () => {
+        await new Promise((resolve) => setTimeout(resolve, 2000));
+        return keys();
+      };
+    });
     await page.locator("header").getByRole("button", { name: new RegExp(user.username) }).click();
     await page.getByRole("menuitem", { name: "Log out" }).click();
+    const wait = page.getByRole("dialog", { name: "Logging out…" });
+    await expect(wait).toHaveCSS("opacity", "1");
+    await page.keyboard.press("Escape");
+    await expect(wait).toBeVisible();
     await expect(page).toHaveURL(/\/login$/);
+    await expect(wait).toHaveCount(0);
     await expect(other).toHaveURL(/\/login$/);
     expect(await saved(page)).toBe(0);
 

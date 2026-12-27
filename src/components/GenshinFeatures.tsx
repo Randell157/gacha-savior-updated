@@ -12,19 +12,35 @@ import {
 import Genshin from "@/components/Genshin";
 import { useAuth } from "@/contexts/AuthContext";
 import { useGenshinData } from "@/hooks/useGenshinData";
-import { setRememberedTabState } from "@/hooks/useRememberedState";
 import { SAMPLE_GENSHIN_DATA, SAMPLE_SHOWCASE } from "@/lib/genshin/sampleData";
 import { DEFAULT_SHOWCASE_OPTIONS } from "@/lib/genshin/firestoreStore";
 import GameIcon from "@/components/GameIcon";
 import { GAMES } from "@/lib/games";
-import { ClipboardList, Flower2, History, LayoutGrid, Share2, Sparkles, Swords, Trophy, Users } from "lucide-react";
+import {
+  BookOpen,
+  CalendarDays,
+  ClipboardList,
+  FileSpreadsheet,
+  Flag,
+  Flower2,
+  Gem,
+  History,
+  LayoutGrid,
+  PiggyBank,
+  Share2,
+  Sparkles,
+  Swords,
+  Trophy,
+  User,
+  Users,
+} from "lucide-react";
 import type { CardIcon } from "@/components/IconCardHeader";
 
 interface FeatureLink {
+  icon: CardIcon;
   label: string;
+  /** Wishes links name their view (`?view=`), or the page would open on the last one used. */
   href: string;
-  /** The view the Wishes tab opens on in this tab. A `?view=` in the address wins over it, in any tab. */
-  wishesView?: "history" | "banners" | "savings";
 }
 
 interface Feature {
@@ -41,7 +57,7 @@ const FEATURES: Feature[] = [
     title: "Characters",
     text: "See every character in the game. The ones you own are in color, and upcoming ones are marked as coming soon. Sort and filter them, star your favorites, and add your own notes and tags. Each character's page has their splash art, level, talents, constellations, weapon and artifacts.",
     links: [
-      { label: "Open Characters", href: "/genshin/characters" },
+      { icon: Users, label: "Open Characters", href: "/genshin/characters" },
     ],
   },
   {
@@ -49,7 +65,7 @@ const FEATURES: Feature[] = [
     title: "Weapons",
     text: "Browse them as cards or a table, with search and filters for type and rarity. Each weapon has a page with every copy you own. It also shows how far your spare copies could refine it.",
     links: [
-      { label: "Open Weapons", href: "/genshin/weapons" },
+      { icon: Swords, label: "Open Weapons", href: "/genshin/weapons" },
     ],
   },
   {
@@ -57,7 +73,7 @@ const FEATURES: Feature[] = [
     title: "Artifacts",
     text: "See who's wearing what and which set bonuses are active. Every piece gets a Crit Value score, and filters help you find your best and worst. Cleanup lists the pieces likely safe to feed, with the reason for each. On a character's page, each piece also gets a score for how well it suits them.",
     links: [
-      { label: "Open Artifacts", href: "/genshin/artifacts" },
+      { icon: Flower2, label: "Open Artifacts", href: "/genshin/artifacts" },
     ],
   },
   {
@@ -65,7 +81,7 @@ const FEATURES: Feature[] = [
     title: "Team showcase",
     text: "Pin up to five characters to your Genshin overview, and keep up to five named showcases. Each card shows their gear, Crit Value, what's still missing and what changed since your last upload. Save any build as an image.",
     links: [
-      { label: "Open Genshin overview", href: "/genshin" },
+      { icon: LayoutGrid, label: "Open Genshin overview", href: "/genshin" },
     ],
   },
   {
@@ -73,8 +89,8 @@ const FEATURES: Feature[] = [
     title: "Material planner",
     text: "Pick the levels and talents you're aiming for and see which materials, EXP and Mora you still need. Check one character or weapon, or all your plans added up. You can switch plans off without removing them and see which domains are worth farming today. Crafting hints show what you can make from lower tiers.",
     links: [
-      { label: "Open Planner", href: "/genshin/planner" },
-      { label: "Open Materials", href: "/genshin/materials" },
+      { icon: ClipboardList, label: "Open Planner", href: "/genshin/planner" },
+      { icon: Gem, label: "Open Materials", href: "/genshin/materials" },
     ],
   },
   {
@@ -82,10 +98,10 @@ const FEATURES: Feature[] = [
     title: "Wish history",
     text: "Import paimon.moe or UIGF files to keep your wishes after the game's six-month limit. See your pity, your 50/50 record, Primogems spent and wishes per month, and download it all as UIGF. A year in review sums up each year as an image you can save. Banner history shows what you pulled on each banner, and Pull savings counts the wishes you'll have by a day you choose.",
     links: [
-      { label: "Open Wishes", href: "/genshin/wishes", wishesView: "history" },
-      { label: "Open Banners", href: "/genshin/wishes?view=banners", wishesView: "banners" },
-      { label: "Open Pull savings", href: "/genshin/wishes?view=savings", wishesView: "savings" },
-      { label: "Open Year in review", href: "/genshin/wishes/year" },
+      { icon: Sparkles, label: "Open Wishes", href: "/genshin/wishes?view=history" },
+      { icon: Flag, label: "Open Banners", href: "/genshin/wishes?view=banners" },
+      { icon: PiggyBank, label: "Open Pull savings", href: "/genshin/wishes?view=savings" },
+      { icon: CalendarDays, label: "Open Year in review", href: "/genshin/wishes/year" },
     ],
   },
   {
@@ -93,7 +109,7 @@ const FEATURES: Feature[] = [
     title: "Endgame modes",
     text: "See the enemies and elements in the current Spiral Abyss and Imaginarium Theater, and which of your characters are a high enough level.",
     links: [
-      { label: "Open Endgame", href: "/genshin/endgame" },
+      { icon: Trophy, label: "Open Endgame", href: "/genshin/endgame" },
     ],
   },
   {
@@ -101,8 +117,8 @@ const FEATURES: Feature[] = [
     title: "Timeline and collection",
     text: "Watch your account grow with each upload. See when you got your characters and your 4★ and 5★ weapons, if a scan, upload or wish recorded it. Collection progress shows how much of the roster you own, by element and region.",
     links: [
-      { label: "Open Timeline", href: "/genshin/timeline" },
-      { label: "Open Collection", href: "/genshin/characters/collection" },
+      { icon: History, label: "Open Timeline", href: "/genshin/timeline" },
+      { icon: BookOpen, label: "Open Collection", href: "/genshin/characters/collection" },
     ],
   },
   {
@@ -110,8 +126,8 @@ const FEATURES: Feature[] = [
     title: "Share, install and download",
     text: "Turn on a public profile to share your showcases with a link. Install the site like an app, and read pages you've already opened with no connection. Download your characters, weapons and artifacts as a spreadsheet.",
     links: [
-      { label: "Open Profile", href: "/profile" },
-      { label: "Get the spreadsheet", href: "/genshin" },
+      { icon: User, label: "Open Profile", href: "/profile" },
+      { icon: FileSpreadsheet, label: "Get the spreadsheet", href: "/genshin" },
     ],
   },
 ];
@@ -122,7 +138,8 @@ const PLANNED_GAMES = GAMES.filter((game) => !game.href);
  * The feature cards, shared by the home page and /features: nine features in
  * three rows of three, then "More games soon" as a strip (option B from
  * .mockups/feature-cards.html). `linked` adds each card's links to the
- * player's own pages (option A from .mockups/step13/about-features.html).
+ * player's own pages (option A from .mockups/step13/about-features.html), each
+ * with its page's icon (option A from .mockups/ui-polish.html).
  */
 export function FeatureGrid({ linked = false }: { linked?: boolean }) {
   return (
@@ -139,17 +156,14 @@ export function FeatureGrid({ linked = false }: { linked?: boolean }) {
               <CardDescription className="leading-relaxed text-ink-2">{text}</CardDescription>
               {linked && (
                 <div className="mt-auto flex flex-wrap gap-x-[18px] pt-2 sm:gap-y-1.5 sm:pt-3.5">
-                  {links.map(({ label, href, wishesView }) => (
+                  {links.map(({ icon: LinkIcon, label, href }) => (
                     <Link
                       key={label}
                       href={href}
-                      onClick={(event) => {
-                        const newTab = event.ctrlKey || event.metaKey || event.shiftKey;
-                        if (wishesView && !newTab) setRememberedTabState({ "wishes:view": wishesView });
-                      }}
-                      className="inline-flex min-h-11 items-center text-sm font-bold text-gold underline underline-offset-2 sm:min-h-6"
+                      className="inline-flex min-h-11 items-center gap-1.5 text-sm font-bold text-gold sm:min-h-6"
                     >
-                      {label}
+                      <LinkIcon className="h-4 w-4 shrink-0" aria-hidden />
+                      <span className="underline underline-offset-2">{label}</span>
                     </Link>
                   ))}
                 </div>

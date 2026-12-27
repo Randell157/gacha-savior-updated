@@ -7,6 +7,7 @@ import { ChevronLeft, ChevronRight, GripVertical, X } from "lucide-react";
 import ArtifactIcon from "@/components/ArtifactIcon";
 import { CvMini } from "@/components/ArtifactScore";
 import type { BuildCardProps } from "@/components/BuildCardFace";
+import { NameLetter, useNoPortrait } from "@/components/NameLetter";
 import PassiveText from "@/components/PassiveText";
 import WeaponIcon from "@/components/WeaponIcon";
 import type { OfflineLock } from "@/hooks/useOfflineLock";
@@ -229,6 +230,7 @@ export default function ShowcaseSlot({
   const gaps = buildGaps(char, char.weapon, pieces);
   const changes = buildChanges(previousBuilds, char, char.weapon, pieces);
   const piece = (slot: string) => pieces.find((p) => p.slotKey === slot);
+  const { noPortrait, onError } = useNoPortrait(char.key);
 
   const identity = (
     <>
@@ -239,18 +241,19 @@ export default function ShowcaseSlot({
           tinted ? "el-glow" : "bg-art"
         )}
       >
-        <Image
-          src={getCharacterPortrait(char.key)}
-          alt=""
-          fill
-          sizes="64px"
-          className="object-cover"
-          draggable={false}
-          onError={(e) => {
-            e.currentTarget.onerror = null;
-            e.currentTarget.src = "/placeholder.svg";
-          }}
-        />
+        {noPortrait ? (
+          <NameLetter characterKey={char.key} size={29} />
+        ) : (
+          <Image
+            src={getCharacterPortrait(char.key)}
+            alt=""
+            fill
+            sizes="64px"
+            className="object-cover"
+            draggable={false}
+            onError={onError}
+          />
+        )}
       </div>
       <div className="min-w-0">
         <p className="flex items-center gap-1.5 text-sm font-bold leading-tight text-foreground group-hover:underline">

@@ -75,7 +75,7 @@ Planned 2026-12-26 on the local branch `phase-13` (created from `main` on 2026-1
 ### Decisions for Phase 13
 
 - **Version name:** **The Onslaught & Guide Update** (shown beside 1.8 on About, README, and the GitHub release).
-- **Order of work:** enemy icons without resizing first (so Stygian's new icons skip Vercel image transforms from day one), then the Excel reader guard + tests, then one shared mockup round for the small UI polish + Features card icons, then Local specialties by region, then Stygian Onslaught (data + view), then the quick website tutorial **last**, then docs and release. *(If 1.8 feels long, Step 4 — Local specialties by region — is the easiest one to bump.)*
+- **Order of work:** enemy icons without resizing first (so Stygian's new icons skip Vercel image transforms from day one), then the Excel reader guard + tests, then one shared mockup round for the small UI polish + Features card icons, then Local specialties by region, then Stygian Onslaught (data + view), then the quick website tutorial as the **last feature**, then the Privacy and Terms pages with link previews and search basics (added 2026-12-27 as Step 8; the release moved to Step 9), then docs and release. *(If 1.8 feels long, Step 4 — Local specialties by region — is the easiest one to bump.)*
 - **Stygian Onslaught:** shows bosses, rules, and roster readiness (matching Abyss and Theater, with no team suggestions), covering the top 3 no-repeat difficulties (Menacing, Fearless, Dire). Each season is a hand-written JSON file drafted from the wiki (or pasted by the user if the wiki blocks scripts) and checked by the user against the live game, just like Abyss and Theater.
 - **Quick website tutorial:** a short 3–4 step dialog (Next, Back, Skip) covering getting an export, uploading it, and finding the main tabs. Opens automatically once on `/genshin` for signed-in users with no upload yet (never while loading, after a load error, or offline). "Already seen" is stored in `localStorage` on this browser (no `firestore.rules` change), and any close action (Skip, Escape, close button, or finishing) marks it seen. Replayable from the account menu ("Quick guide"), the `/genshin` empty upload box (not Wishes), and `/features` (available to signed-out visitors too).
 - **Local specialties by region:** shows all Local specialties under region headings in the game's order with no "Show more" (matching Talent books), keeping the existing "Local specialties (N)" group count and flat search unchanged.
@@ -83,7 +83,7 @@ Planned 2026-12-26 on the local branch `phase-13` (created from `main` on 2026-1
 
 **Done when:**
 
-- [ ] All steps 1–8 below are checked off with proof.
+- [ ] All steps 1–9 below are checked off with proof.
 - [ ] `npm run lint`, `npx tsc --noEmit`, `npm test`, and `npm run build` pass on the final branch.
 - [ ] **User approves the local production test build** and authorizes commit, tag `v1.8.0`, push, deploy, and GitHub release.
 
@@ -133,25 +133,59 @@ Add the extra guard noted in the 1.7.1 ship check to the paimon.moe Excel reader
 
 **Slop audit cleanup** (user's picks from the report, 2026-12-26: groups 1 to 3, both bug fixes, and the plan move). No change to what players see.
 
-- [x] Removed the finished `scripts/migrate-usernames.mjs` with its two npm commands and doc lines (it's in git history), the second zip writer in `xlsx.test.ts`, six repeated unit tests and one loop that couldn't fail.
-- [x] The broken-JSON check in `wishes.test.ts` compares the real error message, and `fetch-splash-art.mjs` deletes old pictures only after the new list is saved (script not run).
-- [x] `PlanSummary` and `CRAFTING_NOTE` moved from `CharacterPlan.tsx` to `src/components/PlanSummary.tsx`. The weapon page still loads character data through `Stars` in `CharacterGameInfo.tsx`.
-- [x] One test each in the `timeline`, `upload` and `wishes` specs logs in by username (E2E not run).
+- [x] Removed the finished `scripts/migrate-usernames.mjs` with its two npm commands and doc lines (it's in git history), the second zip writer in `xlsx.test.ts`, six repeated unit tests and one loop that couldn't fail. *(Checked 2026-12-26: a search finds the script's name only in this doc and the archive; Gemini Neon confirmed another test covers each removed one.)*
+- [x] The broken-JSON check in `wishes.test.ts` compares the real error message, and `fetch-splash-art.mjs` deletes old pictures only after the new list is saved. *(Checked 2026-12-26: `wishes.test.ts` passes; the script was read, not run.)*
+- [x] `PlanSummary` and `CRAFTING_NOTE` moved from `CharacterPlan.tsx` to `src/components/PlanSummary.tsx`. The weapon page still loads character data through `Stars` in `CharacterGameInfo.tsx`. *(Checked 2026-12-26: type check and build pass, and the text shows on the test build.)*
+- [x] One test each in the `timeline`, `upload` and `wishes` specs logs in by username. *(Counted 2026-12-26: 9 username logins in the whole suite, and the limit is 10 a minute, so new tests should log in by email. E2E not run.)*
 - [x] Lint, type check and unit tests pass. *(Checked 2026-12-26: 537/537, six fewer than 543. The production build passes too.)*
 - [x] **User checks the local test build and approves the commit.** *(2026-12-26: at the user's request, Claude looked at the Planner, Xianyun and Oathsworn Eye pages on their account, without changing anything; the plan sentence and notes show. The user then approved the commit.)*
 
 **Left from the audit, not picked:** props that never vary (`wide` in `CharacterScore.tsx`, `className` in `BuildCardShaped.tsx`), small test setup repeats, `./src/pages` in `tailwind.config.ts`, three repeated e2e steps, `craftState` (only tests use it), the download code repeated in four icon scripts (with step 5), the leftover click handler in `GenshinFeatures.tsx` (with step 3), and the extra reloads in `install.spec.ts` (after 1.8).
 
+**Recent decisions (2026-12-26, for step 3 on):**
+
+- The cleanup is committed as `257de17`, not pushed. Gemini Neon reviewed it: pass, nothing must-fix.
+- When a test build is ready, the agent opens `localhost:3000` in the in-app browser, where the user is usually signed in to their real account, and does the checks by looking only. The user gets a playtest list of just what's left for them, and still approves every commit.
+- Not picked, so ask first: removing the `wishesView` click handler in `GenshinFeatures.tsx` while step 3 edits that file (point "Open Wishes" at `/genshin/wishes?view=history`).
+
 ### Step 3: Small UI polish bundle + Features card icons
 
 One shared tabbed mockup round covering five small visual fixes before the tutorial is built: (a) active tab diamond overlapping the tab word when the Genshin tab bar scrolls sideways, (b) Artifacts "Show" buttons overflowing ~11 px on 375 px phones, (c) a "Logging out…" visible wait state during slow sign-outs, (d) replacing `/placeholder.svg` with `NameLetter` + `useNoPortrait` in these two places (`ShowcaseSlot.tsx`, `src/app/dashboard/page.tsx`), and (e) small icons beside each link on the Features page cards (`src/components/GenshinFeatures.tsx`).
 
-- [ ] **Tabbed mockup built, user picks recorded, design critique run and fixes folded in, and user approves the whole mockup.**
-- [ ] All five items built using Codex tokens; verified on the emulators in light/dark at 375 px, tablet, and desktop, with reduced motion and zero console errors.
-- [ ] `docs/ARCHITECTURE.md` and E2E specs updated in this step (E2E not run unless asked).
-- [ ] Fresh reviewer passes against `docs/REVIEW_RUBRIC.md`.
-- [ ] `npm run lint`, `npx tsc --noEmit`, `npm test`, and `npm run build` pass.
-- [ ] **User checks the local test build and approves the commit.**
+**The user's picks (2026-12-27, from `.mockups/ui-polish.html`):**
+
+- **1 Tab diamond: A.** The tabs keep their full 44 px and a thin gold scrollbar sits under them, only when the row scrolls. The cause: Windows' scrollbar took 15 px of the row and pushed the diamond onto the word.
+- **1b: Scroll to it.** Opening a page whose tab is off to the side scrolls the row so the tab shows.
+- **2 Show buttons: A.** On phones, the count sits under each word and the four buttons share the full width. *(Measured on the emulators: the buttons need up to 339 px with counts in the thousands. A 375 px phone has 343, so they fit; a 360 px phone, or 375 px with a desktop scrollbar, has 328, which is the 11 px.)*
+- **3 Logging out…: A,** a box in the middle that covers the page. **3b:** only after 0.4 seconds, so a quick log out shows nothing.
+- **4 Missing portraits: A.** The letter at 45% of the tile, as on the build cards.
+- **5 Features icons: A.** Each link gets its page's icon before it.
+- **5b: Remove** the `wishesView` click handler, and point "Open Wishes" at `/genshin/wishes?view=history`.
+
+**Critique (2026-12-27, 27/36;** Claude Sonnet 5.6 on the design, Gemini Helium on the scan, which found nothing). The user accepted all eight fixes:
+
+- **Log out box:** it always closes when a log out fails or no page can load (F3), blocks the page from the click on while the box itself waits 0.4 s (F2), is a real dialog with no ✕ that Escape doesn't close (F4), and with reduced motion its ring fades instead of spinning (F5).
+- **Tab scrollbar:** `rail-gold` at 60%, since `rail-line` is only 2.74:1 in light mode (F7), styled for browsers with and without `::-webkit-scrollbar` (F9).
+- **Letters:** the hub's showcase tiles keep the character's name for screen readers (F1).
+- **Show buttons:** the signed-out row gets the same layout (F10).
+- **"Get the spreadsheet"** keeps the spreadsheet icon (F12).
+
+Left for later by the user: a message when a log out fails, and the box in other open tabs. Not recommended, so left out: hover names on the hub's portrait row, and letters in the six other files that use `/placeholder.svg`.
+
+- [x] **Tabbed mockup built, user picks recorded, design critique run and fixes folded in, and user approves the whole mockup.** *(2026-12-27: approved in chat.)*
+- [x] All five items built using Codex tokens; verified on the emulators in light/dark at 375 px, tablet, and desktop, with reduced motion and zero console errors. *(Checked 2026-12-27 in Chrome with real scrollbars at 360, 375, 768 and 1280 px in both themes: no console errors, no sideways scroll. The tabs keep 44 px and Endgame scrolls into view; slow, quick and failed log outs behave, and the box keeps keyboard focus. Fixed on the way: the box vanished when the top bar was drawn again mid log out, so it's in the root layout. Not checked: Firefox and iPad.)*
+- [x] `docs/ARCHITECTURE.md` and E2E specs updated in this step (E2E not run unless asked). *(2026-12-27: `offline.spec.ts` checks the slow log out, `pages.spec.ts` the tabs, the Show buttons and the "Open Wishes" link, with no new logins. E2E not run.)*
+- [x] Fresh reviewer passes against `docs/REVIEW_RUBRIC.md`. *(2026-12-27, Gemini Neon (Medium): every line that applies passes. Fixed: the box could stay up if another tab was logging out as the connection dropped, so it closes after 15 seconds. Left: focus after a failed log out that can't reload, and the page showing for a moment before a failed log out reloads.)*
+- [x] `npm run lint`, `npx tsc --noEmit`, `npm test`, and `npm run build` pass. *(2026-12-27, after the last code change: 537/537 unit tests.)*
+- [x] **User checks the local test build and approves the commit.** *(2026-12-27: "all look good. commit". Claude had looked at Your games, Artifacts, Endgame and Features on the user's account first, without changing anything. The commit also carries the new Step 8 plan in this file.)*
+
+**Playtest list for step 3 (test build, `localhost:3000`):**
+
+- [x] **Log out** from the account menu. A quick log out just goes to Log in. If it takes longer, "Logging out…" shows in the middle until Log in opens. Then log back in.
+- [x] **Log out with no connection** (turn Wi-Fi off, or F12, Network, Offline). It asks first; press Log out. Log in should open with no box left over. Reconnect and log back in. *(The user's screenshot shows Log in, offline, with no box.)*
+- [x] **Narrow the window** to about 700 px on a Genshin page. The tabs get a thin gold scrollbar and the diamond stays under the word. Open Endgame: its tab should be in view. Does the scrollbar look right to you?
+- [x] **Look at Features.** Do the icons suit their links?
+- [ ] **Optional:** look at the tabs in Firefox or on an iPad. An iPad hides the scrollbar until you scroll.
 
 ### Step 4: Local specialties by region on Materials
 
@@ -203,8 +237,30 @@ Built **last** so it accurately reflects every finished tab. A short 3–4 step 
 - [ ] `npm run lint`, `npx tsc --noEmit`, `npm test`, and `npm run build` pass.
 - [ ] **User checks the local test build and approves the commit.**
 
-### Step 8: Docs, pre-release checks, and release of version 1.8.0
+### Step 8: Privacy, Terms, link previews and search basics
 
+Added 2026-12-27 at the user's request, from a pre-launch checklist compared with the code and the live site. The site has no Privacy or Terms page, no preview image for shared links, no `robots.txt` or sitemap (both 404), and most pages share one short description. It comes after the tutorial so the wording covers everything in 1.8.
+
+- **Privacy Policy (`/privacy`):** what the site stores (email, username, profile picture, uploads, wishes, notes and plans), what's public when a profile is shared, what stays in the browser, the one cookie (`gs_signed_in`, only a hint that this browser was signed in), the hashed IP counts behind the rate limits, that Firebase and Vercel handle the data, that there's no tracking, how to delete an upload or the account, and how to get in touch.
+- **Terms (`/terms`):** short. Fair use, no guarantees, players own what they upload, and an unofficial fan project not affiliated with HoYoverse.
+- **Share image:** the GS mark, the name and the home page headline ("Which of your characters did you actually build?") in Codex gold and night. No game artwork.
+- **No cookie popup:** the only cookie is that hint and nothing tracks visitors. Look at this again if analytics are ever added (not planned).
+
+- [ ] **Mockup of both pages, the footer links and the share image built, user picks recorded, design critique run and fixes folded in, and user approves the whole mockup.**
+- [ ] Every claim on both pages checked against the code (what's stored, what deleting an account removes, the cookie, the rate limits), and the wording reviewed through Claude Sonnet 5.6 (Medium) with the `humanizer` skill. **User approves the final wording.** It isn't legal advice, and no lawyer has checked it.
+- [ ] `/privacy` and `/terms` built with `PageShell` and a `layout.tsx` title each, linked from the footer, with Create account linking to both.
+- [ ] Share image and preview tags on the public pages, with the full address set through `metadataBase`. Public profiles keep their own title and description. Checked by reading the built pages' tags and opening the image.
+- [ ] `robots.txt` and a sitemap of the public pages, using Next.js's own file conventions. Public profiles, `/offline` and `/dev/design` stay out of search: their `noindex` tag stays, and `robots.txt` doesn't block profiles, since a blocked page's `noindex` can't be read.
+- [ ] A description for each public page that says what it's for and names Genshin Impact.
+- [ ] Verified on the emulators in light/dark at phone, tablet and desktop widths, with reduced motion and zero console errors.
+- [ ] `docs/ARCHITECTURE.md` and E2E specs updated in this step (E2E not run unless asked).
+- [ ] Fresh reviewer passes against `docs/REVIEW_RUBRIC.md`.
+- [ ] `npm run lint`, `npx tsc --noEmit`, `npm test`, and `npm run build` pass.
+- [ ] **User checks the local test build and approves the commit.**
+
+### Step 9: Docs, pre-release checks, and release of version 1.8.0
+
+- [ ] Test the page speed of the main public pages once, and check every page's links once for broken ones. List what's found, and let the user choose what to fix before the release.
 - [ ] Bump `package.json` to `1.8.0` and update `CLAUDE.md`, `docs/ARCHITECTURE.md`, `PRODUCT.md`, `README.md` (version 1.8.0 + any new credits), and the About page (`"Version 1.8, Month YYYY: The Onslaught & Guide Update"`).
 - [ ] Run pre-release security audit, contradiction check, and dual-model release check (Claude + Gemini); draft release notes (Prism Launcher layout) through Sonnet + `humanizer`.
 - [ ] Run `npm run lint`, `npx tsc --noEmit`, `npm test`, `npm run build` (and `npm run test:e2e` if asked).

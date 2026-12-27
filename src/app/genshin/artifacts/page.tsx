@@ -51,6 +51,30 @@ import { SLOT_ORDER, totalCritValue } from "@/lib/genshin/showcaseBuild";
 
 type Show = "equipped" | "all" | "unequipped" | "cleanup";
 
+/** On phones the four Show buttons share the full width (option A from `.mockups/ui-polish.html`). */
+const SHOW_ROW =
+  "flex w-full sm:inline-flex sm:w-auto [&>button]:justify-center max-sm:[&>button]:flex-auto max-sm:[&>button]:px-1";
+
+/** The Show buttons: "Equipped (215)", or on phones the count under the word, so the row fits. */
+function showOptions(equipped: number, all: number, cleanup: number): { value: Show; label: React.ReactNode }[] {
+  const label = (word: string, count: number) => (
+    <span className="max-sm:flex max-sm:flex-col max-sm:items-center">
+      {word}{" "}
+      <span className="tabular-nums max-sm:text-xs max-sm:font-normal">
+        <span className="max-sm:hidden">(</span>
+        {count.toLocaleString()}
+        <span className="max-sm:hidden">)</span>
+      </span>
+    </span>
+  );
+  return [
+    { value: "equipped", label: label("Equipped", equipped) },
+    { value: "all", label: label("All", all) },
+    { value: "unequipped", label: label("Unequipped", all - equipped) },
+    { value: "cleanup", label: label("Cleanup", cleanup) },
+  ];
+}
+
 /** Flowers and plumes only ever have one main stat, so filtering them by it does nothing. */
 const SINGLE_MAIN_STAT = ["flower", "plume"];
 
@@ -325,12 +349,8 @@ function Artifacts({ signedOut = false }: { signedOut?: boolean }) {
             label="Show"
             value={show}
             onChange={changeShow}
-            options={[
-              { value: "equipped", label: "Equipped (0)" },
-              { value: "all", label: "All (0)" },
-              { value: "unequipped", label: "Unequipped (0)" },
-              { value: "cleanup", label: "Cleanup (0)" },
-            ]}
+            className={SHOW_ROW}
+            options={showOptions(0, 0, 0)}
           />
         </fieldset>
         <EmptyList>No artifacts to show yet.</EmptyList>
@@ -356,12 +376,8 @@ function Artifacts({ signedOut = false }: { signedOut?: boolean }) {
             label="Show"
             value={show}
             onChange={changeShow}
-            options={[
-              { value: "equipped", label: `Equipped (${equippedCount.toLocaleString()})` },
-              { value: "all", label: `All (${artifacts.length.toLocaleString()})` },
-              { value: "unequipped", label: `Unequipped (${(artifacts.length - equippedCount).toLocaleString()})` },
-              { value: "cleanup", label: `Cleanup (${cleanupEntries.length.toLocaleString()})` },
-            ]}
+            className={SHOW_ROW}
+            options={showOptions(equippedCount, artifacts.length, cleanupEntries.length)}
           />
           {show === "equipped" ? (
             <>

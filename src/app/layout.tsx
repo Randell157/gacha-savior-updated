@@ -4,6 +4,7 @@ import { GenshinDataProvider } from "@/contexts/GenshinDataContext";
 import { WishDataProvider } from "@/contexts/WishDataContext";
 import { ThemeProvider } from "@/components/ThemeControls";
 import { InstallAppListener } from "@/components/InstallApp";
+import { LoggingOut } from "@/components/LogOut";
 import { OfflineAnnouncer } from "@/components/OfflineBanner";
 import OfflineErrorBoundary from "@/components/OfflineErrorBoundary";
 import ServiceWorker from "@/components/ServiceWorker";
@@ -64,6 +65,7 @@ export default function RootLayout({
               <WishDataProvider>
                 <OfflineErrorBoundary>{children}</OfflineErrorBoundary>
                 <OfflineAnnouncer />
+                <LoggingOut />
               </WishDataProvider>
             </GenshinDataProvider>
           </AuthProvider>

@@ -87,6 +87,22 @@ export default function Header() {
     if (!loading && !user) setGameTheme("genshin");
   }, [loading, user]);
 
+  // When the links scroll sideways, bring the current one into view if it's cut off: on opening a page,
+  // and when the bar's width changes. Not scrollIntoView, which could scroll the page too.
+  const navRef = useRef<HTMLElement>(null);
+  useEffect(() => {
+    const nav = navRef.current;
+    if (!nav) return;
+    const observer = new ResizeObserver(() => {
+      const link = nav.querySelector('[aria-current="page"]')?.getBoundingClientRect();
+      const row = nav.getBoundingClientRect();
+      if (!link || (link.left >= row.left && link.right <= row.right)) return;
+      nav.scrollLeft += link.left + link.width / 2 - (row.left + row.width / 2);
+    });
+    observer.observe(nav);
+    return () => observer.disconnect();
+  }, [pathname]);
+
   return (
     <header className="border-b border-rail-line bg-rail text-rail-foreground">
       <div
@@ -128,9 +144,11 @@ export default function Header() {
             the bar, moved right of center when the name needs the room (the left column is never narrower than its
             content). Phones: the ☰ menu instead. Tab order follows the wide layout. */}
         <nav
+          ref={navRef}
           aria-label={game ? game.name : "Site"}
           className={cn(
-            "order-3 col-span-full -mx-2 hidden h-11 items-center overflow-x-auto sm:flex",
+            // No fixed height: the scrollbar goes under the links instead of squeezing them.
+            "rail-scroll order-3 col-span-full -mx-2 hidden items-center overflow-x-auto sm:flex",
             !twoRows && "xl:order-none xl:col-span-1 xl:mx-0 xl:h-full"
           )}
         >
@@ -219,7 +237,8 @@ export default function Header() {
                 <DropdownMenuSeparator />
                 <DropdownMenuItem
                   onSelect={() => {
-                    openingDialog.current = logOut();
+                    openingDialog.current = true;
+                    logOut();
                   }}
                   className="cursor-pointer text-danger-text focus:text-danger-text"
                 >
@@ -263,8 +282,8 @@ function MenuHeading({ children }: { children: React.ReactNode }) {
 /** A link in the bar's middle (or the second row): bold with a gold diamond under it when it's the current page. */
 function barLink(current: boolean, inRow: boolean) {
   return cn(
-    "relative flex h-full items-center whitespace-nowrap px-3.5 text-sm transition-colors",
-    !inRow && "xl:px-3 2xl:px-3.5",
+    "relative flex h-11 items-center whitespace-nowrap px-3.5 text-sm transition-colors",
+    !inRow && "xl:h-full xl:px-3 2xl:px-3.5",
     current ? "font-bold text-rail-foreground" : "text-rail-muted hover:text-rail-foreground",
     RAIL_FOCUS
   );

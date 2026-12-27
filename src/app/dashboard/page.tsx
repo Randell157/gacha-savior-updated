@@ -1,6 +1,5 @@
 "use client";
 
-import { useState } from "react";
 import Image from "next/image";
 import Link from "next/link";
 import { ArrowRight } from "lucide-react";
@@ -9,6 +8,7 @@ import { GAMES } from "@/lib/games";
 import { useGenshinData } from "@/hooks/useGenshinData";
 import PageShell from "@/components/PageShell";
 import GameIcon from "@/components/GameIcon";
+import { NameLetter, useNoPortrait } from "@/components/NameLetter";
 import RequireAuth from "@/components/RequireAuth";
 import { GENSHIN_CHARACTERS, getCharacterPortrait, getCharacterRarity } from "@/lib/genshinCharacters";
 import { getCharacterDetails } from "@/lib/genshin/characterDetails";
@@ -157,26 +157,35 @@ function Portrait({
   sizes: string;
   title?: string;
 }) {
-  const [failed, setFailed] = useState(false);
+  const { noPortrait, onError } = useNoPortrait(characterKey);
   const element = getCharacterDetails(characterKey)?.element?.toLowerCase();
   return (
     <div
       title={title}
       className={cn(
-        "el-glow relative overflow-hidden border",
+        "el-glow relative overflow-hidden border [container-type:inline-size]",
         element && `el-${element}`,
         getCharacterRarity(characterKey) === 5 ? "border-rarity-5" : "border-line",
         className
       )}
     >
-      <Image
-        src={failed ? "/placeholder.svg" : getCharacterPortrait(characterKey)}
-        alt={title ?? ""}
-        fill
-        sizes={sizes}
-        className="object-cover"
-        onError={() => setFailed(true)}
-      />
+      {noPortrait ? (
+        <>
+          {/* 45% of the tile, as on the build cards. */}
+          <NameLetter characterKey={characterKey} className="text-[45cqw]" />
+          {/* The letter isn't read out, so a named portrait keeps its name. */}
+          {title && <span className="sr-only">{title}</span>}
+        </>
+      ) : (
+        <Image
+          src={getCharacterPortrait(characterKey)}
+          alt={title ?? ""}
+          fill
+          sizes={sizes}
+          className="object-cover"
+          onError={onError}
+        />
+      )}
     </div>
   );
 }
