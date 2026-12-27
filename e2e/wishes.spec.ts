@@ -367,6 +367,14 @@ test.describe("import errors", () => {
       await expect(importFailed(page)).toContainText(message);
     });
   }
+
+  test("an Excel file over the limit", async ({ page }) => {
+    const zip = Buffer.alloc(22);
+    zip.writeUInt32LE(0x06054b50, 0);
+    zip.writeUInt16LE(1001, 10);
+    await wishInput(page).setInputFiles({ name: "too-many.xlsx", mimeType: "application/octet-stream", buffer: zip });
+    await expect(importFailed(page)).toContainText("This Excel file is too large for a wish history export.");
+  });
 });
 
 test("deleting the upload keeps the wish history, which Profile deletes on its own", async ({ page }) => {

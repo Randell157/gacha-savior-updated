@@ -60,7 +60,7 @@ Each phase builds on the one before it. Phase 2 comes first so later phases buil
 | 12 | Version 1.7: code cleanup with `/simplify` (and a Ponytail trial), a text pass with the `humanizer` skill, Planner speed, showcase fixes, About and Features pages | 11 | **Done** (2026-12-25, released as v1.7.0) |
 | 1.7.1 | Fixes: stricter wish and Excel imports, safer name lookups, the Wishes links | 12 | **Done** (2026-12-25, released as v1.7.1) |
 | 1.7.2 | Package updates: Next.js 16.5.3, `firebase-tools` 16, Genshin 7.3 data from `genshin-db`, small fixes, unoptimized small icons | 1.7.1 | **Done** (2026-12-26, released as v1.7.2) |
-| 13 | Version 1.8 ("The Onslaught & Guide Update"): enemy icons without resizing, Excel reader limit + tests, small UI polish + Features card icons, local specialties by region, Stygian Onslaught on Endgame, quick website tutorial for new players | 1.7.2 | In progress (step 1 of 8 done) |
+| 13 | Version 1.8 ("The Onslaught & Guide Update"): enemy icons without resizing, Excel reader limit + tests, small UI polish + Features card icons, local specialties by region, Stygian Onslaught on Endgame, quick website tutorial for new players | 1.7.2 | In progress (step 2 of 8 done) |
 
 ---
 
@@ -111,12 +111,19 @@ Serve the ~20 icons in `public/enemy-icons/` directly (matching 1.7.2's `src/lib
 
 Add the extra guard noted in the 1.7.1 ship check to the paimon.moe Excel reader and add unit tests covering it (plus any pure helpers touched in 1.8). Details outside the repo (`~/security-audit-skill/gacha-savior-updated/ship-check-1.7.1/`, `claude-final.md`).
 
-- [ ] Guard implemented in the Excel reader with a clear user-facing error message when exceeded.
-- [ ] Unit tests added and passing in `npm test` (valid files still import cleanly; oversized/edge input is rejected cleanly).
-- [ ] Docs updated in this step if any documented behavior changes.
-- [ ] Fresh reviewer passes against `docs/REVIEW_RUBRIC.md`.
-- [ ] `npm run lint`, `npx tsc --noEmit`, `npm test`, and `npm run build` pass.
-- [ ] **User checks the local test build and approves the commit.**
+- [x] Guard implemented in the Excel reader with a clear user-facing error message when exceeded. *(Checked 2026-12-26: `MAX_XLSX_ENTRIES = 1_000`, `XlsxLimitError`, and zip bounds checks added in `src/lib/xlsx.ts`; `src/app/genshin/wishes/page.tsx` shows the humanized, user-approved message `"This Excel file is too large for a wish history export. Check that you chose the paimon.moe file, or export it again and import the new file."` with 0 console errors. Verified on the emulators on port 3200 with `copytest` importing `wishes-paimon.xlsx` and a 1,001-entry `.xlsx` across light/dark and 1280/768/375 widths, 0 console errors, no overflow.)*
+- [x] Unit tests added and passing in `npm test` (valid files still import cleanly; oversized/edge input is rejected cleanly). *(Checked 2026-12-26: `src/lib/xlsx.test.ts` covers `XlsxLimitError` across all limits, 1,000 vs 1,001 zip entries, empty zips, and truncated directory/name/local/data records; 542/542 tests pass.)*
+- [x] Docs updated in this step if any documented behavior changes. *(Checked 2026-12-26: `docs/ARCHITECTURE.md` updated for the 1,000-entry limit, `XlsxLimitError`, error wording, `xlsx.test.ts`, and `e2e/wishes.spec.ts`; `e2e/wishes.spec.ts` updated with an over-limit test case, not run.)*
+- [x] Fresh reviewer passes against `docs/REVIEW_RUBRIC.md`. *(2026-12-26, Claude Sonnet 5.6 Medium, 1 round: PASS. Folded in minor findings 1 and 3: added 3 bounds-check tests and dropped the timing assertion in `xlsx.test.ts`.)*
+- [x] `npm run lint`, `npx tsc --noEmit`, `npm test`, and `npm run build` pass. *(Checked 2026-12-26: lint clean, type check clean, 542/542 unit tests pass, production build passes.)*
+- [x] **User checks the local test build and approves the commit.** *(2026-12-26: "All look good".)*
+
+**Playtest list** (test build on `localhost:3000`):
+
+- [x] Open `/genshin/wishes` while signed out and confirm the sample wish history loads cleanly in light and dark mode. *(User, 2026-12-26: good.)*
+- [x] Log in (or use your signed-in account on `localhost:3000`), open `/genshin/wishes`, and verify your saved wish history still shows normally. *(User, 2026-12-26: good.)*
+- [x] (Optional) Re-import a normal paimon.moe `.xlsx` export to confirm valid files still import cleanly without errors. *(User, 2026-12-26: good.)*
+- [x] Confirm the new error wording reads naturally: *"This Excel file is too large for a wish history export. Check that you chose the paimon.moe file, or export it again and import the new file."* *(User, 2026-12-26: good.)*
 
 ### Step 3: Small UI polish bundle + Features card icons
 

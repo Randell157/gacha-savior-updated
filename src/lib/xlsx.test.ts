@@ -2,7 +2,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { crc32, deflateRawSync, inflateRawSync } from "node:zlib";
-import { columnName, MAX_XLSX_BYTES, readXlsx, sheetName, writeXlsx } from "./xlsx.ts";
+import { columnName, MAX_XLSX_BYTES, MAX_XLSX_ENTRIES, readXlsx, sheetName, writeXlsx, XlsxLimitError } from "./xlsx.ts";
 
 const file = (name: string) => new Uint8Array(readFileSync(new URL(`../../public/sample-data/test-account/${name}`, import.meta.url)));
 
@@ -179,15 +179,142 @@ const unzipText = (bytes: Uint8Array, name: string) =>
   new TextDecoder().decode(zipEntries(bytes).find((e) => e.name === name)!.data);
 
 test("readXlsx refuses a workbook over its limits", async () => {
-  await assert.rejects(readXlsx(new Uint8Array(MAX_XLSX_BYTES + 1)), /too big/);
+  await assert.rejects(readXlsx(new Uint8Array(MAX_XLSX_BYTES + 1)), (err) => err instanceof XlsxLimitError && /too big/.test(err.message));
   const text = "a".repeat(9 * 1024 * 1024);
-  await assert.rejects(readXlsx(await writeXlsx([{ name: "Long", rows: Array.from({ length: 6 }, () => [text]) }])), /too big/);
+  await assert.rejects(
+    readXlsx(await writeXlsx([{ name: "Long", rows: Array.from({ length: 6 }, () => [text]) }])),
+    (err) => err instanceof XlsxLimitError && /too big/.test(err.message)
+  );
 
   const wide = (columns: number) => writeXlsx([{ name: "Wide", rows: [Array.from({ length: columns }, (_, i) => i)] }]);
   assert.equal((await readXlsx(await wide(100))).Wide[0].length, 100);
-  await assert.rejects(readXlsx(await wide(101)), /too many columns/);
+  await assert.rejects(readXlsx(await wide(101)), (err) => err instanceof XlsxLimitError && /too many columns/.test(err.message));
 
   const row = [...Array.from({ length: 99 }, () => null), 1];
-  await assert.rejects(readXlsx(await writeXlsx([{ name: "Many", rows: Array.from({ length: 20_001 }, () => row) }])), /too many cells/);
-  await assert.rejects(readXlsx(await writeXlsx(Array.from({ length: 51 }, (_, i) => ({ name: `S${i}`, rows: [["a"]] })))), /too many sheets/);
+  await assert.rejects(
+    readXlsx(await writeXlsx([{ name: "Many", rows: Array.from({ length: 20_001 }, () => row) }])),
+    (err) => err instanceof XlsxLimitError && /too many cells/.test(err.message)
+  );
+  await assert.rejects(
+    readXlsx(await writeXlsx(Array.from({ length: 51 }, (_, i) => ({ name: `S${i}`, rows: [["a"]] })))),
+    (err) => err instanceof XlsxLimitError && /too many sheets/.test(err.message)
+  );
 });
+
+test("readXlsx limits the number of files in the zip and refuses truncated zips", async () => {
+  const base = await writeXlsx([{ name: "S", rows: [["a"]] }]);
+  const atLimit = withExtraEntries(base, MAX_XLSX_ENTRIES);
+  assert.deepEqual(await readXlsx(atLimit), { S: [["a"]] });
+
+  const overLimit = withExtraEntries(base, MAX_XLSX_ENTRIES + 1);
+  await assert.rejects(readXlsx(overLimit), (err) => err instanceof XlsxLimitError && /too many files/.test(err.message));
+
+  // Empty zip (0 entries) and truncated zip records are rejected cleanly.
+  const emptyZip = new Uint8Array(22);
+  new DataView(emptyZip.buffer).setUint32(0, 0x06054b50, true);
+  await assert.rejects(readXlsx(emptyZip), /not an Excel workbook/);
+
+  const badOffset = new Uint8Array(22);
+  const dv = new DataView(badOffset.buffer);
+  dv.setUint32(0, 0x06054b50, true);
+  dv.setUint16(10, 1, true);
+  dv.setUint32(16, 9999, true);
+  await assert.rejects(readXlsx(badOffset), /broken zip directory/);
+
+  // Directory entry whose name runs past the end of the buffer.
+  const shortName = new Uint8Array(46 + 22);
+  const sn = new DataView(shortName.buffer);
+  sn.setUint32(0, 0x02014b50, true);
+  sn.setUint16(28, 100, true);
+  sn.setUint32(46, 0x06054b50, true);
+  sn.setUint16(46 + 10, 1, true);
+  sn.setUint32(46 + 16, 0, true);
+  await assert.rejects(readXlsx(shortName), /broken zip directory/);
+
+  // Directory entry whose local header offset runs past the end of the buffer.
+  const nameBytes = new TextEncoder().encode("a.xml");
+  const badLocal = new Uint8Array(46 + nameBytes.length + 22);
+  const bl = new DataView(badLocal.buffer);
+  bl.setUint32(0, 0x02014b50, true);
+  bl.setUint16(28, nameBytes.length, true);
+  bl.setUint32(42, 9999, true);
+  badLocal.set(nameBytes, 46);
+  const blEnd = 46 + nameBytes.length;
+  bl.setUint32(blEnd, 0x06054b50, true);
+  bl.setUint16(blEnd + 10, 1, true);
+  bl.setUint32(blEnd + 16, 0, true);
+  await assert.rejects(readXlsx(badLocal), /broken zip directory/);
+
+  // Local header whose packed data runs past the end of the buffer.
+  const badData = new Uint8Array(30 + nameBytes.length + 46 + nameBytes.length + 22);
+  const bd = new DataView(badData.buffer);
+  bd.setUint32(0, 0x04034b50, true);
+  bd.setUint16(26, nameBytes.length, true);
+  badData.set(nameBytes, 30);
+  const bdDir = 30 + nameBytes.length;
+  bd.setUint32(bdDir, 0x02014b50, true);
+  bd.setUint32(bdDir + 20, 5000, true);
+  bd.setUint16(bdDir + 28, nameBytes.length, true);
+  bd.setUint32(bdDir + 42, 0, true);
+  badData.set(nameBytes, bdDir + 46);
+  const bdEnd = bdDir + 46 + nameBytes.length;
+  bd.setUint32(bdEnd, 0x06054b50, true);
+  bd.setUint16(bdEnd + 10, 1, true);
+  bd.setUint32(bdEnd + 16, bdDir, true);
+  await assert.rejects(readXlsx(badData), /broken zip directory/);
+});
+
+/** Rebuilds a valid workbook zip with extra empty XML entries sharing one packed payload, up to `totalEntries`. */
+function withExtraEntries(bytes: Uint8Array, totalEntries: number): Uint8Array {
+  const text = new TextEncoder();
+  const existing = zipEntries(bytes);
+  const local: Uint8Array[] = [];
+  const directory: Uint8Array[] = [];
+  let offset = 0;
+
+  const addLocalAndDir = (path: string, data: Uint8Array) => {
+    const name = text.encode(path);
+    const head = new DataView(new ArrayBuffer(30));
+    head.setUint32(0, 0x04034b50, true);
+    head.setUint16(8, 8, true);
+    head.setUint32(18, data.length, true);
+    head.setUint16(26, name.length, true);
+    local.push(new Uint8Array(head.buffer), name, data);
+
+    const entry = new DataView(new ArrayBuffer(46));
+    entry.setUint32(0, 0x02014b50, true);
+    entry.setUint16(10, 8, true);
+    entry.setUint32(20, data.length, true);
+    entry.setUint16(28, name.length, true);
+    entry.setUint32(42, offset, true);
+    directory.push(new Uint8Array(entry.buffer), name);
+    const savedOffset = offset;
+    offset += 30 + name.length + data.length;
+    return savedOffset;
+  };
+
+  for (const e of existing) addLocalAndDir(e.name, deflateRawSync(e.data));
+
+  const extraCount = totalEntries - existing.length;
+  if (extraCount > 0) {
+    const emptyPacked = deflateRawSync(new Uint8Array(0));
+    const sharedOffset = addLocalAndDir("extra/0.xml", emptyPacked);
+    for (let i = 1; i < extraCount; i++) {
+      const name = text.encode(`extra/${i}.xml`);
+      const entry = new DataView(new ArrayBuffer(46));
+      entry.setUint32(0, 0x02014b50, true);
+      entry.setUint16(10, 8, true);
+      entry.setUint32(20, emptyPacked.length, true);
+      entry.setUint16(28, name.length, true);
+      entry.setUint32(42, sharedOffset, true);
+      directory.push(new Uint8Array(entry.buffer), name);
+    }
+  }
+
+  const end = new DataView(new ArrayBuffer(22));
+  end.setUint32(0, 0x06054b50, true);
+  end.setUint16(8, totalEntries, true);
+  end.setUint16(10, totalEntries, true);
+  end.setUint32(16, offset, true);
+  return new Uint8Array(Buffer.concat([...local, ...directory, new Uint8Array(end.buffer)]));
+}

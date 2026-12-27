@@ -10,12 +10,22 @@
 export const MAX_XLSX_BYTES = 10 * 1024 * 1024;
 /** The XML inside, unpacked, all files together. */
 const MAX_UNPACKED_BYTES = 50 * 1024 * 1024;
+/** Total entries in the zip directory; a real paimon.moe export has about a dozen. */
+export const MAX_XLSX_ENTRIES = 1_000;
 const MAX_SHEETS = 50;
 const MAX_COLUMNS = 100;
 /** All sheets together, counting each row too, and the empty cells before its last one. */
 const MAX_CELLS = 2_000_000;
 /** The text of all cells together. A shared text counts each time a cell uses it. */
 const MAX_TEXT = 50_000_000;
+
+/** Thrown when a workbook goes past one of the size or count limits. */
+export class XlsxLimitError extends Error {
+  constructor(message: string) {
+    super(message);
+    this.name = "XlsxLimitError";
+  }
+}
 
 export type Sheets = Record<string, string[][]>;
 
@@ -32,7 +42,7 @@ async function inflate(data: Uint8Array, limit: number): Promise<Uint8Array> {
     size += read.value.length;
     if (size > limit) {
       await reader.cancel();
-      throw new Error("the workbook is too big");
+      throw new XlsxLimitError("the workbook is too big");
     }
     chunks.push(read.value);
   }
@@ -56,27 +66,31 @@ async function unzip(bytes: Uint8Array): Promise<Map<string, string>> {
   }
   if (end < 0) throw new Error("not a zip file");
   const count = u16(bytes, end + 10);
+  if (count > MAX_XLSX_ENTRIES) throw new XlsxLimitError("the workbook has too many files");
   let at = u32(bytes, end + 16);
   const decoder = new TextDecoder();
   const files = new Map<string, string>();
   let room = MAX_UNPACKED_BYTES;
   for (let n = 0; n < count; n++) {
-    if (u32(bytes, at) !== 0x02014b50) throw new Error("broken zip directory");
+    if (at + 46 > bytes.length || u32(bytes, at) !== 0x02014b50) throw new Error("broken zip directory");
     const method = u16(bytes, at + 10);
     const size = u32(bytes, at + 20);
     const nameLength = u16(bytes, at + 28);
     const skip = nameLength + u16(bytes, at + 30) + u16(bytes, at + 32);
     const local = u32(bytes, at + 42);
+    if (at + 46 + skip > bytes.length) throw new Error("broken zip directory");
     const name = decoder.decode(bytes.subarray(at + 46, at + 46 + nameLength));
     at += 46 + skip;
     if (!name.endsWith(".xml") && !name.endsWith(".rels")) continue;
     if (size === 0xffffffff || local === 0xffffffff) throw new Error("zip64 isn't supported");
+    if (local + 30 > bytes.length) throw new Error("broken zip directory");
     const start = local + 30 + u16(bytes, local + 26) + u16(bytes, local + 28);
+    if (start + size > bytes.length) throw new Error("broken zip directory");
     const raw = bytes.subarray(start, start + size);
     if (method !== 0 && method !== 8) continue;
     const content = method === 0 ? raw : await inflate(raw, room);
     room -= content.length;
-    if (room < 0) throw new Error("the workbook is too big");
+    if (room < 0) throw new XlsxLimitError("the workbook is too big");
     files.set(name, decoder.decode(content));
   }
   return files;
@@ -127,7 +141,7 @@ const column = (ref: string) => [...ref.replace(/\d+/g, "")].reduce((n, c) => n 
 
 /** Every sheet's rows, by sheet name. Missing cells are empty strings. Throws when the file is over a limit. */
 export async function readXlsx(bytes: Uint8Array): Promise<Sheets> {
-  if (bytes.length > MAX_XLSX_BYTES) throw new Error("the workbook is too big");
+  if (bytes.length > MAX_XLSX_BYTES) throw new XlsxLimitError("the workbook is too big");
   const files = await unzip(bytes);
   const workbook = files.get("xl/workbook.xml");
   const rels = files.get("xl/_rels/workbook.xml.rels");
@@ -146,10 +160,10 @@ export async function readXlsx(bytes: Uint8Array): Promise<Sheets> {
   let textLength = 0;
   const count = (cells: number) => {
     cellCount += cells;
-    if (cellCount > MAX_CELLS) throw new Error("the workbook has too many cells");
+    if (cellCount > MAX_CELLS) throw new XlsxLimitError("the workbook has too many cells");
   };
   for (const sheet of elements(workbook, "sheet")) {
-    if (++sheetCount > MAX_SHEETS) throw new Error("the workbook has too many sheets");
+    if (++sheetCount > MAX_SHEETS) throw new XlsxLimitError("the workbook has too many sheets");
     const name = unescape(sheet.attrs.match(/name="([^"]*)"/)?.[1] ?? "");
     const path = targets.get(sheet.attrs.match(/r:id="([^"]+)"/)?.[1]) ?? "";
     const xml = files.get(path);
@@ -165,13 +179,13 @@ export async function readXlsx(bytes: Uint8Array): Promise<Sheets> {
         count(1);
         const ref = attrs.match(/r="([A-Z]+\d+)"/)?.[1];
         const index = ref ? column(ref) : cells.length;
-        if (index >= MAX_COLUMNS) throw new Error("the workbook has too many columns");
+        if (index >= MAX_COLUMNS) throw new XlsxLimitError("the workbook has too many columns");
         const type = attrs.match(/t="(\w+)"/)?.[1];
         const [value] = elements(inner ?? "", "v");
         const v = value?.inner ?? "";
         const text = type === "s" ? shared[v ? Number(v) : -1] ?? "" : type === "inlineStr" ? texts(inner ?? "") : unescape(v);
         textLength += text.length;
-        if (textLength > MAX_TEXT) throw new Error("the workbook has too much text");
+        if (textLength > MAX_TEXT) throw new XlsxLimitError("the workbook has too much text");
         // The empty cells a gap makes.
         if (index > cells.length) count(index - cells.length);
         cells[index] = text;

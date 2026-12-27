@@ -26,7 +26,7 @@ import { useWishData } from "@/hooks/useWishData";
 import { localDay } from "@/lib/dates";
 import { isGameUid, itemLookup, nameLookup, parsePaimon, parseUigfText, toUigf, wishDate, type ParseUigfResult, type Pull, type WishAccount, type WishItem } from "@/lib/genshin/wishes";
 import { formatUploadTime, cn } from "@/lib/utils";
-import { MAX_XLSX_BYTES, readXlsx } from "@/lib/xlsx";
+import { MAX_XLSX_BYTES, readXlsx, XlsxLimitError } from "@/lib/xlsx";
 
 // /genshin/wishes: the wish tracker (Phase 5; picks 1A 2A 3A 4A 5B from
 // .mockups/wishes.html). Imports UIGF .json and paimon.moe .xlsx files,
@@ -73,13 +73,21 @@ const HOW_TO = (
   </>
 );
 
+const XLSX_LIMIT_ERROR =
+  "This Excel file is too large for a wish history export. Check that you chose the paimon.moe file, or export it again and import the new file.";
+
 /** Reads a dropped or chosen file: a paimon.moe .xlsx or a UIGF .json. */
 async function readWishFile(file: File): Promise<ParseUigfResult> {
   if (file.name.toLowerCase().endsWith(".xlsx")) {
+    if (file.size > MAX_XLSX_BYTES) {
+      return { ok: false, error: XLSX_LIMIT_ERROR };
+    }
     try {
-      if (file.size > MAX_XLSX_BYTES) throw new Error("the file is too big");
       return parsePaimon(await readXlsx(new Uint8Array(await file.arrayBuffer())), lookupName);
     } catch (error) {
+      if (error instanceof XlsxLimitError) {
+        return { ok: false, error: XLSX_LIMIT_ERROR };
+      }
       console.error("Reading the Excel file failed:", error);
       return { ok: false, error: "This Excel file couldn't be read. Export it again from paimon.moe and import the new file." };
     }
