@@ -291,10 +291,12 @@ Built **last** so it accurately reflects every finished tab. A short 3–4 step 
 
 **Playtest list for step 7 (test build, `localhost:3000`).** Claude had opened the guide from the account menu on the user's account, walked all three steps, closed it and checked Features, without changing anything.
 
-- [ ] Open your account menu, press **Quick guide**, and read all three steps. Does the wording feel right?
-- [ ] In the guide, open the Inventory Kamera, Irminsul, paimon.moe and UIGF links. Each opens the right site in a new tab.
-- [ ] Open `/features` and press **Quick guide** under the intro. It looks right there.
-- [ ] Narrow the window to phone width (~375 px) and open the guide again. All nine tabs fit and nothing scrolls sideways.
+- [x] Open your account menu, press **Quick guide**, and read all three steps. Does the wording feel right?
+- [x] In the guide, open the Inventory Kamera, Irminsul, paimon.moe and UIGF links. Each opens the right site in a new tab.
+- [x] Open `/features` and press **Quick guide** under the intro. It looks right there.
+- [x] Narrow the window to phone width (~375 px) and open the guide again. All nine tabs fit and nothing scrolls sideways.
+
+The user confirmed on 2026-12-27 that "everything looks good" covered these four.
 
 **Playtest list for the visuals.** On 2026-12-27 Claude opened the guide on the user's account at 1280 px: step 2's arrow pointed at Upload new export, step 3's at the top bar, and Features showed the step 1 drawing. Nothing was changed. The user answered this list with "everything looks good. commit" the same day.
 
@@ -306,6 +308,8 @@ Built **last** so it accurately reflects every finished tab. A short 3–4 step 
 ### Step 8: Page guides
 
 Added 2026-12-27 at the user's request, to follow Step 7: short guides for **Wishes, Planner, Artifacts and Endgame**. Nothing else is decided yet. Wishes already has an export help panel and Pull savings a "How to use", so ask what each guide adds before planning it.
+
+**Where things stand (2026-12-27).** Step 7 is committed on the local `phase-13` branch (`89c4402`, then `be33a20` for the arrows and drawings), not pushed. No servers are running. Decisions from that session: page guides come after Step 7 and inside 1.8; the Quick guide uses arrows on the overview and drawings elsewhere; guides may link out to tools like Inventory Kamera where that helps; Step 8 moves to a Gemini model.
 
 - [ ] Questions asked (content, where each guide opens, whether any opens by itself) and the answers and boxes written here.
 - [ ] **Mockup built, user picks recorded, design critique run and fixes folded in, and user approves the whole mockup.**
