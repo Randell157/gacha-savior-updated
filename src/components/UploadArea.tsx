@@ -106,6 +106,7 @@ export function UploadDropZone({
     <div>
       <div
         {...dropHandlers}
+        data-guide="upload"
         className={cn(
           "border border-dashed px-4 py-10 text-center transition-colors",
           dragging ? "border-gold bg-accent" : "border-input bg-card"
@@ -189,6 +190,7 @@ export function UploadBar({
       <div className={cn("flex flex-wrap gap-2", splitOnPhone && "w-full sm:w-auto")}>
         {actions}
         <Button
+          data-guide="upload"
           size="sm"
           variant="outline"
           onClick={open}

@@ -287,7 +287,7 @@ Built **last** so it accurately reflects every finished tab. A short 3–4 step 
 - [x] Fresh reviewer passes against `docs/REVIEW_RUBRIC.md`. *(2026-12-27, Gemini Neon Medium, 1 round: pass, 0 must-fix, 2 minor, both fixed: a logged-out visitor opening the guide before the login was read got the logged-in wording, and one line in `ARCHITECTURE.md`.)*
 - [x] `npm run lint`, `npx tsc --noEmit`, `npm test`, and `npm run build` pass. *(2026-12-27, after the review fixes: lint and type check clean, 552/552 tests, build passes.)*
 - [x] **User checks the local test build and approves the commit.** *(2026-12-27: chose "Commit it, then add visuals". The playtest list below is still open.)*
-- [ ] **Visuals follow-up** (the user's request, 2026-12-27): mock up both "arrows pointing at the real page" and "drawings in the dialog", the user picks, critique, approval, then build and check.
+- [x] **Visuals follow-up** (the user's request, 2026-12-27; two-reviewer critique 24/36, all 7 fixes in, approved "Approve, build it"; built and checked on port 3200 emulators at 375/768/1280 px in light and dark: the upload box, Upload new export, top bar and ☰ are lit with the arrow on them; drawings on Features, offline and in a 520 px tall window; drops ignored; no console errors. Gemini Neon Medium review: 1 must-fix, the ring and arrow staying put after going offline or pressing Back, fixed; e2e spec extended, not run): mock up both "arrows pointing at the real page" and "drawings in the dialog", the user picks, critique, approval, then build and check. *(2026-12-27, `.mockups/quick-guide-visuals.html`: the user picked **the mix**: a drawing on step 1; on the Genshin overview, steps 2 and 3 point at the real upload box (or Upload new export) and the top bar (☰ on phones); opened elsewhere or logged out, they show drawings instead.)*
 
 **Playtest list for step 7 (test build, `localhost:3000`).** Claude had opened the guide from the account menu on the user's account, walked all three steps, closed it and checked Features, without changing anything.
 
@@ -295,6 +295,13 @@ Built **last** so it accurately reflects every finished tab. A short 3–4 step 
 - [ ] In the guide, open the Inventory Kamera, Irminsul, paimon.moe and UIGF links. Each opens the right site in a new tab.
 - [ ] Open `/features` and press **Quick guide** under the intro. It looks right there.
 - [ ] Narrow the window to phone width (~375 px) and open the guide again. All nine tabs fit and nothing scrolls sideways.
+
+**Playtest list for the visuals.** On 2026-12-27 Claude opened the guide on the user's account at 1280 px: step 2's arrow pointed at Upload new export, step 3's at the top bar, and Features showed the step 1 drawing. Nothing was changed. The user answered this list with "everything looks good. commit" the same day.
+
+- [x] On the overview, open **Quick guide** and press Next twice. The lit part and the arrow on steps 2 and 3 are clear, not distracting.
+- [x] Do the same at phone width. Step 3 lights the ☰ button and the arrow reaches it.
+- [x] Switch to the light theme and check steps 2 and 3 again.
+- [x] On `/features`, open the guide and go through it. The drawings help, and the upload drawing matches what you'd see.
 
 ### Step 8: Page guides
 

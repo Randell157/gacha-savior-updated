@@ -1,6 +1,18 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { guideSeen, markGuideSeen, shouldOpenGuide } from "./guide.ts";
+import { guideSeen, markGuideSeen, shouldOpenGuide, spotLayout } from "./guide.ts";
+
+test("points only when the target is on screen with room for the arrow above the card", () => {
+  const view = { width: 1280, height: 800 };
+  const card = { width: 448, height: 250 };
+  const box = { left: 65, top: 216, width: 1136, height: 190 };
+  const spot = spotLayout(box, card, view);
+  assert.equal(spot?.cardCenter, 800 - 18 - 125);
+  assert.match(spot!.arrow, /^M814 528Q/);
+  assert.equal(spotLayout({ ...box, height: 300 }, card, view), null);
+  assert.equal(spotLayout({ ...box, top: -10 }, card, view), null);
+  assert.equal(spotLayout(box, { ...card, height: 700 }, view), null);
+});
 
 const stored = new Map<string, string>();
 Object.defineProperty(globalThis, "localStorage", {

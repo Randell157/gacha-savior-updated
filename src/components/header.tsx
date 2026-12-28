@@ -147,6 +147,7 @@ export default function Header() {
             content). Phones: the ☰ menu instead. Tab order follows the wide layout. */}
         <nav
           ref={navRef}
+          data-guide="pages"
           aria-label={game ? game.name : "Site"}
           className={cn(
             // No fixed height: the scrollbar goes under the links instead of squeezing them.
@@ -402,6 +403,7 @@ function PhoneMenu({
     <DropdownMenu modal={false}>
       <DropdownMenuTrigger asChild>
         <Button
+          data-guide="pages"
           variant="ghost"
           size="icon"
           className={cn("relative h-9 w-9 border border-rail-line after:absolute after:-inset-1 sm:hidden", RAIL_BUTTON, "text-rail-foreground")}

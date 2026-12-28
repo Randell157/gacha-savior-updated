@@ -15,6 +15,9 @@ test.describe("Quick guide", () => {
     await expect(guide).toBeVisible();
 
     await guide.getByRole("button", { name: "Next" }).click();
+    // On the overview, step 2 points at the upload box instead of drawing it.
+    await expect(page.getByRole("dialog")).toContainText("Close this guide, then drop your .json file in the upload box");
+    await expect(page.getByRole("dialog").getByRole("img")).toHaveCount(0);
     await page.getByRole("button", { name: "Next" }).click();
     await expect(page.getByRole("heading", { name: /Step 3 of 3: Find your way around/ })).toBeFocused();
     await page.getByRole("button", { name: "Upload my export" }).click();
@@ -52,7 +55,9 @@ test.describe("Quick guide", () => {
   test("signed out, Features replays it and ends on Create account", async ({ page }) => {
     await page.goto("/features");
     await page.getByRole("main").getByRole("button", { name: "Quick guide" }).click();
+    await expect(page.getByRole("dialog").getByRole("img", { name: /saves a \.json file/ })).toBeVisible();
     await page.getByRole("button", { name: "Next" }).click();
+    await expect(page.getByRole("dialog").getByRole("img", { name: /upload box/ })).toBeVisible();
     await page.getByRole("button", { name: "Next" }).click();
     await expect(page.getByRole("dialog").getByRole("link", { name: "Create account" })).toBeVisible();
   });
