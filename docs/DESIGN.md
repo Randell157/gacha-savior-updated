@@ -1,6 +1,6 @@
 # Gacha Savior: Roadmap and Design
 
-Status: draft · Last updated: 2026-12-27
+Status: draft · Last updated: 2026-12-28
 
 This document describes what comes next for Gacha Savior and how each piece will be built. For how the app works today, see [CLAUDE.md](../CLAUDE.md).
 
@@ -60,7 +60,7 @@ Each phase builds on the one before it. Phase 2 comes first so later phases buil
 | 12 | Version 1.7: code cleanup with `/simplify` (and a Ponytail trial), a text pass with the `humanizer` skill, Planner speed, showcase fixes, About and Features pages | 11 | **Done** (2026-12-25, released as v1.7.0) |
 | 1.7.1 | Fixes: stricter wish and Excel imports, safer name lookups, the Wishes links | 12 | **Done** (2026-12-25, released as v1.7.1) |
 | 1.7.2 | Package updates: Next.js 16.5.3, `firebase-tools` 16, Genshin 7.3 data from `genshin-db`, small fixes, unoptimized small icons | 1.7.1 | **Done** (2026-12-26, released as v1.7.2) |
-| 13 | Version 1.8 ("The Onslaught & Guide Update"): enemy icons without resizing, Excel reader limit + tests, small UI polish + Features card icons, local specialties by region, Stygian Onslaught on Endgame, quick website tutorial for new players | 1.7.2 | In progress (step 6 of 9 done) |
+| 13 | Version 1.8 ("The Onslaught & Guide Update"): enemy icons without resizing, Excel reader limit + tests, small UI polish + Features card icons, local specialties by region, Stygian Onslaught on Endgame, quick website tutorial, page guides, Privacy/Terms, share image and search basics | 1.7.2 | In progress (steps 1–9 of 10 done) |
 
 ---
 
@@ -386,12 +386,18 @@ Added 2026-12-27 at the user's request, from a pre-launch checklist compared wit
 
 ### Step 10: Docs, pre-release checks, and release of version 1.8.0
 
-- [ ] Test the page speed of the main public pages once, and check every page's links once for broken ones. List what's found, and let the user choose what to fix before the release.
-- [ ] Bump `package.json` to `1.8.0` and update `CLAUDE.md`, `docs/ARCHITECTURE.md`, `PRODUCT.md`, `README.md` (version 1.8.0 + any new credits), and the About page (`"Version 1.8, Month YYYY: The Onslaught & Guide Update"`).
-- [ ] Run pre-release security audit, contradiction check, and dual-model release check (Claude + Gemini); draft release notes (Prism Launcher layout) through Sonnet + `humanizer`.
-- [ ] Run `npm run lint`, `npx tsc --noEmit`, `npm test`, `npm run build` (and `npm run test:e2e` if asked).
+- [x] Test the page speed of the main public pages once, and check every page's links once for broken ones. List what's found, and let the user choose what to fix before the release. *(Checked 2026-12-27 on local production build at `localhost:3000`, server stopped afterward: all 22 public/sample pages + 6 metadata routes returned 200 with 0 console/page/network errors and 0 broken images; LCP 124–1,572 ms, CLS ≤ 0.0531, TBT 0–117 ms except `/genshin/characters/Furina` at 295 ms; 48/48 internal links & `#anchors` passed; 28/30 external links returned 200 and 2 returned expected anti-bot codes — Fandom 403, LinkedIn 999. User chose to ship 1.8.0 as-is.)*
+- [x] Bump `package.json` to `1.8.0` and update `CLAUDE.md`, `docs/ARCHITECTURE.md`, `PRODUCT.md`, `README.md` (version 1.8.0 + any new credits), and the About page (`"Version 1.8, Month YYYY: The Onslaught & Guide Update"`). *(Checked 2026-12-28: bumped `package.json` and `package-lock.json` to `1.8.0`, updated `README.md`, `PRODUCT.md`, `docs/ARCHITECTURE.md`, `src/app/about/page.tsx`, and `src/app/privacy/page.tsx` per `run-14`; `CLAUDE.md` checked and already current; no new npm dependencies added in 1.8.0 and Stygian Wiki credit already in README + About.)*
+- [x] Run pre-release security audit, contradiction check, and dual-model release check (Claude + Gemini); draft release notes (Prism Launcher layout) through Sonnet + `humanizer`. *(Checked 2026-12-28: security audit `run-14` by Claude Opus 5.6 High over `main..phase-13` found 0 confirmed findings and 0 new `needs_validation` leads, saved in `~/security-audit-skill/gacha-savior-updated/run-14/`; folded in the 1-minute link-preview note on `/privacy` and logged the pre-existing stale-tab chunk-delete edge case under Later. Contradiction check by Gemini Helium Medium cleaned up stale lines in `DESIGN.md`, `ARCHITECTURE.md`, `Tools and plugins.md`, and `How to.md`. Private-data & bundle sweep clean across `origin/main..HEAD` + working tree + `.next`. Blind dual-model ship check in `~/security-audit-skill/gacha-savior-updated/ship-check-1.8.0/`: Gemini Neon High and Claude Opus 5.6 Medium both returned `ship` across Rounds 1 and 2 with 0 blocking findings. Release notes, About 1.8 entry, and Privacy line humanized by Claude Sonnet 5.6 Medium.)*
+- [x] Run `npm run lint`, `npx tsc --noEmit`, `npm test`, `npm run build` (and `npm run test:e2e` if asked). *(Checked 2026-12-28 after the 1.8.0 bump and final `dialog.tsx` / `privacy/page.tsx` / E2E spec fixes: `npm run lint` clean, `npx tsc --noEmit` clean, `npm test` 553/553 pass, `npm run build` clean (36/36 static pages), `npm run test:e2e` 137/137 pass across the full run (124/137) + rerun of the two fixed spec files `e2e/guide.spec.ts` and `e2e/pages.spec.ts` (53/53).)*
 - [ ] **User approves the local test build, release notes, commit, merge into `main`, tag `v1.8.0`, push, Vercel deploy, and GitHub release.**
 - [ ] After release, move Phase 13 to `docs/DESIGN_ARCHIVE.md`.
+
+**Playtest list for version 1.8.0 (test build, `localhost:3000`).** I checked `/about`, `/privacy`, and `/genshin/endgame` on your signed-in account (looking only, 0 console errors). Left for you:
+
+- [x] **Read the new Version 1.8 row** on `/about` (already open in the preview pane) and the updated link-preview sentence on `/privacy` — confirm the wording feels right. *(2026-12-28: user checked, "everything looks good".)*
+- [x] **Open any guide dialog** (for example, **Guide** on `/genshin/endgame` or **Quick guide** from your account menu) and close it with **✕** — confirm the Close button looks and works the same. *(2026-12-28: user checked, "everything looks good".)*
+- [x] **Review the drafted 1.8.0 release notes** in chat — confirm every line looks right (and whether to keep or drop the enemy-icons bullet). *(2026-12-28: user approved.)*
 
 ---
 
@@ -453,6 +459,7 @@ Ideas that came up but aren't scheduled yet:
 - **Per-character artifact scoring**: moved to [Phase 10](DESIGN_ARCHIVE.md#phase-10-version-15-per-character-score-banners-pull-savings) (2026-12-04).
 - **Honkai: Star Rail and Zenless Zone Zero**, using the `games/{gameId}` structure from Phase 1.
 - **Security audit run 8 leads** (2026-12-05, both `needs_validation`, details in `~/security-audit-skill/gacha-savior-updated/run-8/NEEDS-VALIDATION.md`): (1) the 100-a-day reset cap can still be drained by someone with about 20 IPs, and a direct Identity Toolkit reset call with the public key may skip the server while App Check is off (an owner check with a test account; App Check on the `app-check` branch would close it); (2) the per-instance route ceiling still multiplies by instance count: using up Firestore's free daily quota takes about 10 warm instances all day, with username login (no daily per-IP cap) the remaining cost; fixes: a daily per-IP cap for login in the same document, or a Vercel Firewall rule on `/api/auth/*`. Not yet planned.
+- **Stale-tab chunk delete edge case** (noted in security audit run 14, 2026-12-28; pre-existing): `deleteUpload` (`GenshinDataContext.tsx`) and `deleteHistory` (`WishDataContext.tsx`) delete up to the chunk count that tab last loaded; if another device saved extra chunks since, leftovers can stay in the user's private area until a full account delete (`recursiveDelete`). Fix when touching those stores: read the current chunk count from Firestore inside each delete.
 - **Public profile reads and the free daily quota** (security audit run 10, 2026-12-21, `needs_validation`, details in `~/security-audit-skill/gacha-savior-updated/run-10/NEEDS-VALIDATION.md`): anyone may read a public profile, and those reads share Firestore's free daily reads with the rest of the site. 1.6 caches and limits the server's own reads; the browser's read goes straight to Firestore under `firestore.rules`, kept as it is for 1.6. App Check (below) would limit it. The two run 8 leads above were checked again in runs 9 and 10 and stay deferred.
 - **Public profiles**: moved to [Phase 11](DESIGN_ARCHIVE.md#phase-11-version-16-crafting-endgame-modes-public-profiles-installable-app) (2026-12-04).
 - **"Day One Player" tag**: planned as [version 1.4.1](DESIGN_ARCHIVE.md#version-141-day-one-player-tag) (2026-12-04).

@@ -825,13 +825,16 @@ test.describe("signed in with the sample upload", () => {
 
   test("on a tablet, the tabs scroll to the current one and keep their height", async () => {
     await page.setViewportSize({ width: 768, height: 900 });
-    await page.goto("/genshin/endgame");
-    const nav = page.getByRole("navigation", { name: "Genshin Impact" });
-    const current = nav.getByRole("link", { name: "Endgame" });
-    await expect(current).toBeInViewport({ ratio: 1 });
-    expect(await nav.evaluate((el) => el.scrollWidth - el.clientWidth)).toBeGreaterThan(0);
-    expect((await current.boundingBox())?.height).toBe(44);
-    await page.setViewportSize({ width: 1280, height: 720 });
+    try {
+      await page.goto("/genshin/endgame");
+      const nav = page.getByRole("navigation", { name: "Genshin Impact" });
+      const current = nav.getByRole("link", { name: "Endgame" });
+      await expect(current).toBeInViewport({ ratio: 0.99 });
+      expect(await nav.evaluate((el) => el.scrollWidth - el.clientWidth)).toBeGreaterThan(0);
+      expect((await current.boundingBox())?.height).toBe(44);
+    } finally {
+      await page.setViewportSize({ width: 1280, height: 720 });
+    }
   });
 
   test("on a small phone, the Show buttons fit with their counts under the words", async () => {

@@ -7,7 +7,7 @@ export default function PrivacyPage() {
   return (
     <PageShell title="Privacy Policy" panel="padded">
       <div className="mx-auto max-w-[65ch] text-base leading-relaxed text-ink-2">
-        <p className="mb-3 text-xs font-semibold text-muted-foreground">Last updated: December 27, 2026</p>
+        <p className="mb-3 text-xs font-semibold text-muted-foreground">Last updated: December 28, 2026</p>
         <p className="mb-5">
           Gacha Savior is a personal fan project for tracking your Genshin Impact account. This page explains what the site
           saves, what stays in your browser and how to delete your data.
@@ -45,8 +45,9 @@ export default function PrivacyPage() {
           <li>when those builds were last updated</li>
         </ul>
         <p className="mb-2.5">
-          Your email, game UID, full inventory, wish history, notes, tags and planner stay private. If you turn your public
-          profile off or delete your upload, the public copy is removed right away.
+          Your email, game UID, full inventory, wish history, notes, tags and planner stay private. If you turn off your
+          public profile or delete your upload, the public copy is removed right away. Link previews can take up to a minute
+          to clear.
         </p>
 
         <h2 className="section-title mb-2.5 mt-7">What stays in your browser</h2>

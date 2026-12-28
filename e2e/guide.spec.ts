@@ -14,11 +14,11 @@ test.describe("Quick guide", () => {
     await page.mouse.click(5, 5);
     await expect(guide).toBeVisible();
 
-    await guide.getByRole("button", { name: "Next" }).click();
+    await guide.getByRole("button", { name: "Next", exact: true }).click();
     // On the overview, step 2 points at the upload box instead of drawing it.
     await expect(page.getByRole("dialog")).toContainText("Close this guide, then drop your .json file in the upload box");
     await expect(page.getByRole("dialog").getByRole("img")).toHaveCount(0);
-    await page.getByRole("button", { name: "Next" }).click();
+    await page.getByRole("dialog").getByRole("button", { name: "Next", exact: true }).click();
     await expect(page.getByRole("heading", { name: /Step 3 of 3: Find your way around/ })).toBeFocused();
     await page.getByRole("button", { name: "Upload my export" }).click();
     await expect(page.getByRole("dialog")).toHaveCount(0);
@@ -46,7 +46,11 @@ test.describe("Quick guide", () => {
   test("doesn't open for an account with an upload", async ({ page }) => {
     await logIn(page, await createUser("guided"));
     await uploadSample(page);
-    await page.evaluate(() => localStorage.clear());
+    await page.evaluate(() => {
+      for (const k of Object.keys(localStorage)) {
+        if (k.startsWith("gachasavior:guide:seen:")) localStorage.removeItem(k);
+      }
+    });
     await page.reload();
     await expect(page.getByText("Last uploaded")).toBeVisible();
     await expect(page.getByRole("dialog")).toHaveCount(0);
@@ -55,11 +59,12 @@ test.describe("Quick guide", () => {
   test("signed out, Features replays it and ends on Create account", async ({ page }) => {
     await page.goto("/features");
     await page.getByRole("main").getByRole("button", { name: "Quick guide" }).click();
-    await expect(page.getByRole("dialog").getByRole("img", { name: /saves a \.json file/ })).toBeVisible();
-    await page.getByRole("button", { name: "Next" }).click();
-    await expect(page.getByRole("dialog").getByRole("img", { name: /upload box/ })).toBeVisible();
-    await page.getByRole("button", { name: "Next" }).click();
-    await expect(page.getByRole("dialog").getByRole("link", { name: "Create account" })).toBeVisible();
+    const dialog = page.getByRole("dialog");
+    await expect(dialog.getByRole("img", { name: /saves a \.json file/ })).toBeVisible();
+    await dialog.getByRole("button", { name: "Next", exact: true }).click();
+    await expect(dialog.getByRole("img", { name: /upload box/ })).toBeVisible();
+    await dialog.getByRole("button", { name: "Next", exact: true }).click();
+    await expect(dialog.getByRole("link", { name: "Create account" })).toBeVisible();
   });
 });
 
@@ -72,10 +77,10 @@ test.describe("Page guides", () => {
     await wishesBtn.click();
     await expect(page.getByRole("heading", { name: /Step 1 of 3: Import your wish history/ })).toBeFocused();
     await expect(page.getByRole("dialog")).toContainText("sample wish history");
-    await page.getByRole("button", { name: "Next" }).click();
+    await page.getByRole("dialog").getByRole("button", { name: "Next", exact: true }).click();
     await expect(page.getByRole("heading", { name: /Step 2 of 3: Switch views/ })).toBeFocused();
-    await page.getByRole("button", { name: "Next" }).click();
-    await page.getByRole("button", { name: "Done" }).click();
+    await page.getByRole("dialog").getByRole("button", { name: "Next", exact: true }).click();
+    await page.getByRole("dialog").getByRole("button", { name: "Done", exact: true }).click();
     await expect(page.getByRole("dialog")).toHaveCount(0);
     await expect(wishesBtn).toBeFocused();
 
@@ -107,7 +112,7 @@ test.describe("Page guides", () => {
     await page.getByRole("button", { name: "Guide: Planner" }).click();
     await expect(page.getByRole("dialog")).toContainText("Add a character");
     await expect(page.getByRole("dialog").getByRole("img")).toHaveCount(0);
-    await page.getByRole("button", { name: "Next" }).click();
+    await page.getByRole("dialog").getByRole("button", { name: "Next", exact: true }).click();
     await expect(page.getByRole("dialog").getByRole("img", { name: /Everything still needed/ })).toBeVisible();
     await page.keyboard.press("Escape");
 
