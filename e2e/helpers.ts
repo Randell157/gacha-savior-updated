@@ -127,9 +127,13 @@ export async function idTokenFor(user: TestUser): Promise<string> {
  * Logs in through the login page and waits for the games hub. Uses the email
  * by default: username logins go through a route limited to 10 a minute, so
  * only one test each in the timeline, upload and wishes specs uses them.
+ *
+ * The Quick guide is marked as seen, so it doesn't open over `/genshin` for an
+ * account with no upload. `guide: true` leaves it to open (guide.spec.ts).
  */
-export async function logIn(page: Page, user: TestUser, by: "email" | "username" = "email") {
+export async function logIn(page: Page, user: TestUser, by: "email" | "username" = "email", { guide = false } = {}) {
   await page.goto("/login");
+  if (!guide) await page.evaluate((uid) => localStorage.setItem(`gachasavior:guide:seen:${uid}`, "1"), user.uid);
   await page.locator("#identifier").fill(by === "email" ? user.email : user.username);
   await page.locator("#password").fill(user.password);
   await page.getByRole("button", { name: "Log in" }).click();

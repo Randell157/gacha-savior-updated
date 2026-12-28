@@ -1,7 +1,9 @@
 "use client";
 
-import { useState } from "react";
+import { useRef, useState } from "react";
 import Link from "next/link";
+import QuickGuide from "@/components/QuickGuide";
+import { Button } from "@/components/ui/button";
 import {
   Card,
   CardContent,
@@ -20,6 +22,7 @@ import {
   BookOpen,
   CalendarDays,
   ClipboardList,
+  Compass,
   FileSpreadsheet,
   Flag,
   Flower2,
@@ -218,6 +221,8 @@ export default function Features({ signedInHint }: { signedInHint: boolean }) {
   const { data, loading, loadError } = useGenshinData();
   const signedIn = !!user || (authLoading && signedInHint);
   const nothingUploaded = !!user && !loading && !data && !loadError;
+  const [guideOpen, setGuideOpen] = useState(false);
+  const guideButton = useRef<HTMLButtonElement>(null);
 
   return (
     <div className="mx-auto grid w-full max-w-page gap-8 px-4 pt-5 sm:px-5 sm:pt-6 lg:px-[30px]">
@@ -232,6 +237,23 @@ export default function Features({ signedInHint }: { signedInHint: boolean }) {
             to fill these pages.
           </p>
         )}
+        <Button
+          ref={guideButton}
+          type="button"
+          variant="outline"
+          aria-haspopup="dialog"
+          onClick={() => setGuideOpen(true)}
+          className="mt-3 min-h-11 sm:min-h-10"
+        >
+          <Compass className="mr-1.5 h-4 w-4" aria-hidden />
+          Quick guide
+        </Button>
+        <QuickGuide
+          open={guideOpen}
+          onOpenChange={setGuideOpen}
+          onCloseFocus={() => guideButton.current?.focus()}
+          signedOut={!signedIn}
+        />
       </div>
       <section aria-labelledby="what-you-can-do">
         <h2 id="what-you-can-do" className="section-title mb-4">

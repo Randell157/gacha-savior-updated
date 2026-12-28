@@ -3,6 +3,7 @@
 import { type ReactNode, useId, useMemo, useRef, useState } from "react";
 import { FileUp } from "lucide-react";
 import Image from "next/image";
+import { KameraLink } from "@/components/ExporterLinks";
 import OfflineNote from "@/components/OfflineNote";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -405,18 +406,6 @@ function ScanLine({ scan, refused, today }: { scan: FilledScan | null; refused: 
     <p role="status" className="text-xs text-muted-foreground">
       {scan.edited ? `Filled from ${from}, then changed by you.` : `Filled from ${from}.`}
     </p>
-  );
-}
-
-/** The Inventory Kamera fork that writes the counts file, on its latest release. */
-const KAMERA_URL = "https://github.com/Randell157/Inventory_Kamera_Fork/releases/latest";
-
-function KameraLink() {
-  return (
-    <a href={KAMERA_URL} target="_blank" rel="noopener noreferrer" className="font-semibold text-gold underline underline-offset-2">
-      Inventory Kamera
-      <span className="sr-only"> (opens in a new tab)</span>
-    </a>
   );
 }
 

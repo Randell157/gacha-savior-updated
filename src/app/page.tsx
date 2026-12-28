@@ -8,6 +8,7 @@ import { useAuth } from "@/contexts/AuthContext";
 import { loadSavedPage } from "@/lib/offlineNavigation";
 import { Button } from "@/components/ui/button";
 import { PageFrame } from "@/components/PageShell";
+import { IrminsulLink, KameraLink } from "@/components/ExporterLinks";
 import { FeatureGrid, SampleDashboard } from "@/components/GenshinFeatures";
 import { GENSHIN_CHARACTERS } from "@/lib/genshinCharacters";
 import { RAIL_FOCUS } from "@/components/railStyles";
@@ -25,7 +26,12 @@ const WALL = GENSHIN_CHARACTERS.map((c, i) => ({ ...c, order: (i * 37) % 101 }))
 const STEPS = [
   {
     title: "Scan your account",
-    text: "Run Inventory Kamera or Irminsul with Genshin open. It saves a .json file.",
+    text: (
+      <>
+        Run <KameraLink /> with Genshin Impact open, or start <IrminsulLink /> before you log in to the game. It saves a .json
+        file.
+      </>
+    ),
   },
   {
     title: "Upload it here",

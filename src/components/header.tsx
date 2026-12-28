@@ -20,7 +20,8 @@ import {
 import { cn } from "@/lib/utils";
 import Logo from "@/components/Logo";
 import { GAME_THEME_PREVIEW, GameThemeMenuItems, ThemeCycleButton, ThemeMenuItems, setGameTheme } from "@/components/ThemeControls";
-import { ChevronDown, Download, LogOut, Menu, User } from "lucide-react";
+import { ChevronDown, Compass, Download, LogOut, Menu, User } from "lucide-react";
+import QuickGuide from "@/components/QuickGuide";
 import QuickSearch from "@/components/QuickSearch";
 import { SideArtMenuItem } from "@/components/SideArtSwitch";
 import { InstallAppDialog, triggerInstallPrompt, useInstallMode } from "@/components/InstallApp";
@@ -68,6 +69,7 @@ export default function Header() {
   const { user, username, loading } = useAuth();
   const installMode = useInstallMode();
   const [installDialogOpen, setInstallDialogOpen] = useState(false);
+  const [guideOpen, setGuideOpen] = useState(false);
   const accountTriggerRef = useRef<HTMLButtonElement>(null);
   /** The menu is closing because a dialog is opening, so focus goes there, not back to the menu's button. */
   const openingDialog = useRef(false);
@@ -201,6 +203,17 @@ export default function Header() {
                     Profile
                   </Link>
                 </DropdownMenuItem>
+                <DropdownMenuItem
+                  onSelect={() => {
+                    openingDialog.current = true;
+                    setGuideOpen(true);
+                  }}
+                  aria-haspopup="dialog"
+                  className="cursor-pointer"
+                >
+                  <Compass className="mr-2 h-4 w-4" aria-hidden />
+                  Quick guide
+                </DropdownMenuItem>
                 <DropdownMenuSeparator />
                 <MenuHeading>Theme</MenuHeading>
                 <ThemeMenuItems />
@@ -265,6 +278,7 @@ export default function Header() {
         </div>
       </div>
       {logOutDialog}
+      <QuickGuide open={guideOpen} onOpenChange={setGuideOpen} onCloseFocus={() => accountTriggerRef.current?.focus()} />
       <InstallAppDialog
         open={installDialogOpen}
         onOpenChange={setInstallDialogOpen}

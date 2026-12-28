@@ -1,7 +1,10 @@
 "use client";
 import { useAuth } from "@/contexts/AuthContext";
-import { useState } from "react";
+import { useRef, useState } from "react";
 import Genshin from "@/components/Genshin";
+import QuickGuide from "@/components/QuickGuide";
+import { useOffline } from "@/hooks/useConnection";
+import { shouldOpenGuide } from "@/lib/guide";
 import GenshinShell from "@/components/GenshinShell";
 import RequireAuth from "@/components/RequireAuth";
 import SpreadsheetDownload from "@/components/SpreadsheetDownload";
@@ -47,7 +50,8 @@ function describeCounts(data: GenshinData) {
 }
 
 function GenshinOverview() {
-  const { error: authError } = useAuth();
+  const { user, error: authError } = useAuth();
+  const offline = useOffline();
   const {
     data: genshinData,
     showcases,
@@ -64,6 +68,13 @@ function GenshinOverview() {
     addOwnedDates,
     ownedDates,
   } = useGenshinData();
+  // The Quick guide opens by itself once, for an account with nothing uploaded. Decided when this
+  // mounts, which `RequireAuth` only does once the saved data has finished loading.
+  const [guideOpen, setGuideOpen] = useState(
+    () => !!user && !authError && shouldOpenGuide(user.uid, { hasData: !!genshinData, loadError, offline })
+  );
+  /** The button that replayed the guide; none when it opened by itself */
+  const guideButton = useRef<HTMLButtonElement | null>(null);
   // The Day One Player seal: Amber's Character Archive date on the game's first day.
   const dayOne = genshinData ? dayOneDay(ownedDates) : null;
   const [fileError, setFileError] = useState<string | null>(null);
@@ -235,8 +246,20 @@ function GenshinOverview() {
           />
         </>
       ) : (
-        <UploadDropZone onFile={handleFile} disabled={isSaving} />
+        <UploadDropZone
+          onFile={handleFile}
+          disabled={isSaving}
+          onQuickGuide={(button) => {
+            guideButton.current = button;
+            setGuideOpen(true);
+          }}
+        />
       )}
+      <QuickGuide
+        open={guideOpen}
+        onOpenChange={setGuideOpen}
+        onCloseFocus={() => (guideButton.current ?? document.getElementById("main"))?.focus()}
+      />
     </GenshinShell>
   );
 }

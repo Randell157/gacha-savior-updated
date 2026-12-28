@@ -1,8 +1,10 @@
 "use client";
 
 import { useRef, useState } from "react";
-import { Upload } from "lucide-react";
+import { Compass, Upload } from "lucide-react";
+import { IrminsulLink, KameraLink } from "@/components/ExporterLinks";
 import OfflineNote from "@/components/OfflineNote";
+import { CHOOSE_EXPORT_ID } from "@/components/QuickGuide";
 import { Button } from "@/components/ui/button";
 import { useOfflineLock } from "@/hooks/useOfflineLock";
 import { NOT_CONFIRMED } from "@/lib/offline";
@@ -80,7 +82,7 @@ export function UploadDropZone({
   howTo = (
     <>
       <li>
-        Run <b>Inventory Kamera</b> or <b>Irminsul</b> while Genshin Impact is open.
+        Run <KameraLink /> with Genshin Impact open, or start <IrminsulLink /> before you log in to the game.
       </li>
       <li>
         Export in the <b>GOOD</b> format. It saves a .json file.
@@ -88,8 +90,16 @@ export function UploadDropZone({
       <li>Drop that file above, or choose it with the link.</li>
     </>
   ),
+  onQuickGuide,
   ...props
-}: UploadProps & { title?: string; format?: React.ReactNode; howToTitle?: string; howTo?: React.ReactNode }) {
+}: UploadProps & {
+  title?: string;
+  format?: React.ReactNode;
+  howToTitle?: string;
+  howTo?: React.ReactNode;
+  /** Adds a "Quick guide" link under the steps (the Genshin overview's box) */
+  onQuickGuide?: (button: HTMLButtonElement) => void;
+}) {
   const { input, dragging, dropHandlers, open, lock, note, saving } = useFilePicker(props);
 
   return (
@@ -112,6 +122,7 @@ export function UploadDropZone({
           or{" "}
           <button
             type="button"
+            id={onQuickGuide ? CHOOSE_EXPORT_ID : undefined}
             onClick={open}
             disabled={saving}
             {...lock.link}
@@ -126,6 +137,17 @@ export function UploadDropZone({
       <details className="mt-3 border border-line bg-card px-4 py-3 text-sm" open>
         <summary className="cursor-pointer font-medium text-foreground">{howToTitle}</summary>
         <ol className="mt-2 list-decimal space-y-1 pl-5 text-muted-foreground">{howTo}</ol>
+        {onQuickGuide && (
+          <button
+            type="button"
+            aria-haspopup="dialog"
+            onClick={(event) => onQuickGuide(event.currentTarget)}
+            className="mt-2 inline-flex min-h-11 items-center gap-1.5 font-semibold text-gold underline underline-offset-2 hover:text-foreground sm:min-h-8"
+          >
+            <Compass className="h-4 w-4 shrink-0" aria-hidden />
+            Quick guide
+          </button>
+        )}
       </details>
     </div>
   );

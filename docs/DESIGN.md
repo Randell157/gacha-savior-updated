@@ -75,7 +75,7 @@ Planned 2026-12-26 on the local branch `phase-13` (created from `main` on 2026-1
 ### Decisions for Phase 13
 
 - **Version name:** **The Onslaught & Guide Update** (shown beside 1.8 on About, README, and the GitHub release).
-- **Order of work:** enemy icons without resizing first (so Stygian's new icons skip Vercel image transforms from day one), then the Excel reader guard + tests, then one shared mockup round for the small UI polish + Features card icons, then Local specialties by region, then Stygian Onslaught (data + view), then the quick website tutorial as the **last feature**, then the Privacy and Terms pages with link previews and search basics (added 2026-12-27 as Step 8; the release moved to Step 9), then docs and release. *(If 1.8 feels long, Step 4 — Local specialties by region — is the easiest one to bump.)*
+- **Order of work:** enemy icons without resizing first (so Stygian's new icons skip Vercel image transforms from day one), then the Excel reader guard + tests, then one shared mockup round for the small UI polish + Features card icons, then Local specialties by region, then Stygian Onslaught (data + view), then the quick website tutorial as the **last feature**, then page guides (added 2026-12-27 as Step 8), then the Privacy and Terms pages with link previews and search basics (added 2026-12-27; now Step 9, and the release is Step 10), then docs and release. *(If 1.8 feels long, Step 4 — Local specialties by region — is the easiest one to bump.)*
 - **Stygian Onslaught:** shows bosses, rules, and roster readiness (matching Abyss and Theater, with no team suggestions), covering the top 3 no-repeat difficulties (Menacing, Fearless, Dire). Each season is a hand-written JSON file drafted from the wiki (or pasted by the user if the wiki blocks scripts) and checked by the user against the live game, just like Abyss and Theater.
 - **Quick website tutorial:** a short 3–4 step dialog (Next, Back, Skip) covering getting an export, uploading it, and finding the main tabs. Opens automatically once on `/genshin` for signed-in users with no upload yet (never while loading, after a load error, or offline). "Already seen" is stored in `localStorage` on this browser (no `firestore.rules` change), and any close action (Skip, Escape, close button, or finishing) marks it seen. Replayable from the account menu ("Quick guide"), the `/genshin` empty upload box (not Wishes), and `/features` (available to signed-out visitors too).
 - **Local specialties by region:** shows all Local specialties under region headings in the game's order with no "Show more" (matching Talent books), keeping the existing "Local specialties (N)" group count unchanged; search still searches across all groups and groups matching local specialties by region (matching Talent books and Weapon materials).
@@ -83,7 +83,7 @@ Planned 2026-12-26 on the local branch `phase-13` (created from `main` on 2026-1
 
 **Done when:**
 
-- [ ] All steps 1–9 below are checked off with proof.
+- [ ] All steps 1–10 below are checked off with proof.
 - [ ] `npm run lint`, `npx tsc --noEmit`, `npm test`, and `npm run build` pass on the final branch.
 - [ ] **User approves the local production test build** and authorizes commit, tag `v1.8.0`, push, deploy, and GitHub release.
 
@@ -264,15 +264,46 @@ Add Stygian Onslaught as the third choice in the `/genshin/endgame` `Segmented` 
 
 Built **last** so it accurately reflects every finished tab. A short 3–4 step Codex dialog (Next, Back, Skip) covering getting an export, uploading it, and finding the main tabs. Opens automatically once on `/genshin` when signed in with no upload yet (never while loading, after a load error, or offline). "Already seen" is stored in `localStorage` on this browser; Skip, Escape, the close button, and finishing all mark it seen. Replayable from the account menu ("Quick guide"), `/genshin`'s empty `UploadDropZone` (not Wishes), and `/features` (for both signed-in and signed-out visitors).
 
-- [ ] **Mockup built, user picks recorded, design critique run and fixes folded in, and user approves the whole mockup.**
-- [ ] Copy reviewed through Claude Sonnet 5.6 (Medium) with the `humanizer` skill.
-- [ ] Tutorial dialog, guarded auto-open trigger, `localStorage` seen flag, and all three replay triggers built and keyboard/screen-reader verified on the emulators (light/dark, phone/tablet/desktop, reduced motion, zero console errors).
-- [ ] `docs/ARCHITECTURE.md` and E2E specs updated in this step (including shared E2E helpers so the auto-opening dialog does not block signed-in-no-upload specs; E2E not run unless asked).
-- [ ] Fresh reviewer passes against `docs/REVIEW_RUBRIC.md`.
-- [ ] `npm run lint`, `npx tsc --noEmit`, `npm test`, and `npm run build` pass.
-- [ ] **User checks the local test build and approves the commit.**
+**The user's picks (2026-12-27, before and on `.mockups/quick-guide.html`):**
 
-### Step 8: Privacy, Terms, link previews and search basics
+- **Steps:** three. 1 Get your export, 2 Upload it, 3 Find your way around (the nine tabs, each with a short line: **A** list).
+- **Progress:** **A**, three diamonds and "Step 1 of 3".
+- **Phones:** **1**, a centered dialog, like Install app.
+- **Account menu:** **A**, "Quick guide" under Profile.
+- **Upload box:** a button inside the "How do I export my account?" panel, **A** as a text link under the steps.
+- **Features page:** a button under the intro line.
+- **Seen flag:** remembered per account in this browser, and kept after logging out.
+- **Links:** the guide links the tools and formats it names (Inventory Kamera, Irminsul, paimon.moe, UIGF).
+
+**Critique (2026-12-27, Claude Sonnet 5.6 Medium, two reviewers, 24/36):** the user took all eight fixes. Step 3 no longer says "top bar" (false outside Genshin pages); step 2 names **Upload new export**; step 1 explains "export", says it takes a PC, and gives Irminsul's start order (before logging in to the game, per its README); focus starts on the step title and each step is announced; a tap outside doesn't close the guide; the close button gets a 44 px tap area. The user also chose:
+
+- **Last button:** "Upload my export" (logged in, no upload), "Create account" (logged out), "Done" (has an upload).
+- **Upload panel and home page:** the same Irminsul start order, with links.
+
+- [x] **Mockup built, user picks recorded, design critique run and fixes folded in, and user approves the whole mockup.** *(2026-12-27: `.mockups/quick-guide.html`; picks above; two-reviewer critique, all 8 fixes in, 1,152 combinations with no overflow; the user answered "Approve, build it".)*
+- [x] Copy reviewed through Claude Sonnet 5.6 (Medium) with the `humanizer` skill. *(2026-12-27: the guide's, upload panel's and home page's wording drafted and reviewed with `humanizer` by Sonnet 5.6 Medium, then shown in the mockup.)*
+- [x] Tutorial dialog, guarded auto-open trigger, `localStorage` seen flag, and all three replay triggers built and keyboard/screen-reader verified on the emulators (light/dark, phone/tablet/desktop, reduced motion, zero console errors). *(2026-12-27, port 3200 emulators, headless Chrome: opens once for a new account, not on the dashboard, after reload, with an upload, offline or after a load error; a tap outside leaves it open; focus lands on each step title and returns to the panel link, account button, Features button, `#main` or "choose a file"; flag kept after logout; 375/768/1280 px × light/dark, signed out and signed in (with reduced motion): no sideways scroll, no dialog scroll, no console errors except the two expected from the deliberately broken save. Screen reader behavior checked by focus and accessible names, not with a real screen reader.)*
+- [x] `docs/ARCHITECTURE.md` and E2E specs updated in this step (including shared E2E helpers so the auto-opening dialog does not block signed-in-no-upload specs; E2E not run unless asked). *(2026-12-27: new "Quick guide" section; `logIn` marks the guide seen; `e2e/guide.spec.ts` added. E2E not run.)*
+- [x] Fresh reviewer passes against `docs/REVIEW_RUBRIC.md`. *(2026-12-27, Gemini Neon Medium, 1 round: pass, 0 must-fix, 2 minor, both fixed: a logged-out visitor opening the guide before the login was read got the logged-in wording, and one line in `ARCHITECTURE.md`.)*
+- [x] `npm run lint`, `npx tsc --noEmit`, `npm test`, and `npm run build` pass. *(2026-12-27, after the review fixes: lint and type check clean, 552/552 tests, build passes.)*
+- [x] **User checks the local test build and approves the commit.** *(2026-12-27: chose "Commit it, then add visuals". The playtest list below is still open.)*
+- [ ] **Visuals follow-up** (the user's request, 2026-12-27): mock up both "arrows pointing at the real page" and "drawings in the dialog", the user picks, critique, approval, then build and check.
+
+**Playtest list for step 7 (test build, `localhost:3000`).** Claude had opened the guide from the account menu on the user's account, walked all three steps, closed it and checked Features, without changing anything.
+
+- [ ] Open your account menu, press **Quick guide**, and read all three steps. Does the wording feel right?
+- [ ] In the guide, open the Inventory Kamera, Irminsul, paimon.moe and UIGF links. Each opens the right site in a new tab.
+- [ ] Open `/features` and press **Quick guide** under the intro. It looks right there.
+- [ ] Narrow the window to phone width (~375 px) and open the guide again. All nine tabs fit and nothing scrolls sideways.
+
+### Step 8: Page guides
+
+Added 2026-12-27 at the user's request, to follow Step 7: short guides for **Wishes, Planner, Artifacts and Endgame**. Nothing else is decided yet. Wishes already has an export help panel and Pull savings a "How to use", so ask what each guide adds before planning it.
+
+- [ ] Questions asked (content, where each guide opens, whether any opens by itself) and the answers and boxes written here.
+- [ ] **Mockup built, user picks recorded, design critique run and fixes folded in, and user approves the whole mockup.**
+
+### Step 9: Privacy, Terms, link previews and search basics
 
 Added 2026-12-27 at the user's request, from a pre-launch checklist compared with the code and the live site. The site has no Privacy or Terms page, no preview image for shared links, no `robots.txt` or sitemap (both 404), and most pages share one short description. It comes after the tutorial so the wording covers everything in 1.8.
 
@@ -293,7 +324,7 @@ Added 2026-12-27 at the user's request, from a pre-launch checklist compared wit
 - [ ] `npm run lint`, `npx tsc --noEmit`, `npm test`, and `npm run build` pass.
 - [ ] **User checks the local test build and approves the commit.**
 
-### Step 9: Docs, pre-release checks, and release of version 1.8.0
+### Step 10: Docs, pre-release checks, and release of version 1.8.0
 
 - [ ] Test the page speed of the main public pages once, and check every page's links once for broken ones. List what's found, and let the user choose what to fix before the release.
 - [ ] Bump `package.json` to `1.8.0` and update `CLAUDE.md`, `docs/ARCHITECTURE.md`, `PRODUCT.md`, `README.md` (version 1.8.0 + any new credits), and the About page (`"Version 1.8, Month YYYY: The Onslaught & Guide Update"`).
