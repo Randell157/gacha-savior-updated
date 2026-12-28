@@ -107,7 +107,7 @@ const FEATURES: Feature[] = [
   {
     icon: Trophy,
     title: "Endgame modes",
-    text: "See the enemies and elements in the current Spiral Abyss and Imaginarium Theater, and which of your characters are a high enough level.",
+    text: "See the enemies, bosses and elements in the current Spiral Abyss, Imaginarium Theater and Stygian Onslaught, and which of your characters meet the level requirement.",
     links: [
       { icon: Trophy, label: "Open Endgame", href: "/genshin/endgame" },
     ],

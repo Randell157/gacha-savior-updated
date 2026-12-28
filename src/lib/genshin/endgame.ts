@@ -80,6 +80,13 @@ export interface TheaterSeason extends Window {
   modes: TheaterMode[];
 }
 
+export interface StygianBossMechanics {
+  /** Base fight mechanics on Menacing, in the site's own words */
+  menacing: string[];
+  /** Extra or modified mechanics on Fearless and Dire, in the site's own words */
+  fearlessDire: string[];
+}
+
 export interface StygianBoss {
   /** Battlefield 1, 2, or 3 */
   battlefield: number;
@@ -88,6 +95,8 @@ export interface StygianBoss {
   elements: string[];
   /** One line on why those elements */
   why: string;
+  /** Optional fight mechanics summary for Menacing and Fearless/Dire */
+  mechanics?: StygianBossMechanics;
 }
 
 export interface StygianDifficulty {

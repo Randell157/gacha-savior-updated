@@ -8,19 +8,49 @@
       "battlefield": 1,
       "name": "Chimeric Shellspinner",
       "elements": ["Cryo", "Electro", "Anemo"],
-      "why": "Favors high-frequency hits and Stellar Glimmer reactions (Cryo, Electro, and Anemo)."
+      "why": "Favors fast, repeated hits and Stellar Glimmer reactions (Cryo, Electro and Anemo).",
+      "mechanics": {
+        "menacing": [
+          "Starts in a defensive stance with high All Elemental and Physical RES. Hits build Rage. The second enrage sets off a spinning attack, then an Enraged State that removes the extra RES.",
+          "Hit it with Radiance: Stellar Glimmer during the spin to cut the attack short."
+        ],
+        "fearlessDire": [
+          "Starts with extremely high RES. Cryo DMG, including Cryo Stellar Glimmer reaction DMG, builds Rage much faster.",
+          "The first enrage lowers some RES. Interrupting the spin with Radiance: Stellar Glimmer deals backlash DMG, and the Enraged State lowers its Cryo RES even more."
+        ]
+      }
     },
     {
       "battlefield": 2,
       "name": "Guardian Blade of Drifting Snow",
       "elements": ["Electro", "Anemo", "Pyro"],
-      "why": "In-game fight advice favors Electro, Anemo, Pyro, and Stellar Glimmer characters."
+      "why": "Favors Electro, Anemo and Pyro characters, and Stellar Glimmer reactions.",
+      "mechanics": {
+        "menacing": [
+          "Once per fight, below an HP threshold, it seals itself in an Ice Coffin with a Cryo Ward and unleashes icy storms. Break it to weaken the boss and deal backlash DMG. If you fail, the boss restores HP and counterattacks with ice swords.",
+          "While the boss is affected by Radiance: Stellar Glimmer, Electro and Anemo attacks break the Ice Coffin faster."
+        ],
+        "fearlessDire": [
+          "The Ice Coffin is tougher. Soon after the first one breaks, the boss seals itself in a second.",
+          "While the Ice Coffin is up, Radiance: Stellar Glimmer turns the Cryo Ward into a damage-absorbing shield that deals large backlash DMG when destroyed."
+        ]
+      }
     },
     {
       "battlefield": 3,
       "name": "Battle-Hardened Glacial Wolf",
       "elements": ["Anemo", "Pyro", "Electro"],
-      "why": "Rewards Pyro Swirl and Electro Swirl reactions."
+      "why": "Rewards Pyro Swirl and Electro Swirl reactions.",
+      "mechanics": {
+        "menacing": [
+          "Summons an Ancestral Wolf Spirit at the start of the fight, greatly raising all Elemental and Physical RES while the spirit is active.",
+          "Only Pyro or Electro Swirl can break the spirit's Cryo Ward. Breaking it dismisses the spirit and briefly paralyzes the wolf."
+        ],
+        "fearlessDire": [
+          "The wolf is immune to all DMG while the spirit blesses it.",
+          "Shattering the ward deals massive backlash DMG that scales with the damage absorbed. Pyro and Anemo DMG raise it even further."
+        ]
+      }
     }
   ],
   "difficulties": [

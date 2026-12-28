@@ -60,7 +60,7 @@ Each phase builds on the one before it. Phase 2 comes first so later phases buil
 | 12 | Version 1.7: code cleanup with `/simplify` (and a Ponytail trial), a text pass with the `humanizer` skill, Planner speed, showcase fixes, About and Features pages | 11 | **Done** (2026-12-25, released as v1.7.0) |
 | 1.7.1 | Fixes: stricter wish and Excel imports, safer name lookups, the Wishes links | 12 | **Done** (2026-12-25, released as v1.7.1) |
 | 1.7.2 | Package updates: Next.js 16.5.3, `firebase-tools` 16, Genshin 7.3 data from `genshin-db`, small fixes, unoptimized small icons | 1.7.1 | **Done** (2026-12-26, released as v1.7.2) |
-| 13 | Version 1.8 ("The Onslaught & Guide Update"): enemy icons without resizing, Excel reader limit + tests, small UI polish + Features card icons, local specialties by region, Stygian Onslaught on Endgame, quick website tutorial for new players | 1.7.2 | In progress (step 5 of 9 done) |
+| 13 | Version 1.8 ("The Onslaught & Guide Update"): enemy icons without resizing, Excel reader limit + tests, small UI polish + Features card icons, local specialties by region, Stygian Onslaught on Endgame, quick website tutorial for new players | 1.7.2 | In progress (step 6 of 9 done) |
 
 ---
 
@@ -235,13 +235,30 @@ Add hand-written season data under `src/data/genshin/stygian/<start day>.json` a
 
 Add Stygian Onslaught as the third choice in the `/genshin/endgame` `Segmented` switch beside Spiral Abyss and Imaginarium Theater, showing bosses, rules, roster readiness, and a clear "no season on file" state when no file covers today.
 
-- [ ] **Mockup built, user picks recorded, design critique run and fixes folded in, and user approves the whole mockup.**
-- [ ] Copy reviewed through Claude Sonnet 5.6 (Medium) with the `humanizer` skill.
-- [ ] View built in `src/components/EndgameViews.tsx` and `/genshin/endgame`; update the Endgame page intro line, the Endgame Features card, and the README line (all currently name only Abyss and Theater). Signed-out, no-upload, active-season, and no-season-on-file states verified on the emulators (light/dark, phone/tablet/desktop, reduced motion, zero console errors).
-- [ ] `docs/ARCHITECTURE.md` and E2E specs updated in this step (E2E not run unless asked).
-- [ ] Fresh reviewer passes against `docs/REVIEW_RUBRIC.md`.
-- [ ] `npm run lint`, `npx tsc --noEmit`, `npm test`, and `npm run build` pass.
-- [ ] **User checks the local test build and approves the commit.**
+**The user's picks (2026-12-27, before `.mockups/stygian-onslaught.html`):**
+
+- **1 Difficulties & rules: A.** Shared rules in the top `.frame` plus a compact Menacing / Fearless / Dire `.ledger` table comparing boss level and per-difficulty differences (stacked rows on phones).
+- **2 Boss cards: A.** Stacked full-width cards for Battlefields 1 to 3 (`#battlefield-1`..`#battlefield-3`), each with boss icon, name, suggested elements, and its element groups laid out in columns on desktop.
+- **3 Readiness summary: A.** Match Abyss's summary block in the top `.frame`: headline (`✓ 12 ready` or `N of 12 ready`), one jump-link row per battlefield with its ready count, and a `Few ready:` line for thin elements.
+- **4 Phone `Segmented` switch: A.** Full-width 3-column grid on phones (two-line centered labels), single-row `Segmented` switch on tablet and desktop.
+- **5 Boss mechanics: A.** Collapsible "Boss mechanics" toggle on each battlefield card (closed by default, opens to show Menacing mechanics and Fearless & Dire changes, verified against the user's in-game screenshots for all 3 bosses).
+
+**Critique (2026-12-27, Claude Sonnet 5.6 Medium):** folded in the five recommended fixes (clear `N of 4 ready` short-boss badges + shared-pool reason line, uncramped phone boss header, no-repeat reminder + same-elements note, reworded Boss 2 `why`, and Codex `.ledger` / `ElementGroup` / `Ticked` / centered phone `Segmented` / jump-link conventions).
+
+- [x] **Mockup built, user picks recorded, design critique run and fixes folded in, and user approves the whole mockup.** *(2026-12-27: `.mockups/stygian-onslaught.html` built and verified at 0 console errors; Claude Sonnet 5.6 Medium critique run and fixes folded in; verified boss mechanics added for all 3 bosses; user approved in chat: "the mockup does look good. i approve".)*
+- [x] Copy reviewed through Claude Sonnet 5.6 (Medium) with the `humanizer` skill. *(2026-12-27: all new/updated copy across `/genshin/endgame`, `StygianView`, `2026-12-23.json`, `GenshinFeatures.tsx`, and `src/app/about/page.tsx` reviewed and tightened; fixed end date display to `fileDay(season.end)`.)*
+- [x] View built in `src/components/EndgameViews.tsx` and `/genshin/endgame`; update the Endgame page intro line, the Endgame Features card, and the README line (all currently name only Abyss and Theater). Signed-out, no-upload, active-season, and no-season-on-file states verified on the emulators (light/dark, phone/tablet/desktop, reduced motion, zero console errors). *(Checked 2026-12-27 on port 3200 emulators in Chrome: all 4 states × light/dark × 375/768/1280 px + reduced motion passed with 0 sideways overflow, 0 app console errors, and all 3 boss icons served directly from `/enemy-icons/*.webp`; README line 11 already says "Endgame modes" generically and line 48 already names Stygian Onslaught, updated to mention mechanics; About credit and `PRODUCT.md` updated too.)*
+- [x] `docs/ARCHITECTURE.md` and E2E specs updated in this step (E2E not run unless asked). *(Checked 2026-12-27: `docs/ARCHITECTURE.md` updated for `StygianView`, `EnemyIcon`, phone 3-column `Segmented`, and boss mechanics; `e2e/endgame.spec.ts` updated for Stygian active, no-season-on-file, and signed-in readiness; E2E not run.)*
+- [x] Fresh reviewer passes against `docs/REVIEW_RUBRIC.md`. *(2026-12-27, Claude Sonnet 5.6 Medium, 1 round: flagged 3 must-fixes (`NothingOnFile` Stygian end date, `PRODUCT.md`, and `ARCHITECTURE.md` About credit note) plus 6 minor suggestions; folded in all 3 must-fixes and minors 1, 2, 3, and 5.)*
+- [x] `npm run lint`, `npx tsc --noEmit`, `npm test`, and `npm run build` pass. *(Checked 2026-12-27 after review fixes.)*
+- [x] **User checks the local test build and approves the commit.** *(2026-12-27: "looks god. commit".)*
+
+**Playtest list for step 6 (test build, `localhost:3000`):**
+
+- [x] Open `/genshin/endgame` and switch to **Stygian Onslaught**. Check that Season 14 *Frostblade Clash*, the Menacing / Fearless / Dire table, your 12-character readiness summary, and all three bosses look right in light and dark mode. *(User, 2026-12-27: good.)*
+- [x] Click **Show boss mechanics** on any battlefield card and verify the Menacing and Fearless & Dire bullets read clearly. *(User, 2026-12-27: good.)*
+- [x] Narrow the window to phone width (~375 px) and confirm the 3-mode switch (`Spiral Abyss` / `Imaginarium Theater` / `Stygian Onslaught`), the stacked difficulty list, and the boss cards line up with no sideways scroll. *(User, 2026-12-27: good.)*
+- [x] Check `/features` (Endgame modes card) and `/about#credits` (Genshin Impact Wiki credit) to confirm the updated wording reads naturally. *(User, 2026-12-27: good.)*
 
 ### Step 7: Quick website tutorial for new players
 

@@ -54,7 +54,7 @@ const CREDITS: { title: string; items: Credit[] }[] = [
       },
       {
         who: [["Genshin Impact Wiki", "https://genshin-impact.fandom.com/"], " on Fandom"],
-        what: ["Character portraits, an enemy icon, the Spiral Abyss and Imaginarium Theater facts behind Endgame modes, and the banner pages that settled disagreements in the banner list."],
+        what: ["Character portraits, an enemy icon, the facts behind Endgame modes (Spiral Abyss, Imaginarium Theater and Stygian Onslaught), and the banner pages that settled disagreements in the banner list."],
       },
       {
         who: [["HoYoWiki", "https://wiki.hoyolab.com/"], " and ", ["HoYoLAB", "https://www.hoyolab.com/"]],

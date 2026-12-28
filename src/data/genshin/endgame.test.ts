@@ -171,6 +171,13 @@ test("stygian: three bosses with real suited elements and the top three difficul
       assert.ok(b.elements.length > 0, `${tag}: no suited elements`);
       assert.equal(new Set(b.elements).size, b.elements.length, `${tag}: an element twice`);
       for (const el of b.elements) assert.ok(ELEMENTS.has(el), `${tag}: "${el}" isn't an element`);
+      if (b.mechanics) {
+        assert.ok(b.mechanics.menacing.length > 0 && b.mechanics.menacing.every((m) => m.trim()), `${tag}: menacing mechanics`);
+        assert.ok(
+          b.mechanics.fearlessDire.length > 0 && b.mechanics.fearlessDire.every((m) => m.trim()),
+          `${tag}: fearlessDire mechanics`,
+        );
+      }
     }
     assert.deepEqual(
       s.difficulties.map((d) => d.name),

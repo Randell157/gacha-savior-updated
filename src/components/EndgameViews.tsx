@@ -1,12 +1,16 @@
 "use client";
 
-import { Fragment } from "react";
-import { CharacterTile, ElementChip, ElementGroup, fileDay, Label, NothingOnFile, Waves } from "@/components/EndgameParts";
+import { Fragment, useState } from "react";
+import { CharacterTile, ElementChip, ElementGroup, EnemyIcon, fileDay, Label, NothingOnFile, Waves } from "@/components/EndgameParts";
 import {
   ABYSS_HALVES,
   ABYSS_READY_LEVEL,
   ABYSS_TEAM_SIZE,
   abyssReadiness,
+  STYGIAN_READY_LEVEL,
+  STYGIAN_TEAM_SIZE,
+  stygianReadiness,
+  stygianThinSpots,
   THEATER_READY_LEVEL,
   theaterReadiness,
   thinSpots,
@@ -15,6 +19,12 @@ import {
   type AbyssFloorReadiness,
   type AbyssHalfName,
   type EndgameCharacter,
+  type StygianBoss,
+  type StygianBossReadiness,
+  type StygianDifficulty,
+  type StygianReadiness,
+  type StygianSeason,
+  type StygianThinSpot,
   type TheaterSeason,
 } from "@/lib/genshin/endgame";
 import { itemKey } from "@/lib/genshin/itemKey";
@@ -435,5 +445,319 @@ function SeasonTile({ characterKey, owned, no }: { characterKey: string; owned: 
       tag={owned === null ? undefined : owned ? "Yours" : no}
       tagGold={owned === true}
     />
+  );
+}
+
+/** "4:00" from "2027-01-26 04:00:00". */
+function clockTime(time: string): string {
+  const [h, m] = time.slice(11, 16).split(":");
+  return `${Number(h)}:${m}`;
+}
+
+/** Pulls out rules shared by every difficulty so the ledger table shows only what changes per tier. */
+function splitDifficultyRules(difficulties: StygianDifficulty[]) {
+  const first = difficulties[0]?.rules ?? [];
+  const shared = first.filter((rule) => difficulties.every((d) => d.rules.includes(rule)));
+  const sharedSet = new Set(shared);
+  return {
+    shared,
+    perDifficulty: difficulties.map((d) => ({
+      ...d,
+      uniqueRules: d.rules.filter((r) => !sharedSet.has(r)),
+    })),
+  };
+}
+
+/** Explains the 12-place readiness summary, naming short battlefields or shared-pool limits. */
+function stygianSummaryReason(r: StygianReadiness): string {
+  if (r.twelveReady) return `${r.readyCount} ready characters to choose from.`;
+  const short = r.bosses.filter((b) => b.characters.ready.length < STYGIAN_TEAM_SIZE).map((b) => b.battlefield);
+  if (short.length === 0) {
+    return `Each character can fight only once, so your ${r.readyCount} ready characters fill just ${r.placeable} of 12 places.`;
+  }
+  if (short.length === r.bosses.length) {
+    return `Each battlefield has fewer than ${STYGIAN_TEAM_SIZE} ready.`;
+  }
+  const shortText =
+    short.length === 1
+      ? `Battlefield ${short[0]} has fewer than ${STYGIAN_TEAM_SIZE} ready`
+      : `Battlefields ${short[0]} and ${short[1]} have fewer than ${STYGIAN_TEAM_SIZE} ready`;
+  const cappedSum = r.bosses.reduce((n, b) => n + Math.min(b.characters.ready.length, STYGIAN_TEAM_SIZE), 0);
+  if (r.placeable < cappedSum) {
+    return `${shortText}, and some characters suit more than one boss (${r.readyCount} ready in total).`;
+  }
+  return `${shortText}.`;
+}
+
+/** Groups thin spots by element so repeated elements read "1 Anemo (Battlefields 1, 2, 3)". */
+function formatStygianThinSpots(spots: StygianThinSpot[]): string {
+  const grouped = new Map<string, { ready: number; battlefields: number[] }>();
+  for (const s of spots) {
+    const entry = grouped.get(s.element);
+    if (entry) entry.battlefields.push(s.battlefield);
+    else grouped.set(s.element, { ready: s.ready, battlefields: [s.battlefield] });
+  }
+  return [...grouped.entries()]
+    .map(([el, { ready, battlefields }]) => {
+      const bf = battlefields.length === 1 ? `Battlefield ${battlefields[0]}` : `Battlefields ${battlefields.join(", ")}`;
+      return `${ready} ${el} (${bf})`;
+    })
+    .join(", ");
+}
+
+/** Returns the earlier battlefield number when two bosses share the exact same suggested elements. */
+function sameElementsAs(bosses: StygianBoss[], index: number): number | null {
+  const sig = [...bosses[index].elements].sort().join("|");
+  for (let i = 0; i < index; i++) {
+    if ([...bosses[i].elements].sort().join("|") === sig) return bosses[i].battlefield;
+  }
+  return null;
+}
+
+export function StygianView({
+  season,
+  last,
+  characters,
+  uploadedAt,
+}: {
+  season: StygianSeason | undefined;
+  last: StygianSeason | undefined;
+  characters: EndgameCharacter[] | null;
+  uploadedAt: Date | null;
+}) {
+  if (!season) return <NothingOnFile title="Stygian Onslaught" what="Stygian Onslaught season" last={last} endDayBefore={false} />;
+  const r = characters ? stygianReadiness(season, characters) : null;
+  const thin = r ? stygianThinSpots(season, r) : [];
+  const { shared, perDifficulty } = splitDifficultyRules(season.difficulties);
+
+  return (
+    <>
+      <section className="frame" aria-labelledby="stygian-title">
+        <h2 id="stygian-title" className="font-display text-xl font-semibold tracking-[0.02em]">
+          Stygian Onslaught · Season {season.season}: {season.name}
+        </h2>
+        <p className="text-sm text-ink-2">
+          {fileDay(season.start)} to {fileDay(season.end)} · ends at {clockTime(season.end)} server time
+        </p>
+        <div className={cn("mt-4 grid gap-6", r && "md:grid-cols-[1.35fr_1fr]")}>
+          <div>
+            <Label className="mb-1.5">Menacing, Fearless and Dire</Label>
+            {shared.length > 0 && (
+              <ul className="mb-3 list-disc space-y-1 pl-4 text-sm text-ink-2">
+                {shared.map((rule) => (
+                  <li key={rule}>{rule}</li>
+                ))}
+              </ul>
+            )}
+            <table className="ledger hidden w-full sm:table">
+              <caption className="sr-only">Stygian Onslaught difficulties and rules</caption>
+              <thead>
+                <tr>
+                  <th scope="col">Difficulty</th>
+                  <th scope="col">Boss Lv</th>
+                  <th scope="col">What changes</th>
+                </tr>
+              </thead>
+              <tbody>
+                {perDifficulty.map((d) => (
+                  <tr key={d.name} className="align-top">
+                    <th scope="row" className="whitespace-nowrap font-bold text-foreground">
+                      {d.name}
+                    </th>
+                    <td className="whitespace-nowrap text-foreground">Lv {d.level}</td>
+                    <td className="text-ink-2">{d.uniqueRules.length ? d.uniqueRules.join(" ") : "Same rules."}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+            <ul className="divide-y divide-line/45 sm:hidden">
+              {perDifficulty.map((d) => (
+                <li key={d.name} className="py-2 first:pt-0 last:pb-0">
+                  <h4 className="flex items-baseline justify-between text-sm font-bold text-foreground">
+                    <span>{d.name}</span>
+                    <span className="tabular-nums">Lv {d.level}</span>
+                  </h4>
+                  <p className="mt-0.5 text-[13px] text-ink-2">{d.uniqueRules.length ? d.uniqueRules.join(" ") : "Same rules."}</p>
+                </li>
+              ))}
+            </ul>
+          </div>
+          {r && (
+            <div>
+              <Label className="mb-1.5">Your characters</Label>
+              <div className="mb-1.5 flex items-baseline justify-between gap-3 border-b border-gold pb-2 text-sm">
+                <span className="text-ink-2">Three teams of 4, no repeats</span>
+                {r.twelveReady ? (
+                  <Ticked>12 ready</Ticked>
+                ) : (
+                  <span className="font-extrabold tabular-nums text-foreground">{r.placeable} of 12 ready</span>
+                )}
+              </div>
+              <p className="mb-2 text-pretty text-xs text-ink-2">{stygianSummaryReason(r)}</p>
+              <ul className="divide-y divide-line/45">
+                {season.bosses.map((b, i) => {
+                  const count = r.bosses[i]?.characters.ready.length ?? 0;
+                  return (
+                    <li key={b.battlefield} className="flex items-baseline justify-between gap-3 py-1.5 text-sm">
+                      <a
+                        href={`#battlefield-${b.battlefield}`}
+                        className="inline-flex min-h-6 items-center underline decoration-line underline-offset-[3px] hover:text-gold"
+                      >
+                        Battlefield {b.battlefield} · {b.name}
+                      </a>
+                      {count >= STYGIAN_TEAM_SIZE ? (
+                        <span className="shrink-0 text-[13px] tabular-nums">
+                          <Ticked>{count} ready</Ticked>
+                        </span>
+                      ) : (
+                        <span className="shrink-0 text-[13px] font-extrabold tabular-nums text-foreground">
+                          {count} of {STYGIAN_TEAM_SIZE} ready
+                        </span>
+                      )}
+                    </li>
+                  );
+                })}
+              </ul>
+              {thin.length > 0 && (
+                <p className="mt-2 text-pretty text-xs text-ink-2">
+                  <span className="font-bold text-foreground">Few ready:</span> {formatStygianThinSpots(thin)}
+                </p>
+              )}
+            </div>
+          )}
+        </div>
+        <p className="mt-3 text-xs text-muted-foreground">
+          Bosses, levels and rules come from the game, written up by Gacha Savior. The suggested elements are our own picks.
+          {r && ` Ready means level ${STYGIAN_READY_LEVEL} or higher; talents and artifacts aren't checked.`}
+        </p>
+        <SourceLine uploadedAt={r ? uploadedAt : null} />
+      </section>
+
+      <section className="mt-6" aria-labelledby="battlefields-title">
+        <h2 id="battlefields-title" className="section-title">
+          Battlefields
+        </h2>
+        <p className="mb-3.5 mt-1 text-[13px] text-ink-2">Each character can fight only one of these bosses.</p>
+        <div className="space-y-4">
+          {season.bosses.map((boss, i) => (
+            <StygianBossCard
+              key={boss.battlefield}
+              boss={boss}
+              sameAs={sameElementsAs(season.bosses, i)}
+              readiness={r?.bosses[i] ?? null}
+            />
+          ))}
+        </div>
+      </section>
+    </>
+  );
+}
+
+function StygianBossCard({
+  boss,
+  sameAs,
+  readiness,
+}: {
+  boss: StygianBoss;
+  sameAs: number | null;
+  readiness: StygianBossReadiness | null;
+}) {
+  const [showMechanics, setShowMechanics] = useState(false);
+  const readyCount = readiness?.characters.ready.length ?? 0;
+
+  return (
+    <article
+      id={`battlefield-${boss.battlefield}`}
+      aria-labelledby={`battlefield-${boss.battlefield}-title`}
+      className="scroll-mt-24 border border-line bg-card p-4 sm:px-5"
+    >
+      <div className="flex items-center gap-3">
+        <EnemyIcon name={boss.name} size={44} />
+        <div className="min-w-0 flex-1">
+          <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
+            <div className="min-w-0">
+              <p className="text-[11px] font-bold uppercase tracking-[0.07em] text-muted-foreground">
+                Battlefield {boss.battlefield}
+              </p>
+              <h3
+                id={`battlefield-${boss.battlefield}-title`}
+                className="text-balance font-display text-base font-semibold tracking-[0.02em] text-foreground"
+              >
+                {boss.name}
+              </h3>
+            </div>
+            {readiness &&
+              (readyCount >= STYGIAN_TEAM_SIZE ? (
+                <span className="shrink-0 text-[13px] tabular-nums">
+                  <Ticked>{readyCount} ready</Ticked>
+                </span>
+              ) : (
+                <span className="shrink-0 text-[13px] font-extrabold tabular-nums text-foreground">
+                  {readyCount} of {STYGIAN_TEAM_SIZE} ready
+                </span>
+              ))}
+          </div>
+        </div>
+      </div>
+
+      <div className="mt-2.5 flex flex-wrap items-center gap-1.5">
+        <Label as="span">Suggested</Label>
+        {boss.elements.map((e) => (
+          <ElementChip key={e} element={e} />
+        ))}
+      </div>
+      <p className="mt-1.5 text-pretty text-xs text-muted-foreground">
+        {boss.why} Our pick, not the game&apos;s.{sameAs !== null && ` Same elements as Battlefield ${sameAs}.`}
+      </p>
+
+      {boss.mechanics && (
+        <div className="mt-2">
+          <button
+            type="button"
+            aria-expanded={showMechanics}
+            onClick={() => setShowMechanics((v) => !v)}
+            className="inline-flex min-h-6 items-center text-[13px] font-bold text-gold underline underline-offset-2"
+          >
+            {showMechanics ? "Hide boss mechanics" : "Show boss mechanics"}
+            <span className="sr-only"> for {boss.name}</span>
+          </button>
+          {showMechanics && (
+            <div className="mt-2 space-y-2 border border-line/60 bg-background p-3 text-[13px] text-ink-2">
+              <div>
+                <h4 className="mb-1 text-xs font-bold uppercase tracking-[0.06em] text-foreground">Menacing</h4>
+                <ul className="list-disc space-y-1 pl-4">
+                  {boss.mechanics.menacing.map((line) => (
+                    <li key={line}>{line}</li>
+                  ))}
+                </ul>
+              </div>
+              <div>
+                <h4 className="mb-1 text-xs font-bold uppercase tracking-[0.06em] text-foreground">Fearless and Dire changes</h4>
+                <ul className="list-disc space-y-1 pl-4">
+                  {boss.mechanics.fearlessDire.map((line) => (
+                    <li key={line}>{line}</li>
+                  ))}
+                </ul>
+              </div>
+            </div>
+          )}
+        </div>
+      )}
+
+      {readiness && (
+        <div className="mt-3.5 grid gap-4 border-t border-line/45 pt-3.5 sm:grid-cols-2 lg:grid-cols-3">
+          {boss.elements.map((e) => (
+            <ElementGroup
+              key={e}
+              element={e}
+              label={e}
+              ready={readiness.characters.ready.filter((c) => c.element === e)}
+              notReady={readiness.characters.notReady.filter((c) => c.element === e)}
+              level={STYGIAN_READY_LEVEL}
+            />
+          ))}
+        </div>
+      )}
+    </article>
   );
 }

@@ -38,19 +38,31 @@ export function Label({ as: Tag = "h3", children, className }: { as?: "h3" | "h4
   return <Tag className={cn("text-xs font-bold uppercase tracking-[0.07em] text-muted-foreground", className)}>{children}</Tag>;
 }
 
-/** One enemy: its icon (or a diamond when the site has none) and name, with a count above one. */
-function EnemyLine({ enemy }: { enemy: Enemy }) {
-  const id = itemKey(enemy.name);
+/** An enemy icon box (or a diamond when the site has none); skips `/_next/image` via `isSmallIcon`. */
+export function EnemyIcon({ name, size = 34 }: { name: string; size?: 34 | 44 }) {
+  const id = itemKey(name);
   const src = `/enemy-icons/${id}.webp`;
   return (
+    <span
+      className={cn(
+        "relative shrink-0 overflow-hidden border border-line bg-art",
+        size === 44 ? "h-[44px] w-[44px] rounded-br-[10px]" : "h-[34px] w-[34px] rounded-br-[6px]"
+      )}
+    >
+      {ICONS.has(id) ? (
+        <Image src={src} alt="" fill sizes={`${size}px`} unoptimized={isSmallIcon(src)} className="object-contain" />
+      ) : (
+        <span aria-hidden="true" className="ornament diamond absolute left-[calc(50%-3.5px)] top-[calc(50%-3.5px)]" />
+      )}
+    </span>
+  );
+}
+
+/** One enemy: its icon (or a diamond when the site has none) and name, with a count above one. */
+function EnemyLine({ enemy }: { enemy: Enemy }) {
+  return (
     <li className="flex items-center gap-2 py-0.5">
-      <span className="relative h-[34px] w-[34px] shrink-0 overflow-hidden rounded-br-[6px] border border-line bg-art">
-        {ICONS.has(id) ? (
-          <Image src={src} alt="" fill sizes="34px" unoptimized={isSmallIcon(src)} className="object-contain" />
-        ) : (
-          <span aria-hidden="true" className="ornament diamond absolute left-[calc(50%-3.5px)] top-[calc(50%-3.5px)]" />
-        )}
-      </span>
+      <EnemyIcon name={enemy.name} />
       <span className="text-foreground">{enemy.name}</span>
       {enemy.count > 1 && <span className="font-bold text-muted-foreground">×{enemy.count}</span>}
     </li>
@@ -210,13 +222,24 @@ export function ElementGroup({
 }
 
 /** When no file covers today: the last one's dates, never shown as current. */
-export function NothingOnFile({ title, what, last }: { title: string; what: string; last?: { start: string; end: string } }) {
+export function NothingOnFile({
+  title,
+  what,
+  last,
+  endDayBefore = true,
+}: {
+  title: string;
+  what: string;
+  last?: { start: string; end: string };
+  /** Subtract one day from `last.end` (true for Abyss/Theater 04:00 resets; false for Stygian's displayed end day) */
+  endDayBefore?: boolean;
+}) {
   return (
     <section className="frame">
       <h2 className="font-display text-xl font-semibold tracking-[0.02em]">{title}</h2>
       <p className="mt-3 text-pretty border border-dashed border-input p-4 text-sm text-ink-2">
         <span className="font-bold text-foreground">We haven&apos;t added the current {what} yet.</span>
-        {last && ` The last one ran ${fileDay(last.start)} to ${fileDay(last.end, true)}.`} A new one is added soon after it opens, so check
+        {last && ` The last one ran ${fileDay(last.start)} to ${fileDay(last.end, endDayBefore)}.`} A new one is added soon after it opens, so check
         back in a day or two.
       </p>
     </section>

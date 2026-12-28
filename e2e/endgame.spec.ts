@@ -1,12 +1,13 @@
 import { expect, test } from "@playwright/test";
 import { createUser, logIn, uploadSample } from "./helpers";
 
-// The Endgame tab (Phase 11 step 5). The page shows the cycle and season that
-// cover today, so each test fixes the page's clock inside the first files
-// (Abyss 2026-12-16 to 2027-01-16, Theater season 30 2026-12-01 to 2027-01-01).
+// The Endgame tab (Phase 11 step 5; Stygian Onslaught added in Phase 13 step 6).
+// The page shows the cycle and seasons that cover today, so each test fixes the
+// page's clock inside the first files (Abyss 2026-12-16 to 2027-01-16, Theater
+// season 30 2026-12-01 to 2027-01-01, Stygian season 14 2026-12-23 to 2027-01-26).
 // The counts are the Inventory Kamera sample's, worked out with the helpers in
 // `src/lib/genshin/endgame.ts` (the Traveler, with no element picked, is left out).
-const COVERED = new Date("2026-12-20T12:00:00Z");
+const COVERED = new Date("2026-12-27T12:00:00Z");
 
 test.describe("signed out", () => {
   test("the Abyss and Theater facts show with the log-in banner, and the switch is remembered", async ({ page }) => {
@@ -34,6 +35,18 @@ test.describe("signed out", () => {
 
     await page.reload();
     await expect(show.getByRole("button", { name: "Imaginarium Theater" })).toHaveAttribute("aria-pressed", "true");
+
+    await show.getByRole("button", { name: "Stygian Onslaught" }).click();
+    await expect(main.getByRole("heading", { name: "Stygian Onslaught · Season 14: Frostblade Clash" })).toBeVisible();
+    await expect(main.getByText("Dec 23, 2026 to Jan 26, 2027")).toBeVisible();
+    await expect(main.getByRole("heading", { name: "Chimeric Shellspinner", level: 3 })).toBeVisible();
+    await expect(main.getByRole("heading", { name: "Guardian Blade of Drifting Snow", level: 3 })).toBeVisible();
+    await expect(main.getByRole("heading", { name: "Battle-Hardened Glacial Wolf", level: 3 })).toBeVisible();
+    await expect(main.getByRole("heading", { name: "Your characters" })).toHaveCount(0);
+    const mechToggle = main.locator("#battlefield-1").getByRole("button", { name: "Show boss mechanics" });
+    await mechToggle.click();
+    await expect(main.locator("#battlefield-1").getByRole("button", { name: "Hide boss mechanics" })).toHaveAttribute("aria-expanded", "true");
+    await expect(main.locator("#battlefield-1").getByRole("heading", { name: "Menacing", level: 4 })).toBeVisible();
   });
 
   test("with no file covering today, each view says so instead of showing the last one", async ({ page }) => {
@@ -46,6 +59,9 @@ test.describe("signed out", () => {
     await page.getByRole("group", { name: "Show" }).getByRole("button", { name: "Imaginarium Theater" }).click();
     await expect(main.getByText("We haven't added the current Imaginarium Theater season yet.")).toBeVisible();
     await expect(main.getByText(/The last one ran Dec 1, 2026 to Dec 31, 2026\./)).toBeVisible();
+    await page.getByRole("group", { name: "Show" }).getByRole("button", { name: "Stygian Onslaught" }).click();
+    await expect(main.getByText("We haven't added the current Stygian Onslaught season yet.")).toBeVisible();
+    await expect(main.getByText(/The last one ran Dec 23, 2026 to Jan 26, 2027\./)).toBeVisible();
   });
 });
 
@@ -91,5 +107,12 @@ test.describe("signed in", () => {
     await expect(main.getByText(/with 31 of your cast at level 70 or higher/)).toBeVisible();
     await expect(main.getByText("31 ready", { exact: true })).toBeVisible();
     await expect(main.getByRole("heading", { name: "Your cast", level: 2 })).toBeVisible();
+
+    // Stygian Onslaught: sample has 12 ready across the 3 battlefields.
+    await page.getByRole("group", { name: "Show" }).getByRole("button", { name: "Stygian Onslaught" }).click();
+    await expect(main.getByText("Three teams of 4, no repeats")).toBeVisible();
+    await expect(main.getByText(/^✓ 12 ready$/)).toBeVisible();
+    await expect(main.getByRole("heading", { name: "Battlefields", level: 2 })).toBeVisible();
+    await expect(main.locator("#battlefield-1")).toBeVisible();
   });
 });

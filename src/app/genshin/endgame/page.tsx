@@ -3,7 +3,7 @@
 import { useMemo } from "react";
 import Link from "next/link";
 import { Info } from "lucide-react";
-import { AbyssView, TheaterView } from "@/components/EndgameViews";
+import { AbyssView, StygianView, TheaterView } from "@/components/EndgameViews";
 import GenshinShell from "@/components/GenshinShell";
 import RequireAuth from "@/components/RequireAuth";
 import Segmented from "@/components/Segmented";
@@ -15,14 +15,15 @@ import { useRememberedState } from "@/hooks/useRememberedState";
 import { useWishData } from "@/hooks/useWishData";
 import { getCharacterDetails, isTraveler } from "@/lib/genshin/characterDetails";
 import { coveringNow, serverClock, type EndgameCharacter } from "@/lib/genshin/endgame";
-import { ABYSS_CYCLES, THEATER_SEASONS } from "@/lib/genshin/endgameData";
+import { ABYSS_CYCLES, STYGIAN_SEASONS, THEATER_SEASONS } from "@/lib/genshin/endgameData";
 import { serverOffsetOf } from "@/lib/genshin/wishes";
 
-// The Endgame modes tab (Phase 11 step 5): this cycle's Spiral Abyss and this
-// season's Imaginarium Theater from the hand-written files, and the player's
-// characters against them. Signed out, or with no upload, the facts still show.
+// The Endgame modes tab (Phase 11 step 5; Stygian Onslaught added in Phase 13
+// step 6): this cycle's Spiral Abyss, this season's Imaginarium Theater and
+// Stygian Onslaught from the hand-written files, and the player's characters
+// against them. Signed out, or with no upload, the facts still show.
 
-type EndgameView = "abyss" | "theater";
+type EndgameView = "abyss" | "theater" | "stygian";
 
 export default function EndgamePage() {
   return (
@@ -43,11 +44,12 @@ function Endgame({ signedIn }: { signedIn: boolean }) {
   const now = useNow();
   const [view, setView] = useRememberedState<EndgameView>("endgame:view", "abyss");
 
-  // Both modes reset at 04:00 on the account's server; the saved wish history's UID says which server, else the viewer's clock.
+  // Abyss and Theater reset at 04:00 on the account's server (Stygian uses its own server times); the saved wish history's UID says which server, else the viewer's clock.
   const offset = signedIn ? serverOffsetOf(wishes?.gameUid) : null;
   const clock = serverClock(now, offset);
   const cycle = coveringNow(ABYSS_CYCLES, now, offset);
   const season = coveringNow(THEATER_SEASONS, now, offset);
+  const stygian = coveringNow(STYGIAN_SEASONS, now, offset);
 
   const characters = useMemo<EndgameCharacter[] | null>(
     () =>
@@ -63,7 +65,9 @@ function Endgame({ signedIn }: { signedIn: boolean }) {
 
   return (
     <GenshinShell title="Endgame modes" panel="ground">
-      <p className="-mt-2 mb-5 text-sm text-ink-2">The current Spiral Abyss and Imaginarium Theater, and which of your characters are ready.</p>
+      <p className="-mt-2 mb-5 text-sm text-ink-2">
+        The current Spiral Abyss, Imaginarium Theater and Stygian Onslaught, and which of your characters are ready.
+      </p>
       {!signedIn ? (
         <SignedOutBanner>Log in and upload your export to see which of your characters are ready.</SignedOutBanner>
       ) : (
@@ -81,18 +85,21 @@ function Endgame({ signedIn }: { signedIn: boolean }) {
       )}
       <Segmented
         label="Show"
-        className="mb-5"
+        className="mb-5 max-sm:grid max-sm:w-full max-sm:grid-cols-3 max-sm:[&>button]:min-h-11 max-sm:[&>button]:justify-center max-sm:[&>button]:px-1.5 max-sm:[&>button]:text-center max-sm:[&>button]:text-[13px] max-sm:[&>button]:leading-tight"
         value={view}
         onChange={setView}
         options={[
           { value: "abyss", label: "Spiral Abyss" },
           { value: "theater", label: "Imaginarium Theater" },
+          { value: "stygian", label: "Stygian Onslaught" },
         ]}
       />
       {view === "abyss" ? (
         <AbyssView cycle={cycle} last={lastStarted(ABYSS_CYCLES, clock)} characters={characters} uploadedAt={lastUploadedAt} />
-      ) : (
+      ) : view === "theater" ? (
         <TheaterView season={season} last={lastStarted(THEATER_SEASONS, clock)} characters={characters} uploadedAt={lastUploadedAt} />
+      ) : (
+        <StygianView season={stygian} last={lastStarted(STYGIAN_SEASONS, clock)} characters={characters} uploadedAt={lastUploadedAt} />
       )}
     </GenshinShell>
   );
