@@ -32,6 +32,39 @@ test.describe("signed out", () => {
     await expect(credits.getByRole("link", { name: "README on GitHub" })).toHaveAttribute("href", /#credits$/);
   });
 
+  test("Privacy, Terms, Create account links, robots.txt and sitemap work", async ({ page, request }) => {
+    await page.goto("/contact");
+    const footer = page.getByRole("navigation", { name: "Footer" });
+    await footer.getByRole("link", { name: "Privacy" }).click();
+    await expect(page).toHaveURL(/\/privacy$/);
+    await expect(page).toHaveTitle("Privacy Policy · Gacha Savior");
+    await expect(page.getByRole("heading", { level: 1, name: "Privacy Policy" })).toBeVisible();
+    await expect(page.getByText("gs_signed_in")).toBeVisible();
+
+    await footer.getByRole("link", { name: "Terms" }).click();
+    await expect(page).toHaveURL(/\/terms$/);
+    await expect(page).toHaveTitle("Terms · Gacha Savior");
+    await expect(page.getByRole("heading", { level: 1, name: "Terms" })).toBeVisible();
+
+    await page.goto("/create-account");
+    const main = page.getByRole("main");
+    await expect(main.getByRole("link", { name: /Terms/ })).toHaveAttribute("target", "_blank");
+    await expect(main.getByRole("link", { name: /Privacy Policy/ })).toHaveAttribute("target", "_blank");
+
+    const robots = await request.get("/robots.txt");
+    expect(robots.ok()).toBe(true);
+    const robotsText = await robots.text();
+    expect(robotsText).toContain("Sitemap:");
+    expect(robotsText).not.toContain("Disallow: /u/");
+
+    const sitemap = await request.get("/sitemap.xml");
+    expect(sitemap.ok()).toBe(true);
+    const sitemapText = await sitemap.text();
+    expect(sitemapText).toContain("/privacy");
+    expect(sitemapText).toContain("/terms");
+    expect(sitemapText).not.toContain("/offline");
+  });
+
   test("the home page hero leads to the sample account", async ({ page }) => {
     await page.goto("/");
     await page.getByRole("link", { name: "Try the sample account" }).click();

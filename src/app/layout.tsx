@@ -9,6 +9,7 @@ import { OfflineAnnouncer } from "@/components/OfflineBanner";
 import OfflineErrorBoundary from "@/components/OfflineErrorBoundary";
 import ServiceWorker from "@/components/ServiceWorker";
 import { Cinzel, Marcellus, Nunito_Sans, Oswald } from "next/font/google";
+import { SITE_URL } from "@/lib/siteUrl";
 import "./globals.css";
 
 // The Codex fonts (docs/DESIGN_SYSTEM.md): Cinzel for headings, Nunito Sans for everything else.
@@ -20,11 +21,22 @@ const sans = Nunito_Sans({ subsets: ["latin"], variable: "--font-sans" });
 const hsr = Marcellus({ subsets: ["latin"], weight: "400", variable: "--font-hsr", preload: false });
 const zzz = Oswald({ subsets: ["latin"], weight: ["500", "600"], variable: "--font-zzz", preload: false });
 
+const HOME_DESCRIPTION =
+  "Track your Genshin Impact account: characters, weapons, artifacts and wish history. Plan materials and check if you're ready for endgame.";
+
 export const metadata: Metadata = {
+  metadataBase: new URL(SITE_URL),
   // Pages are client components, so each route's title comes from a small
   // layout.tsx next to its page.tsx.
   title: { default: "Gacha Savior", template: "%s · Gacha Savior" },
-  description: "Track and organize your gacha game accounts.",
+  description: HOME_DESCRIPTION,
+  openGraph: {
+    type: "website",
+    siteName: "Gacha Savior",
+  },
+  twitter: {
+    card: "summary_large_image",
+  },
   appleWebApp: {
     capable: true,
     title: "Gacha Savior",

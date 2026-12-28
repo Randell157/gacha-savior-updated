@@ -144,6 +144,29 @@ export default function CreateAccountPage() {
             {isLoading && !lock.offline ? "Creating account…" : "Create account"}
           </Button>
           <OfflineNote lock={lock} className="!mt-3" />
+          <p className="!mt-3 text-center text-xs leading-relaxed text-muted-foreground">
+            By creating an account, you agree to the{" "}
+            <Link
+              href="/terms"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="font-semibold text-gold underline underline-offset-2"
+            >
+              Terms
+              <span className="sr-only"> (opens in a new tab)</span>
+            </Link>{" "}
+            and{" "}
+            <Link
+              href="/privacy"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="whitespace-nowrap font-semibold text-gold underline underline-offset-2"
+            >
+              Privacy Policy
+              <span className="sr-only"> (opens in a new tab)</span>
+            </Link>
+            .
+          </p>
         </form>
         <p className="text-sm text-center text-ink-2 pt-6">
           Already have an account?{" "}
