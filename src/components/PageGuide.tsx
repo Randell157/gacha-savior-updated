@@ -1,0 +1,242 @@
+"use client";
+
+import { useRef, useState } from "react";
+import { HelpCircle } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { ExternalTextLink } from "@/components/ExporterLinks";
+import PageGuideArt, { type GuidePageId } from "@/components/PageGuideArt";
+import SteppedGuideDialog, { type SteppedGuideStep } from "@/components/SteppedGuideDialog";
+
+export type GuidePageState = "data" | "empty" | "signedOut";
+
+const PAGE_NAMES: Record<GuidePageId, string> = {
+  wishes: "Wishes",
+  planner: "Planner",
+  artifacts: "Artifacts",
+  endgame: "Endgame modes",
+};
+
+function buildSteps(page: GuidePageId, state: GuidePageState): SteppedGuideStep[] {
+  if (page === "wishes") {
+    const paimon = <ExternalTextLink href="https://paimon.moe">paimon.moe</ExternalTextLink>;
+    const uigf = <ExternalTextLink href="https://uigf.org/">UIGF</ExternalTextLink>;
+    return [
+      {
+        title: "Import your wish history",
+        art: <PageGuideArt page="wishes" step={0} />,
+        body:
+          state === "signedOut" ? (
+            <p>
+              This page shows a sample wish history while you&apos;re logged out. Log in to import your own from {paimon}{" "}
+              (.xlsx) or a {uigf} tool (.json). The game only shows six months of wishes, but the ones you import stay here.
+            </p>
+          ) : state === "empty" ? (
+            <p>
+              Export your wish history from {paimon} (.xlsx) or a {uigf} tool (.json). Then drop the file in the box or choose
+              it. The game only shows six months of wishes, but the ones you import stay here.
+            </p>
+          ) : (
+            <p>
+              Export your wish history from {paimon} (.xlsx) or a {uigf} tool (.json), then press{" "}
+              <b>Import a newer export</b>. The game only shows six months of wishes, but the ones you import stay here.
+            </p>
+          ),
+      },
+      {
+        title: "Switch views",
+        target: "wishes-views",
+        art: <PageGuideArt page="wishes" step={1} />,
+        body: (
+          <p>
+            <b>History</b> shows your pity, 50/50 record and wishes per month. <b>Banners</b> groups your wishes by banner.{" "}
+            <b>Pull savings</b> guesses how many wishes you&apos;ll have by a date you pick. Open{" "}
+            <b>How to use Pull savings</b> there to see the math. The <b>Year in review</b> button sums up a full year.
+          </p>
+        ),
+      },
+      {
+        title: "Update or back up",
+        art: <PageGuideArt page="wishes" step={2} />,
+        body:
+          state === "signedOut" ? (
+            <p>
+              Once you log in and import your wishes, you can import a newer file any time to add only new pulls, or press{" "}
+              <b>Download</b> to save a UIGF backup.
+            </p>
+          ) : state === "empty" ? (
+            <p>
+              After your first import, you can import a newer file any time with <b>Import a newer export</b>. It only adds new
+              wishes and keeps the old ones. Press <b>Download</b> to save a UIGF backup of your history.
+            </p>
+          ) : (
+            <p>
+              You can import a newer file any time with <b>Import a newer export</b>. It only adds new wishes and keeps the old
+              ones. Press <b>Download</b> to save a UIGF backup of your history.
+            </p>
+          ),
+      },
+    ];
+  }
+
+  if (page === "planner") {
+    return [
+      {
+        title: "Add characters or weapons",
+        target: "planner-add",
+        art: <PageGuideArt page="planner" step={0} />,
+        body:
+          state === "signedOut" ? (
+            <p>
+              Log in and upload an export on the Genshin overview first. Then press <b>Add a character</b> or{" "}
+              <b>Add a weapon</b> and set the level and talent goals you want.
+            </p>
+          ) : state === "empty" ? (
+            <p>
+              Upload an export on the Genshin overview first. Then press <b>Add a character</b> or <b>Add a weapon</b> and set
+              the level and talent goals you want.
+            </p>
+          ) : (
+            <p>
+              Press <b>Add a character</b> or <b>Add a weapon</b>. Then set the level and talent goals you want. The planner
+              checks them against the materials in your latest upload.
+            </p>
+          ),
+      },
+      {
+        title: "See what you're short on",
+        art: <PageGuideArt page="planner" step={1} />,
+        body: (
+          <p>
+            All plans that are on add up into one list. It shows what you own, what you can craft from lower tiers and what you
+            still need. <b>Farming today</b> shows which domains are open today.
+          </p>
+        ),
+      },
+      {
+        title: "Pause or change plans",
+        art: <PageGuideArt page="planner" step={2} />,
+        body: (
+          <p>
+            Switch a plan off to leave it out of the totals without deleting it. Press <b>Edit</b> to change its goals. After
+            you farm, upload a new export to update your counts.
+          </p>
+        ),
+      },
+    ];
+  }
+
+  if (page === "artifacts") {
+    return [
+      {
+        title: "Four ways to browse",
+        target: "artifacts-show",
+        art: <PageGuideArt page="artifacts" step={0} />,
+        body: (
+          <p>
+            <b>Equipped</b> groups pieces by character and lets you search by name. <b>All</b> and <b>Unequipped</b> let you
+            filter and sort every piece, or only the spares. <b>Cleanup</b> lists pieces you may not need.
+          </p>
+        ),
+      },
+      {
+        title: "Filter and read Crit Value",
+        art: <PageGuideArt page="artifacts" step={1} />,
+        body: (
+          <p>
+            Under <b>All</b> and <b>Unequipped</b>, filter by set, slot, main stat, lock status, rarity or score tier. Crit
+            Value (CV) is (2 × CRIT Rate) + CRIT DMG, counted from a piece&apos;s substats. It helps you find strong crit
+            pieces fast.
+          </p>
+        ),
+      },
+      {
+        title: "Clean up extras safely",
+        art: <PageGuideArt page="artifacts" step={2} />,
+        body: (
+          <p>
+            <b>Cleanup</b> lists unlocked pieces that are beaten by a better one, weak at +0, or 4★ or lower. Mark a piece{" "}
+            <b>Keep</b> and Cleanup leaves it out. Open <b>What the reasons mean</b> to see the full rules.
+          </p>
+        ),
+      },
+    ];
+  }
+
+  // Endgame
+  return [
+    {
+      title: "Pick a mode",
+      target: "endgame-mode",
+      art: <PageGuideArt page="endgame" step={0} />,
+      body: (
+        <p>
+          Switch between <b>Spiral Abyss</b>, <b>Imaginarium Theater</b> and <b>Stygian Onslaught</b> to see the current
+          rotation, bosses and rules.
+        </p>
+      ),
+    },
+    {
+      title: "Check who is ready",
+      art: <PageGuideArt page="endgame" step={1} />,
+      body: (
+        <p>
+          After you upload an export, each mode checks your characters&apos; levels and elements against what it asks for. You
+          can see who is ready and what you&apos;re missing.
+        </p>
+      ),
+    },
+    {
+      title: "Reset times and fresh data",
+      art: <PageGuideArt page="endgame" step={2} />,
+      body: (
+        <p>
+          Reset times follow your game server if your wish history shows which one it is. If not, they follow your device&apos;s
+          clock. After you level up characters, upload a new export to see who is ready now.
+        </p>
+      ),
+    },
+  ];
+}
+
+/**
+ * Quiet outline "Guide" button (44×44 icon-only `?` on phones, `? Guide` from
+ * `sm` up) plus the three-step page guide dialog (Phase 13 Step 8, picks 1A + 2A).
+ * Never auto-opens; focus returns to the button on close.
+ */
+export default function PageGuide({
+  page,
+  state,
+  canPoint = true,
+}: {
+  page: GuidePageId;
+  state: GuidePageState;
+  canPoint?: boolean;
+}) {
+  const [open, setOpen] = useState(false);
+  const buttonRef = useRef<HTMLButtonElement>(null);
+
+  return (
+    <>
+      <Button
+        ref={buttonRef}
+        type="button"
+        variant="outline"
+        size="sm"
+        aria-haspopup="dialog"
+        aria-label={`Guide: ${PAGE_NAMES[page]}`}
+        onClick={() => setOpen(true)}
+        className="min-h-11 min-w-11 px-0 sm:min-h-9 sm:min-w-0 sm:px-3"
+      >
+        <HelpCircle className="h-4 w-4 text-gold sm:mr-1.5" aria-hidden="true" />
+        <span className="max-sm:hidden">Guide</span>
+      </Button>
+      <SteppedGuideDialog
+        open={open}
+        onOpenChange={setOpen}
+        onCloseFocus={() => buttonRef.current?.focus()}
+        canPoint={canPoint}
+        steps={buildSteps(page, state)}
+      />
+    </>
+  );
+}

@@ -307,12 +307,46 @@ The user confirmed on 2026-12-27 that "everything looks good" covered these four
 
 ### Step 8: Page guides
 
-Added 2026-12-27 at the user's request, to follow Step 7: short guides for **Wishes, Planner, Artifacts and Endgame**. Nothing else is decided yet. Wishes already has an export help panel and Pull savings a "How to use", so ask what each guide adds before planning it.
+Added 2026-12-27 at the user's request, to follow Step 7: short 3-step guides for **Wishes, Planner, Artifacts and Endgame**, reusing the Quick guide's Codex stepped dialog (diamonds, Next/Back/Skip, focus on step title, tap-outside ignored, spotlight ring + curved arrow when the pointed-at control is visible on screen, simple theme-colored drawings as fallback).
 
-**Where things stand (2026-12-27).** Step 7 is committed on the local `phase-13` branch (`89c4402`, then `be33a20` for the arrows and drawings), not pushed. No servers are running. Decisions from that session: page guides come after Step 7 and inside 1.8; the Quick guide uses arrows on the overview and drawings elsewhere; guides may link out to tools like Inventory Kamera where that helps; Step 8 moves to a Gemini model.
+**Decisions (2026-12-27):**
 
-- [ ] Questions asked (content, where each guide opens, whether any opens by itself) and the answers and boxes written here.
-- [ ] **Mockup built, user picks recorded, design critique run and fixes folded in, and user approves the whole mockup.**
+- **Trigger:** a quiet **Guide** button at the end of the title row (`PageShell` `actions`) on all four pages, shown in every state (signed in, signed out, and no upload yet; falling back to drawings when pointed-at controls aren't on screen).
+- **Auto-open:** never. Players open a page guide only when they press **Guide**. No `localStorage` "seen" flag.
+- **Reuse:** extract a shared stepped guide dialog shell from `QuickGuide.tsx` so `QuickGuide` and the four page guides share the spotlight ring, curved arrow, focus management, keyboard/screen-reader behavior and diamonds.
+- **Existing inline help:** keep the Wishes export panel ("How do I export my wish history?"), Pull savings "How to use Pull savings" fold-out, and Artifacts Cleanup "What the reasons mean" fold-out as-is. Page guides cover the big picture and point to those fold-outs for details.
+- **Out of scope:** no guides on Overview, Characters, Weapons, Materials, or Timeline.
+- **Four 3-step outlines:**
+  - **Wishes:** (1) Import your history (paimon.moe `.xlsx` or UIGF `.json`, links to both; older pulls stay past 6 months) → (2) Switch views (points at History / Banners / Pull savings + mentions Year in review) → (3) Update or back up (re-importing adds only new pulls; Download saves a UIGF file).
+  - **Planner:** (1) Add a character or weapon (points at Add character / Add weapon; compares against your uploaded bag) → (2) See what you're short on (combined totals, crafting, and Farming today) → (3) Pause or tweak plans (toggle plans on/off without removing them, or edit targets).
+  - **Artifacts:** (1) Four ways to browse (points at Equipped / All / Unequipped / Cleanup) → (2) Filter and read Crit Value (set, slot, main stat, score tiers, lock status) → (3) Clean up extras safely (Cleanup spots fodder; Keep marks protect pieces; points to "What the reasons mean" for the rules).
+  - **Endgame:** (1) Pick a mode (points at Spiral Abyss / Imaginarium Theater / Stygian Onslaught) → (2) Check who is ready (matches your uploaded characters' levels and elements to the current rotation) → (3) Reset times and fresh data (uses your wish UID's server clock when known; re-upload after leveling characters).
+- **Mockup picks (2026-12-27, `.mockups/page-guides.html`):**
+  - **1 Guide button:** **A** (Outline button with `?` icon in `PageShell` `actions`).
+  - **2 Pointing:** **A** (One key spot per page points with an arrow when visible — Wishes views, Planner add buttons, Artifacts show row, Endgame mode row; other steps and hidden/disabled/tight states show fallback drawings).
+- **Critique (2026-12-27, Claude Sonnet 5.6 Medium):** the user took all 12 fixes (High 1–6 and Medium 7–12): signed-out Wishes shows `SampleWishes` with live switch and signed-out copy for steps 1 and 3; state-aware copy across signed out, no upload and with data; exact labels (**Add a character**, **Add a weapon**, **Import a newer export**, **Everything still needed**, **Year in review** in import bar, Artifacts **All**/**Unequipped** filter and sort while **Equipped** searches); 44 px phone tap targets (`min-h-11 sm:min-h-9` on Guide, `min-h-11 sm:min-h-10` on dialog buttons); 13 px SVG drawings with descriptive `aria-label`s, re-laid boxes, `bg-primary` active segments, and cleaned-up Planner/Endgame art; `aria-haspopup="dialog"` and focus return to Guide; tight `data-guide` targets (wrapping only Planner's two Add buttons and adding `data-guide` to `Segmented`); skip pointing on disabled controls (signed-out Artifacts, offline/`MAX_PLANS` Planner). The user also chose:
+  - **Phone title row:** icon-only 44×44 `?` button below `sm` (labeled "Guide" for screen readers).
+  - **Visible enabled controls:** point at any visible, enabled control (including Endgame signed out and Wishes `SampleWishes`), falling back to drawings when hidden, disabled, or short on room.
+  - **Last button:** stay **Done** in every state.
+
+- [x] Questions asked (content, where each guide opens, whether any opens by itself, scope and reuse) and the answers and boxes written here. *(2026-12-27: user answered both pick-list rounds; decisions and outlines recorded above.)*
+- [x] Copy for all four page guides drafted and reviewed through Claude Sonnet 5.6 (Medium) with the `humanizer` skill. *(2026-12-27: drafted all four 3-step guides and ran them through Claude Sonnet 5.6 Medium with `humanizer`; also tightened four labels against the real pages: Planner **Edit**, **Year in review** button, unlocked-only / "4★ or lower" in Cleanup, and server-known reset times in Endgame.)*
+- [x] **Mockup built, user picks recorded, design critique run (by Claude Sonnet 5.6 Medium) and fixes folded in, and user approves the whole mockup.** *(2026-12-27: `.mockups/page-guides.html`; picks 1A + 2A; Claude Sonnet 5.6 Medium critique, all 12 fixes + A/B/C folded in, 192/192 combinations with 0 overflow and 0 wrapped phone titles; user answered "looks good".)*
+- [x] Shared stepped guide shell extracted from `QuickGuide.tsx`, all four page guides and fallback drawings built, and verified on the emulators (light/dark, 375/768/1280 px, reduced motion, signed out / no upload / with data, keyboard/focus, zero console errors). *(2026-12-27, port 3200 emulators, headless Chrome: 72/72 matrix checks across signed-out, no-upload, and with-data × 375/768/1280 px × light/dark × reduced-motion, plus QuickGuide auto-open & step-2 pointing check; Guide never auto-opens, 44×44 phone tap target never wraps on Endgame modes, focus lands on H2 title and returns to Guide button on close, spotlight arrows on enabled desktop targets and fallback drawings when hidden/disabled/tight, 0 console/page errors.)*
+- [x] `docs/ARCHITECTURE.md` and E2E specs updated in this step (E2E not run unless asked). *(2026-12-27: added "Page guides" paragraph under "Quick guide" in `docs/ARCHITECTURE.md`; extended `e2e/guide.spec.ts` with signed-out and signed-in Page guides tests. E2E not run.)*
+- [x] Fresh reviewer (Claude Sonnet 5.6 Medium) passes against `docs/REVIEW_RUBRIC.md`. *(2026-12-27, Claude Sonnet 5.6 Medium, 1 round: pass, 0 must-fix, 2 minor copy notes, both folded in: Wishes empty-state step 3 starts with "After your first import", and Wishes step 2 fallback drawing says "above the views" so it holds signed out too.)*
+- [x] `npm run lint`, `npx tsc --noEmit`, `npm test`, and `npm run build` pass. *(2026-12-27, after both minor review fixes and the Crit Value formula tweak: lint clean, type check clean, 553/553 unit tests pass, production build passes.)*
+- [x] **User checks the local test build (port 3000, real backend, looking only) against the playtest list and approves the commit.** *(2026-12-27: user checked the test build, asked for `(2 × CRIT Rate) + CRIT DMG = CV` on Artifacts step 2, then confirmed "Everything looks good and go ahead and commit".)*
+
+**Playtest list for step 8 (test build, `localhost:3000`).**
+
+- [x] On **Wishes**, press **Guide** and walk all three steps. Step 2 highlights and points at the History / Banners / Pull savings switcher, and the links to paimon.moe and UIGF open in new tabs.
+- [x] On **Planner**, press **Guide** and walk all three steps. Step 1 highlights only **Add a character** and **Add a weapon**, and steps 2–3 show clear drawings and wording.
+- [x] On **Artifacts**, press **Guide** and walk all three steps. Step 1 highlights the Equipped / All / Unequipped / Cleanup switcher, and steps 2–3 match the filters and Cleanup rules.
+- [x] On **Endgame modes**, press **Guide** and walk all three steps. Step 1 highlights the mode switcher, and the wording feels right.
+- [x] Narrow the window to phone width (~375 px) on **Endgame modes** and check light mode too. The 44×44 `?` button stays on the same line as the title, and the guides look clear in both themes.
+
+The user confirmed on 2026-12-27 that "Everything looks good" covered the list.
 
 ### Step 9: Privacy, Terms, link previews and search basics
 

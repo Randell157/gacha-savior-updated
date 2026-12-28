@@ -5,6 +5,7 @@ import Link from "next/link";
 import { Info } from "lucide-react";
 import { AbyssView, StygianView, TheaterView } from "@/components/EndgameViews";
 import GenshinShell from "@/components/GenshinShell";
+import PageGuide from "@/components/PageGuide";
 import RequireAuth from "@/components/RequireAuth";
 import Segmented from "@/components/Segmented";
 import SignedOutBanner from "@/components/SignedOutBanner";
@@ -64,7 +65,11 @@ function Endgame({ signedIn }: { signedIn: boolean }) {
   );
 
   return (
-    <GenshinShell title="Endgame modes" panel="ground">
+    <GenshinShell
+      title="Endgame modes"
+      panel="ground"
+      actions={<PageGuide page="endgame" state={!signedIn ? "signedOut" : data ? "data" : "empty"} canPoint />}
+    >
       <p className="-mt-2 mb-5 text-sm text-ink-2">
         The current Spiral Abyss, Imaginarium Theater and Stygian Onslaught, and which of your characters are ready.
       </p>
@@ -85,6 +90,7 @@ function Endgame({ signedIn }: { signedIn: boolean }) {
       )}
       <Segmented
         label="Show"
+        guideTarget="endgame-mode"
         className="mb-5 max-sm:grid max-sm:w-full max-sm:grid-cols-3 max-sm:[&>button]:min-h-11 max-sm:[&>button]:justify-center max-sm:[&>button]:px-1.5 max-sm:[&>button]:text-center max-sm:[&>button]:text-[13px] max-sm:[&>button]:leading-tight"
         value={view}
         onChange={setView}

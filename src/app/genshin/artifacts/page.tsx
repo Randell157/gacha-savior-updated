@@ -6,6 +6,7 @@ import { ArrowRight, ChevronDown } from "lucide-react";
 import { useGenshinData } from "@/hooks/useGenshinData";
 import { useRememberedState } from "@/hooks/useRememberedState";
 import GenshinShell from "@/components/GenshinShell";
+import PageGuide from "@/components/PageGuide";
 import { ownedCharacterKey } from "@/lib/genshin/equipment";
 import RequireAuth from "@/components/RequireAuth";
 import Segmented from "@/components/Segmented";
@@ -341,7 +342,7 @@ function Artifacts({ signedOut = false }: { signedOut?: boolean }) {
 
   if (signedOut) {
     return (
-      <GenshinShell title="Artifacts" panel="ground">
+      <GenshinShell title="Artifacts" panel="ground" actions={<PageGuide page="artifacts" state="signedOut" canPoint={false} />}>
         <SignedOutBanner>Log in and upload your export to see your artifacts here.</SignedOutBanner>
         <fieldset disabled className="mb-6 opacity-50">
           <legend className="sr-only">Artifact views (log in to use them)</legend>
@@ -360,7 +361,7 @@ function Artifacts({ signedOut = false }: { signedOut?: boolean }) {
 
   if (artifacts.length === 0) {
     return (
-      <GenshinShell title="Artifacts" panel="ground">
+      <GenshinShell title="Artifacts" panel="ground" actions={<PageGuide page="artifacts" state="empty" canPoint={false} />}>
         <p className="text-muted-foreground">
           No artifacts yet. Upload your export on the Genshin overview to see them here.
         </p>
@@ -369,11 +370,12 @@ function Artifacts({ signedOut = false }: { signedOut?: boolean }) {
   }
 
   return (
-    <GenshinShell title="Artifacts" panel="ground">
+    <GenshinShell title="Artifacts" panel="ground" actions={<PageGuide page="artifacts" state="data" canPoint />}>
       <div className="mb-6 space-y-3">
         <div ref={showRow} tabIndex={-1} className="flex flex-wrap items-center gap-3 focus:outline-none">
           <Segmented
             label="Show"
+            guideTarget="artifacts-show"
             value={show}
             onChange={changeShow}
             className={SHOW_ROW}

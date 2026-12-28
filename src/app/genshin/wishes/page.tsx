@@ -6,6 +6,7 @@ import { useSearchParams } from "next/navigation";
 import { AlertCircle, CalendarDays, CheckCircle2, Download } from "lucide-react";
 import GenshinShell from "@/components/GenshinShell";
 import OfflineNote from "@/components/OfflineNote";
+import PageGuide from "@/components/PageGuide";
 import PageSkeleton from "@/components/PageSkeleton";
 import RequireAuth from "@/components/RequireAuth";
 import SignedOutBanner from "@/components/SignedOutBanner";
@@ -159,7 +160,11 @@ function Wishes() {
   const inputLabel = "Import a wish history file (.xlsx or .json)";
 
   return (
-    <GenshinShell title="Wishes" panel="ground">
+    <GenshinShell
+      title="Wishes"
+      panel="ground"
+      actions={<PageGuide page="wishes" state={pulls.length > 0 ? "data" : "empty"} canPoint={pulls.length > 0} />}
+    >
       <div className="mb-6 space-y-4 empty:hidden">
         {done && (
           <Alert className="fade-up rounded-none border-l-[3px] border-l-gold [&>svg]:text-gold">
@@ -455,6 +460,7 @@ function WishViews({
     <>
       <Segmented
         label="View"
+        guideTarget="wishes-views"
         className="mb-5"
         value={view}
         onChange={setView}
@@ -486,7 +492,7 @@ function SampleWishes() {
   const pulls = useSampleWishes();
 
   return (
-    <GenshinShell title="Wishes" panel="ground">
+    <GenshinShell title="Wishes" panel="ground" actions={<PageGuide page="wishes" state="signedOut" canPoint />}>
       <SignedOutBanner>
         This is a made-up wish history. Log in to import your own. The game only shows six months, but wishes you import stay here.
       </SignedOutBanner>

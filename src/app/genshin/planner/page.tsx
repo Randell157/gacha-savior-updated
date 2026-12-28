@@ -9,6 +9,7 @@ import { planLabel, planName, planPicture, rowsFor, type PlanRow as Row } from "
 import GenshinShell from "@/components/GenshinShell";
 import MaterialList, { MaterialViewToggle, useMaterialView, type ExpRow } from "@/components/MaterialList";
 import OfflineNote from "@/components/OfflineNote";
+import PageGuide from "@/components/PageGuide";
 import { CRAFTING_NOTE } from "@/components/PlanSummary";
 import { CharacterTargets, LevelTarget } from "@/components/PlanTargets";
 import RarityIcon from "@/components/RarityIcon";
@@ -59,7 +60,7 @@ export default function PlannerPage() {
 
 function SignedOutPlanner() {
   return (
-    <GenshinShell title="Planner" panel="ground">
+    <GenshinShell title="Planner" panel="ground" actions={<PageGuide page="planner" state="signedOut" canPoint={false} />}>
       <SignedOutBanner>Log in to plan what your characters and weapons still need from your own materials.</SignedOutBanner>
       <EmptyList>Your plans will show up here.</EmptyList>
     </GenshinShell>
@@ -85,7 +86,7 @@ function Planner() {
 
   if (!data) {
     return (
-      <GenshinShell title="Planner" panel="ground">
+      <GenshinShell title="Planner" panel="ground" actions={<PageGuide page="planner" state="empty" canPoint={false} />}>
         <EmptyList>
           Upload your export on the <Link href="/genshin" className="font-bold text-gold underline underline-offset-2">Genshin overview</Link> to
           plan what your characters and weapons still need.
@@ -135,30 +136,36 @@ function Planner() {
   };
 
   return (
-    <GenshinShell title="Planner" panel="ground">
+    <GenshinShell
+      title="Planner"
+      panel="ground"
+      actions={<PageGuide page="planner" state="data" canPoint={!full && !addLock.offline} />}
+    >
       <div className="space-y-6">
         <div className="flex flex-wrap items-center gap-2">
-          <CharacterPicker
-            trigger={
-              <Button ref={addCharacterButton} type="button" disabled={full} {...addLock.control}>
-                <Plus className="mr-1.5 h-4 w-4" aria-hidden="true" />
-                Add a character
-              </Button>
-            }
-            value={null}
-            characterKeys={data.characters.map((c) => c.key)}
-            onChange={addCharacter}
-            locked={addLock.offline}
-            unavailable={(key) => (plans.some((p) => p.kind === "character" && p.key === key) ? "in your planner" : null)}
-          />
-          <WeaponPicker
-            triggerRef={addWeaponButton}
-            weapons={data.weapons}
-            disabled={full}
-            planned={(w) => plans.some((p) => p.kind === "weapon" && p.key === w.key && p.location === (w.location ?? null))}
-            onPick={addWeapon}
-            lock={addLock}
-          />
+          <div data-guide="planner-add" className="inline-flex flex-wrap items-center gap-2">
+            <CharacterPicker
+              trigger={
+                <Button ref={addCharacterButton} type="button" disabled={full} {...addLock.control}>
+                  <Plus className="mr-1.5 h-4 w-4" aria-hidden="true" />
+                  Add a character
+                </Button>
+              }
+              value={null}
+              characterKeys={data.characters.map((c) => c.key)}
+              onChange={addCharacter}
+              locked={addLock.offline}
+              unavailable={(key) => (plans.some((p) => p.kind === "character" && p.key === key) ? "in your planner" : null)}
+            />
+            <WeaponPicker
+              triggerRef={addWeaponButton}
+              weapons={data.weapons}
+              disabled={full}
+              planned={(w) => plans.some((p) => p.kind === "weapon" && p.key === w.key && p.location === (w.location ?? null))}
+              onPick={addWeapon}
+              lock={addLock}
+            />
+          </div>
           <p role="status" className="text-sm text-muted-foreground">
             {status || (full ? `The planner holds up to ${MAX_PLANS} plans.` : "")}
           </p>

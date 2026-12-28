@@ -72,7 +72,7 @@ export default function PageShell({
           ) : (
             heading
           )}
-          <span aria-hidden className="h-px min-w-10 flex-1 bg-gradient-to-r from-line to-transparent" />
+          <span aria-hidden className="h-px min-w-3 flex-1 bg-gradient-to-r from-line to-transparent sm:min-w-10" />
           {actions && <div className="flex flex-wrap items-center gap-2 sm:gap-4">{actions}</div>}
         </div>
       </div>
