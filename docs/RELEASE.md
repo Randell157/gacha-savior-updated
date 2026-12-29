@@ -20,7 +20,7 @@ Next.js refuses to build a version with a published security advisory (`Security
 
 These are known and accepted (checked 2026-12-26 with Next 16.5.3 and `firebase-tools` 16.0.1: 11 packages, 7 moderate and 4 high, none critical). Don't run `npm audit fix --force`. Plain `npm audit fix` can wait for a normal update.
 
-- High ones from `@grpc/grpc-js` ~1.9 bundled with the `firebase` client (4 packages: `firebase`, `@firebase/firestore`, `@firebase/firestore-compat`, `@grpc/grpc-js`). Firebase 13.5.1 moves to a fixed version (checked 2026-12-25; 13.1.0 didn't), but it's two major versions up, so it's under Later in [DESIGN.md](DESIGN.md). The advisories concern gRPC servers and Node usage.
+- High ones from `@grpc/grpc-js` ~1.9 bundled with the `firebase` client (4 packages: `firebase`, `@firebase/firestore`, `@firebase/firestore-compat`, `@grpc/grpc-js`). Firebase 13.5.1 moves to a fixed version (checked 2026-12-25; 13.1.0 didn't), scheduled as Phase 14 step 2 in [DESIGN.md](DESIGN.md). The advisories concern gRPC servers and Node usage.
 - Moderate ones under `firebase-tools` (the CLI, dev-only: `firebase-tools` itself, `archiver`, `archiver-utils`, `zip-stream`, `exegesis`, `glob`, `minimatch`). Not yet looked at.
 - The high `tar` finding and the low `hono` one are gone since 1.7.2: `firebase-tools` 16 uses `tar` 8, and `hono` is on 4.13.28. Version 16 needs Java 25 or later for the emulators.
 - A critical one in `cross-spawn` (through `cross-env` and the ESLint and Firebase tools) was fixed on 2026-12-04 by `npm update` (now 7.1.2). If it comes back, check `npm ls cross-spawn`.
