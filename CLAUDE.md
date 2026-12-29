@@ -31,7 +31,7 @@ npx tsc --noEmit     # type check
 npm test             # unit tests, about a second
 npm run build        # production build
 npm run test:e2e     # end-to-end tests; stop the dev server and emulators first
-npx firebase deploy --only firestore:rules   # publish firestore.rules (needs `npx firebase login`; if the CLI hits 403, paste into the Firebase console)
+npx firebase deploy --only firestore:rules   # publish firestore.rules (CLI is signed into the owner's main account; console Rules tab also works)
 ```
 
 After a game patch, run `npm run data:genshin` first, then `icons:weapons`, `icons:artifacts`, `icons:materials`, `images:splash`, `data:test-export` and `data:test-wishes`. Run `icons:enemies` after adding an Abyss cycle, Theater season, or Stygian season. While genshin-db lags behind a patch, download the AnimeGameData2 files into `.agd-cache/` once by hand (at most one fetch a day), then run `node scripts/build-agd-patch.mjs [--check]` to build the local add-on.
