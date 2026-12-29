@@ -76,7 +76,7 @@ const CREDITS: { title: string; items: Credit[] }[] = [
       },
       {
         who: [["KQM (KeqingMains)", "https://keqingmains.com/"]],
-        what: ["The character quick guides the site's own reactions and artifact substat weights were written with."],
+        what: ["The character quick guides and infographics behind the site's reactions, artifact substat weights, and Endgame team suggestions."],
       },
       {
         who: [["paimon.moe", "https://github.com/MadeBaruna/paimon-moe"], " by Made Baruna"],

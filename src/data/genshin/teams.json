@@ -1,0 +1,1017 @@
+{
+  "_note": "Curated Genshin Impact team archetypes for Endgame team suggestions. Hand-written from KeqingMains (KQM) quick guides and official KQM infographics, and checked by the site owner; the site's own picks, not game data. Characters use roster keys, or \"Traveler:<Element>\" (for example, \"Traveler:Pyro\") for a specific Traveler element. Each archetype has 4 slots: either a fixed character (`character`) or a named KQM flex list (`label` and `options`, ordered by KQM priority as a tie-breaker when levels match). Characters in `infographicOnly` use official KQM infographics for now and should be re-checked when full quick guides come out. Characters in `noGuideYet` have no KQM guide or infographic yet.",
+  "infographicOnly": [
+    "Anastasya",
+    "Mitya",
+    "Valeriy",
+    "Vesna",
+    "Traveler (Cryo)"
+  ],
+  "noGuideYet": [
+    "Danica",
+    "WonderlandManekin"
+  ],
+  "teams": [
+    {
+      "id": "mavuika-melt",
+      "name": "Mavuika Melt",
+      "elements": ["Pyro", "Cryo"],
+      "reactions": ["Melt"],
+      "slots": [
+        { "character": "Mavuika" },
+        { "label": "Cryo", "options": ["Citlali", "Escoffier", "Rosaria", "Kaeya", "Diona"] },
+        { "label": "Natlan or buffer", "options": ["Xilonen", "Iansan", "KaedeharaKazuha", "Sucrose"] },
+        { "character": "Bennett" }
+      ],
+      "source": "https://keqingmains.com/q/mavuika-quickguide/"
+    },
+    {
+      "id": "mavuika-vaporize",
+      "name": "Mavuika Vaporize",
+      "elements": ["Pyro", "Hydro"],
+      "reactions": ["Vaporize"],
+      "slots": [
+        { "character": "Mavuika" },
+        { "label": "Hydro", "options": ["Furina", "Yelan", "Xingqiu", "Mona"] },
+        { "label": "Natlan or buffer", "options": ["Xilonen", "Iansan", "KaedeharaKazuha", "Sucrose"] },
+        { "character": "Bennett" }
+      ],
+      "source": "https://keqingmains.com/q/mavuika-quickguide/"
+    },
+    {
+      "id": "arlecchino-vaporize",
+      "name": "Arlecchino Vaporize",
+      "elements": ["Pyro", "Hydro"],
+      "reactions": ["Vaporize"],
+      "slots": [
+        { "character": "Arlecchino" },
+        { "label": "Hydro", "options": ["Yelan", "Xingqiu", "Candace"] },
+        { "character": "Bennett" },
+        { "label": "Resistance shred or shield", "options": ["Xilonen", "KaedeharaKazuha", "Sucrose", "Zhongli", "LanYan"] }
+      ],
+      "source": "https://keqingmains.com/q/arlecchino-quickguide/"
+    },
+    {
+      "id": "arlecchino-melt",
+      "name": "Arlecchino Melt",
+      "elements": ["Pyro", "Cryo"],
+      "reactions": ["Melt"],
+      "slots": [
+        { "character": "Arlecchino" },
+        { "label": "Cryo", "options": ["Citlali", "Rosaria", "Kaeya", "Escoffier"] },
+        { "character": "Bennett" },
+        { "label": "Resistance shred or shield", "options": ["Xilonen", "Sucrose", "KaedeharaKazuha", "Zhongli", "LanYan"] }
+      ],
+      "source": "https://keqingmains.com/q/arlecchino-quickguide/"
+    },
+    {
+      "id": "arlecchino-overloaded",
+      "name": "Arlecchino Overloaded",
+      "elements": ["Pyro", "Electro"],
+      "reactions": ["Overloaded"],
+      "slots": [
+        { "character": "Arlecchino" },
+        { "character": "Chevreuse" },
+        { "label": "Electro", "options": ["Fischl", "Ineffa", "YaeMiko", "Beidou", "RaidenShogun", "Ororon"] },
+        { "label": "Pyro or Electro flex", "options": ["Bennett", "Nicole", "Durin", "Thoma", "Dehya", "Iansan"] }
+      ],
+      "source": "https://keqingmains.com/q/arlecchino-quickguide/"
+    },
+    {
+      "id": "hu-tao-double-hydro",
+      "name": "Hu Tao Double Hydro",
+      "elements": ["Pyro", "Hydro"],
+      "reactions": ["Vaporize"],
+      "slots": [
+        { "character": "HuTao" },
+        { "label": "Hydro core", "options": ["Xingqiu", "Yelan"] },
+        { "label": "Second Hydro", "options": ["Yelan", "Furina", "Xingqiu", "Mona"] },
+        { "label": "Defense or buffer", "options": ["Zhongli", "Xilonen", "Xianyun", "Citlali", "Jean", "LanYan", "Thoma"] }
+      ],
+      "source": "https://keqingmains.com/q/hu-tao-quickguide/"
+    },
+    {
+      "id": "gaming-melt",
+      "name": "Gaming Melt",
+      "elements": ["Pyro", "Cryo"],
+      "reactions": ["Melt"],
+      "slots": [
+        { "character": "Gaming" },
+        { "label": "Cryo", "options": ["Citlali", "Rosaria", "Kaeya", "Escoffier", "Diona"] },
+        { "label": "Buffer", "options": ["Bennett", "Nicole", "Iansan"] },
+        { "label": "Flex", "options": ["Xianyun", "Sucrose", "Xilonen", "KaedeharaKazuha", "Odette", "Albedo"] }
+      ],
+      "source": "https://keqingmains.com/q/gaming-quickguide/"
+    },
+    {
+      "id": "lyney-mono-pyro",
+      "name": "Lyney Mono Pyro",
+      "elements": ["Pyro"],
+      "reactions": ["Generalist"],
+      "slots": [
+        { "character": "Lyney" },
+        { "character": "Bennett" },
+        { "label": "Offense flex", "options": ["KaedeharaKazuha", "Xiangling", "Sucrose", "Venti", "Xilonen", "Furina"] },
+        { "label": "Defense flex", "options": ["Zhongli", "Dehya", "Yanfei", "Citlali", "LanYan", "Thoma"] }
+      ],
+      "source": "https://keqingmains.com/q/lyney-quickguide/"
+    },
+    {
+      "id": "durin-overloaded",
+      "name": "Durin Overloaded",
+      "elements": ["Pyro", "Electro"],
+      "reactions": ["Overloaded"],
+      "slots": [
+        { "character": "Durin" },
+        { "label": "On-field DPS", "options": ["Varesa", "RaidenShogun", "Razor", "Klee", "Arlecchino", "Clorinde"] },
+        { "label": "Electro", "options": ["Fischl", "Ineffa", "Ororon", "YaeMiko"] },
+        { "character": "Chevreuse" }
+      ],
+      "source": "https://keqingmains.com/q/durin-quickguide/"
+    },
+    {
+      "id": "diluc-vaporize",
+      "name": "Diluc Vaporize",
+      "elements": ["Pyro", "Hydro"],
+      "reactions": ["Vaporize"],
+      "slots": [
+        { "character": "Diluc" },
+        { "label": "Hydro", "options": ["Xingqiu", "Yelan", "Furina"] },
+        { "label": "Buffer or Anemo", "options": ["Xianyun", "KaedeharaKazuha", "Sucrose", "Xilonen", "Zhongli"] },
+        { "character": "Bennett" }
+      ],
+      "source": "https://keqingmains.com/q/diluc-quickguide/"
+    },
+    {
+      "id": "yoimiya-vaporize",
+      "name": "Yoimiya Vaporize",
+      "elements": ["Pyro", "Hydro"],
+      "reactions": ["Vaporize"],
+      "slots": [
+        { "character": "Yoimiya" },
+        { "label": "Hydro", "options": ["Yelan", "Xingqiu", "Furina"] },
+        { "label": "Buffer or off-field DPS", "options": ["Bennett", "YunJin", "Ineffa", "Fischl", "KaedeharaKazuha", "Xilonen"] },
+        { "label": "Shield or flex", "options": ["Zhongli", "Citlali", "LanYan", "Thoma", "Layla", "Bennett"] }
+      ],
+      "source": "https://keqingmains.com/q/yoimiya-quickguide/"
+    },
+    {
+      "id": "klee-overload",
+      "name": "Klee Overloaded (Kloverload)",
+      "elements": ["Pyro", "Electro"],
+      "reactions": ["Overloaded"],
+      "slots": [
+        { "character": "Klee" },
+        { "character": "Chevreuse" },
+        { "label": "Electro", "options": ["Fischl", "YaeMiko", "Beidou", "Ororon", "Iansan"] },
+        { "label": "Pyro or Electro flex", "options": ["Durin", "Bennett", "Nicole", "Xiangling", "Fischl"] }
+      ],
+      "source": "https://keqingmains.com/q/klee-quickguide/"
+    },
+    {
+      "id": "yanfei-vaporize",
+      "name": "Yanfei Vaporize",
+      "elements": ["Pyro", "Hydro"],
+      "reactions": ["Vaporize"],
+      "slots": [
+        { "character": "Yanfei" },
+        { "label": "Hydro", "options": ["Xingqiu", "Yelan", "Furina"] },
+        { "character": "Bennett" },
+        { "label": "Flex", "options": ["KaedeharaKazuha", "Sucrose", "Zhongli", "Fischl", "Xianyun", "Yelan"] }
+      ],
+      "source": "https://keqingmains.com/q/yanfei-quickguide/"
+    },
+    {
+      "id": "xiangling-national",
+      "name": "National (Xiangling Vaporize)",
+      "elements": ["Pyro", "Hydro"],
+      "reactions": ["Vaporize"],
+      "slots": [
+        { "character": "Xiangling" },
+        { "character": "Bennett" },
+        { "label": "Hydro", "options": ["Xingqiu", "Yelan", "Tartaglia", "KamisatoAyato", "Furina"] },
+        { "label": "Driver or Anemo", "options": ["RaidenShogun", "KaedeharaKazuha", "Sucrose", "Chongyun", "Fischl", "LanYan"] }
+      ],
+      "source": "https://keqingmains.com/q/xiangling-quickguide/"
+    },
+    {
+      "id": "skirk-freeze",
+      "name": "Skirk Freeze",
+      "elements": ["Cryo", "Hydro"],
+      "reactions": ["Freeze"],
+      "slots": [
+        { "character": "Skirk" },
+        { "label": "Hydro", "options": ["Furina", "Yelan", "Xingqiu", "Aino", "Mona", "SangonomiyaKokomi"] },
+        { "label": "Cryo healer", "options": ["Escoffier", "Charlotte", "Layla", "Diona", "Mika"] },
+        { "label": "Cryo or Hydro flex", "options": ["Vodyanitsa", "Shenhe", "Chongyun", "Citlali", "Rosaria", "Kaeya", "Yelan"] }
+      ],
+      "source": "https://keqingmains.com/q/skirk-quickguide/"
+    },
+    {
+      "id": "wriothesley-freeze",
+      "name": "Wriothesley Freeze",
+      "elements": ["Cryo", "Hydro"],
+      "reactions": ["Freeze"],
+      "slots": [
+        { "character": "Wriothesley" },
+        { "label": "Cryo support", "options": ["Escoffier", "Shenhe", "Mika", "Layla", "Rosaria"] },
+        { "label": "Hydro", "options": ["Furina", "Yelan", "Xingqiu", "SangonomiyaKokomi"] },
+        { "label": "Flex", "options": ["Shenhe", "Yelan", "KaedeharaKazuha", "Xilonen", "Lynette", "Layla"] }
+      ],
+      "source": "https://keqingmains.com/q/wriothesley-quickguide/"
+    },
+    {
+      "id": "wriothesley-reverse-melt",
+      "name": "Wriothesley Reverse Melt",
+      "elements": ["Cryo", "Pyro"],
+      "reactions": ["Melt"],
+      "slots": [
+        { "character": "Wriothesley" },
+        { "label": "Pyro", "options": ["Durin", "Xiangling", "Mavuika", "Thoma", "Dehya", "Traveler:Pyro"] },
+        { "label": "Buffer or Dendro", "options": ["Nicole", "Bennett", "Emilie", "Nahida"] },
+        { "label": "Resistance shred or shield", "options": ["Xilonen", "Emilie", "KaedeharaKazuha", "Sucrose", "LanYan", "Zhongli", "Shenhe"] }
+      ],
+      "source": "https://keqingmains.com/q/wriothesley-quickguide/"
+    },
+    {
+      "id": "ayaka-freeze",
+      "name": "Ayaka Freeze",
+      "elements": ["Cryo", "Hydro"],
+      "reactions": ["Freeze"],
+      "slots": [
+        { "character": "KamisatoAyaka" },
+        { "label": "Cryo support", "options": ["Shenhe", "Escoffier", "Rosaria", "Kaeya", "Diona", "Ganyu", "Charlotte"] },
+        { "label": "Hydro", "options": ["Furina", "SangonomiyaKokomi", "Mona", "Xingqiu", "Yelan"] },
+        { "label": "Anemo or Cryo flex", "options": ["KaedeharaKazuha", "Escoffier", "Venti", "Sucrose", "Xilonen", "Jean"] }
+      ],
+      "source": "https://keqingmains.com/q/ayaka-quickguide/"
+    },
+    {
+      "id": "ganyu-freeze",
+      "name": "Ganyu Freeze",
+      "elements": ["Cryo", "Hydro"],
+      "reactions": ["Freeze"],
+      "slots": [
+        { "character": "Ganyu" },
+        { "label": "Hydro", "options": ["Furina", "SangonomiyaKokomi", "Mona"] },
+        { "label": "Cryo support", "options": ["Escoffier", "Shenhe", "Citlali", "Diona", "Rosaria"] },
+        { "label": "Anemo or Cryo flex", "options": ["KaedeharaKazuha", "Venti", "Shenhe", "Sucrose", "Escoffier"] }
+      ],
+      "source": "https://keqingmains.com/q/ganyu-quickguide/"
+    },
+    {
+      "id": "ganyu-melt",
+      "name": "Ganyu Melt",
+      "elements": ["Cryo", "Pyro"],
+      "reactions": ["Melt"],
+      "slots": [
+        { "character": "Ganyu" },
+        { "character": "Bennett" },
+        { "label": "Pyro", "options": ["Xiangling", "Mavuika", "Dehya", "Durin", "Traveler:Pyro"] },
+        { "label": "Shield or Dendro", "options": ["Zhongli", "Nahida", "Emilie", "KaedeharaKazuha", "Citlali", "LanYan"] }
+      ],
+      "source": "https://keqingmains.com/q/ganyu-quickguide/"
+    },
+    {
+      "id": "lohen-melt",
+      "name": "Lohen Forward Melt",
+      "elements": ["Cryo", "Pyro"],
+      "reactions": ["Melt"],
+      "slots": [
+        { "character": "Lohen" },
+        { "label": "Off-field Pyro", "options": ["Durin", "Mavuika", "Xiangling"] },
+        { "label": "Buffer", "options": ["Nicole", "Bennett", "Albedo", "Emilie"] },
+        { "label": "Flex", "options": ["Citlali", "Xilonen", "Iansan", "Mona", "Sucrose", "Kaeya", "Rosaria"] }
+      ],
+      "source": "https://keqingmains.com/q/lohen-quickguide/"
+    },
+    {
+      "id": "sandrone-stellar-conduct",
+      "name": "Sandrone Stellar-Conduct",
+      "elements": ["Cryo", "Electro"],
+      "reactions": ["Stellar-Conduct"],
+      "slots": [
+        { "character": "Sandrone" },
+        { "label": "Electro", "options": ["YaeMiko", "Alyosha", "Beidou", "Ineffa", "Fischl", "Mitya"] },
+        { "label": "Cryo support", "options": ["Odette", "Qiqi", "Escoffier", "Charlotte", "Diona"] },
+        { "label": "Flex", "options": ["Escoffier", "Vodyanitsa", "Nicole", "Sucrose", "Xilonen", "Columbina"] }
+      ],
+      "source": "https://keqingmains.com/q/sandrone-quickguide/"
+    },
+    {
+      "id": "eula-superconduct",
+      "name": "Eula Physical (Superconduct)",
+      "elements": ["Cryo", "Electro"],
+      "reactions": ["Superconduct"],
+      "slots": [
+        { "character": "Eula" },
+        { "label": "Electro", "options": ["RaidenShogun", "Fischl", "KukiShinobu", "Beidou", "Lisa"] },
+        { "label": "Cryo support", "options": ["Mika", "Rosaria", "Shenhe", "Diona", "Layla", "Charlotte"] },
+        { "label": "Flex", "options": ["Furina", "Bennett", "Zhongli", "Yelan", "Diona", "Mika"] }
+      ],
+      "source": "https://keqingmains.com/q/eula-quickguide/"
+    },
+    {
+      "id": "freminet-cryo-freeze",
+      "name": "Freminet Cryo Freeze",
+      "elements": ["Cryo", "Hydro"],
+      "reactions": ["Freeze"],
+      "slots": [
+        { "character": "Freminet" },
+        { "label": "Hydro", "options": ["Furina", "Xingqiu", "Yelan", "Aino"] },
+        { "label": "Cryo support", "options": ["Escoffier", "Shenhe", "Rosaria", "Chongyun", "Layla", "Kaeya"] },
+        { "label": "Flex", "options": ["Xilonen", "Chiori", "Yelan", "Lynette", "Sayu", "Rosaria"] }
+      ],
+      "source": "https://keqingmains.com/q/freminet-quickguide/"
+    },
+    {
+      "id": "reverse-melt-quickswap",
+      "name": "Reverse Melt Quickswap",
+      "elements": ["Cryo", "Pyro"],
+      "reactions": ["Melt"],
+      "slots": [
+        { "label": "Cryo carry", "options": ["Rosaria", "Kaeya", "Aloy", "Chongyun"] },
+        { "label": "Second Cryo", "options": ["Kaeya", "Rosaria", "Shenhe", "Chongyun", "Escoffier"] },
+        { "character": "Xiangling" },
+        { "character": "Bennett" }
+      ],
+      "source": "https://keqingmains.com/q/kaeya-quickguide/"
+    },
+    {
+      "id": "neuvillette-hypercarry",
+      "name": "Neuvillette Hypercarry",
+      "elements": ["Hydro"],
+      "reactions": ["Generalist"],
+      "slots": [
+        { "character": "Neuvillette" },
+        { "label": "Hydro or off-field DPS", "options": ["Furina", "Mavuika", "Durin", "Fischl", "Ororon"] },
+        { "label": "Resistance shred", "options": ["KaedeharaKazuha", "Xilonen", "Lynette", "LanYan", "Jean", "Sucrose"] },
+        { "label": "Defense or buffer flex", "options": ["Xilonen", "Zhongli", "Citlali", "Kachina", "Ororon", "Baizhu"] }
+      ],
+      "source": "https://keqingmains.com/q/neuvillette-quickguide/"
+    },
+    {
+      "id": "mualani-vaporize",
+      "name": "Mualani Forward Vaporize",
+      "elements": ["Hydro", "Pyro"],
+      "reactions": ["Vaporize"],
+      "slots": [
+        { "character": "Mualani" },
+        { "label": "Pyro enabler", "options": ["Mavuika", "Xiangling", "Traveler:Pyro", "Dehya", "Durin"] },
+        { "label": "Geo or shield", "options": ["Xilonen", "Zhongli", "Chiori", "Kachina", "LanYan"] },
+        { "label": "Buffer or flex", "options": ["Sucrose", "Citlali", "KaedeharaKazuha", "Emilie", "Yelan", "Mona"] }
+      ],
+      "source": "https://keqingmains.com/q/mualani-quickguide/"
+    },
+    {
+      "id": "tartaglia-international",
+      "name": "Tartaglia International",
+      "elements": ["Hydro", "Pyro"],
+      "reactions": ["Vaporize"],
+      "slots": [
+        { "character": "Tartaglia" },
+        { "character": "Xiangling" },
+        { "character": "Bennett" },
+        { "label": "Anemo or buffer", "options": ["KaedeharaKazuha", "Sucrose", "Albedo", "Xilonen"] }
+      ],
+      "source": "https://keqingmains.com/q/tartaglia-quickguide/"
+    },
+    {
+      "id": "ayato-mono-hydro",
+      "name": "Ayato Hypercarry / Mono Hydro",
+      "elements": ["Hydro"],
+      "reactions": ["Generalist"],
+      "slots": [
+        { "character": "KamisatoAyato" },
+        { "label": "Hydro or buffer", "options": ["Furina", "Yelan", "Xingqiu", "Bennett"] },
+        { "label": "Second buffer or Hydro", "options": ["Yelan", "YunJin", "Xingqiu", "Escoffier"] },
+        { "label": "Resistance shred or defense", "options": ["Xilonen", "KaedeharaKazuha", "Zhongli", "Jean", "LanYan"] }
+      ],
+      "source": "https://keqingmains.com/q/ayato-quickguide/"
+    },
+    {
+      "id": "nilou-bloom",
+      "name": "Nilou Bountiful Bloom",
+      "elements": ["Hydro", "Dendro"],
+      "reactions": ["Bloom"],
+      "slots": [
+        { "character": "Nilou" },
+        { "label": "Hydro", "options": ["Columbina", "SangonomiyaKokomi", "Xingqiu", "Yelan", "Barbara"] },
+        { "label": "Dendro core", "options": ["Lauma", "Nahida", "Traveler:Dendro"] },
+        { "label": "Dendro or Hydro flex", "options": ["Nahida", "Baizhu", "Kaveh", "Yaoyao", "Collei", "Kirara"] }
+      ],
+      "source": "https://keqingmains.com/q/nilou-quickguide/"
+    },
+    {
+      "id": "kokomi-taser",
+      "name": "Kokomi Electro-Charged / Taser",
+      "elements": ["Hydro", "Electro"],
+      "reactions": ["Electro-Charged"],
+      "slots": [
+        { "character": "SangonomiyaKokomi" },
+        { "label": "Electro", "options": ["Fischl", "Ineffa", "YaeMiko", "Ororon"] },
+        { "label": "Second Electro or Hydro", "options": ["Beidou", "Furina", "Yelan", "Xingqiu", "Fischl"] },
+        { "label": "Anemo", "options": ["KaedeharaKazuha", "Sucrose", "Venti", "Lynette", "LanYan"] }
+      ],
+      "source": "https://keqingmains.com/q/kokomi-quickguide/"
+    },
+    {
+      "id": "columbina-lunar-charged",
+      "name": "Columbina Lunar-Charged",
+      "elements": ["Hydro", "Electro"],
+      "reactions": ["Lunar-Charged"],
+      "slots": [
+        { "character": "Columbina" },
+        { "label": "Electro core", "options": ["Ineffa", "Fischl", "Ororon", "Beidou"] },
+        { "label": "On-field DPS", "options": ["Flins", "RaidenShogun", "Neuvillette", "Clorinde", "Arlecchino", "HuTao"] },
+        { "label": "Anemo or flex", "options": ["Sucrose", "KaedeharaKazuha", "Xilonen", "Jahoda", "Durin"] }
+      ],
+      "source": "https://keqingmains.com/q/columbina-quickguide/"
+    },
+    {
+      "id": "varesa-overloaded",
+      "name": "Varesa Overloaded",
+      "elements": ["Electro", "Pyro"],
+      "reactions": ["Overloaded"],
+      "slots": [
+        { "character": "Varesa" },
+        { "label": "Core support", "options": ["Chevreuse", "Durin"] },
+        { "label": "Pyro", "options": ["Mavuika", "Nicole", "Bennett", "Traveler:Pyro", "Xiangling"] },
+        { "label": "Electro or Pyro flex", "options": ["Iansan", "Ororon", "Chevreuse", "Fischl", "Bennett"] }
+      ],
+      "source": "https://keqingmains.com/q/varesa-quickguide/"
+    },
+    {
+      "id": "varesa-plunge",
+      "name": "Varesa Plunge Hypercarry",
+      "elements": ["Electro"],
+      "reactions": ["Generalist"],
+      "slots": [
+        { "character": "Varesa" },
+        { "label": "Plunge or healer", "options": ["Xianyun", "Bennett"] },
+        { "label": "Buffer", "options": ["Iansan", "Furina", "Xilonen"] },
+        { "label": "Flex", "options": ["Furina", "Xilonen", "KaedeharaKazuha", "Fischl", "Mavuika"] }
+      ],
+      "source": "https://keqingmains.com/q/varesa-quickguide/"
+    },
+    {
+      "id": "flins-lunar-charged",
+      "name": "Flins Lunar-Charged",
+      "elements": ["Electro", "Hydro"],
+      "reactions": ["Lunar-Charged"],
+      "slots": [
+        { "character": "Flins" },
+        { "label": "Electro off-field DPS", "options": ["Ineffa", "Fischl", "Ororon", "YaeMiko"] },
+        { "label": "Hydro", "options": ["Columbina", "Aino", "Yelan", "Furina", "Mona", "Xingqiu"] },
+        { "label": "Anemo or flex", "options": ["Sucrose", "Xilonen", "Jahoda", "KaedeharaKazuha", "Durin"] }
+      ],
+      "source": "https://keqingmains.com/q/flins-quickguide/"
+    },
+    {
+      "id": "clorinde-aggravate",
+      "name": "Clorinde Aggravate / Quickbloom",
+      "elements": ["Electro", "Dendro"],
+      "reactions": ["Aggravate"],
+      "slots": [
+        { "character": "Clorinde" },
+        { "label": "Electro", "options": ["Fischl", "KujouSara", "YaeMiko", "Beidou", "Ororon"] },
+        { "label": "Dendro", "options": ["Nahida", "Kirara", "Baizhu", "Yaoyao", "Traveler:Dendro"] },
+        { "label": "Anemo or Hydro flex", "options": ["KaedeharaKazuha", "Xilonen", "Sucrose", "Furina", "Yelan", "Zhongli"] }
+      ],
+      "source": "https://keqingmains.com/q/clorinde-quickguide/"
+    },
+    {
+      "id": "raiden-overloaded",
+      "name": "Raiden Hypercarry / Overloaded",
+      "elements": ["Electro", "Pyro"],
+      "reactions": ["Overloaded"],
+      "slots": [
+        { "character": "RaidenShogun" },
+        { "label": "Buffer or off-field DPS", "options": ["KujouSara", "YaeMiko", "Furina", "Fischl"] },
+        { "label": "Resistance shred or support", "options": ["Chevreuse", "KaedeharaKazuha", "Xilonen", "Yelan"] },
+        { "label": "Healer or Pyro", "options": ["Bennett", "Xiangling", "Traveler:Pyro", "Jean", "Xilonen"] }
+      ],
+      "source": "https://keqingmains.com/q/raiden-quickguide/"
+    },
+    {
+      "id": "cyno-quickbloom",
+      "name": "Cyno Quickbloom",
+      "elements": ["Electro", "Dendro", "Hydro"],
+      "reactions": ["Hyperbloom"],
+      "slots": [
+        { "character": "Cyno" },
+        { "label": "Dendro", "options": ["Nahida", "Baizhu", "Traveler:Dendro"] },
+        { "label": "Hydro", "options": ["Furina", "Yelan", "Xingqiu"] },
+        { "label": "Sustain or flex", "options": ["Baizhu", "KukiShinobu", "Beidou", "Xilonen", "Fischl"] }
+      ],
+      "source": "https://keqingmains.com/q/cyno-quickguide/"
+    },
+    {
+      "id": "keqing-aggravate",
+      "name": "Keqing Aggravate",
+      "elements": ["Electro", "Dendro"],
+      "reactions": ["Aggravate"],
+      "slots": [
+        { "character": "Keqing" },
+        { "label": "Electro", "options": ["Fischl", "KujouSara", "Beidou"] },
+        { "label": "Dendro", "options": ["Nahida", "Kirara", "Yaoyao", "Baizhu", "Traveler:Dendro"] },
+        { "label": "Anemo or defense", "options": ["KaedeharaKazuha", "Xilonen", "Sucrose", "Zhongli", "LanYan"] }
+      ],
+      "source": "https://keqingmains.com/q/keqing-quickguide/"
+    },
+    {
+      "id": "sethos-aggravate",
+      "name": "Sethos Aggravate",
+      "elements": ["Electro", "Dendro"],
+      "reactions": ["Aggravate"],
+      "slots": [
+        { "character": "Sethos" },
+        { "label": "Electro", "options": ["Fischl", "Beidou", "KukiShinobu"] },
+        { "label": "Dendro", "options": ["Nahida", "Kirara", "Tighnari", "Baizhu", "Yaoyao", "Traveler:Dendro"] },
+        { "label": "Anemo or shield", "options": ["Sucrose", "KaedeharaKazuha", "Zhongli", "Baizhu", "LanYan"] }
+      ],
+      "source": "https://keqingmains.com/q/sethos-quickguide/"
+    },
+    {
+      "id": "razor-dendro",
+      "name": "Razor Dendro / Aggravate",
+      "elements": ["Electro", "Dendro"],
+      "reactions": ["Aggravate"],
+      "slots": [
+        { "character": "Razor" },
+        { "label": "Dendro", "options": ["Nahida", "Traveler:Dendro", "Yaoyao", "Baizhu"] },
+        { "label": "Hydro or Electro", "options": ["Xingqiu", "Yelan", "Fischl"] },
+        { "label": "Flex", "options": ["Bennett", "KaedeharaKazuha", "Diona", "Zhongli", "Rosaria"] }
+      ],
+      "source": "https://keqingmains.com/q/razor-quickguide/"
+    },
+    {
+      "id": "ineffa-lunar-charged",
+      "name": "Ineffa Lunar-Charged",
+      "elements": ["Electro", "Hydro"],
+      "reactions": ["Lunar-Charged"],
+      "slots": [
+        { "character": "Ineffa" },
+        { "label": "Hydro", "options": ["Columbina", "Furina", "Yelan", "Xingqiu", "SangonomiyaKokomi", "Aino"] },
+        { "label": "Driver or Electro", "options": ["Flins", "Neuvillette", "Ororon", "Fischl", "Beidou", "Keqing", "Sethos"] },
+        { "label": "Anemo or flex", "options": ["Sucrose", "KaedeharaKazuha", "Ifa", "Jean", "Lynette", "Xilonen"] }
+      ],
+      "source": "https://keqingmains.com/q/ineffa-quickguide/"
+    },
+    {
+      "id": "alhaitham-quickbloom",
+      "name": "Alhaitham Quickbloom",
+      "elements": ["Dendro", "Hydro", "Electro"],
+      "reactions": ["Hyperbloom"],
+      "slots": [
+        { "character": "Alhaitham" },
+        { "label": "Hydro", "options": ["Furina", "Yelan", "Xingqiu"] },
+        { "label": "Electro", "options": ["KukiShinobu", "RaidenShogun", "Fischl"] },
+        { "label": "Dendro or flex", "options": ["Nahida", "Baizhu", "Yaoyao", "Zhongli", "Kirara"] }
+      ],
+      "source": "https://keqingmains.com/q/alhaitham-quickguide/"
+    },
+    {
+      "id": "alhaitham-spread",
+      "name": "Alhaitham Spread",
+      "elements": ["Dendro", "Electro"],
+      "reactions": ["Spread"],
+      "slots": [
+        { "character": "Alhaitham" },
+        { "label": "Electro", "options": ["Fischl", "YaeMiko", "KukiShinobu", "Beidou", "KujouSara"] },
+        { "label": "Dendro", "options": ["Nahida", "Baizhu", "Yaoyao", "Kirara", "Traveler:Dendro"] },
+        { "label": "Flex", "options": ["Zhongli", "Fischl", "Baizhu", "KukiShinobu", "Bennett"] }
+      ],
+      "source": "https://keqingmains.com/q/alhaitham-quickguide/"
+    },
+    {
+      "id": "kinich-burning",
+      "name": "Kinich Burning",
+      "elements": ["Dendro", "Pyro"],
+      "reactions": ["Burning"],
+      "slots": [
+        { "character": "Kinich" },
+        { "label": "Pyro enabler", "options": ["Mavuika", "Durin", "Xiangling", "Traveler:Pyro", "Dehya", "Thoma"] },
+        { "label": "Dendro or buffer", "options": ["Emilie", "Iansan", "Ororon", "Nahida", "Yaoyao"] },
+        { "label": "Healer or buffer", "options": ["Bennett", "Nicole", "Baizhu", "Iansan", "Thoma"] }
+      ],
+      "source": "https://keqingmains.com/q/kinich-quickguide/"
+    },
+    {
+      "id": "nefer-lunar-bloom",
+      "name": "Nefer Lunar-Bloom",
+      "elements": ["Dendro", "Hydro"],
+      "reactions": ["Lunar-Bloom"],
+      "slots": [
+        { "character": "Nefer" },
+        { "character": "Lauma" },
+        { "label": "Hydro", "options": ["Columbina", "Aino", "Furina", "Yelan", "Xingqiu"] },
+        { "label": "Flex", "options": ["Nahida", "Valeriy", "Linnea", "Zhongli", "KukiShinobu", "Sucrose", "Baizhu"] }
+      ],
+      "source": "https://keqingmains.com/q/lauma-quickguide/"
+    },
+    {
+      "id": "tighnari-spread",
+      "name": "Tighnari Spread",
+      "elements": ["Dendro", "Electro"],
+      "reactions": ["Spread"],
+      "slots": [
+        { "character": "Tighnari" },
+        { "label": "Electro", "options": ["YaeMiko", "Fischl", "RaidenShogun", "KukiShinobu"] },
+        { "label": "Second Electro or Dendro", "options": ["Fischl", "Nahida", "Baizhu", "Yaoyao", "Kirara"] },
+        { "label": "Flex", "options": ["Zhongli", "KaedeharaKazuha", "Baizhu", "Sucrose", "KukiShinobu"] }
+      ],
+      "source": "https://keqingmains.com/q/tighnari-quickguide/"
+    },
+    {
+      "id": "kaveh-bloom",
+      "name": "Kaveh Bloom",
+      "elements": ["Dendro", "Hydro"],
+      "reactions": ["Bloom"],
+      "slots": [
+        { "character": "Kaveh" },
+        { "label": "Hydro core", "options": ["Nilou", "Xingqiu", "Yelan", "Furina"] },
+        { "label": "Second Hydro", "options": ["Xingqiu", "SangonomiyaKokomi", "Barbara", "Aino", "Yelan"] },
+        { "label": "Dendro or flex", "options": ["Nahida", "Lauma", "Traveler:Dendro", "Yaoyao", "Baizhu", "Collei"] }
+      ],
+      "source": "https://keqingmains.com/q/kaveh-quickguide/"
+    },
+    {
+      "id": "nahida-hyperbloom",
+      "name": "Nahida Hyperbloom",
+      "elements": ["Dendro", "Hydro", "Electro"],
+      "reactions": ["Hyperbloom"],
+      "slots": [
+        { "character": "Nahida" },
+        { "label": "Hydro", "options": ["Xingqiu", "Yelan", "Furina", "SangonomiyaKokomi", "KamisatoAyato"] },
+        { "label": "Electro trigger", "options": ["KukiShinobu", "RaidenShogun", "Ineffa"] },
+        { "label": "Flex", "options": ["Yelan", "Xingqiu", "Alhaitham", "Fischl", "Baizhu", "Zhongli", "Beidou"] }
+      ],
+      "source": "https://keqingmains.com/q/nahida-quickguide/"
+    },
+    {
+      "id": "chasca-rainbow",
+      "name": "Chasca Rainbow Carry",
+      "elements": ["Anemo", "Pyro", "Hydro", "Cryo"],
+      "reactions": ["Swirl support"],
+      "slots": [
+        { "character": "Chasca" },
+        { "label": "Pyro or buffer", "options": ["Bennett", "Mavuika", "Furina", "Citlali"] },
+        { "label": "Hydro or Cryo", "options": ["Furina", "Citlali", "Shenhe", "Mona", "Layla", "Diona"] },
+        { "label": "Pyro, Hydro, Electro, or Cryo flex", "options": ["Ororon", "Fischl", "Iansan", "Mavuika", "Citlali", "Charlotte"] }
+      ],
+      "source": "https://keqingmains.com/q/chasca-quickguide/"
+    },
+    {
+      "id": "varka-double-anemo",
+      "name": "Varka Double Anemo",
+      "elements": ["Anemo", "Pyro", "Hydro"],
+      "reactions": ["Swirl support"],
+      "slots": [
+        { "character": "Varka" },
+        { "label": "Second Anemo", "options": ["Prune", "Venti", "Faruzan", "Jean"] },
+        { "label": "Pyro, Hydro, Electro, or Cryo core", "options": ["Nicole", "Durin", "Bennett", "Vodyanitsa", "Furina"] },
+        { "label": "Pyro, Hydro, Electro, or Cryo flex", "options": ["Durin", "Bennett", "Furina", "Mona", "Yelan", "Fischl"] }
+      ],
+      "source": "https://keqingmains.com/q/varka-quickguide/"
+    },
+    {
+      "id": "xiao-hypercarry",
+      "name": "Xiao Hypercarry (FFXX)",
+      "elements": ["Anemo"],
+      "reactions": ["Generalist"],
+      "slots": [
+        { "character": "Xiao" },
+        { "label": "Anemo battery or buffer", "options": ["Faruzan", "Sucrose", "Lynette"] },
+        { "label": "Healer or plunge buffer", "options": ["Xianyun", "Bennett", "Jean"] },
+        { "label": "Flex", "options": ["Furina", "Zhongli", "Bennett", "Albedo", "Iansan"] }
+      ],
+      "source": "https://keqingmains.com/q/xiao-quickguide/"
+    },
+    {
+      "id": "wanderer-hypercarry",
+      "name": "Wanderer Hypercarry",
+      "elements": ["Anemo"],
+      "reactions": ["Generalist"],
+      "slots": [
+        { "character": "Wanderer" },
+        { "character": "Faruzan" },
+        { "character": "Bennett" },
+        { "label": "Shield or buffer flex", "options": ["Furina", "Zhongli", "Layla", "Thoma", "Mika", "Venti", "Jean"] }
+      ],
+      "source": "https://keqingmains.com/q/wanderer-quickguide/"
+    },
+    {
+      "id": "sucrose-heizou-taser",
+      "name": "Heizou / Sucrose Taser",
+      "elements": ["Anemo", "Hydro", "Electro"],
+      "reactions": ["Electro-Charged"],
+      "slots": [
+        { "label": "Anemo driver", "options": ["Sucrose", "ShikanoinHeizou", "Ifa", "LanYan"] },
+        { "label": "Hydro", "options": ["Xingqiu", "Yelan", "Furina", "Columbina", "Aino"] },
+        { "label": "Electro", "options": ["Fischl", "Ineffa", "Ororon", "Beidou"] },
+        { "label": "Second Electro or flex", "options": ["Beidou", "Ineffa", "Ororon", "Fischl", "Sayu", "Yelan"] }
+      ],
+      "source": "https://keqingmains.com/q/sucrose-quickguide/"
+    },
+    {
+      "id": "mizuki-stellar-swirl",
+      "name": "Mizuki Stellar Swirl",
+      "elements": ["Anemo", "Cryo"],
+      "reactions": ["Stellar Swirl"],
+      "slots": [
+        { "character": "YumemizukiMizuki" },
+        { "label": "Cryo enabler", "options": ["Odette", "Escoffier", "Rosaria", "Kaeya", "Traveler:Cryo"] },
+        { "label": "Cryo or Electro flex", "options": ["Qiqi", "Diona", "YaeMiko", "Citlali", "Layla"] },
+        { "label": "Anemo or shield flex", "options": ["Faruzan", "Sucrose", "LanYan", "Zhongli", "KaedeharaKazuha"] }
+      ],
+      "source": "https://keqingmains.com/q/mizuki-quickguide/"
+    },
+    {
+      "id": "navia-crystallize",
+      "name": "Navia Crystallize",
+      "elements": ["Geo", "Pyro", "Hydro"],
+      "reactions": ["Crystallize"],
+      "slots": [
+        { "character": "Navia" },
+        { "label": "Second Geo", "options": ["Xilonen", "Chiori", "Zhongli", "Kachina", "Albedo", "Traveler:Geo"] },
+        { "label": "Pyro or Hydro", "options": ["Bennett", "Furina", "Mavuika", "Nicole", "Xiangling"] },
+        { "label": "Flex", "options": ["Furina", "Mavuika", "Xiangling", "Fischl", "Yelan", "Xianyun", "Columbina"] }
+      ],
+      "source": "https://keqingmains.com/q/navia-quickguide/"
+    },
+    {
+      "id": "itto-geo",
+      "name": "Itto Mono / Double Geo",
+      "elements": ["Geo"],
+      "reactions": ["Crystallize"],
+      "slots": [
+        { "character": "AratakiItto" },
+        { "label": "Geo buffer", "options": ["Gorou", "Xilonen"] },
+        { "label": "Second Geo or Hydro", "options": ["Chiori", "Albedo", "Linnea", "Furina", "Zhongli", "Traveler:Geo"] },
+        { "label": "Flex", "options": ["Zhongli", "Furina", "Mavuika", "Bennett", "Durin", "Columbina", "Yelan"] }
+      ],
+      "source": "https://keqingmains.com/q/itto-quickguide/"
+    },
+    {
+      "id": "zibai-lunar-crystallize",
+      "name": "Zibai Lunar-Crystallize",
+      "elements": ["Geo", "Hydro"],
+      "reactions": ["Lunar-Crystallize"],
+      "slots": [
+        { "character": "Zibai" },
+        { "label": "Hydro", "options": ["Columbina", "Aino", "Yelan", "Xingqiu", "Furina"] },
+        { "label": "Geo buffer", "options": ["Illuga", "Linnea", "Xilonen", "Gorou"] },
+        { "label": "Second Geo or flex", "options": ["Linnea", "Zhongli", "Chiori", "Gorou", "Illuga", "Traveler:Geo"] }
+      ],
+      "source": "https://keqingmains.com/q/zibai-quickguide/"
+    },
+    {
+      "id": "noelle-lunar-crystallize",
+      "name": "Noelle Lunar-Crystallize / Hypercarry",
+      "elements": ["Geo", "Hydro"],
+      "reactions": ["Lunar-Crystallize"],
+      "slots": [
+        { "character": "Noelle" },
+        { "label": "Hydro core", "options": ["Furina", "Columbina", "Aino", "Yelan"] },
+        { "label": "Geo core", "options": ["Linnea", "Xilonen", "Gorou", "Chiori", "Albedo"] },
+        { "label": "Flex", "options": ["Illuga", "Ineffa", "Gorou", "YunJin", "Durin", "Fischl", "Traveler:Geo"] }
+      ],
+      "source": "https://keqingmains.com/q/noelle-quickguide/"
+    },
+    {
+      "id": "ningguang-geo",
+      "name": "Ningguang Geo Carry",
+      "elements": ["Geo"],
+      "reactions": ["Crystallize"],
+      "slots": [
+        { "character": "Ningguang" },
+        { "label": "Second Geo", "options": ["Xilonen", "Chiori", "Zhongli", "Albedo", "Kachina", "Gorou"] },
+        { "label": "Buffer or off-field DPS", "options": ["Bennett", "Furina", "Fischl", "Nicole"] },
+        { "label": "Flex", "options": ["Fischl", "YaeMiko", "Mavuika", "Emilie", "KujouSara", "Durin"] }
+      ],
+      "source": "https://keqingmains.com/q/ningguang-quickguide/"
+    },
+    {
+      "id": "chiori-double-geo",
+      "name": "Chiori Double Geo Core",
+      "elements": ["Geo", "Hydro"],
+      "reactions": ["Lunar-Crystallize"],
+      "slots": [
+        { "character": "Chiori" },
+        { "label": "Geo partner", "options": ["Zhongli", "Linnea", "Traveler:Geo", "Albedo", "Kachina", "Navia"] },
+        { "label": "Hydro or Pyro", "options": ["Columbina", "Furina", "Mona", "Nicole", "Bennett"] },
+        { "label": "Flex", "options": ["Fischl", "Durin", "Yelan", "Xiangling", "Xilonen"] }
+      ],
+      "source": "https://keqingmains.com/q/chiori-quickguide/"
+    },
+    {
+      "id": "amber-melt",
+      "name": "Amber Melt",
+      "elements": ["Pyro", "Cryo"],
+      "reactions": ["Melt"],
+      "slots": [
+        { "character": "Amber" },
+        { "character": "Bennett" },
+        { "label": "Cryo", "options": ["Citlali", "Rosaria", "Diona", "Kaeya"] },
+        { "label": "Flex", "options": ["Xilonen", "Sucrose", "Zhongli", "KaedeharaKazuha"] }
+      ],
+      "source": "https://keqingmains.com/q/amber-quickguide/"
+    },
+    {
+      "id": "dahlia-attack-speed",
+      "name": "Dahlia Attack Speed Support",
+      "elements": ["Hydro", "Cryo"],
+      "reactions": ["Freeze"],
+      "slots": [
+        { "character": "Dahlia" },
+        { "label": "On-field DPS", "options": ["Skirk", "KamisatoAyato", "Wanderer", "Yoimiya", "Arlecchino"] },
+        { "label": "Core support", "options": ["Escoffier", "Furina", "Faruzan", "Yelan", "Xilonen"] },
+        { "label": "Flex", "options": ["Furina", "Xilonen", "Bennett", "Shenhe"] }
+      ],
+      "source": "https://keqingmains.com/q/dahlia-quickguide/"
+    },
+    {
+      "id": "dori-hyperbloom",
+      "name": "Dori Hyperbloom / Aggravate",
+      "elements": ["Electro", "Dendro", "Hydro"],
+      "reactions": ["Hyperbloom"],
+      "slots": [
+        { "character": "Dori" },
+        { "label": "Dendro", "options": ["Nahida", "Traveler:Dendro", "Baizhu", "Yaoyao"] },
+        { "label": "Hydro or Electro", "options": ["Yelan", "Xingqiu", "Furina", "Fischl"] },
+        { "label": "Anemo or flex", "options": ["Jean", "KaedeharaKazuha", "Sucrose", "Fischl"] }
+      ],
+      "source": "https://keqingmains.com/q/dori-quickguide/"
+    },
+    {
+      "id": "sigewinne-furina-vaporize",
+      "name": "Sigewinne Furina Vaporize",
+      "elements": ["Hydro", "Pyro"],
+      "reactions": ["Vaporize"],
+      "slots": [
+        { "character": "Sigewinne" },
+        { "character": "Furina" },
+        { "label": "Pyro", "options": ["Xiangling", "Klee", "Yoimiya", "Yanfei"] },
+        { "label": "Flex", "options": ["KaedeharaKazuha", "Bennett", "Nahida", "Sucrose", "Zhongli", "YunJin"] }
+      ],
+      "source": "https://keqingmains.com/q/sigewinne-quickguide/"
+    },
+    {
+      "id": "xinyan-carry",
+      "name": "Xinyan Physical / Pyro Carry",
+      "elements": ["Pyro", "Electro", "Cryo"],
+      "reactions": ["Superconduct", "Generalist"],
+      "slots": [
+        { "character": "Xinyan" },
+        { "character": "Bennett" },
+        { "label": "Electro or Pyro", "options": ["Fischl", "RaidenShogun", "Xiangling", "Beidou"] },
+        { "label": "Cryo or flex", "options": ["Rosaria", "Mika", "Zhongli", "KaedeharaKazuha", "Shenhe"] }
+      ],
+      "source": "https://keqingmains.com/xinyan/"
+    },
+    {
+      "id": "anemo-traveler-swirl",
+      "name": "Anemo Traveler Swirl / National",
+      "elements": ["Anemo", "Pyro", "Hydro"],
+      "reactions": ["Swirl support"],
+      "slots": [
+        { "character": "Traveler:Anemo" },
+        { "character": "Bennett" },
+        { "label": "Pyro or Electro", "options": ["Xiangling", "Fischl", "Beidou"] },
+        { "label": "Hydro or Cryo", "options": ["Xingqiu", "Tartaglia", "Chongyun", "Rosaria"] }
+      ],
+      "source": "https://keqingmains.com/anemo-traveler/"
+    },
+    {
+      "id": "electro-traveler-taser",
+      "name": "Electro Traveler Taser / Battery",
+      "elements": ["Electro", "Hydro"],
+      "reactions": ["Electro-Charged"],
+      "slots": [
+        { "character": "Traveler:Electro" },
+        { "label": "Electro", "options": ["Beidou", "Fischl", "RaidenShogun"] },
+        { "label": "Hydro", "options": ["Xingqiu", "Tartaglia", "Yelan", "SangonomiyaKokomi"] },
+        { "label": "Driver or flex", "options": ["Yoimiya", "Eula", "Bennett", "Sucrose", "KaedeharaKazuha"] }
+      ],
+      "source": "https://keqingmains.com/electro-traveler/"
+    },
+    {
+      "id": "hydro-traveler-vaporize",
+      "name": "Hydro Traveler Vaporize / Bloom",
+      "elements": ["Hydro", "Pyro"],
+      "reactions": ["Vaporize"],
+      "slots": [
+        { "character": "Traveler:Hydro" },
+        { "label": "Buffer or Hydro", "options": ["Furina", "Nilou", "KaedeharaKazuha", "SangonomiyaKokomi"] },
+        { "label": "Pyro or Dendro", "options": ["Xiangling", "Nahida", "Traveler:Dendro"] },
+        { "label": "Healer or flex", "options": ["Bennett", "Baizhu", "RaidenShogun", "Zhongli"] }
+      ],
+      "source": "https://keqingmains.com/q/hydro-traveler-quickguide/"
+    },
+    {
+      "id": "anastasya-stellar-conduct",
+      "name": "Anastasya Stellar-Conduct",
+      "elements": ["Cryo", "Electro"],
+      "reactions": ["Stellar-Conduct"],
+      "slots": [
+        { "character": "Anastasya" },
+        { "label": "Electro", "options": ["YaeMiko", "Danica", "Mitya", "Alyosha"] },
+        { "label": "Cryo or Hydro flex", "options": ["Odette", "Qiqi", "Diona", "Vodyanitsa"] },
+        { "label": "Flex", "options": ["Danica", "Sucrose", "Vodyanitsa", "Beidou", "Odette"] }
+      ],
+      "source": "https://kqm-uploads.keqingmains.com/wp-content/uploads/2026/12/Anastasya_On-Field_DPS_7.3_-_euphorysm.png"
+    },
+    {
+      "id": "anastasya-off-field",
+      "name": "Anastasya Off-Field Support",
+      "elements": ["Cryo", "Anemo", "Electro"],
+      "reactions": ["Stellar Swirl", "Stellar-Conduct"],
+      "slots": [
+        { "character": "Anastasya" },
+        { "label": "On-field DPS", "options": ["Vesna", "YumemizukiMizuki", "Sandrone", "Mitya"] },
+        { "label": "Cryo or Hydro flex", "options": ["Odette", "Traveler:Cryo", "Diona", "Vodyanitsa"] },
+        { "label": "Anemo or Electro flex", "options": ["Vodyanitsa", "Faruzan", "YaeMiko", "Sucrose"] }
+      ],
+      "source": "https://kqm-uploads.keqingmains.com/wp-content/uploads/2026/12/Anastasya_Off-Field_DPS_7.3_-_euphorysm.png"
+    },
+    {
+      "id": "mitya-stellar-conduct",
+      "name": "Mitya On-Field Stellar-Conduct",
+      "elements": ["Electro", "Cryo"],
+      "reactions": ["Stellar-Conduct"],
+      "slots": [
+        { "character": "Mitya" },
+        { "label": "Cryo", "options": ["Odette", "Diona", "Qiqi"] },
+        { "label": "Electro", "options": ["Valeriy", "YaeMiko", "Alyosha"] },
+        { "label": "Flex", "options": ["Valeriy", "Sucrose", "Xilonen", "Diona", "Qiqi", "YaeMiko"] }
+      ],
+      "source": "https://kqm-uploads.keqingmains.com/wp-content/uploads/2026/11/mitya-onfield.png"
+    },
+    {
+      "id": "mitya-support",
+      "name": "Mitya Off-Field Support",
+      "elements": ["Electro", "Cryo"],
+      "reactions": ["Stellar-Conduct"],
+      "slots": [
+        { "character": "Mitya" },
+        { "label": "Stellar-Conduct DPS", "options": ["Sandrone", "Traveler:Cryo", "Wriothesley", "Cyno", "Anastasya"] },
+        { "label": "Cryo or flex", "options": ["Odette", "Diona", "Qiqi", "Traveler:Cryo"] },
+        { "label": "Electro or flex", "options": ["YaeMiko", "Valeriy", "Alyosha", "Sucrose", "Xilonen"] }
+      ],
+      "source": "https://kqm-uploads.keqingmains.com/wp-content/uploads/2026/11/mitya-offfield.png"
+    },
+    {
+      "id": "valeriy-stellar-conduct",
+      "name": "Valeriy Stellar-Conduct Support",
+      "elements": ["Electro", "Cryo"],
+      "reactions": ["Stellar-Conduct"],
+      "slots": [
+        { "character": "Valeriy" },
+        { "label": "Electro carry", "options": ["Mitya", "Cyno"] },
+        { "label": "Cryo", "options": ["Odette", "Traveler:Cryo", "Diona"] },
+        { "label": "Buffer or flex", "options": ["Sucrose", "Xilonen", "YaeMiko", "Alyosha"] }
+      ],
+      "source": "https://kqm-uploads.keqingmains.com/wp-content/uploads/2026/11/Valeriy_7.2_-_laynnea.png"
+    },
+    {
+      "id": "vesna-stellar-swirl",
+      "name": "Vesna Stellar Swirl",
+      "elements": ["Anemo", "Cryo"],
+      "reactions": ["Stellar Swirl"],
+      "slots": [
+        { "character": "Vesna" },
+        { "label": "Cryo core", "options": ["Odette", "Traveler:Cryo"] },
+        { "label": "Hydro or Cryo support", "options": ["Vodyanitsa", "Diona", "Nicole", "Qiqi"] },
+        { "label": "Anemo or Cryo flex", "options": ["Traveler:Cryo", "Faruzan", "Sucrose", "Odette"] }
+      ],
+      "source": "https://kqm-uploads.keqingmains.com/wp-content/uploads/2026/09/Vesna-Infographic-7.1.png"
+    },
+    {
+      "id": "cryo-traveler-stellar-conduct",
+      "name": "Cryo Traveler Stellar-Conduct",
+      "elements": ["Cryo", "Electro"],
+      "reactions": ["Stellar-Conduct"],
+      "slots": [
+        { "character": "Traveler:Cryo" },
+        { "label": "Electro", "options": ["YaeMiko", "Alyosha", "Mitya", "Valeriy"] },
+        { "label": "Cryo or carry flex", "options": ["Odette", "Wriothesley", "Cyno"] },
+        { "label": "Buffer or flex", "options": ["Sucrose", "Xilonen", "Diona", "Qiqi"] }
+      ],
+      "source": "https://kqm-uploads.keqingmains.com/wp-content/uploads/2026/09/Cryo_Traveler_Stellar-Conduct_DPS_7.0_-_cegewinne.png"
+    },
+    {
+      "id": "cryo-traveler-stellar-swirl",
+      "name": "Cryo Traveler Stellar Swirl",
+      "elements": ["Cryo", "Anemo"],
+      "reactions": ["Stellar Swirl"],
+      "slots": [
+        { "character": "Traveler:Cryo" },
+        { "label": "Anemo driver", "options": ["YumemizukiMizuki", "Vesna", "Sucrose", "LanYan", "ShikanoinHeizou"] },
+        { "label": "Anemo or buffer", "options": ["Faruzan", "Sucrose", "LanYan", "ShikanoinHeizou"] },
+        { "label": "Cryo support", "options": ["Odette", "Qiqi", "Diona"] }
+      ],
+      "source": "https://kqm-uploads.keqingmains.com/wp-content/uploads/2026/09/Cryo_Traveler_Stellar_Swirl_Support__DPS_7.0_-_cegewinne.png"
+    }
+  ]
+}

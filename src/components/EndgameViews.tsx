@@ -28,6 +28,7 @@ import {
   type TheaterSeason,
 } from "@/lib/genshin/endgame";
 import { itemKey } from "@/lib/genshin/itemKey";
+import { sameAbyssHalves } from "@/lib/genshin/teams";
 import { dateLabel } from "@/lib/dates";
 import { cn } from "@/lib/utils";
 
@@ -62,9 +63,7 @@ function Ticked({ children }: { children: React.ReactNode }) {
   );
 }
 
-const sameHalves = (floor: AbyssFloor) =>
-  JSON.stringify([floor.halves.first.disorder, floor.halves.first.elements]) ===
-  JSON.stringify([floor.halves.second.disorder, floor.halves.second.elements]);
+const sameHalves = sameAbyssHalves;
 
 export function AbyssView({
   cycle,
