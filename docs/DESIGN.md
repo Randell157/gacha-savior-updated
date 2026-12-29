@@ -61,6 +61,7 @@ Each phase builds on the one before it. Phase 2 comes first so later phases buil
 | 1.7.1 | Fixes: stricter wish and Excel imports, safer name lookups, the Wishes links | 12 | **Done** (2026-12-25, released as v1.7.1) |
 | 1.7.2 | Package updates: Next.js 16.5.3, `firebase-tools` 16, Genshin 7.3 data from `genshin-db`, small fixes, unoptimized small icons | 1.7.1 | **Done** (2026-12-26, released as v1.7.2) |
 | 13 | Version 1.8 ("The Onslaught & Guide Update"): enemy icons without resizing, Excel reader limit + tests, small UI polish + Features card icons, local specialties by region, Stygian Onslaught on Endgame, quick website tutorial, page guides, Privacy/Terms, share image and search basics | 1.7.2 | **Done** (2026-12-28, released as v1.8.0) |
+| 14 | Version 1.9 ("The Squads Update"): Firebase project transfer to main Google account, Firebase 13 upgrade, curated KQM team archetypes + lineup helpers, My teams tab (4-character squads + 2-team Abyss / 3-team Stygian lineups + Page guide), Endgame team suggestions dialog on Abyss & Stygian | 13 | Planned (2026-12-28) |
 
 ---
 
@@ -68,19 +69,118 @@ Finished phases (Phase 0 through Phase 13 and version 1.8.0, including patch ver
 
 ---
 
+## Phase 14: Version 1.9 ("The Squads Update")
+
+Branch: `phase-14` (from `main` at `4179fad`). Planned 2026-12-28.
+
+### Goal
+
+Move the Firebase project cleanly under the owner's main Google account (staying on the free Spark plan), clear the last high `npm audit` alerts by upgrading `firebase` to 13, and add two linked team-building features: a private **My teams** tab for 4-character squads and multi-team endgame lineups, and **Endgame team suggestions** on Spiral Abyss and Stygian Onslaught backed by curated KeqingMains (KQM) archetypes matched against the player's own roster.
+
+### Decisions (2026-12-28)
+
+- **Scope:** Firebase project transfer (IAM ownership, Spark plan) + Firebase 13 upgrade + My teams + Endgame team suggestions. **Saved gear loadouts** ("Swap-back" snapshots) stays under **Later** (not picked for 1.9). The **`modern-web-guidance`** plugin scan stays for later.
+- **Firebase transfer (Step 1):** Zero-downtime IAM ownership transfer on the existing Firebase/Google Cloud project (add main Google account as Owner, accept invite, verify access, remove alternate account). Stay on the free **Spark** plan (keep the hard zero-bill guarantee while App Check stays held on `app-check`). While in the console: remove the retired `gachasavior.vercel.app` referrer from the restricted web API key, and sign the Firebase CLI into the main account to fix the old 403 deploy error.
+- **Firebase 13 (Step 2):** Upgrade `firebase` `11.10.0` → `13.5.x` as its own step right after the transfer, before feature work, clearing the 4 high `@grpc/grpc-js` audit findings. Check Auth, Firestore offline IndexedDB persistence + logout wipe, CSP (`firebase-js-sdk-policy`), and emulators thoroughly.
+- **Curated KQM team archetypes (Step 3):** Hand-written `src/data/genshin/teams.json` built from KQM quick guides (checked by the user in batches, like `substatWeights.json`), never presented as game data. Characters without a KQM guide yet stay noted/unlisted. Updates `PRODUCT.md`, which previously left Endgame team suggestions out.
+- **My teams (Step 4):** New `"Teams"` tab on the Genshin bar (`/genshin/teams`), separate from the 5-slot display Showcase. Supports named 4-character teams (capped at **20**) and grouped lineups (2-team Abyss or 3-team Stygian, capped at **10**). Stored privately on `users/{uid}/games/genshin` (kept through uploads with Traveler key alignment, cleared by Delete upload); public profiles (`/u/{username}`) stay Showcase-only. Lineup checks flag repeated characters across teams (Traveler counted once regardless of element) plus read-only gear-readiness warnings from the current upload (missing weapon, fewer than 5 artifacts, or below Lv 80; no manual weapon overrides). Includes a three-step `PageGuide` on `/genshin/teams`.
+- **Endgame team suggestions (Step 5):** Clicking a character in an Abyss half or Stygian Onslaught boss opens a Codex dialog (full-width sheet on phones) listing matching KQM teams made from **owned characters only**: Lv 80+ ready teams ranked first, plus teams with owned characters under Lv 80 marked `"Needs leveling"` (never suggests unowned characters). Players can pick one suggested team per half/boss to warn/filter repeats across the other halves/bosses, and click **"Save to My teams"** to save any suggested or picked team (respecting the 20-team cap and offline read-only state). **Imaginarium Theater** skips team suggestions and keeps cast readiness with a one-line note that Theater draws characters at random.
+- **Version name:** `"The Squads Update"` (can be adjusted before release).
+
+### Done when
+
+- [ ] Firebase project ownership lives under the owner's main Google account on the Spark plan, CLI login works without 403, and the retired `gachasavior.vercel.app` API key referrer is removed.
+- [ ] `firebase` is on `13.5.x`, `npm audit --omit=dev` shows 0 high vulnerabilities, and Auth, Firestore offline persistence, logout wipe, and emulators all pass.
+- [ ] `src/data/genshin/teams.json` is reviewed by the user and tested alongside pure matching and lineup-check helpers.
+- [ ] `/genshin/teams` and Endgame team suggestions pass mockup approval, critique, humanized copy review, emulator matrix checks, fresh cross-model reviews, and the user's test build.
+- [ ] Version `1.9.0` is released and live, docs and vault notes match the shipped code, and Phase 14 is archived to `docs/DESIGN_ARCHIVE.md`.
+
+---
+
+### Step 1: Transfer Firebase project ownership to main Google account
+
+- [ ] **Owner adds their main Google account as IAM Owner** in Firebase Console → Project settings → Users and permissions → Advanced permission settings (Google Cloud IAM), and accepts the invite email on the main account.
+- [ ] **Owner verifies access under the main account** to Firebase Console (Authentication, Firestore Database, Rules) and Google Cloud Console (Credentials → restricted web API key), then removes the alternate Google account's Owner role (and Analytics access if linked).
+- [ ] **Owner confirms the project remains on the free Spark plan** (no billing account linked) and removes the retired `gachasavior.vercel.app` referrer from the restricted Firebase web API key, leaving only `gacha-savior-updated.vercel.app` and `localhost:3000`.
+- [ ] **Owner signs Firebase CLI into the main account** (`npx firebase login --reauth`) and verifies project access (no 403).
+- [ ] **Owner checks live site login and reads** on `https://gacha-savior-updated.vercel.app/` to confirm zero interruption (`.env.local`, service account key, and Vercel env vars untouched).
+- [ ] Update stale CLI 403 and retired-referrer notes in `CLAUDE.md`, `docs/ARCHITECTURE.md`, and Obsidian `How to.md`; **owner approves commit on `phase-14`**.
+
+### Step 2: Firebase 13 upgrade (`firebase` 11.10 → 13.5.x)
+
+- [ ] Stop any running dev server, upgrade `firebase` to `13.5.x`, and verify `npm audit --omit=dev` reports **0 high vulnerabilities** (leaving dev-only `firebase-tools` advisories documented in `docs/RELEASE.md`).
+- [ ] Audit and update (only if needed) `src/lib/firebase.ts`, `firestoreStore.ts`, `wishStore.ts`, `publicProfileStore.ts`, `AuthContext.tsx`, and `next.config.mjs` CSP against Firebase JS SDK v12/v13 changes (including Trusted Types / `firebase-js-sdk-policy` and offline persistence APIs).
+- [ ] `npm run lint`, `npx tsc --noEmit`, `npm test`, and `npm run build` all pass with 0 errors.
+- [ ] Check on local emulators (`dev:emu:3200` and production `start:emu:3200`): email login, username login, create account, password change, upload + saved data, offline read-only mode, and IndexedDB wipe on Log out / Delete account (0 console or CSP errors).
+- [ ] Fresh cross-model code review against `docs/REVIEW_RUBRIC.md` passes (risky auth/persistence diff: `Claude Opus 5.6 Low/Medium` if Gemini builds, `Gemini Neon High` if Claude builds).
+- [ ] **Owner playtests the production build on `localhost:3000`** (signed in, reading own data, offline check if wanted) and **approves commit on `phase-14`**.
+
+### Step 3: Curated KQM team archetypes and lineup helpers
+
+- [ ] Draft `src/data/genshin/teams.json` from KeqingMains quick guides (named archetypes, character slots/flex options, element/reaction tags, `keqingmains.com` source URLs, and a `noGuideYet` list for characters without a KQM guide yet); **owner reviews and approves the file in batches**.
+- [ ] Build pure `@/`-free helpers in `src/lib/genshin/teams.ts` covering:
+  - Reading/normalizing saved teams (`MAX_TEAMS = 20`, 4 slots each, name validation) and grouped lineups (`MAX_LINEUPS = 10`, 2-team Abyss or 3-team Stygian), plus Traveler key alignment across uploads (`ownedCharacterKey`).
+  - Lineup conflict and gear-readiness checks: repeated characters across teams in a lineup (counting Traveler once), missing weapon, fewer than 5 artifacts, or character below Lv 80.
+  - Endgame team matching for an Abyss half or Stygian boss: owned characters only, Lv 80+ ready teams ranked first, teams with owned characters under Lv 80 included and marked `"Needs leveling"`, and no-repeat filtering/overlap detection against characters already picked for another half or boss.
+- [ ] Add unit tests in `src/lib/genshin/teams.test.ts` and data-integrity tests in `src/data/genshin/teams.test.ts` (every roster key valid, every source URL strictly `https://keqingmains.com/...`, no duplicate archetype IDs, Traveler handling, repeat & gear-warning edge cases).
+- [ ] `npm run lint`, `npx tsc --noEmit`, `npm test`, and `npm run build` pass.
+- [ ] Fresh cross-model code review against `docs/REVIEW_RUBRIC.md` passes.
+- [ ] **Owner approves commit on `phase-14`**.
+
+### Step 4: My teams tab (`/genshin/teams`)
+
+- [ ] Build mockup (`.mockups/my-teams.html` / `html_preview` + `html_render`, dark mode default, tabbed for Teams view, Lineups view, and phone 375 px layout) with numbered choices (recommended first); **owner picks options** (recorded here).
+- [ ] Run design critique on the mockup via Claude Sonnet 5.6 (Medium), fold in accepted fixes, run new public copy through Claude Sonnet 5.6 (Medium) with `humanizer`, and get **owner's explicit approval of the whole mockup** before building (stop any mockup server).
+- [ ] Add `"Teams"` to `GAMES` in `src/lib/games.ts` and build `/genshin/teams/layout.tsx` and `/genshin/teams/page.tsx` (`RequireAuth`, signed-out state, empty-upload state, and full Teams / Lineups UI).
+- [ ] Wire private Firestore persistence on `users/{uid}/games/genshin` (`firestoreStore.ts`, `KeptThroughUploads`, `GenshinDataContext.tsx`, `useGenshinData.ts`): save up to 20 named 4-character teams and 10 grouped lineups (2-team Abyss / 3-team Stygian), keep across uploads with Traveler key alignment, clear with `deleteUpload`, keep public profiles Showcase-only, and disable edits cleanly in offline read-only mode.
+- [ ] Display lineup conflict warnings (repeated characters, Traveler counted once) and read-only gear-readiness warnings (missing weapon, fewer than 5 artifacts, or below Lv 80).
+- [ ] Add a three-step `PageGuide` on `/genshin/teams` (humanized copy, spotlight arrow + fallback drawings, matching Wishes/Planner/Artifacts/Endgame).
+- [ ] Check on local emulators (`dev:emu:3200` + `start:emu:3200`): light/dark, 375/768/1280 px, reduced motion, offline read-only, signed-out / empty / full states, axe-core clean, 0 console errors.
+- [ ] Update unit tests and add Playwright spec `e2e/teams.spec.ts` (do not run E2E until asked); `npm run lint`, `npx tsc --noEmit`, `npm test`, and `npm run build` pass.
+- [ ] Fresh cross-model code review against `docs/REVIEW_RUBRIC.md` passes.
+- [ ] **Owner playtests `/genshin/teams` on the `localhost:3000` test build** (playtest checklist provided) and **approves commit on `phase-14`**.
+
+### Step 5: Endgame team suggestions (`/genshin/endgame`)
+
+- [ ] Build mockup (`.mockups/endgame-suggestions.html` / `html_preview` + `html_render`, dark mode default, desktop Codex dialog + phone full-width sheet, ready vs `"Needs leveling"` cards, pick-for-half/boss toggle, overlap warnings/filter across halves/bosses, `"Save to My teams"` action, and Theater random-draw note); **owner picks options** (recorded here).
+- [ ] Run design critique on the mockup via Claude Sonnet 5.6 (Medium), fold in accepted fixes, run new public copy through Claude Sonnet 5.6 (Medium) with `humanizer`, and get **owner's explicit approval of the whole mockup** before building (stop any mockup server).
+- [ ] Wire clicking a character in Spiral Abyss halves and Stygian Onslaught bosses (`src/components/EndgameViews.tsx`) to open the suggestions dialog with matching owned KQM teams (Lv 80+ first, owned <80 marked `"Needs leveling"`, KQM source links checked to `keqingmains.com`, clearly labeled as hand-written picks).
+- [ ] Add per-half/boss team picking (session/tab state via `useRememberedState`) with overlap warnings/filtering across the other halves/bosses (Traveler counted once) and a **"Save to My teams"** button (respecting the 20-team cap, duplicates, and offline read-only mode).
+- [ ] Add the one-line Imaginarium Theater note explaining that Theater stays on cast readiness because characters are drawn at random, and update Endgame `PageGuide` copy (humanized) if needed.
+- [ ] Check on local emulators (`dev:emu:3200` + `start:emu:3200`): light/dark, 375/768/1280 px, reduced motion, offline read-only, signed-out / empty / full states, axe-core clean, 0 console errors.
+- [ ] Update unit tests and `e2e/endgame.spec.ts` (do not run E2E until asked); `npm run lint`, `npx tsc --noEmit`, `npm test`, and `npm run build` pass.
+- [ ] Fresh cross-model code review against `docs/REVIEW_RUBRIC.md` passes.
+- [ ] **Owner playtests `/genshin/endgame` on the `localhost:3000` test build** (playtest checklist provided) and **approves commit on `phase-14`**.
+
+### Step 6: Docs, pre-release checks, and release of version 1.9.0
+
+- [ ] Update `docs/ARCHITECTURE.md`, `CLAUDE.md`, `PRODUCT.md`, `README.md` (version `1.9.0` + KQM team-guide credit verification), Features page, and About page (`"Version 1.9, ..."` timeline entry + KQM credit check — all new user-facing copy humanized by Claude Sonnet 5.6 Medium).
+- [ ] Run pre-release sweeps per `docs/RELEASE.md` and `project-habits` (`references/releases.md`): page-speed & broken-link check on production build, read-only update checks (`npx skills check`, plugins, `npm outdated`, `npm audit`), scoped security audit (`run-15`), contradiction check (`Gemini Helium Medium`), and private-data + `.next` bundle sweep.
+- [ ] Bump version to `1.9.0` (`package.json`, `package-lock.json`, `README.md`) and re-run `npm run lint`, `npx tsc --noEmit`, `npm test`, `npm run build` (and `npm run test:e2e` if **owner asks**).
+- [ ] Complete blind dual-model ship check (`Claude Opus 5.6 Low/Medium` + `Gemini Neon High`) until both say `"ship"` (max 2 rounds; unresolved disagreements go to owner).
+- [ ] Draft Prism-style release notes for `v1.9.0` (humanized by Claude Sonnet 5.6 Medium) and get **owner approval**.
+- [ ] **Owner approves the final `localhost:3000` test build** and gives separate explicit OKs for: commit on `phase-14`, fast-forward merge into `main` + tag `v1.9.0`, push to GitHub, deploy (`npx vercel --prod`), live read-only + signed-in checks, GitHub release publication, and archiving Phase 14 into `docs/DESIGN_ARCHIVE.md`.
+
+---
+
 ## Later
 
 Ideas that came up but aren't scheduled yet:
+
+**Moved into Phase 14 (version 1.9, planned 2026-12-28):**
+
+- **My teams (4-character squads + no-repeat checks)**, **Team suggestions on the Endgame tab**, and **Firebase 13**: all moved to [Phase 14](#phase-14-version-19-the-squads-update) (along with transferring Firebase project ownership to the owner's main Google account).
 
 **Moved into Phase 13 (version 1.8, planned 2026-12-26):**
 
 - **Stygian Onslaught**, **Quick website tutorial for new players**, **Enemy icons without resizing**, **One more limit in the Excel reader**, **Tab diamond over the word**, **A "Logging out…" state**, **The Artifacts "Show" buttons on phones**, **Other small places still using the gray placeholder picture**, **Icons on the feature card links**, and **Local specialties by region on the Materials tab**: all moved to [Phase 13](DESIGN_ARCHIVE.md#phase-13-version-18-the-onslaught--guide-update).
 
-**Planned for version 1.9 (not started yet):**
+**Saved for 1.10 or later (not picked for 1.9):**
 
-- **My teams (4-character squads + no-repeat checks)** *(new, liked 2026-12-26; inspired by Genshin Optimizer, HoYoLAB Lineup Simulator)*: distinct from the 5-slot display Showcase; build named 4-character teams (or 2-team Abyss / 3-team Stygian lineups) with warnings when two teams share a character or weapon.
-- **Team suggestions on the Endgame tab** *(moved to 1.9 on 2026-12-26; asked 2026-12-17)*: clicking a character in an Abyss half (or Stygian Onslaught) would show team comps built from the player's own ready characters. Phase 11 and `PRODUCT.md` currently leave team suggestions out on purpose, so 1.9 will update that decision. Settle before planning: where teams come from (hand-written per cycle, KQM's quick guides — the user's preferred source for teams — or a rule from roles and reactions), owned-only vs. naming ones to build, no-repeat halves/bosses, phone layout, and the Theater equivalent if any. A mockup first.
-- *(If there is room in 1.9, or later)* **Saved gear loadouts ("Swap-back" snapshots)** *(new, liked 2026-12-26; inspired by Genshin Optimizer)*: snapshot a character's current weapon and 5 artifacts (using Keep-mark style matching) so you can see who took which piece after swapping gear for Abyss, Theater, or Stygian.
+- **Saved gear loadouts ("Swap-back" snapshots)** *(liked 2026-12-26, not picked for 1.9; inspired by Genshin Optimizer)*: snapshot a character's current weapon and 5 artifacts (using Keep-mark style matching) so you can see who took which piece after swapping gear for Abyss, Theater, or Stygian.
+- **`DeleteData.tsx` upload-delete dialog copy** *(optional follow-up noted after 1.8.0 release, 2026-12-28; not picked yet)*: small wording pass on the upload-delete confirmation dialog.
+- **Soften `/privacy` wording for third-party chat-app preview caches** *(optional follow-up noted after 1.8.0 release, 2026-12-28; not picked yet)*: clarify that chat apps like Discord or X can cache a link preview longer than Gacha Savior's own 1-minute server cache.
+- **`modern-web-guidance` codebase scan** *(noted in Obsidian `Tools and plugins.md`, not picked for 1.9)*: run Google Chrome's `modern-web-guidance` plugin after the owner installs it to spot legacy HTML/CSS/browser API patterns.
 
 **New ideas liked by the user for later versions (not scheduled yet, 2026-12-26):**
 
@@ -121,7 +221,7 @@ Ideas that came up but aren't scheduled yet:
 **Everything else:**
 
 - **Package updates after 1.7**: moved to [version 1.7.2](DESIGN_ARCHIVE.md#version-172-package-updates) (2026-12-25).
-- **Firebase 13** (suggested 2026-12-25; its own separate release, number undecided, since the user gave 1.8 to the features above on 2026-12-26): `firebase` 11.10.0 to 13.x, two major versions. It clears the last high `npm audit` findings (`@grpc/grpc-js`). Read both upgrade notes first, then test login, sign-up, password changes, offline use, uploads and saved data on the emulators.
+- **Firebase 13**: moved to [Phase 14](#phase-14-version-19-the-squads-update) step 2 (2026-12-28).
 - **More unit tests.** `parseGood`, CV scoring, the stat helpers and Phase 5's wish logic (UIGF and paimon.moe reading, merging, pity, storage chunks) are covered by `npm test`. Other pure helpers could follow (Phase 13 covers the ones 1.8 touches). These are the parts where a silent bug gives users wrong numbers.
 - **Per-character artifact scoring**: moved to [Phase 10](DESIGN_ARCHIVE.md#phase-10-version-15-per-character-score-banners-pull-savings) (2026-12-04).
 - **Honkai: Star Rail and Zenless Zone Zero**, using the `games/{gameId}` structure from Phase 1.
