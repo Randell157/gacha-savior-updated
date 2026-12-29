@@ -12,7 +12,7 @@ Upload your account to browse your characters, weapons, artifacts and materials,
 
 ## Development
 
-Needs Node 22.18 or later.
+Needs Node 24.12 or later.
 
 1. Install dependencies: `npm install`
 2. Copy `.env.example` to `.env.local` and fill in the Firebase values. The same variables need to be set in Vercel.
