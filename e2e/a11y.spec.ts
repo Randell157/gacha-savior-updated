@@ -39,7 +39,7 @@ for (const colorScheme of ["light", "dark"] as const) {
     test.use({ colorScheme });
 
     test("signed-out pages", async ({ page }) => {
-      for (const route of ["/", "/login", "/create-account", "/forgot-password", "/about", "/contact", "/features", "/offline", "/u/nobody-here-a11y", "/genshin/characters", "/genshin/characters/collection", "/genshin/weapons", "/genshin/artifacts", "/genshin/materials", "/genshin/wishes", "/genshin/planner", "/genshin/timeline", "/genshin/endgame"]) {
+      for (const route of ["/", "/login", "/create-account", "/forgot-password", "/about", "/contact", "/features", "/offline", "/u/nobody-here-a11y", "/genshin/characters", "/genshin/characters/collection", "/genshin/weapons", "/genshin/artifacts", "/genshin/materials", "/genshin/wishes", "/genshin/planner", "/genshin/timeline", "/genshin/teams", "/genshin/endgame"]) {
         await page.goto(route);
         await settle(page);
         await expectNoViolations(page, route);
@@ -105,6 +105,7 @@ for (const colorScheme of ["light", "dark"] as const) {
         "/genshin/wishes",
         "/genshin/planner",
         "/genshin/timeline",
+        "/genshin/teams",
         "/genshin/endgame",
         "/profile",
       ]) {

@@ -31,6 +31,7 @@ const PAGE_LINES: Record<string, React.ReactNode> = {
   ),
   "/genshin/planner": "What you still need to level up",
   "/genshin/timeline": "How your account has grown",
+  "/genshin/teams": "Your 4-character teams and endgame lineups",
   "/genshin/endgame": "Abyss, Theater and Stygian readiness",
 };
 

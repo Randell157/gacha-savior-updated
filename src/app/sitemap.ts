@@ -6,6 +6,7 @@ const PUBLIC_PATHS: { path: string; priority: number; changeFrequency: MetadataR
   { path: "/features", priority: 0.9, changeFrequency: "monthly" },
   { path: "/genshin/characters", priority: 0.8, changeFrequency: "weekly" },
   { path: "/genshin/endgame", priority: 0.8, changeFrequency: "weekly" },
+  { path: "/genshin/teams", priority: 0.7, changeFrequency: "monthly" },
   { path: "/genshin/wishes", priority: 0.7, changeFrequency: "monthly" },
   { path: "/genshin/artifacts", priority: 0.7, changeFrequency: "monthly" },
   { path: "/genshin/planner", priority: 0.7, changeFrequency: "monthly" },

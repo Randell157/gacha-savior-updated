@@ -1,0 +1,146 @@
+import { expect, test } from "@playwright/test";
+import { createUser, logIn, uploadSample } from "./helpers";
+
+// My teams tab (/genshin/teams, Phase 14 Step 4).
+
+test.describe("signed out", () => {
+  test("shows the log-in banner, empty box, and PageGuide", async ({ page }) => {
+    await page.goto("/genshin/teams");
+    await expect(page.getByRole("heading", { name: "My teams", level: 1 })).toBeVisible();
+    await expect(page.getByText("You're not logged in.")).toBeVisible();
+    await expect(page.getByRole("heading", { name: "Your teams show up here", level: 2 })).toBeVisible();
+
+    await page.getByRole("button", { name: "Guide: My teams" }).click();
+    const guide = page.getByRole("dialog");
+    await expect(guide).toBeVisible();
+    await expect(guide.getByRole("heading", { name: "Build 4-character teams" })).toBeVisible();
+    await guide.getByRole("button", { name: "Next", exact: true }).click();
+    await expect(guide.getByRole("heading", { name: "Group them into lineups" })).toBeVisible();
+    await guide.getByRole("button", { name: "Next", exact: true }).click();
+    await expect(guide.getByRole("heading", { name: "Catch repeats and missing gear" })).toBeVisible();
+    await guide.getByRole("button", { name: "Done", exact: true }).click();
+    await expect(guide).toHaveCount(0);
+  });
+});
+
+test.describe("signed in", () => {
+  test("with no upload, points to the Genshin overview", async ({ page }) => {
+    await logIn(page, await createUser("teams-empty"));
+    await page.goto("/genshin/teams");
+    await expect(page.getByText("Upload your export on the Genshin overview to start building teams.")).toBeVisible();
+    await expect(page.getByRole("heading", { name: "No characters yet", level: 2 })).toBeVisible();
+    await page.locator("main").getByRole("link", { name: "Go to the Genshin overview" }).click();
+    await expect(page).toHaveURL(/\/genshin$/);
+  });
+
+  test("creates teams, groups them into a lineup, flags repeats, persists across reload, and clears lineup slot on delete", async ({ page }) => {
+    await logIn(page, await createUser("teams-full"));
+    await uploadSample(page);
+    await page.goto("/genshin/teams");
+
+    const main = page.locator("main");
+    await expect(main.getByText("0 of 20 teams")).toBeVisible();
+    await expect(main.getByRole("heading", { name: "No teams yet", level: 2 })).toBeVisible();
+
+    // Create Team 1 (partial 2-character team with Bennett)
+    const dialog = page.getByRole("dialog");
+    const pickSlot = async (slot: number, query: string) => {
+      await dialog.getByRole("button", { name: `Choose character for slot ${slot}` }).click();
+      const search = page.locator('[data-state="open"] input[aria-label="Search characters"]');
+      await expect(search).toBeVisible();
+      await search.fill(query);
+      await search.press("Enter");
+      await expect(search).toHaveCount(0);
+    };
+    await main.getByRole("button", { name: "New team" }).first().click();
+    await dialog.getByLabel("Team name").fill("Alpha Squad");
+    await pickSlot(1, "Bennett");
+    await pickSlot(2, "Furina");
+    await dialog.getByRole("button", { name: "Save team" }).click();
+    await expect(dialog).toHaveCount(0);
+
+    await expect(main.getByText("1 of 20 teams")).toBeVisible();
+    await expect(main.getByRole("heading", { name: "Alpha Squad", level: 2 })).toBeVisible();
+    await expect(main.getByText(/2 of 4 slots filled/)).toBeVisible();
+
+    // Create Team 2 sharing Bennett
+    await main.getByRole("button", { name: "New team" }).first().click();
+    await dialog.getByLabel("Team name").fill("Beta Squad");
+    await pickSlot(1, "Bennett");
+    await dialog.getByRole("button", { name: "Save team" }).click();
+    await expect(dialog).toHaveCount(0);
+
+    // Switch to Lineups and create an Abyss lineup with both teams
+    const show = main.getByRole("group", { name: "Show" });
+    await show.getByRole("button", { name: "Lineups" }).click();
+    await expect(main.getByText("0 of 10 lineups")).toBeVisible();
+
+    await main.getByRole("button", { name: "New lineup" }).first().click();
+    await dialog.getByLabel("Lineup name").fill("Floor 12 Test");
+    await dialog.getByLabel("First half").click();
+    await page.getByRole("option", { name: "Alpha Squad" }).click();
+    await dialog.getByLabel("Second half").click();
+    await page.getByRole("option", { name: "Beta Squad" }).click();
+    await dialog.getByRole("button", { name: "Save lineup" }).click();
+    await expect(dialog).toHaveCount(0);
+
+    // Lineup flags repeated Bennett and incomplete partial teams
+    await expect(main.getByRole("heading", { name: "Floor 12 Test", level: 2 })).toBeVisible();
+    await expect(main.getByText(/Repeated characters:/)).toBeVisible();
+    await expect(main.getByText(/Bennett is on more than one team\./)).toBeVisible();
+    await expect(main.getByText(/Fill all 4 slots in every team to check the whole lineup\./)).toBeVisible();
+
+    // Persists after reload
+    await page.reload();
+    await expect(main.getByRole("heading", { name: "Floor 12 Test", level: 2 })).toBeVisible();
+
+    // Deleting Beta Squad mentions Floor 12 Test and leaves an empty slot there
+    await show.getByRole("button", { name: "Teams" }).click();
+    await main.getByRole("button", { name: "Delete Beta Squad" }).click();
+    await expect(dialog.getByText(/leaves an empty slot in Floor 12 Test/)).toBeVisible();
+    await dialog.getByRole("button", { name: "Delete team" }).click();
+    await expect(dialog).toHaveCount(0);
+    await expect(main.getByRole("heading", { name: "Beta Squad" })).toHaveCount(0);
+
+    await show.getByRole("button", { name: "Lineups" }).click();
+    await expect(main.getByText("No team picked yet")).toBeVisible();
+
+    // Edit the lineup to Stygian mode and rename it, then delete the lineup
+    await main.getByRole("button", { name: "Edit Floor 12 Test" }).click();
+    await dialog.getByLabel("Lineup name").fill("Stygian Draft");
+    await dialog.getByRole("button", { name: "Stygian Onslaught (3 teams)" }).click();
+    await dialog.getByRole("button", { name: "Save lineup" }).click();
+    await expect(dialog).toHaveCount(0);
+    await expect(main.getByRole("heading", { name: "Stygian Draft", level: 2 })).toBeVisible();
+    await expect(main.getByText("Stygian Onslaught · 3 teams")).toBeVisible();
+
+    await main.getByRole("button", { name: "Delete Stygian Draft" }).click();
+    await dialog.getByRole("button", { name: "Delete lineup" }).click();
+    await expect(dialog).toHaveCount(0);
+    await expect(main.getByRole("heading", { name: "No lineups yet", level: 2 })).toBeVisible();
+
+    // Edit remaining team and verify teams survive re-upload
+    await show.getByRole("button", { name: "Teams" }).click();
+    await main.getByRole("button", { name: "Edit Alpha Squad" }).click();
+    await dialog.getByLabel("Team name").fill("Alpha Renamed");
+    await dialog.getByRole("button", { name: "Save team" }).click();
+    await expect(dialog).toHaveCount(0);
+    await expect(main.getByRole("heading", { name: "Alpha Renamed", level: 2 })).toBeVisible();
+
+    await uploadSample(page);
+    await page.goto("/genshin/teams");
+    await expect(main.getByRole("heading", { name: "Alpha Renamed", level: 2 })).toBeVisible();
+  });
+
+  test("offline mode locks edits and shows OfflineNote", async ({ page, context }) => {
+    await logIn(page, await createUser("teams-offline"));
+    await uploadSample(page);
+    await page.goto("/genshin/teams");
+    await expect(page.getByRole("heading", { name: "My teams", level: 1 })).toBeVisible();
+
+    await context.setOffline(true);
+    await expect(page.locator("[data-offline-banner]")).toBeVisible();
+    await expect(page.locator("main").getByText("You're offline. This needs a connection.")).toBeVisible();
+    await expect(page.locator("main").getByRole("button", { name: "New team" }).first()).toHaveAttribute("aria-disabled", "true");
+  });
+});

@@ -219,6 +219,48 @@ export function alignTravelerTeams(
 }
 
 /**
+ * Returns a copy of `lineups` with any slot referencing `teamId` cleared to null.
+ */
+export function removeTeamFromLineups(
+  lineups: readonly SavedLineup[],
+  teamId: string,
+): SavedLineup[] {
+  return lineups.map((lineup) => ({
+    ...lineup,
+    teamIds: lineup.teamIds.map((id) => (id === teamId ? null : id)),
+  }));
+}
+
+/** Returns the lineups that currently reference `teamId`. */
+export function lineupsUsingTeam(
+  lineups: readonly SavedLineup[],
+  teamId: string,
+): SavedLineup[] {
+  return lineups.filter((lineup) => lineup.teamIds.includes(teamId));
+}
+
+/**
+ * Counts how many teams in a lineup include each character identity (Traveler
+ * counted once regardless of element or GOOD key spelling).
+ */
+export function countCharacterRepeats(
+  teams: readonly (readonly (string | null)[])[],
+): Record<string, number> {
+  const counts: Record<string, number> = {};
+  for (const slots of teams) {
+    const inThisTeam = new Set<string>();
+    for (const key of slots) {
+      if (!key) continue;
+      const id = characterIdentity(key);
+      if (inThisTeam.has(id)) continue;
+      inThisTeam.add(id);
+      counts[id] = (counts[id] ?? 0) + 1;
+    }
+  }
+  return counts;
+}
+
+/**
  * Finds characters repeated across two or more teams in a lineup.
  * Traveler is counted once regardless of element or GOOD key spelling.
  */
@@ -303,8 +345,14 @@ export function checkTeamReadiness(
 
 export interface LineupCheckResult {
   repeatedCharacters: string[];
+  /** Number of teams containing each character identity (keyed by `characterIdentity`). */
+  repeatCounts: Record<string, number>;
   teams: (TeamReadinessCheck | null)[];
+  hasEmptySlots: boolean;
+  hasPartialTeams: boolean;
   hasWarnings: boolean;
+  /** True only when every lineup slot has a full 4-character team and zero warnings exist. */
+  isReady: boolean;
 }
 
 /** Checks a grouped Abyss or Stygian lineup for repeated characters and gear readiness. */
@@ -315,14 +363,27 @@ export function checkLineup(
   readyLevel = TEAM_READY_LEVEL,
 ): LineupCheckResult {
   const resolvedTeams = lineup.teamIds.map((id) => (id ? teamsById.get(id) ?? null : null));
-  const repeatedCharacters = findRepeatedCharacters(
-    resolvedTeams.map((t) => (t ? t.slots : [])),
-  );
+  const slotLists = resolvedTeams.map((t) => (t ? t.slots : []));
+  const repeatedCharacters = findRepeatedCharacters(slotLists);
+  const repeatCounts = countCharacterRepeats(slotLists);
   const teams = resolvedTeams.map((t) => (t ? checkTeamReadiness(t.slots, data, readyLevel) : null));
+  const hasEmptySlots = resolvedTeams.some((t) => t === null);
+  const hasPartialTeams = resolvedTeams.some(
+    (t) => t !== null && t.slots.filter((s) => s !== null).length < TEAM_SIZE,
+  );
   const hasWarnings =
     repeatedCharacters.length > 0 ||
     teams.some((t) => t !== null && (t.gearWarnings.length > 0 || t.missingFromUpload.length > 0));
-  return { repeatedCharacters, teams, hasWarnings };
+  const isReady = !hasEmptySlots && !hasPartialTeams && !hasWarnings;
+  return {
+    repeatedCharacters,
+    repeatCounts,
+    teams,
+    hasEmptySlots,
+    hasPartialTeams,
+    hasWarnings,
+    isReady,
+  };
 }
 
 /** True when both halves of an Abyss floor share the exact same disorder and suggested elements. */

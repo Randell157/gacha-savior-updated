@@ -34,6 +34,7 @@ import type { FarmingTicks } from "@/lib/genshin/farming";
 import { matchKeepMarks, type KeepMark } from "@/lib/genshin/artifactCleanup";
 import { alignTravelerFavorite, alignTravelerNote, type CharacterNotes } from "@/lib/genshin/characterNotes";
 import { datesFromCharacters, mergeOwnedDates, type OwnedDates } from "@/lib/genshin/ownedDates";
+import { alignTravelerTeams, type SavedLineup, type SavedTeam } from "@/lib/genshin/teams";
 import { summarize, type TimelinePoint } from "@/lib/genshin/timeline";
 import { getCharacterRarity } from "@/lib/genshinCharacters";
 import {
@@ -106,6 +107,16 @@ export interface GenshinDataContextValue {
   ownedDates: OwnedDates;
   /** Adds a dates-only file's dates to the saved ones; rejects with a message for the player if it can't */
   addOwnedDates: (dates: OwnedDates) => Promise<void>;
+  /** Saved private 4-character teams (up to 20) */
+  teams: SavedTeam[];
+  /** Saves the teams list; resolves false (and puts the old ones back) if the write fails */
+  setTeams: (teams: SavedTeam[]) => Promise<boolean>;
+  /** Saved private endgame lineups (up to 10) */
+  lineups: SavedLineup[];
+  /** Saves the lineups list; resolves false (and puts the old ones back) if the write fails */
+  setLineups: (lineups: SavedLineup[]) => Promise<boolean>;
+  /** Saves both teams and lineups in one Firestore write (e.g., deleting a team clears its lineup slots) */
+  setTeamsAndLineups: (teams: SavedTeam[], lineups: SavedLineup[]) => Promise<boolean>;
   /** The Timeline tab's points, one per upload, oldest first */
   timeline: TimelinePoint[];
   /**
@@ -121,6 +132,8 @@ const NO_MARKS: KeepMark[] = [];
 const NO_NOTES: CharacterNotes = {};
 const NO_FAVORITES: string[] = [];
 const NO_DATES: OwnedDates = {};
+const NO_TEAMS: SavedTeam[] = [];
+const NO_LINEUPS: SavedLineup[] = [];
 const NO_POINTS: TimelinePoint[] = [];
 
 /** The point an upload saved before the timeline existed gets, dated to that upload. */
@@ -323,6 +336,8 @@ export function GenshinDataProvider({ children }: { children: React.ReactNode })
             favorites: [...alignTravelerFavorite(kept.favorites, characterKeys)],
             // Dates are kept through an upload without them; a newer read replaces a character's date.
             ownedDates: mergeOwnedDates(kept.ownedDates, datesFromCharacters(data.characters)),
+            teams: alignTravelerTeams(kept.teams, characterKeys),
+            lineups: kept.lineups,
             timeline,
           },
           {
@@ -383,7 +398,7 @@ export function GenshinDataProvider({ children }: { children: React.ReactNode })
    * saveShownChange, and `shownSaveFailed` tells the page it was put back.
    */
   const changeField = useCallback(
-    async <K extends keyof ShownChange | "plans" | "farmingTicks">(
+    async <K extends keyof ShownChange | "plans" | "farmingTicks" | "teams" | "lineups">(
       key: K,
       value: StoredGenshin[K],
       name: string
@@ -391,7 +406,7 @@ export function GenshinDataProvider({ children }: { children: React.ReactNode })
       const stored = current?.stored;
       if (!uid || !stored || isOffline()) return false;
       const change = { [key]: value } as ShownChange & PrivateChange;
-      const shown = key !== "plans" && key !== "farmingTicks";
+      const shown = key !== "plans" && key !== "farmingTicks" && key !== "teams" && key !== "lineups";
       edits.current++;
       if (shown) setShownSaveFailed(null);
       setState((s) => withStored(s, change));
@@ -426,6 +441,29 @@ export function GenshinDataProvider({ children }: { children: React.ReactNode })
   const setFarmingTicks = useCallback(
     async (ticks: FarmingTicks) => void (await changeField("farmingTicks", ticks, "farming ticks")),
     [changeField]
+  );
+  const setTeams = useCallback((teams: SavedTeam[]) => changeField("teams", teams, "teams"), [changeField]);
+  const setLineups = useCallback((lineups: SavedLineup[]) => changeField("lineups", lineups, "lineups"), [changeField]);
+  const setTeamsAndLineups = useCallback(
+    async (teams: SavedTeam[], lineups: SavedLineup[]) => {
+      const stored = current?.stored;
+      if (!uid || !stored || isOffline()) return false;
+      edits.current++;
+      setState((s) => withStored(s, { teams, lineups }));
+      try {
+        await savePrivate(uid, { teams, lineups });
+        return true;
+      } catch (error) {
+        console.error("Saving teams and lineups failed:", error);
+        setState((s) =>
+          s?.uid === uid && s.stored?.teams === teams && s.stored?.lineups === lineups
+            ? withStored(s, { teams: stored.teams, lineups: stored.lineups })
+            : s
+        );
+        return false;
+      }
+    },
+    [uid, current?.stored]
   );
 
   // Keep is pressed in quick runs, so several saves can be in flight at once.
@@ -540,6 +578,8 @@ export function GenshinDataProvider({ children }: { children: React.ReactNode })
     characterNotes: current?.stored?.characterNotes ?? NO_NOTES,
     favorites: current?.stored?.favorites ?? NO_FAVORITES,
     ownedDates: current?.stored?.ownedDates ?? NO_DATES,
+    teams: current?.stored?.teams ?? NO_TEAMS,
+    lineups: current?.stored?.lineups ?? NO_LINEUPS,
     timeline: current?.stored?.timeline ?? NO_POINTS,
     droppedKeepMarks: current?.droppedKeepMarks ?? 0,
     loading: authLoading || (!!uid && !current),
@@ -558,6 +598,9 @@ export function GenshinDataProvider({ children }: { children: React.ReactNode })
     setCharacterNotes,
     setFavorites,
     addOwnedDates,
+    setTeams,
+    setLineups,
+    setTeamsAndLineups,
     setPublicProfile,
   };
 

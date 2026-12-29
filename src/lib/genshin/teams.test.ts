@@ -9,13 +9,16 @@ import {
   checkLineup,
   checkTeamReadiness,
   cleanName,
+  countCharacterRepeats,
   findRepeatedCharacters,
   isKqmSourceUrl,
   isValidTeamName,
+  lineupsUsingTeam,
   matchEndgameTeams,
   normalizeLineups,
   normalizeTeams,
   otherPickedCharacters,
+  removeTeamFromLineups,
   sameAbyssHalves,
   stygianPickKey,
   teamOverlaps,
@@ -168,7 +171,68 @@ test("findRepeatedCharacters and checkLineup flag repeats (Traveler once) and ge
   const lineup: SavedLineup = { id: "l1", name: "Floor 12", mode: "abyss", teamIds: ["t1", "t2"] };
   const result = checkLineup(lineup, teamsById, data);
   assert.equal(result.hasWarnings, true);
+  assert.equal(result.hasEmptySlots, false);
+  assert.equal(result.hasPartialTeams, true);
+  assert.equal(result.isReady, false);
   assert.deepEqual(result.repeatedCharacters, ["Traveler"]);
+  assert.deepEqual(result.repeatCounts, { mavuika: 1, traveler: 2, bennett: 1 });
+
+  // Strict Ready check: empty lineup slots or partial teams are never Ready even with zero gear/repeat warnings.
+  const readyData = makeGenshinData(
+    [
+      { key: "Neuvillette", level: 90 },
+      { key: "Furina", level: 90 },
+      { key: "KaedeharaKazuha", level: 90 },
+      { key: "Xilonen", level: 90 },
+      { key: "Arlecchino", level: 90 },
+      { key: "Bennett", level: 90 },
+      { key: "Yelan", level: 90 },
+      { key: "Zhongli", level: 90 },
+    ],
+    ["Neuvillette", "Furina", "KaedeharaKazuha", "Xilonen", "Arlecchino", "Bennett", "Yelan", "Zhongli"].map((loc) => ({
+      key: "FavoniusSword",
+      location: loc,
+    })),
+    ["Neuvillette", "Furina", "KaedeharaKazuha", "Xilonen", "Arlecchino", "Bennett", "Yelan", "Zhongli"].flatMap((loc) =>
+      ["flower", "plume", "sands", "goblet", "circlet"].map((slotKey) => ({ location: loc, slotKey }))
+    ),
+  );
+  const fullTeams = new Map<string, SavedTeam>([
+    ["a", { id: "a", name: "Team A", slots: ["Neuvillette", "Furina", "KaedeharaKazuha", "Xilonen"] }],
+    ["b", { id: "b", name: "Team B", slots: ["Arlecchino", "Bennett", "Yelan", "Zhongli"] }],
+    ["partial", { id: "partial", name: "Partial", slots: ["Arlecchino", "Bennett", "Yelan", null] }],
+  ]);
+
+  const cleanFull = checkLineup({ id: "l-ok", name: "Clean", mode: "abyss", teamIds: ["a", "b"] }, fullTeams, readyData);
+  assert.equal(cleanFull.isReady, true);
+  assert.equal(cleanFull.hasEmptySlots, false);
+  assert.equal(cleanFull.hasPartialTeams, false);
+  assert.equal(cleanFull.hasWarnings, false);
+
+  const withEmptySlot = checkLineup({ id: "l-empty", name: "Empty", mode: "abyss", teamIds: ["a", null] }, fullTeams, readyData);
+  assert.equal(withEmptySlot.hasWarnings, false);
+  assert.equal(withEmptySlot.hasEmptySlots, true);
+  assert.equal(withEmptySlot.isReady, false);
+
+  const withPartialTeam = checkLineup({ id: "l-part", name: "Part", mode: "abyss", teamIds: ["a", "partial"] }, fullTeams, readyData);
+  assert.equal(withPartialTeam.hasWarnings, false);
+  assert.equal(withPartialTeam.hasPartialTeams, true);
+  assert.equal(withPartialTeam.isReady, false);
+
+  // Removing a team clears its slots in lineups and finds affected lineups.
+  const allLineups: SavedLineup[] = [
+    { id: "l-ok", name: "Abyss", mode: "abyss", teamIds: ["a", "b"] },
+    { id: "l-sty", name: "Stygian", mode: "stygian", teamIds: ["a", "b", "partial"] },
+  ];
+  assert.deepEqual(lineupsUsingTeam(allLineups, "partial").map((l) => l.id), ["l-sty"]);
+  assert.deepEqual(removeTeamFromLineups(allLineups, "b"), [
+    { id: "l-ok", name: "Abyss", mode: "abyss", teamIds: ["a", null] },
+    { id: "l-sty", name: "Stygian", mode: "stygian", teamIds: ["a", null, "partial"] },
+  ]);
+  assert.deepEqual(countCharacterRepeats([["TravelerAnemo", "Bennett"], ["TravelerPyro", "Bennett"]]), {
+    traveler: 2,
+    bennett: 2,
+  });
 });
 
 const SAMPLE_CATALOG: TeamArchetype[] = [

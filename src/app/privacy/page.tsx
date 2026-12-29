@@ -33,6 +33,7 @@ export default function PrivacyPage() {
           <li>your character notes, tags and favorites</li>
           <li>your artifact Keep marks</li>
           <li>your material planner goals and farming ticks</li>
+          <li>your saved teams and endgame lineups</li>
         </ul>
 
         <h2 className="section-title mb-2.5 mt-7">Public profiles</h2>
@@ -45,9 +46,9 @@ export default function PrivacyPage() {
           <li>when those builds were last updated</li>
         </ul>
         <p className="mb-2.5">
-          Your email, game UID, full inventory, wish history, notes, tags and planner stay private. If you turn off your
-          public profile or delete your upload, the public copy is removed right away. Link previews can take up to a minute
-          to clear.
+          Your email, game UID, full inventory, wish history, notes, tags, planner, teams and lineups stay private. If you
+          turn off your public profile or delete your upload, the public copy is removed right away. Link previews can take up
+          to a minute to clear.
         </p>
 
         <h2 className="section-title mb-2.5 mt-7">What stays in your browser</h2>
@@ -95,8 +96,8 @@ export default function PrivacyPage() {
         </p>
         <ul className="mb-2.5 list-disc space-y-1 pl-5">
           <li>
-            delete your Genshin upload, which also removes your timeline, notes, tags, favorites, Keep marks, planner goals and
-            public profile
+            delete your Genshin upload, which also removes your timeline, notes, tags, favorites, Keep marks, planner goals,
+            teams, lineups and public profile
           </li>
           <li>delete your wish history (when you have saved wishes), which also removes your Pull savings numbers</li>
           <li>delete your whole account, after entering your password</li>

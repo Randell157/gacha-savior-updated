@@ -24,6 +24,7 @@ import { normalizeFarmingTicks, type FarmingTicks } from "./farming";
 import { readKeepMarks, type KeepMark } from "./artifactCleanup";
 import { readCharacterNotes, readFavorites, type CharacterNotes } from "./characterNotes";
 import { readOwnedDates, type OwnedDates } from "./ownedDates";
+import { normalizeLineups, normalizeTeams, type SavedLineup, type SavedTeam } from "./teams";
 import { capTimeline, readTimeline, type TimelinePoint } from "./timeline";
 
 // Firestore layout for a user's Genshin upload:
@@ -78,6 +79,10 @@ export interface StoredGenshin {
   favorites: string[];
   /** When each character was got, from the Character Archive; kept through uploads that have none */
   ownedDates: OwnedDates;
+  /** Private 4-character teams (up to 20), kept through uploads */
+  teams: SavedTeam[];
+  /** Private grouped Abyss/Stygian lineups (up to 10), kept through uploads */
+  lineups: SavedLineup[];
   /** The Timeline tab's points, oldest first; empty until an upload or the seeding adds one */
   timeline: TimelinePoint[];
   uploadedAt: Date | null;
@@ -159,6 +164,10 @@ export async function loadGenshin(
   });
   if (!parsed.ok) throw new Error(parsed.error);
 
+  const teams = normalizeTeams(stored.teams);
+  const validTeamIds = new Set(teams.map((t) => t.id));
+  const lineups = normalizeLineups(stored.lineups, validTeamIds);
+
   return {
     data: parsed.data,
     showcases: normalizeShowcases(stored.showcases, stored.showcase),
@@ -171,6 +180,8 @@ export async function loadGenshin(
     characterNotes: readCharacterNotes(stored.characterNotes),
     favorites: readFavorites(stored.favorites),
     ownedDates: readOwnedDates(stored.ownedDates),
+    teams,
+    lineups,
     timeline: readTimeline(timeline.data()?.points),
     uploadedAt: stored.uploadedAt instanceof Timestamp ? stored.uploadedAt.toDate() : null,
     artifactChunkCount: chunkCount,
@@ -192,6 +203,8 @@ export const nothingKept = (): KeptThroughUploads => ({
   characterNotes: {},
   favorites: [],
   ownedDates: {},
+  teams: [],
+  lineups: [],
   timeline: [],
 });
 
@@ -225,7 +238,7 @@ export async function saveGenshin(
 ): Promise<StoredGenshin> {
   // Picked by name, so nothing else a caller's object holds is saved.
   const { showcases, travelerElement, showcaseOptions, previousBuilds, plans, farmingTicks } = kept;
-  const { keepMarks, characterNotes, favorites, ownedDates, timeline } = kept;
+  const { keepMarks, characterNotes, favorites, ownedDates, teams, lineups, timeline } = kept;
   const besideUpload = {
     showcases,
     travelerElement,
@@ -237,6 +250,8 @@ export async function saveGenshin(
     characterNotes,
     favorites,
     ownedDates,
+    teams,
+    lineups,
   };
   const chunks: GenshinData["artifacts"][] = [];
   for (let i = 0; i < data.artifacts.length; i += ARTIFACTS_PER_CHUNK) {
@@ -339,7 +354,10 @@ export async function saveShown(
 
 /** What the player can change without an upload and no public profile shows (see `saveShown` for the rest) */
 export type PrivateChange = Partial<
-  Pick<StoredGenshin, "plans" | "farmingTicks" | "keepMarks" | "characterNotes" | "favorites" | "ownedDates">
+  Pick<
+    StoredGenshin,
+    "plans" | "farmingTicks" | "keepMarks" | "characterNotes" | "favorites" | "ownedDates" | "teams" | "lineups"
+  >
 >;
 
 /** Saves one of those alone. Needs a saved upload. */

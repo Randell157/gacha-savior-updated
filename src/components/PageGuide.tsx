@@ -14,6 +14,7 @@ const PAGE_NAMES: Record<GuidePageId, string> = {
   planner: "Planner",
   artifacts: "Artifacts",
   endgame: "Endgame modes",
+  teams: "My teams",
 };
 
 function buildSteps(page: GuidePageId, state: GuidePageState): SteppedGuideStep[] {
@@ -156,6 +157,42 @@ function buildSteps(page: GuidePageId, state: GuidePageState): SteppedGuideStep[
           <p>
             <b>Cleanup</b> lists unlocked pieces that are beaten by a better one, weak at +0, or 4★ or lower. Mark a piece{" "}
             <b>Keep</b> and Cleanup leaves it out. Open <b>What the reasons mean</b> to see the full rules.
+          </p>
+        ),
+      },
+    ];
+  }
+
+  if (page === "teams") {
+    return [
+      {
+        title: "Build 4-character teams",
+        target: "teams-new",
+        art: <PageGuideArt page="teams" step={0} />,
+        body: (
+          <p>
+            Press <b>New team</b>, name it and pick up to 4 characters from your latest upload. You can save up to 20 teams.
+            Only you can see them, and they don&apos;t appear on your public profile.
+          </p>
+        ),
+      },
+      {
+        title: "Group them into lineups",
+        target: "teams-views",
+        art: <PageGuideArt page="teams" step={1} />,
+        body: (
+          <p>
+            Switch to <b>Lineups</b>. Pick 2 teams for Spiral Abyss or 3 for Stygian Onslaught. You can save up to 10 lineups.
+          </p>
+        ),
+      },
+      {
+        title: "Catch repeats and missing gear",
+        art: <PageGuideArt page="teams" step={2} />,
+        body: (
+          <p>
+            A lineup flags characters on more than one team. The Traveler counts once, whatever the element. Team and lineup
+            cards also warn you if a character is below Lv. 80, has no weapon or has fewer than 5 artifacts.
           </p>
         ),
       },

@@ -238,8 +238,8 @@ function DeleteUpload({
       <DialogHeader className="space-y-2.5 pr-6 text-left">
         <DialogTitle>Delete your upload?</DialogTitle>
         <DialogDescription className="text-foreground">
-          This permanently removes your Genshin characters, weapons, artifacts, materials, showcases and Traveler
-          element
+          This permanently removes your Genshin characters, weapons, artifacts, materials, showcases, saved teams, lineups
+          and Traveler element
           {timeline.length > 0
             ? `, and your timeline (${timeline.length} upload${timeline.length === 1 ? "" : "s"} since ${dateLabel(new Date(timeline[0].at))})`
             : ""}

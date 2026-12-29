@@ -3,7 +3,7 @@
 
 import { GuideArrow, GuideDrawing } from "@/components/QuickGuideArt";
 
-export type GuidePageId = "wishes" | "planner" | "artifacts" | "endgame";
+export type GuidePageId = "wishes" | "planner" | "artifacts" | "endgame" | "teams";
 
 const BOX = "fill-card stroke-line";
 const DASH = "fill-card stroke-input";
@@ -146,6 +146,50 @@ export default function PageGuideArt({ page, step }: { page: GuidePageId; step: 
         <rect className={BOX} x="204" y="10" width="112" height="46" />
         <text x="260" y="30" textAnchor="middle">Keep mark</text>
         <text x="260" y="47" textAnchor="middle" className={DIM}>hides from list</text>
+      </GuideDrawing>
+    );
+  }
+
+  if (page === "teams") {
+    if (step === 0) {
+      return (
+        <GuideDrawing width={320} height={64} label="New team button beside four character slots">
+          <rect className={PRI} x="6" y="14" width="96" height="36" rx="3" />
+          <text x="54" y="37" textAnchor="middle" className={PRI_T}>+ New team</text>
+          <GuideArrow from={[106, 32]} to={[124, 32]} />
+          <rect className={BOX} x="130" y="10" width="40" height="44" />
+          <rect className={BOX} x="176" y="10" width="40" height="44" />
+          <rect className={BOX} x="222" y="10" width="40" height="44" />
+          <rect className={DASH} strokeDasharray="4 3" x="268" y="10" width="40" height="44" />
+          <text x="150" y="37" textAnchor="middle" className={GOLD}>1</text>
+          <text x="196" y="37" textAnchor="middle" className={GOLD}>2</text>
+          <text x="242" y="37" textAnchor="middle" className={GOLD}>3</text>
+          <text x="288" y="37" textAnchor="middle" className={DIM}>4</text>
+        </GuideDrawing>
+      );
+    }
+    if (step === 1) {
+      return (
+        <GuideDrawing width={320} height={66} label="Teams and Lineups switcher above Abyss 2-team and Stygian 3-team lineups">
+          <rect className={BOX} x="60" y="4" width="200" height="28" />
+          <text x="112" y="23" textAnchor="middle" className={DIM}>Teams</text>
+          <rect className={PRI} x="160" y="7" width="96" height="22" rx="2" />
+          <text x="208" y="22" textAnchor="middle" className={PRI_T}>Lineups</text>
+          <rect className={BOX} x="6" y="38" width="146" height="24" />
+          <text x="79" y="54" textAnchor="middle">Abyss · 2 teams</text>
+          <rect className={BOX} x="164" y="38" width="150" height="24" />
+          <text x="239" y="54" textAnchor="middle">Stygian · 3 teams</text>
+        </GuideDrawing>
+      );
+    }
+    return (
+      <GuideDrawing width={320} height={66} label="Lineup checks for repeated characters and gear or level gaps">
+        <rect className={BOX} x="4" y="6" width="150" height="54" />
+        <text x="79" y="28" textAnchor="middle" className={GOLD}>2× Repeats</text>
+        <text x="79" y="47" textAnchor="middle" className={DIM}>Traveler once</text>
+        <rect className={BOX} x="166" y="6" width="150" height="54" />
+        <text x="241" y="28" textAnchor="middle" className={GOLD}>! Gear checks</text>
+        <text x="241" y="47" textAnchor="middle" className={DIM}>Lv. 80 · Weapon · 5</text>
       </GuideDrawing>
     );
   }
