@@ -132,7 +132,7 @@ test.describe("signed in", () => {
     await expect(main.getByRole("heading", { name: "Alpha Renamed", level: 2 })).toBeVisible();
   });
 
-  test("offline mode locks edits and shows OfflineNote", async ({ page, context }) => {
+  test("offline mode locks edits and shows OfflineNote while keeping Suggest a team openable", async ({ page, context }) => {
     await logIn(page, await createUser("teams-offline"));
     await uploadSample(page);
     await page.goto("/genshin/teams");
@@ -142,5 +142,43 @@ test.describe("signed in", () => {
     await expect(page.locator("[data-offline-banner]")).toBeVisible();
     await expect(page.locator("main").getByText("You're offline. This needs a connection.")).toBeVisible();
     await expect(page.locator("main").getByRole("button", { name: "New team" }).first()).toHaveAttribute("aria-disabled", "true");
+    await page.locator("main").getByRole("button", { name: "Suggest a team" }).first().click();
+    const dialog = page.getByRole("dialog", { name: "Suggest a team" });
+    await expect(dialog).toBeVisible();
+    await expect(dialog.getByText("You're offline. Saving and editing need a connection.")).toBeVisible();
+  });
+
+  test("Suggest a team opens KQM ideas, prefills Edit first, and saves in one click", async ({ page }) => {
+    await logIn(page, await createUser("teams-suggest"));
+    await uploadSample(page);
+    await page.goto("/genshin/teams");
+    const main = page.locator("main");
+
+    // Empty state button order: Suggest a team, then New team
+    await main.getByRole("button", { name: "Suggest a team" }).first().click();
+    const suggestDialog = page.getByRole("dialog", { name: "Suggest a team" });
+    await expect(suggestDialog.getByRole("heading", { name: "Suggest a team" })).toBeVisible();
+    await expect(suggestDialog.getByText("Pick a character above to see KQM team ideas built from characters you own.")).toBeVisible();
+
+    await suggestDialog.getByRole("button", { name: "Choose character" }).click();
+    const search = page.locator('[data-state="open"] input[aria-label="Search characters"]');
+    await search.fill("Neuvillette");
+    await search.press("Enter");
+    await expect(suggestDialog.getByText("Neuvillette Hypercarry")).toBeVisible();
+
+    // Edit first prefills New team
+    await suggestDialog.getByRole("button", { name: "Edit first" }).first().click();
+    const editorDialog = page.getByRole("dialog", { name: "New team" });
+    await expect(editorDialog.getByRole("heading", { name: "New team" })).toBeVisible();
+    await expect(editorDialog.getByLabel("Team name")).toHaveValue("Neuvillette Hypercarry");
+    await editorDialog.getByRole("button", { name: "Cancel" }).click();
+
+    // 1-click Save team persists and switches card to Saved to My teams
+    await main.getByRole("button", { name: "Suggest a team" }).first().click();
+    await suggestDialog.getByRole("button", { name: "Choose character" }).click();
+    await search.fill("Neuvillette");
+    await search.press("Enter");
+    await suggestDialog.getByRole("button", { name: "Save team" }).first().click();
+    await expect(suggestDialog.getByText("Saved to My teams").first()).toBeVisible();
   });
 });

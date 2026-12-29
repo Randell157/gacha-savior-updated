@@ -30,6 +30,7 @@ test.describe("signed out", () => {
     await show.getByRole("button", { name: "Imaginarium Theater" }).click();
     await expect(main.getByRole("heading", { name: "Imaginarium Theater · Season 30" })).toBeVisible();
     await expect(main.getByText("Dec 1, 2026 to Dec 31, 2026")).toBeVisible();
+    await expect(main.getByText("Imaginarium Theater limits which characters you can use in each act, so this view shows your cast instead of preset teams.")).toBeVisible();
     await expect(main.getByRole("table", { name: "Characters each mode needs" }).getByRole("row")).toHaveCount(6);
     await expect(main.getByRole("heading", { name: "Your cast" })).toHaveCount(0);
 
@@ -114,5 +115,60 @@ test.describe("signed in", () => {
     await expect(main.getByText(/^✓ 12 ready$/)).toBeVisible();
     await expect(main.getByRole("heading", { name: "Battlefields", level: 2 })).toBeVisible();
     await expect(main.locator("#battlefield-1")).toBeVisible();
+    await expect(main.getByText("Select a character to see KQM team ideas built from characters you own.")).toBeVisible();
+  });
+
+  test("Abyss and Stygian KQM team suggestions, flex swaps, Escape, Floor 11 move-on-conflict, and saving to My teams", async ({ page, context }) => {
+    await logIn(page, await createUser("endgame-suggest"));
+    await uploadSample(page);
+    await page.clock.setFixedTime(COVERED);
+    await page.goto("/genshin/endgame");
+    const main = page.locator("main");
+
+    // Floor 12 click opens KQM team ideas dialog (owned only)
+    const floor12 = main.locator("#floor-12");
+    await floor12.getByRole("button", { name: /^Team ideas for Skirk/ }).first().click();
+    const skirkDialog = page.getByRole("dialog", { name: "Team ideas for Skirk" });
+    await expect(skirkDialog).toBeVisible();
+    await expect(skirkDialog.getByText(/We picked these by hand from KeqingMains/)).toBeVisible();
+
+    // Opening a flex swap popover and pressing Escape closes only the popover, not the dialog
+    const swapBtn = skirkDialog.getByRole("button", { name: /^Swap / }).first();
+    await expect(swapBtn).toBeVisible();
+    await swapBtn.click();
+    await expect(page.getByRole("listbox")).toBeVisible();
+    await page.keyboard.press("Escape");
+    await expect(page.getByRole("listbox")).toHaveCount(0);
+    await expect(skirkDialog).toBeVisible();
+
+    // Pick team and save to My teams, then verify picked strip and full-opacity Saved state
+    await skirkDialog.getByRole("button", { name: /^Pick for / }).first().click();
+    const saveBtn = skirkDialog.getByRole("button", { name: "Save to My teams" }).first();
+    await expect(saveBtn).toBeVisible();
+    await saveBtn.click();
+    await expect(skirkDialog.getByText("Saved to My teams").first()).toBeVisible();
+    await page.keyboard.press("Escape");
+    await expect(skirkDialog).toHaveCount(0);
+    await expect(floor12.getByRole("button", { name: "Clear Second half pick" })).toBeVisible();
+
+    // Floor 11 merged halves show both pick toggles and move the pick when clicking the other half
+    const floor11 = main.locator("#floor-11");
+    await floor11.getByRole("button", { name: /^Team ideas for Navia/ }).first().click();
+    const naviaDialog = page.getByRole("dialog", { name: "Team ideas for Navia" });
+    await expect(naviaDialog).toBeVisible();
+    await naviaDialog.getByRole("button", { name: "Pick First half" }).first().click();
+    await expect(naviaDialog.getByRole("button", { name: "✓ First half" }).first()).toHaveAttribute("aria-pressed", "true");
+    await naviaDialog.getByRole("button", { name: "Pick Second half" }).first().click();
+    await expect(naviaDialog.getByRole("button", { name: "✓ Second half" }).first()).toHaveAttribute("aria-pressed", "true");
+    await expect(naviaDialog.getByRole("button", { name: "Pick First half" }).first()).toHaveAttribute("aria-pressed", "false");
+    await page.keyboard.press("Escape");
+    await expect(naviaDialog).toHaveCount(0);
+
+    // Offline keeps suggestions readable while locking Save to My teams
+    await context.setOffline(true);
+    await expect(page.locator("[data-offline-banner]")).toBeVisible();
+    await floor12.getByRole("button", { name: /^Team ideas for Skirk/ }).first().click();
+    await expect(skirkDialog).toBeVisible();
+    await expect(skirkDialog.getByText("You're offline. Saving to My teams needs a connection.")).toBeVisible();
   });
 });

@@ -78,6 +78,51 @@ export const isFixedSlot = (slot: TeamSlot): slot is TeamSlotFixed => "character
 export const isKqmSourceUrl = (url: string): boolean =>
   /^https:\/\/(kqm-uploads\.)?keqingmains\.com\//.test(url);
 
+/** True when a source URL points to an official KQM infographic image. */
+export const isKqmInfographicUrl = (url: string): boolean =>
+  /^https:\/\/kqm-uploads\.keqingmains\.com\//.test(url);
+
+/** Community team terms shown with an anchored explanation tooltip. */
+export const COMMUNITY_TERMS = {
+  PHEC: "Pyro, Hydro, Electro, or Cryo. This is also the Swirl priority order.",
+  FFXX: "Usually Faruzan, Furina, Xianyun, and Xiao. Players use this name for Xiao's main plunge team.",
+  Kloverload: "Players use this name for Klee's Overloaded teams, which use Pyro and Electro.",
+} as const;
+
+export type CommunityTermKey = keyof typeof COMMUNITY_TERMS;
+
+const COMMUNITY_TERM_PATTERN = /\b(PHEC|FFXX|Kloverload)\b/g;
+
+/** Finds unique community terms appearing in an archetype's name or flex slot labels, in order. */
+export function findCommunityTerms(
+  archetype: Pick<TeamArchetype, "name" | "slots">,
+): CommunityTermKey[] {
+  const found: CommunityTermKey[] = [];
+  const seen = new Set<CommunityTermKey>();
+  const scan = (text: string) => {
+    for (const match of text.matchAll(COMMUNITY_TERM_PATTERN)) {
+      const term = match[1] as CommunityTermKey;
+      if (!seen.has(term)) {
+        seen.add(term);
+        found.push(term);
+      }
+    }
+  };
+  scan(archetype.name);
+  for (const slot of archetype.slots) {
+    if (!isFixedSlot(slot)) scan(slot.label);
+  }
+  return found;
+}
+
+/** Formats a list of names as natural English ("A", "A and B", "A, B, and C"). */
+export function formatNameList(names: readonly string[]): string {
+  if (names.length === 0) return "";
+  if (names.length === 1) return names[0];
+  if (names.length === 2) return `${names[0]} and ${names[1]}`;
+  return `${names.slice(0, -1).join(", ")}, and ${names[names.length - 1]}`;
+}
+
 /**
  * Canonical identity for repeat checks: every Traveler key ("Traveler",
  * "TravelerAnemo", "Traveler:Pyro", etc.) shares one identity so Traveler
@@ -229,6 +274,40 @@ export function removeTeamFromLineups(
     ...lineup,
     teamIds: lineup.teamIds.map((id) => (id === teamId ? null : id)),
   }));
+}
+
+/** Canonical sorted identity key for comparing whether two teams contain the same characters. */
+export function teamCharacterSignature(slots: readonly (string | null)[]): string {
+  const ids = new Set<string>();
+  for (const slot of slots) {
+    if (!slot) continue;
+    ids.add(characterIdentity(slot));
+  }
+  return [...ids].sort().join("|");
+}
+
+/** True when a non-empty team matches any saved team's exact set of characters (ignoring slot order). */
+export function isTeamSaved(
+  memberKeys: readonly (string | null)[],
+  savedTeams: readonly SavedTeam[],
+): boolean {
+  const target = teamCharacterSignature(memberKeys);
+  if (!target) return false;
+  return savedTeams.some((team) => teamCharacterSignature(team.slots) === target);
+}
+
+/** True when a character (or Traveler with their picked element) is listed in `noGuideYet`. */
+export function isNoGuideYet(
+  characterKey: string,
+  travelerElement: string | null,
+  noGuideYet: readonly string[],
+): boolean {
+  if (isTravelerKey(characterKey)) {
+    if (!travelerElement) return false;
+    return noGuideYet.includes(`Traveler (${travelerElement})`);
+  }
+  const target = characterIdentity(characterKey);
+  return noGuideYet.some((entry) => !entry.startsWith("Traveler (") && characterIdentity(entry) === target);
 }
 
 /** Returns the lineups that currently reference `teamId`. */
@@ -451,6 +530,254 @@ export function teamOverlaps(
   return overlaps;
 }
 
+/** Session pick for one Abyss half or Stygian battlefield. */
+export interface EndgamePickedTeam {
+  archetypeId: string;
+  name: string;
+  /** Always 4 owned character export keys. */
+  members: string[];
+}
+
+export interface NormalizeEndgamePicksOptions {
+  travelerElement?: string | null;
+  catalog?: readonly TeamArchetype[];
+}
+
+/**
+ * Normalizes remembered Endgame picks from `sessionStorage`: enforces valid
+ * slot keys, unique 4-character teams, owned characters, and (when `options`
+ * is passed) valid catalog IDs and Traveler element matching.
+ */
+export function normalizeEndgamePicks(
+  raw: unknown,
+  validSlotKeys?: readonly string[],
+  ownedKeys?: readonly string[],
+  options?: NormalizeEndgamePicksOptions,
+): Record<string, EndgamePickedTeam> {
+  if (!raw || typeof raw !== "object" || Array.isArray(raw)) return {};
+  const allowedSlots = validSlotKeys ? new Set(validSlotKeys) : null;
+  const ownedSet = ownedKeys ? new Set(ownedKeys) : null;
+  const catalogById = options?.catalog ? new Map(options.catalog.map((t) => [t.id, t])) : null;
+  const checkTraveler = options !== undefined;
+  const travelerElement = options?.travelerElement ?? null;
+  const out: Record<string, EndgamePickedTeam> = {};
+
+  for (const [slotKey, entry] of Object.entries(raw as Record<string, unknown>)) {
+    if (allowedSlots && !allowedSlots.has(slotKey)) continue;
+    if (!entry || typeof entry !== "object" || Array.isArray(entry)) continue;
+    const obj = entry as Record<string, unknown>;
+    const archetypeId = cleanId(obj.archetypeId);
+    const name = typeof obj.name === "string" ? cleanName(obj.name, TEAM_NAME_MAX) : "";
+    if (!archetypeId || !name || !Array.isArray(obj.members) || obj.members.length !== TEAM_SIZE) {
+      continue;
+    }
+    const archetype = catalogById ? catalogById.get(archetypeId) : undefined;
+    if (catalogById && (!archetype || archetype.slots.length !== TEAM_SIZE)) {
+      continue;
+    }
+    const members: string[] = [];
+    const seen = new Set<string>();
+    let valid = true;
+    for (let i = 0; i < obj.members.length; i++) {
+      const m = obj.members[i];
+      if (typeof m !== "string" || !m.trim()) {
+        valid = false;
+        break;
+      }
+      const key = m.trim().slice(0, 64);
+      const resolved = ownedKeys && ownedKeys.length > 0 ? ownedCharacterKey(key, ownedKeys) : key;
+      if (ownedSet && !ownedSet.has(resolved)) {
+        valid = false;
+        break;
+      }
+      if (checkTraveler && isTravelerKey(resolved)) {
+        if (!travelerElement) {
+          valid = false;
+          break;
+        }
+        if (archetype) {
+          const slot = archetype.slots[i];
+          const specs = isFixedSlot(slot) ? [slot.character] : slot.options;
+          const matchesTraveler = specs.some((spec) => {
+            const parsed = parseSlotEntry(spec);
+            return parsed.isTraveler && (parsed.element === null || parsed.element === travelerElement);
+          });
+          if (!matchesTraveler) {
+            valid = false;
+            break;
+          }
+        }
+      }
+      const id = characterIdentity(resolved);
+      if (seen.has(id)) {
+        valid = false;
+        break;
+      }
+      seen.add(id);
+      members.push(resolved);
+    }
+    if (valid && members.length === TEAM_SIZE) {
+      out[slotKey] = { archetypeId, name, members };
+    }
+  }
+  return out;
+}
+
+/**
+ * Restores currently picked members (including manual flex swaps and merged-floor
+ * picks that were excluded from the solver) onto matched suggestions so reopening
+ * a dialog always shows the exact picked team.
+ */
+export function applyEndgamePickedMembers(
+  suggestions: readonly MatchedEndgameTeam[],
+  currentPicks: Readonly<Record<string, EndgamePickedTeam>>,
+  controlledSlotKeys: readonly string[],
+  suggestedElements: readonly string[],
+  readyLevel = TEAM_READY_LEVEL,
+): MatchedEndgameTeam[] {
+  const suggestedSet = new Set(suggestedElements);
+  const updated = suggestions.map((item, index) => {
+    const pickedSlotKey = controlledSlotKeys.find(
+      (slotKey) => currentPicks[slotKey]?.archetypeId === item.archetype.id,
+    );
+    if (!pickedSlotKey) return { item, index };
+    const pick = currentPicks[pickedSlotKey];
+    if (!pick || pick.members.length !== item.members.length) return { item, index };
+
+    const restored: ResolvedTeamMember[] = [];
+    const seen = new Set<string>();
+    for (let i = 0; i < item.members.length; i++) {
+      const member = item.members[i];
+      const pickKey = pick.members[i];
+      const pickId = characterIdentity(pickKey);
+      if (seen.has(pickId)) return { item, index };
+      if (member.flexLabel === null) {
+        if (pickId !== characterIdentity(member.key)) return { item, index };
+        seen.add(pickId);
+        restored.push(member);
+      } else {
+        const opt = member.flexOptions.find((o) => characterIdentity(o.key) === pickId);
+        if (!opt) return { item, index };
+        seen.add(pickId);
+        restored.push({
+          ...member,
+          key: opt.key,
+          level: opt.level,
+          element: opt.element,
+          needsLeveling: opt.level < readyLevel,
+        });
+      }
+    }
+
+    const memberElements = new Set(restored.map((m) => m.element));
+    const elementMatchCount = [...memberElements].filter((el) => suggestedSet.has(el)).length;
+    return {
+      item: {
+        ...item,
+        members: restored,
+        needsLeveling: restored.some((m) => m.needsLeveling),
+        elementMatchCount,
+        fitsSuggestedElements: elementMatchCount > 0,
+      },
+      index,
+    };
+  });
+
+  // Re-sort with the same order as matchEndgameTeams so swapped under-80 picks never sit above ready teams.
+  updated.sort((a, b) => {
+    if (a.item.fitsSuggestedElements !== b.item.fitsSuggestedElements) {
+      return a.item.fitsSuggestedElements ? -1 : 1;
+    }
+    if (a.item.needsLeveling !== b.item.needsLeveling) {
+      return a.item.needsLeveling ? 1 : -1;
+    }
+    if (a.item.elementMatchCount !== b.item.elementMatchCount) {
+      return b.item.elementMatchCount - a.item.elementMatchCount;
+    }
+    const aTotal = a.item.members.reduce((sum, m) => sum + m.level, 0);
+    const bTotal = b.item.members.reduce((sum, m) => sum + m.level, 0);
+    if (aTotal !== bTotal) {
+      return bTotal - aTotal;
+    }
+    return a.index - b.index;
+  });
+
+  return updated.map((entry) => entry.item);
+}
+
+/**
+ * Computes character overlaps for a suggestion card against other picked slots.
+ * Skips a slot only when it is controlled by the open dialog (merged floors)
+ * AND holds the same archetype, so unmerged halves and Stygian battlefields
+ * still flag picking the exact same team twice.
+ */
+export function computeSuggestionOverlaps(options: {
+  memberKeys: readonly string[];
+  archetypeId: string;
+  otherPickedBySlot: readonly { slotKey: string; members: readonly string[] }[];
+  currentPicks: Readonly<Record<string, EndgamePickedTeam>>;
+  controlledSlotKeys: readonly string[];
+  slotLabelMap: Readonly<Record<string, string>>;
+  displayName: (key: string) => string;
+}): { ids: Set<string>; sentences: string[]; otherPickedIds: Set<string> } {
+  const controlledSet = new Set(options.controlledSlotKeys);
+  const ids = new Set<string>();
+  const sentences: string[] = [];
+  const otherPickedIds = new Set<string>();
+
+  for (const other of options.otherPickedBySlot) {
+    if (
+      controlledSet.has(other.slotKey) &&
+      options.currentPicks[other.slotKey]?.archetypeId === options.archetypeId
+    ) {
+      continue;
+    }
+    const otherIds = new Set<string>();
+    for (const k of other.members) {
+      const id = characterIdentity(k);
+      otherIds.add(id);
+      otherPickedIds.add(id);
+    }
+    const sharedNames: string[] = [];
+    for (const k of options.memberKeys) {
+      const id = characterIdentity(k);
+      if (otherIds.has(id)) {
+        ids.add(id);
+        sharedNames.push(options.displayName(k));
+      }
+    }
+    if (sharedNames.length > 0) {
+      const where = options.slotLabelMap[other.slotKey] ?? other.slotKey;
+      sentences.push(`Repeats ${formatNameList(sharedNames)} from ${where}`);
+    }
+  }
+
+  return { ids, sentences, otherPickedIds };
+}
+
+/** Lists picked teams from other slots of the same Abyss floor or Stygian season. */
+export function otherPickedTeamsBySlot(
+  picks: Readonly<Record<string, EndgamePickedTeam>>,
+  currentSlotKey: string,
+  scopeKeys?: readonly string[],
+): { slotKey: string; members: string[] }[] {
+  const allowed = scopeKeys ? new Set(scopeKeys) : null;
+  const out: { slotKey: string; members: string[] }[] = [];
+  for (const [slotKey, pick] of Object.entries(picks)) {
+    if (slotKey === currentSlotKey) continue;
+    if (allowed && !allowed.has(slotKey)) continue;
+    out.push({ slotKey, members: pick.members });
+  }
+  return out;
+}
+
+export interface OwnedFlexOption {
+  key: string;
+  level: number;
+  element: string;
+  needsLeveling: boolean;
+}
+
 export interface ResolvedTeamMember {
   key: string;
   level: number;
@@ -458,6 +785,8 @@ export interface ResolvedTeamMember {
   needsLeveling: boolean;
   /** Flex slot label when filled from a flex slot, null for a fixed slot. */
   flexLabel: string | null;
+  /** All owned fitting options for this flex slot (Lv 80+ first, then level, KQM order); empty for fixed slots. */
+  flexOptions: OwnedFlexOption[];
 }
 
 export interface MatchedEndgameTeam {
@@ -634,12 +963,21 @@ export function matchEndgameTeams(options: MatchEndgameTeamsOptions): EndgameTea
 
     const members: ResolvedTeamMember[] = best.map((cand, i) => {
       const slot = archetype.slots[i];
+      const flexOptions: OwnedFlexOption[] = isFixedSlot(slot)
+        ? []
+        : slotCandidates[i].map((opt) => ({
+            key: opt.key,
+            level: opt.level,
+            element: opt.element,
+            needsLeveling: opt.level < readyLevel,
+          }));
       return {
         key: cand.key,
         level: cand.level,
         element: cand.element,
         needsLeveling: cand.level < readyLevel,
         flexLabel: isFixedSlot(slot) ? null : slot.label,
+        flexOptions,
       };
     });
 

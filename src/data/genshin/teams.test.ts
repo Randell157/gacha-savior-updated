@@ -4,6 +4,7 @@ import { readFileSync } from "node:fs";
 import {
   TEAM_SIZE,
   characterIdentity,
+  findCommunityTerms,
   isFixedSlot,
   isKqmSourceUrl,
   type TeamCatalog,
@@ -134,4 +135,19 @@ test("every playable character and Traveler element is covered or listed in noGu
       `${label} isn't in any team archetype and isn't in noGuideYet`,
     );
   }
+});
+
+test("community terms match real entries in teams.json", () => {
+  const matched = new Set<string>();
+  const phecTeams: string[] = [];
+  for (const team of data.teams) {
+    const terms = findCommunityTerms(team);
+    for (const term of terms) matched.add(term);
+    if (terms.includes("PHEC")) phecTeams.push(team.id);
+  }
+  assert.ok(matched.has("PHEC"), "expected PHEC in real catalog labels");
+  assert.ok(matched.has("FFXX"), "expected FFXX in real catalog names");
+  assert.ok(matched.has("Kloverload"), "expected Kloverload in real catalog names");
+  assert.ok(phecTeams.includes("chasca-rainbow"), "expected Chasca team to use PHEC label");
+  assert.ok(phecTeams.includes("varka-double-anemo"), "expected Varka team to use PHEC label");
 });

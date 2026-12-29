@@ -104,6 +104,7 @@ export function CharacterTile({
   tag,
   tagGold,
   className,
+  onSelect,
 }: {
   characterKey: string;
   level?: number;
@@ -117,6 +118,8 @@ export function CharacterTile({
   tag?: string;
   tagGold?: boolean;
   className?: string;
+  /** When set, makes the tile a resting-bordered button opening KQM team ideas */
+  onSelect?: (characterKey: string, trigger: HTMLElement) => void;
 }) {
   const [failed, setFailed] = useState(false);
   // The season files use lowercase roster keys ("arlecchino"), so the game data's name comes first.
@@ -124,8 +127,8 @@ export function CharacterTile({
   const name = details?.name ?? formatCharacterDisplayName(characterKey);
   const el = element === undefined ? (details?.element ?? null) : element;
   const elementClass = (el && ownEntry(ELEMENT_CLASS, el)) || "";
-  return (
-    <li className={cn("min-w-0 text-center", className)}>
+  const content = (
+    <>
       <div
         className={cn(
           "relative mx-auto h-[52px] w-[52px] overflow-hidden rounded-br-[10px] border bg-art",
@@ -156,11 +159,30 @@ export function CharacterTile({
           </p>
         )
       )}
-    </li>
+    </>
   );
+  if (onSelect) {
+    return (
+      <li className={cn("min-w-0 text-center", className)}>
+        <button
+          type="button"
+          aria-haspopup="dialog"
+          onClick={(e) => onSelect(characterKey, e.currentTarget)}
+          className={cn(
+            "press flex w-full flex-col items-center rounded-sm border bg-background px-1 py-1.5 text-center transition-colors hover:border-gold hover:bg-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
+            dim ? "border-dashed border-input" : "border-input"
+          )}
+        >
+          <span className="sr-only">Team ideas for </span>
+          {content}
+        </button>
+      </li>
+    );
+  }
+  return <li className={cn("min-w-0 text-center", className)}>{content}</li>;
 }
 
-const TILE_GRID = "grid grid-cols-[repeat(auto-fill,minmax(64px,1fr))] gap-x-1.5 gap-y-2.5";
+const TILE_GRID = "grid grid-cols-[repeat(auto-fill,minmax(70px,1fr))] gap-x-1.5 gap-y-2.5";
 
 /**
  * One element's characters: every ready one, then a link that shows the ones
@@ -173,6 +195,7 @@ export function ElementGroup({
   notReady,
   level,
   heading: Heading = "h4",
+  onSelect,
 }: {
   /** The element, for its diamond and color; null for a group that isn't an element (special guests) */
   element: string | null;
@@ -182,6 +205,8 @@ export function ElementGroup({
   level: number;
   /** One level under the section it sits in: h4 in a half's card, h3 under "Your cast" */
   heading?: "h3" | "h4";
+  /** When set, clicking any character tile (ready or under-level) opens team suggestions */
+  onSelect?: (characterKey: string, trigger: HTMLElement) => void;
 }) {
   const [open, setOpen] = useState(false);
   const shown = open ? [...ready, ...notReady] : ready;
@@ -201,7 +226,14 @@ export function ElementGroup({
           {shown.length > 0 && (
             <ul className={TILE_GRID}>
               {shown.map((c) => (
-                <CharacterTile key={c.key} characterKey={c.key} level={c.level} element={c.element} under={c.level < level ? level : undefined} />
+                <CharacterTile
+                  key={c.key}
+                  characterKey={c.key}
+                  level={c.level}
+                  element={c.element}
+                  under={c.level < level ? level : undefined}
+                  onSelect={onSelect}
+                />
               ))}
             </ul>
           )}

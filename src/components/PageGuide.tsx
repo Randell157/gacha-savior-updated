@@ -172,7 +172,8 @@ function buildSteps(page: GuidePageId, state: GuidePageState): SteppedGuideStep[
         body: (
           <p>
             Press <b>New team</b>, name it and pick up to 4 characters from your latest upload. You can save up to 20 teams.
-            Only you can see them, and they don&apos;t appear on your public profile.
+            Only you can see them, and they don&apos;t appear on your public profile. Press <b>Suggest a team</b> to start with
+            a KQM team of characters you own.
           </p>
         ),
       },
@@ -218,7 +219,8 @@ function buildSteps(page: GuidePageId, state: GuidePageState): SteppedGuideStep[
       body: (
         <p>
           After you upload an export, each mode checks your characters&apos; levels and elements against what it asks for. You
-          can see who is ready and what you&apos;re missing.
+          can see who is ready and what you&apos;re missing. In Spiral Abyss or Stygian Onslaught, select a character to see
+          KQM team ideas you can save to My teams.
         </p>
       ),
     },

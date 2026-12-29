@@ -6,22 +6,33 @@ import {
   abyssFloorPickKeys,
   abyssPickKey,
   alignTravelerTeams,
+  applyEndgamePickedMembers,
   checkLineup,
+  computeSuggestionOverlaps,
   checkTeamReadiness,
   cleanName,
   countCharacterRepeats,
   findRepeatedCharacters,
+  isKqmInfographicUrl,
   isKqmSourceUrl,
+  isNoGuideYet,
+  isTeamSaved,
   isValidTeamName,
   lineupsUsingTeam,
   matchEndgameTeams,
+  normalizeEndgamePicks,
   normalizeLineups,
   normalizeTeams,
   otherPickedCharacters,
+  otherPickedTeamsBySlot,
   removeTeamFromLineups,
   sameAbyssHalves,
   stygianPickKey,
+  teamCharacterSignature,
   teamOverlaps,
+  findCommunityTerms,
+  formatNameList,
+  type EndgamePickedTeam,
   type SavedLineup,
   type SavedTeam,
   type TeamArchetype,
@@ -507,4 +518,315 @@ test("Abyss sameHalves and Stygian 3-boss no-repeat overlap helpers", () => {
   assert.equal(isKqmSourceUrl("http://keqingmains.com/q/mavuika-quickguide/"), false);
   assert.equal(isKqmSourceUrl("https://keqingmains.com.evil.example/q/mavuika-quickguide/"), false);
   assert.equal(isKqmSourceUrl("https://evil.example/keqingmains.com/"), false);
+});
+
+test("Step 5 helpers: flexOptions, infographic URLs, signatures, noGuideYet, picks, terms, and name lists", () => {
+  // flexOptions sorted Lv 80+ first, then highest level, then KQM order; Traveler filtered by element
+  const roster: EndgameCharacter[] = [
+    { key: "Chasca", level: 90, element: "Anemo" },
+    { key: "Bennett", level: 90, element: "Pyro" },
+    { key: "Citlali", level: 90, element: "Cryo" },
+    { key: "Ororon", level: 70, element: "Electro" },
+    { key: "Fischl", level: 90, element: "Electro" },
+    { key: "Traveler", level: 90, element: "Pyro" },
+  ];
+  const flexCatalog: TeamArchetype[] = [
+    {
+      id: "chasca-flex-test",
+      name: "Chasca Rainbow Carry",
+      elements: ["Anemo", "Pyro", "Cryo", "Electro"],
+      reactions: ["Swirl support"],
+      slots: [
+        { character: "Chasca" },
+        { label: "Pyro or Traveler", options: ["Bennett", "Traveler:Hydro", "Traveler:Pyro"] },
+        { label: "Cryo", options: ["Citlali"] },
+        { label: "PHEC flex", options: ["Ororon", "Fischl", "Mavuika"] },
+      ],
+      source: "https://keqingmains.com/q/chasca-quickguide/",
+    },
+  ];
+  const matched = matchEndgameTeams({
+    clickedKey: "Chasca",
+    suggestedElements: ["Anemo"],
+    characters: roster,
+    catalog: flexCatalog,
+  }).suggestions[0];
+  assert.deepEqual(matched.members[0].flexOptions, []);
+  assert.deepEqual(
+    matched.members[1].flexOptions.map((o) => o.key),
+    ["Bennett", "Traveler"],
+  );
+  assert.deepEqual(
+    matched.members[3].flexOptions.map((o) => ({ key: o.key, needsLeveling: o.needsLeveling })),
+    [
+      { key: "Fischl", needsLeveling: false },
+      { key: "Ororon", needsLeveling: true },
+    ],
+  );
+
+  assert.equal(isKqmInfographicUrl("https://kqm-uploads.keqingmains.com/wp-content/uploads/a.png"), true);
+  assert.equal(isKqmInfographicUrl("https://keqingmains.com/q/mavuika-quickguide/"), false);
+
+  assert.equal(formatNameList([]), "");
+  assert.equal(formatNameList(["Furina"]), "Furina");
+  assert.equal(formatNameList(["Furina", "Bennett"]), "Furina and Bennett");
+  assert.equal(formatNameList(["Furina", "Bennett", "Citlali"]), "Furina, Bennett, and Citlali");
+
+  const terms = findCommunityTerms({
+    name: "Xiao Hypercarry (FFXX) vs Kloverload",
+    slots: [
+      { character: "Xiao" },
+      { label: "PHEC flex", options: ["Furina"] },
+      { label: "PHEC core", options: ["Bennett"] },
+      { label: "Flex", options: ["Zhongli"] },
+    ],
+  });
+  assert.deepEqual(terms, ["FFXX", "Kloverload", "PHEC"]);
+
+  const saved: SavedTeam[] = [
+    { id: "s1", name: "My Skirk", slots: ["Shenhe", "TravelerAnemo", "Skirk", "Escoffier"] },
+  ];
+  assert.equal(teamCharacterSignature(["Escoffier", "Skirk", "TravelerPyro", "Shenhe"]), teamCharacterSignature(saved[0].slots));
+  assert.equal(isTeamSaved(["Escoffier", "Skirk", "Traveler", "Shenhe"], saved), true);
+  assert.equal(isTeamSaved(["Escoffier", "Skirk", "Furina", "Shenhe"], saved), false);
+  assert.equal(isTeamSaved([null, null, null, null], saved), false);
+
+  assert.equal(isNoGuideYet("Danica", null, ["Danica", "Traveler (Dendro)"]), true);
+  assert.equal(isNoGuideYet("Traveler", "Dendro", ["Danica", "Traveler (Dendro)"]), true);
+  assert.equal(isNoGuideYet("Traveler", null, ["Traveler (Dendro)"]), false);
+  assert.equal(isNoGuideYet("Chasca", null, ["Danica"]), false);
+
+  const normalized = normalizeEndgamePicks(
+    {
+      "f12:first": { archetypeId: "a", name: "Good", members: ["Skirk", "TravelerAnemo", "Escoffier", "Shenhe"] },
+      "f12:second": { archetypeId: "b", name: "Missing", members: ["Skirk", "Ghost", "Escoffier", "Shenhe"] },
+      "f11:first": { archetypeId: "c", name: "Wrong slot", members: ["Skirk", "Traveler", "Escoffier", "Shenhe"] },
+      bad: "nope",
+      dup: { archetypeId: "d", name: "Dup Traveler", members: ["Traveler", "TravelerPyro", "Skirk", "Shenhe"] },
+    },
+    ["f12:first", "f12:second"],
+    ["Skirk", "Traveler", "Escoffier", "Shenhe"],
+  );
+  assert.deepEqual(normalized, {
+    "f12:first": { archetypeId: "a", name: "Good", members: ["Skirk", "Traveler", "Escoffier", "Shenhe"] },
+  });
+  assert.deepEqual(normalizeEndgamePicks(["not-an-object"]), {});
+
+  const others = otherPickedTeamsBySlot(
+    {
+      b1: { archetypeId: "a", name: "One", members: ["Skirk", "Furina", "Escoffier", "Shenhe"] },
+      b2: { archetypeId: "b", name: "Two", members: ["Chasca", "Bennett", "Furina", "Fischl"] },
+      f12: { archetypeId: "c", name: "Other scope", members: ["Navia", "Chiori", "Xilonen", "Mavuika"] },
+    },
+    "b1",
+    ["b1", "b2", "b3"],
+  );
+  assert.deepEqual(others, [
+    { slotKey: "b2", members: ["Chasca", "Bennett", "Furina", "Fischl"] },
+  ]);
+});
+
+test("review fixes: applyEndgamePickedMembers, computeSuggestionOverlaps, and Traveler-aware normalizeEndgamePicks", () => {
+  // Bug 1: reopening a merged-floor or swapped pick restores the exact picked members
+  const roster: EndgameCharacter[] = [
+    { key: "Mavuika", level: 90, element: "Pyro" },
+    { key: "Citlali", level: 90, element: "Cryo" },
+    { key: "Xilonen", level: 90, element: "Geo" },
+    { key: "Escoffier", level: 90, element: "Cryo" },
+    { key: "Iansan", level: 90, element: "Electro" },
+    { key: "Bennett", level: 90, element: "Pyro" },
+  ];
+  const mavuikaCatalog: TeamArchetype[] = [
+    {
+      id: "mavuika-melt",
+      name: "Mavuika Melt",
+      elements: ["Pyro", "Cryo"],
+      reactions: ["Melt"],
+      slots: [
+        { character: "Mavuika" },
+        { label: "Cryo", options: ["Citlali", "Escoffier"] },
+        { label: "Support", options: ["Xilonen", "Iansan"] },
+        { character: "Bennett" },
+      ],
+      source: "https://keqingmains.com/q/mavuika-quickguide/",
+    },
+  ];
+  // Simulate reopening on a merged floor where the team's own members are passed as otherPickedKeys
+  const rawMatch = matchEndgameTeams({
+    clickedKey: "Mavuika",
+    suggestedElements: ["Electro", "Geo"],
+    characters: roster,
+    catalog: mavuikaCatalog,
+    otherPickedKeys: ["Mavuika", "Citlali", "Xilonen", "Bennett"],
+  }).suggestions;
+  assert.deepEqual(
+    rawMatch[0].members.map((m) => m.key),
+    ["Mavuika", "Escoffier", "Iansan", "Bennett"],
+  );
+  const picks: Record<string, EndgamePickedTeam> = {
+    "abyss-11-first": {
+      archetypeId: "mavuika-melt",
+      name: "Mavuika Melt",
+      members: ["Mavuika", "Citlali", "Xilonen", "Bennett"],
+    },
+  };
+  const restored = applyEndgamePickedMembers(
+    rawMatch,
+    picks,
+    ["abyss-11-first", "abyss-11-second"],
+    ["Electro", "Geo"],
+  );
+  assert.deepEqual(
+    restored[0].members.map((m) => m.key),
+    ["Mavuika", "Citlali", "Xilonen", "Bennett"],
+  );
+  assert.equal(restored[0].fitsSuggestedElements, true);
+  assert.equal(restored[0].elementMatchCount, 1);
+
+  // Also restores a manual flex swap when reopening a non-merged slot
+  const swappedPicks: Record<string, EndgamePickedTeam> = {
+    "stygian-1": {
+      archetypeId: "mavuika-melt",
+      name: "Mavuika Melt",
+      members: ["Mavuika", "Escoffier", "Iansan", "Bennett"],
+    },
+  };
+  const cleanMatch = matchEndgameTeams({
+    clickedKey: "Mavuika",
+    suggestedElements: ["Pyro"],
+    characters: roster,
+    catalog: mavuikaCatalog,
+  }).suggestions;
+  const restoredSwap = applyEndgamePickedMembers(cleanMatch, swappedPicks, ["stygian-1"], ["Pyro"]);
+  assert.deepEqual(
+    restoredSwap[0].members.map((m) => m.key),
+    ["Mavuika", "Escoffier", "Iansan", "Bennett"],
+  );
+
+  // Re-sorts restored under-80 swapped pick below a ready Lv 80+ team
+  const mixedRoster: EndgameCharacter[] = [
+    ...roster.filter((c) => c.key !== "Escoffier"),
+    { key: "Escoffier", level: 60, element: "Cryo" },
+    { key: "Xiangling", level: 90, element: "Pyro" },
+  ];
+  const twoTeamCatalog: TeamArchetype[] = [
+    ...mavuikaCatalog,
+    {
+      id: "mavuika-mono-pyro",
+      name: "Mavuika Mono Pyro",
+      elements: ["Pyro", "Geo"],
+      reactions: ["Swirl"],
+      slots: [
+        { character: "Mavuika" },
+        { character: "Bennett" },
+        { character: "Xilonen" },
+        { character: "Xiangling" },
+      ],
+      source: "https://keqingmains.com/q/mavuika-quickguide/",
+    },
+  ];
+  const mixedMatch = matchEndgameTeams({
+    clickedKey: "Mavuika",
+    suggestedElements: ["Pyro"],
+    characters: mixedRoster,
+    catalog: twoTeamCatalog,
+  }).suggestions;
+  assert.equal(mixedMatch[0].archetype.id, "mavuika-melt");
+  const resorted = applyEndgamePickedMembers(mixedMatch, swappedPicks, ["stygian-1"], ["Pyro"]);
+  assert.deepEqual(
+    resorted.map((t) => ({ id: t.archetype.id, needsLeveling: t.needsLeveling })),
+    [
+      { id: "mavuika-mono-pyro", needsLeveling: false },
+      { id: "mavuika-melt", needsLeveling: true },
+    ],
+  );
+
+  // Bug 2: same archetype is flagged across Stygian bosses and unmerged Abyss halves, skipped only on merged floors
+  const stygianOverlap = computeSuggestionOverlaps({
+    memberKeys: ["Mavuika", "Citlali", "Xilonen", "Bennett"],
+    archetypeId: "mavuika-melt",
+    otherPickedBySlot: [{ slotKey: "stygian-1", members: ["Mavuika", "Citlali", "Xilonen", "Bennett"] }],
+    currentPicks: {
+      "stygian-1": { archetypeId: "mavuika-melt", name: "Mavuika Melt", members: ["Mavuika", "Citlali", "Xilonen", "Bennett"] },
+    },
+    controlledSlotKeys: ["stygian-2"],
+    slotLabelMap: { "stygian-1": "Battlefield 1", "stygian-2": "Battlefield 2" },
+    displayName: (k) => k,
+  });
+  assert.equal(stygianOverlap.ids.size, 4);
+  assert.deepEqual(stygianOverlap.sentences, ["Repeats Mavuika, Citlali, Xilonen, and Bennett from Battlefield 1"]);
+
+  const unmergedOverlap = computeSuggestionOverlaps({
+    memberKeys: ["Mavuika", "Citlali", "Xilonen", "Bennett"],
+    archetypeId: "mavuika-melt",
+    otherPickedBySlot: [{ slotKey: "abyss-12-first", members: ["Mavuika", "Citlali", "Xilonen", "Bennett"] }],
+    currentPicks: {
+      "abyss-12-first": { archetypeId: "mavuika-melt", name: "Mavuika Melt", members: ["Mavuika", "Citlali", "Xilonen", "Bennett"] },
+    },
+    controlledSlotKeys: ["abyss-12-second"],
+    slotLabelMap: { "abyss-12-first": "First half", "abyss-12-second": "Second half" },
+    displayName: (k) => k,
+  });
+  assert.equal(unmergedOverlap.ids.size, 4);
+  assert.equal(unmergedOverlap.sentences.length, 1);
+
+  const mergedSelf = computeSuggestionOverlaps({
+    memberKeys: ["Mavuika", "Citlali", "Xilonen", "Bennett"],
+    archetypeId: "mavuika-melt",
+    otherPickedBySlot: [{ slotKey: "abyss-11-first", members: ["Mavuika", "Citlali", "Xilonen", "Bennett"] }],
+    currentPicks: picks,
+    controlledSlotKeys: ["abyss-11-first", "abyss-11-second"],
+    slotLabelMap: { "abyss-11-first": "First half", "abyss-11-second": "Second half" },
+    displayName: (k) => k,
+  });
+  assert.equal(mergedSelf.ids.size, 0);
+  assert.deepEqual(mergedSelf.sentences, []);
+  assert.equal(mergedSelf.otherPickedIds.size, 0);
+
+  const mergedOther = computeSuggestionOverlaps({
+    memberKeys: ["Escoffier", "Iansan", "Bennett", "Citlali"],
+    archetypeId: "other-team",
+    otherPickedBySlot: [{ slotKey: "abyss-11-first", members: ["Mavuika", "Citlali", "Xilonen", "Bennett"] }],
+    currentPicks: picks,
+    controlledSlotKeys: ["abyss-11-first", "abyss-11-second"],
+    slotLabelMap: { "abyss-11-first": "First half", "abyss-11-second": "Second half" },
+    displayName: (k) => k,
+  });
+  assert.deepEqual(mergedOther.sentences, ["Repeats Bennett and Citlali from First half"]);
+  assert.ok(mergedOther.otherPickedIds.has("bennett"));
+
+  // Bug 9: normalizeEndgamePicks drops a Traveler pick whose element no longer matches
+  const travelerCatalog: TeamArchetype[] = [
+    {
+      id: "dendro-mc-team",
+      name: "Hyperbloom",
+      elements: ["Dendro", "Hydro", "Electro"],
+      reactions: ["Hyperbloom"],
+      slots: [
+        { character: "Traveler:Dendro" },
+        { character: "Xingqiu" },
+        { character: "KukiShinobu" },
+        { character: "Nahida" },
+      ],
+      source: "https://keqingmains.com/q/dendro-traveler-quickguide/",
+    },
+    ...mavuikaCatalog,
+  ];
+  const rawTravelerPicks = {
+    s1: { archetypeId: "dendro-mc-team", name: "Hyperbloom", members: ["Traveler", "Xingqiu", "KukiShinobu", "Nahida"] },
+    s2: { archetypeId: "mavuika-melt", name: "Mavuika Melt", members: ["Mavuika", "Citlali", "Xilonen", "Bennett"] },
+  };
+  const allOwned = ["Traveler", "Xingqiu", "KukiShinobu", "Nahida", "Mavuika", "Citlali", "Xilonen", "Bennett"];
+  assert.deepEqual(
+    Object.keys(normalizeEndgamePicks(rawTravelerPicks, ["s1", "s2"], allOwned, { travelerElement: "Pyro", catalog: travelerCatalog })),
+    ["s2"],
+  );
+  assert.deepEqual(
+    Object.keys(normalizeEndgamePicks(rawTravelerPicks, ["s1", "s2"], allOwned, { travelerElement: null, catalog: travelerCatalog })),
+    ["s2"],
+  );
+  assert.deepEqual(
+    Object.keys(normalizeEndgamePicks(rawTravelerPicks, ["s1", "s2"], allOwned, { travelerElement: "Dendro", catalog: travelerCatalog })),
+    ["s1", "s2"],
+  );
 });

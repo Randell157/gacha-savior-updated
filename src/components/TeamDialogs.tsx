@@ -53,6 +53,7 @@ export function TeamEditorDialog({
   open,
   onOpenChange,
   initial,
+  prefill = null,
   characterKeys,
   travelerElement,
   onSave,
@@ -62,6 +63,8 @@ export function TeamEditorDialog({
   onOpenChange: (open: boolean) => void;
   /** Team being edited, or null when creating a new team */
   initial: SavedTeam | null;
+  /** Optional starting name and slots when prefilling a new team from a KQM suggestion */
+  prefill?: { name: string; slots: (string | null)[] } | null;
   characterKeys: string[];
   travelerElement: string | null;
   onSave: (team: SavedTeam) => Promise<boolean>;
@@ -92,8 +95,9 @@ export function TeamEditorDialog({
       >
         {open && (
           <TeamEditorForm
-            key={initial?.id ?? "new-team"}
+            key={initial?.id ?? (prefill ? `prefill-${prefill.name}-${prefill.slots.join(",")}` : "new-team")}
             initial={initial}
+            prefill={prefill}
             characterKeys={characterKeys}
             travelerElement={travelerElement}
             saving={saving}
@@ -109,6 +113,7 @@ export function TeamEditorDialog({
 
 function TeamEditorForm({
   initial,
+  prefill,
   characterKeys,
   travelerElement,
   saving,
@@ -117,6 +122,7 @@ function TeamEditorForm({
   onSave,
 }: {
   initial: SavedTeam | null;
+  prefill: { name: string; slots: (string | null)[] } | null;
   characterKeys: string[];
   travelerElement: string | null;
   saving: boolean;
@@ -125,12 +131,13 @@ function TeamEditorForm({
   onSave: (team: SavedTeam) => Promise<boolean>;
 }) {
   const lock = useOfflineLock();
-  const [name, setName] = useState(initial?.name ?? "");
-  const [slots, setSlots] = useState<(string | null)[]>(() =>
-    initial
-      ? Array.from({ length: TEAM_SIZE }, (_, i) => initial.slots[i] ?? null)
-      : Array(TEAM_SIZE).fill(null)
-  );
+  const [name, setName] = useState(initial?.name ?? prefill?.name ?? "");
+  const [slots, setSlots] = useState<(string | null)[]>(() => {
+    const source = initial?.slots ?? prefill?.slots;
+    return source
+      ? Array.from({ length: TEAM_SIZE }, (_, i) => source[i] ?? null)
+      : Array(TEAM_SIZE).fill(null);
+  });
   const [error, setError] = useState("");
 
   const setSlot = (index: number, value: string | null) => {

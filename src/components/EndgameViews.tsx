@@ -1,7 +1,11 @@
 "use client";
 
-import { Fragment, useState } from "react";
+import { Fragment, useMemo, useRef, useState } from "react";
+import EndgamePickedStrip from "@/components/EndgamePickedStrip";
 import { CharacterTile, ElementChip, ElementGroup, EnemyIcon, fileDay, Label, NothingOnFile, Waves } from "@/components/EndgameParts";
+import TeamSuggestionsDialog, { type EndgamePickSlotOption } from "@/components/TeamSuggestionsDialog";
+import { useOfflineLock } from "@/hooks/useOfflineLock";
+import { useRememberedState } from "@/hooks/useRememberedState";
 import {
   ABYSS_HALVES,
   ABYSS_READY_LEVEL,
@@ -28,9 +32,29 @@ import {
   type TheaterSeason,
 } from "@/lib/genshin/endgame";
 import { itemKey } from "@/lib/genshin/itemKey";
-import { sameAbyssHalves } from "@/lib/genshin/teams";
+import { TEAM_CATALOG } from "@/lib/genshin/teamCatalog";
+import {
+  abyssFloorPickKeys,
+  abyssPickKey,
+  MAX_TEAMS,
+  normalizeEndgamePicks,
+  otherPickedTeamsBySlot,
+  sameAbyssHalves,
+  stygianPickKey,
+  type EndgamePickedTeam,
+  type SavedTeam,
+} from "@/lib/genshin/teams";
 import { dateLabel } from "@/lib/dates";
 import { cn } from "@/lib/utils";
+
+function makeTeamId(): string {
+  if (typeof crypto !== "undefined" && typeof crypto.randomUUID === "function") {
+    return `team-${crypto.randomUUID()}`;
+  }
+  return `team-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 8)}`;
+}
+
+const CLICK_TILE_CUE = "Select a character to see KQM team ideas built from characters you own.";
 
 // The Endgame tab's two views (Phase 11 step 5; picks A, A and 1 from
 // `.mockups/endgame.html`, with the critique's fixes). `characters` is null when
@@ -70,14 +94,134 @@ export function AbyssView({
   last,
   characters,
   uploadedAt,
+  travelerElement = null,
+  savedTeams = [],
+  onSaveTeam,
 }: {
   cycle: AbyssCycle | undefined;
   last: AbyssCycle | undefined;
   characters: EndgameCharacter[] | null;
   uploadedAt: Date | null;
+  travelerElement?: string | null;
+  savedTeams?: SavedTeam[];
+  onSaveTeam?: (team: SavedTeam) => Promise<boolean>;
 }) {
   if (!cycle) return <NothingOnFile title="Spiral Abyss" what="Spiral Abyss cycle" last={last} />;
+  return (
+    <AbyssLoaded
+      cycle={cycle}
+      characters={characters}
+      uploadedAt={uploadedAt}
+      travelerElement={travelerElement}
+      savedTeams={savedTeams}
+      onSaveTeam={onSaveTeam}
+    />
+  );
+}
+
+interface AbyssDialogTarget {
+  floor: AbyssFloor;
+  halves: AbyssHalfName[];
+  clickedKey: string;
+}
+
+function AbyssLoaded({
+  cycle,
+  characters,
+  uploadedAt,
+  travelerElement,
+  savedTeams,
+  onSaveTeam,
+}: {
+  cycle: AbyssCycle;
+  characters: EndgameCharacter[] | null;
+  uploadedAt: Date | null;
+  travelerElement: string | null;
+  savedTeams: SavedTeam[];
+  onSaveTeam?: (team: SavedTeam) => Promise<boolean>;
+}) {
+  const lock = useOfflineLock();
+  const ownedKeys = useMemo(() => (characters ? characters.map((c) => c.key) : []), [characters]);
+  const validSlotKeys = useMemo(
+    () => cycle.floors.flatMap((floor) => abyssFloorPickKeys(floor)),
+    [cycle],
+  );
+  const [rawPicks, setRawPicks] = useRememberedState<Record<string, EndgamePickedTeam>>(
+    `endgame:abyssPicks:${cycle.start}`,
+    {},
+  );
+  const picks = useMemo(
+    () =>
+      characters
+        ? normalizeEndgamePicks(rawPicks, validSlotKeys, ownedKeys, {
+            travelerElement,
+            catalog: TEAM_CATALOG.teams,
+          })
+        : {},
+    [characters, rawPicks, validSlotKeys, ownedKeys, travelerElement],
+  );
+
+  const [dialogOpen, setDialogOpen] = useState(false);
+  const [dialogTarget, setDialogTarget] = useState<AbyssDialogTarget | null>(null);
+  const [savingSlotKey, setSavingSlotKey] = useState<string | null>(null);
+  const [statusMessage, setStatusMessage] = useState("");
+  const returnFocusRef = useRef<HTMLElement | null>(null);
+
   const floors = characters ? abyssReadiness(cycle, characters) : null;
+  const atTeamCap = savedTeams.length >= MAX_TEAMS;
+
+  const openSuggestions = (floor: AbyssFloor, halves: AbyssHalfName[], characterKey: string, trigger: HTMLElement) => {
+    returnFocusRef.current = trigger;
+    setDialogTarget({ floor, halves, clickedKey: characterKey });
+    setDialogOpen(true);
+  };
+
+  const handleSavePickFromStrip = async (slotKey: string, pick: EndgamePickedTeam): Promise<boolean> => {
+    if (!onSaveTeam || lock.offline || atTeamCap || savingSlotKey) return false;
+    setSavingSlotKey(slotKey);
+    const ok = await onSaveTeam({ id: makeTeamId(), name: pick.name, slots: pick.members });
+    setSavingSlotKey(null);
+    setStatusMessage(ok ? `Saved "${pick.name}" to My teams.` : "");
+    return ok;
+  };
+
+  const slotLabelMap: Record<string, string> = {};
+  for (const f of cycle.floors) {
+    slotLabelMap[abyssPickKey(f.floor, "first")] = "First half";
+    slotLabelMap[abyssPickKey(f.floor, "second")] = "Second half";
+  }
+
+  const pickSlotOptions: EndgamePickSlotOption[] = dialogTarget
+    ? dialogTarget.halves.map((h) => {
+        const shortLabel = h === "first" ? "First half" : "Second half";
+        return {
+          slotKey: abyssPickKey(dialogTarget.floor.floor, h),
+          shortLabel,
+          fullLabel: dialogTarget.halves.length === 2 ? `Pick ${shortLabel}` : `Pick for ${shortLabel}`,
+          pickedLabel: dialogTarget.halves.length === 2 ? shortLabel : `Picked for ${shortLabel}`,
+        };
+      })
+    : [];
+
+  const targetScopeKeys = dialogTarget ? abyssFloorPickKeys(dialogTarget.floor) : [];
+  const otherPickedBySlot = dialogTarget
+    ? dialogTarget.halves.length === 1
+      ? otherPickedTeamsBySlot(picks, abyssPickKey(dialogTarget.floor.floor, dialogTarget.halves[0]), targetScopeKeys)
+      : targetScopeKeys.filter((k) => Boolean(picks[k])).map((k) => ({ slotKey: k, members: picks[k].members }))
+    : [];
+  let otherContextLabel = "this floor";
+  if (dialogTarget) {
+    if (dialogTarget.halves.length === 1) {
+      otherContextLabel = dialogTarget.halves[0] === "first" ? "Second half" : "First half";
+    } else {
+      const [firstSlot, secondSlot] = targetScopeKeys;
+      const hasFirst = Boolean(picks[firstSlot]);
+      const hasSecond = Boolean(picks[secondSlot]);
+      if (hasFirst && !hasSecond) otherContextLabel = "First half";
+      else if (hasSecond && !hasFirst) otherContextLabel = "Second half";
+    }
+  }
+
   return (
     <>
       <section className="frame" aria-labelledby="abyss-title">
@@ -111,9 +255,86 @@ export function AbyssView({
         </p>
         <SourceLine uploadedAt={floors ? uploadedAt : null} />
       </section>
+
+      <div
+        role="status"
+        aria-live="polite"
+        className={cn(statusMessage ? "mt-4 border border-line bg-accent px-3 py-2 text-xs text-foreground" : "sr-only")}
+      >
+        {statusMessage}
+      </div>
+
       {cycle.floors.map((floor, i) => (
-        <FloorSection key={floor.floor} floor={floor} readiness={floors?.[i] ?? null} />
+        <FloorSection
+          key={floor.floor}
+          floor={floor}
+          readiness={floors?.[i] ?? null}
+          characters={characters}
+          picks={picks}
+          savedTeams={savedTeams}
+          atTeamCap={atTeamCap}
+          savingSlotKey={savingSlotKey}
+          onSelectCharacter={
+            characters && onSaveTeam
+              ? (halves, key, trigger) => openSuggestions(floor, halves, key, trigger)
+              : undefined
+          }
+          onSavePick={handleSavePickFromStrip}
+          onClearPick={(slotKey, label) => {
+            setRawPicks((prev) => {
+              const next = { ...prev };
+              delete next[slotKey];
+              return next;
+            });
+            setStatusMessage(`Cleared ${label} pick.`);
+          }}
+        />
       ))}
+
+      {characters && onSaveTeam && dialogTarget && (
+        <TeamSuggestionsDialog
+          open={dialogOpen}
+          onOpenChange={setDialogOpen}
+          mode="endgame"
+          clickedKey={dialogTarget.clickedKey}
+          subtitle={`Floor ${dialogTarget.floor.floor} · ${dialogTarget.halves.length === 2 ? "Both halves" : HALF_TITLE[dialogTarget.halves[0]]} · ${dialogTarget.floor.halves[dialogTarget.halves[0]].elements.join(", ")}`}
+          suggestedElements={dialogTarget.floor.halves[dialogTarget.halves[0]].elements}
+          otherContextLabel={otherContextLabel}
+          otherPickedBySlot={otherPickedBySlot}
+          slotLabelMap={slotLabelMap}
+          pickSlotOptions={pickSlotOptions}
+          currentPicks={picks}
+          characters={characters}
+          travelerElement={travelerElement}
+          savedTeams={savedTeams}
+          onSaveTeam={onSaveTeam}
+          onPickTeam={(slotKey, team, moveFromSlotKey) => {
+            setRawPicks((prev) => {
+              const next = { ...prev };
+              if (moveFromSlotKey) delete next[moveFromSlotKey];
+              if (team) next[slotKey] = team;
+              else delete next[slotKey];
+              return next;
+            });
+          }}
+          onUpdatePickedMembers={(archetypeId, members) => {
+            setRawPicks((prev) => {
+              const next = { ...prev };
+              for (const key of targetScopeKeys) {
+                if (next[key]?.archetypeId === archetypeId) {
+                  next[key] = { ...next[key], members };
+                }
+              }
+              return next;
+            });
+          }}
+          onCloseFocus={() => {
+            const el = returnFocusRef.current;
+            returnFocusRef.current = null;
+            if (el && el.isConnected) el.focus();
+          }}
+        />
+      )}
     </>
   );
 }
@@ -159,31 +380,90 @@ function FloorSummary({ floor, readiness }: { floor: AbyssFloor; readiness: Abys
   );
 }
 
-function FloorSection({ floor, readiness }: { floor: AbyssFloor; readiness: AbyssFloorReadiness | null }) {
+function FloorSection({
+  floor,
+  readiness,
+  characters,
+  picks,
+  savedTeams,
+  atTeamCap,
+  savingSlotKey,
+  onSelectCharacter,
+  onSavePick,
+  onClearPick,
+}: {
+  floor: AbyssFloor;
+  readiness: AbyssFloorReadiness | null;
+  characters: EndgameCharacter[] | null;
+  picks: Record<string, EndgamePickedTeam>;
+  savedTeams: SavedTeam[];
+  atTeamCap: boolean;
+  savingSlotKey: string | null;
+  onSelectCharacter?: (halves: AbyssHalfName[], characterKey: string, trigger: HTMLElement) => void;
+  onSavePick: (slotKey: string, pick: EndgamePickedTeam) => Promise<boolean>;
+  onClearPick: (slotKey: string, label: string) => void;
+}) {
   const merged = sameHalves(floor);
+  const [firstKey, secondKey] = abyssFloorPickKeys(floor);
+  const floorHasAnyPick = Boolean(picks[firstKey] || picks[secondKey]);
   return (
     <section id={`floor-${floor.floor}`} className="mt-6 scroll-mt-24 space-y-3.5" aria-labelledby={`floor-${floor.floor}-title`}>
       <h2 id={`floor-${floor.floor}-title`} className="section-title">
         Floor {floor.floor}
       </h2>
       <Chambers floor={floor} />
-      {readiness &&
-        (readiness.eightReady ? (
-          <p className="text-pretty text-[15px] text-ink-2">
-            <Ticked>8 ready</Ticked>{" "}
-            for the two teams, with {readiness.readyCount} to choose from
-          </p>
-        ) : (
-          <p className="text-[15px] text-ink-2">
-            <span className="font-bold text-foreground">Not ready yet:</span> you have {readiness.placeable} of the 8 characters you need for two teams
-            {shortHalves(readiness)}
-          </p>
-        ))}
+      {readiness && (
+        <>
+          {readiness.eightReady ? (
+            <p className="text-pretty text-[15px] text-ink-2">
+              <Ticked>8 ready</Ticked>{" "}
+              for the two teams, with {readiness.readyCount} to choose from
+            </p>
+          ) : (
+            <p className="text-[15px] text-ink-2">
+              <span className="font-bold text-foreground">Not ready yet:</span> you have {readiness.placeable} of the 8 characters you need for two teams
+              {shortHalves(readiness)}
+            </p>
+          )}
+          {onSelectCharacter && (
+            <p className="text-xs text-muted-foreground">{CLICK_TILE_CUE}</p>
+          )}
+        </>
+      )}
       <div className="grid gap-4 md:grid-cols-2">
         {merged ? (
-          <TeamCard floor={floor} halves={ABYSS_HALVES} readiness={readiness} />
+          <TeamCard
+            floor={floor}
+            halves={ABYSS_HALVES}
+            readiness={readiness}
+            characters={characters}
+            picks={picks}
+            showPicks={floorHasAnyPick}
+            savedTeams={savedTeams}
+            atTeamCap={atTeamCap}
+            savingSlotKey={savingSlotKey}
+            onSelectCharacter={onSelectCharacter ? (key, trigger) => onSelectCharacter(ABYSS_HALVES, key, trigger) : undefined}
+            onSavePick={onSavePick}
+            onClearPick={onClearPick}
+          />
         ) : (
-          ABYSS_HALVES.map((h) => <TeamCard key={h} floor={floor} halves={[h]} readiness={readiness} />)
+          ABYSS_HALVES.map((h) => (
+            <TeamCard
+              key={h}
+              floor={floor}
+              halves={[h]}
+              readiness={readiness}
+              characters={characters}
+              picks={picks}
+              showPicks={floorHasAnyPick}
+              savedTeams={savedTeams}
+              atTeamCap={atTeamCap}
+              savingSlotKey={savingSlotKey}
+              onSelectCharacter={onSelectCharacter ? (key, trigger) => onSelectCharacter([h], key, trigger) : undefined}
+              onSavePick={onSavePick}
+              onClearPick={onClearPick}
+            />
+          ))
         )}
       </div>
     </section>
@@ -239,13 +519,59 @@ function Chambers({ floor }: { floor: AbyssFloor }) {
   );
 }
 
-function TeamCard({ floor, halves, readiness }: { floor: AbyssFloor; halves: AbyssHalfName[]; readiness: AbyssFloorReadiness | null }) {
+function TeamCard({
+  floor,
+  halves,
+  readiness,
+  characters,
+  picks,
+  showPicks,
+  savedTeams,
+  atTeamCap,
+  savingSlotKey,
+  onSelectCharacter,
+  onSavePick,
+  onClearPick,
+}: {
+  floor: AbyssFloor;
+  halves: AbyssHalfName[];
+  readiness: AbyssFloorReadiness | null;
+  characters: EndgameCharacter[] | null;
+  picks: Record<string, EndgamePickedTeam>;
+  showPicks: boolean;
+  savedTeams: SavedTeam[];
+  atTeamCap: boolean;
+  savingSlotKey: string | null;
+  onSelectCharacter?: (characterKey: string, trigger: HTMLElement) => void;
+  onSavePick: (slotKey: string, pick: EndgamePickedTeam) => Promise<boolean>;
+  onClearPick: (slotKey: string, label: string) => void;
+}) {
+  const headingRef = useRef<HTMLHeadingElement>(null);
   const half = floor.halves[halves[0]];
   const both = halves.length === 2;
   const pool = readiness?.halves[halves[0]];
+  const floorScope = abyssFloorPickKeys(floor);
+  const slotLabelMap: Record<string, string> = {
+    [floorScope[0]]: "First half",
+    [floorScope[1]]: "Second half",
+  };
+  const handleClear = (slotKey: string, targetLabel: string) => {
+    onClearPick(slotKey, targetLabel);
+    requestAnimationFrame(() => headingRef.current?.focus());
+  };
+  const singleHalf = halves[0];
+  const singleSlotKey = abyssPickKey(floor.floor, singleHalf);
+  const singlePick = picks[singleSlotKey] ?? null;
+  const singleTargetLabel = HALF_TITLE[singleHalf];
   return (
     <div className={cn("border border-line bg-card p-4 sm:px-5", both && "md:col-span-2")}>
-      <h3 className="mb-1.5 font-display text-base font-semibold tracking-[0.02em]">{both ? "Both halves" : HALF_TITLE[halves[0]]}</h3>
+      <h3
+        ref={headingRef}
+        tabIndex={-1}
+        className="mb-1.5 rounded-sm font-display text-base font-semibold tracking-[0.02em] outline-none focus-visible:ring-2 focus-visible:ring-ring"
+      >
+        {both ? "Both halves" : HALF_TITLE[halves[0]]}
+      </h3>
       <ul className="mb-2.5 list-disc pl-4 text-[13px] text-ink-2">
         {half.disorder.map((d) => (
           <li key={d}>{d}</li>
@@ -258,6 +584,49 @@ function TeamCard({ floor, halves, readiness }: { floor: AbyssFloor; halves: Aby
         ))}
       </div>
       <p className="mb-2.5 mt-1 text-pretty text-xs text-muted-foreground">{half.why} Our pick, not the game&apos;s.</p>
+      {characters && showPicks && (
+        both ? (
+          <div className="grid gap-2 md:grid-cols-2">
+            {halves.map((h) => {
+              const slotKey = abyssPickKey(floor.floor, h);
+              const pick = picks[slotKey] ?? null;
+              const targetLabel = HALF_TITLE[h];
+              return (
+                <EndgamePickedStrip
+                  key={slotKey}
+                  label={`Picked for ${targetLabel}`}
+                  clearTargetLabel={targetLabel}
+                  pick={pick}
+                  characters={characters}
+                  otherPickedBySlot={otherPickedTeamsBySlot(picks, slotKey, floorScope)}
+                  slotLabelMap={slotLabelMap}
+                  savedTeams={savedTeams}
+                  atTeamCap={atTeamCap}
+                  saving={savingSlotKey === slotKey}
+                  saveBusy={Boolean(savingSlotKey)}
+                  onSaveTeam={async () => (pick ? onSavePick(slotKey, pick) : false)}
+                  onClear={() => handleClear(slotKey, targetLabel)}
+                />
+              );
+            })}
+          </div>
+        ) : (
+          <EndgamePickedStrip
+            label={`Picked for ${singleTargetLabel}`}
+            clearTargetLabel={singleTargetLabel}
+            pick={singlePick}
+            characters={characters}
+            otherPickedBySlot={otherPickedTeamsBySlot(picks, singleSlotKey, floorScope)}
+            slotLabelMap={slotLabelMap}
+            savedTeams={savedTeams}
+            atTeamCap={atTeamCap}
+            saving={savingSlotKey === singleSlotKey}
+            saveBusy={Boolean(savingSlotKey)}
+            onSaveTeam={async () => (singlePick ? onSavePick(singleSlotKey, singlePick) : false)}
+            onClear={() => handleClear(singleSlotKey, singleTargetLabel)}
+          />
+        )
+      )}
       {pool && (
         <>
           {both && (
@@ -272,6 +641,7 @@ function TeamCard({ floor, halves, readiness }: { floor: AbyssFloor; halves: Aby
                 ready={pool.ready.filter((c) => c.element === e)}
                 notReady={pool.notReady.filter((c) => c.element === e)}
                 level={ABYSS_READY_LEVEL}
+                onSelect={onSelectCharacter}
               />
             ))}
           </div>
@@ -320,6 +690,9 @@ export function TheaterView({
             <p className="max-w-[65ch] text-pretty text-sm leading-relaxed text-ink-2">
               Each mode needs a set number of characters at its level or higher. Only characters of this season&apos;s elements and special
               guests count. Opening characters are lent to everyone as trials, so they don&apos;t count.
+            </p>
+            <p className="mt-2.5 border border-line bg-background px-3 py-2 text-[13px] text-ink-2">
+              Imaginarium Theater limits which characters you can use in each act, so this view shows your cast instead of preset teams.
             </p>
             <p className="mt-2 text-xs text-muted-foreground">
               The season&apos;s elements, characters and modes come from the game, written up by Gacha Savior.
@@ -518,16 +891,95 @@ export function StygianView({
   last,
   characters,
   uploadedAt,
+  travelerElement = null,
+  savedTeams = [],
+  onSaveTeam,
 }: {
   season: StygianSeason | undefined;
   last: StygianSeason | undefined;
   characters: EndgameCharacter[] | null;
   uploadedAt: Date | null;
+  travelerElement?: string | null;
+  savedTeams?: SavedTeam[];
+  onSaveTeam?: (team: SavedTeam) => Promise<boolean>;
 }) {
   if (!season) return <NothingOnFile title="Stygian Onslaught" what="Stygian Onslaught season" last={last} endDayBefore={false} />;
+  return (
+    <StygianLoaded
+      season={season}
+      characters={characters}
+      uploadedAt={uploadedAt}
+      travelerElement={travelerElement}
+      savedTeams={savedTeams}
+      onSaveTeam={onSaveTeam}
+    />
+  );
+}
+
+function StygianLoaded({
+  season,
+  characters,
+  uploadedAt,
+  travelerElement,
+  savedTeams,
+  onSaveTeam,
+}: {
+  season: StygianSeason;
+  characters: EndgameCharacter[] | null;
+  uploadedAt: Date | null;
+  travelerElement: string | null;
+  savedTeams: SavedTeam[];
+  onSaveTeam?: (team: SavedTeam) => Promise<boolean>;
+}) {
+  const lock = useOfflineLock();
+  const ownedKeys = useMemo(() => (characters ? characters.map((c) => c.key) : []), [characters]);
+  const validSlotKeys = useMemo(() => season.bosses.map((b) => stygianPickKey(b)), [season]);
+  const slotLabelMap = useMemo(() => {
+    const map: Record<string, string> = {};
+    for (const b of season.bosses) map[stygianPickKey(b)] = `Battlefield ${b.battlefield}`;
+    return map;
+  }, [season]);
+  const [rawPicks, setRawPicks] = useRememberedState<Record<string, EndgamePickedTeam>>(
+    `endgame:stygianPicks:${season.season}`,
+    {},
+  );
+  const picks = useMemo(
+    () =>
+      characters
+        ? normalizeEndgamePicks(rawPicks, validSlotKeys, ownedKeys, {
+            travelerElement,
+            catalog: TEAM_CATALOG.teams,
+          })
+        : {},
+    [characters, rawPicks, validSlotKeys, ownedKeys, travelerElement],
+  );
+  const hasAnyPick = Object.keys(picks).length > 0;
+
+  const [dialogOpen, setDialogOpen] = useState(false);
+  const [dialogTarget, setDialogTarget] = useState<{ boss: StygianBoss; clickedKey: string } | null>(null);
+  const [savingSlotKey, setSavingSlotKey] = useState<string | null>(null);
+  const [statusMessage, setStatusMessage] = useState("");
+  const returnFocusRef = useRef<HTMLElement | null>(null);
+
   const r = characters ? stygianReadiness(season, characters) : null;
   const thin = r ? stygianThinSpots(season, r) : [];
   const { shared, perDifficulty } = splitDifficultyRules(season.difficulties);
+  const atTeamCap = savedTeams.length >= MAX_TEAMS;
+
+  const handleSavePickFromStrip = async (slotKey: string, pick: EndgamePickedTeam): Promise<boolean> => {
+    if (!onSaveTeam || lock.offline || atTeamCap || savingSlotKey) return false;
+    setSavingSlotKey(slotKey);
+    const ok = await onSaveTeam({ id: makeTeamId(), name: pick.name, slots: pick.members });
+    setSavingSlotKey(null);
+    setStatusMessage(ok ? `Saved "${pick.name}" to My teams.` : "");
+    return ok;
+  };
+
+  const activeSlotKey = dialogTarget ? stygianPickKey(dialogTarget.boss) : "";
+  const activeLabel = dialogTarget ? `Battlefield ${dialogTarget.boss.battlefield}` : "";
+  const otherPickedBySlot = dialogTarget
+    ? otherPickedTeamsBySlot(picks, activeSlotKey, validSlotKeys)
+    : [];
 
   return (
     <>
@@ -632,22 +1084,116 @@ export function StygianView({
         <SourceLine uploadedAt={r ? uploadedAt : null} />
       </section>
 
+      <div
+        role="status"
+        aria-live="polite"
+        className={cn(statusMessage ? "mt-4 border border-line bg-accent px-3 py-2 text-xs text-foreground" : "sr-only")}
+      >
+        {statusMessage}
+      </div>
+
       <section className="mt-6" aria-labelledby="battlefields-title">
         <h2 id="battlefields-title" className="section-title">
           Battlefields
         </h2>
-        <p className="mb-3.5 mt-1 text-[13px] text-ink-2">Each character can fight only one of these bosses.</p>
+        <p className={cn("mt-1 text-[13px] text-ink-2", r && onSaveTeam ? "mb-1" : "mb-3.5")}>
+          Each character can fight only one of these bosses.
+        </p>
+        {r && onSaveTeam && (
+          <p className="mb-3.5 text-xs text-muted-foreground">{CLICK_TILE_CUE}</p>
+        )}
         <div className="space-y-4">
-          {season.bosses.map((boss, i) => (
-            <StygianBossCard
-              key={boss.battlefield}
-              boss={boss}
-              sameAs={sameElementsAs(season.bosses, i)}
-              readiness={r?.bosses[i] ?? null}
-            />
-          ))}
+          {season.bosses.map((boss, i) => {
+            const slotKey = stygianPickKey(boss);
+            const pick = picks[slotKey] ?? null;
+            const targetLabel = `Battlefield ${boss.battlefield}`;
+            return (
+              <StygianBossCard
+                key={boss.battlefield}
+                boss={boss}
+                sameAs={sameElementsAs(season.bosses, i)}
+                readiness={r?.bosses[i] ?? null}
+                characters={characters}
+                pick={pick}
+                showPick={hasAnyPick}
+                otherPickedBySlot={otherPickedTeamsBySlot(picks, slotKey, validSlotKeys)}
+                slotLabelMap={slotLabelMap}
+                savedTeams={savedTeams}
+                atTeamCap={atTeamCap}
+                saving={savingSlotKey === slotKey}
+                saveBusy={Boolean(savingSlotKey)}
+                onSelectCharacter={
+                  characters && onSaveTeam
+                    ? (key, trigger) => {
+                        returnFocusRef.current = trigger;
+                        setDialogTarget({ boss, clickedKey: key });
+                        setDialogOpen(true);
+                      }
+                    : undefined
+                }
+                onSavePick={async () => (pick ? handleSavePickFromStrip(slotKey, pick) : false)}
+                onClearPick={() => {
+                  setRawPicks((prev) => {
+                    const next = { ...prev };
+                    delete next[slotKey];
+                    return next;
+                  });
+                  setStatusMessage(`Cleared ${targetLabel} pick.`);
+                }}
+              />
+            );
+          })}
         </div>
       </section>
+
+      {characters && onSaveTeam && dialogTarget && (
+        <TeamSuggestionsDialog
+          open={dialogOpen}
+          onOpenChange={setDialogOpen}
+          mode="endgame"
+          clickedKey={dialogTarget.clickedKey}
+          subtitle={`${activeLabel} · ${dialogTarget.boss.name}`}
+          suggestedElements={dialogTarget.boss.elements}
+          otherContextLabel="other battlefields"
+          otherPickedBySlot={otherPickedBySlot}
+          slotLabelMap={slotLabelMap}
+          pickSlotOptions={[
+            {
+              slotKey: activeSlotKey,
+              shortLabel: activeLabel,
+              fullLabel: `Pick for ${activeLabel}`,
+              pickedLabel: `Picked for ${activeLabel}`,
+            },
+          ]}
+          currentPicks={picks}
+          characters={characters}
+          travelerElement={travelerElement}
+          savedTeams={savedTeams}
+          onSaveTeam={onSaveTeam}
+          onPickTeam={(slotKey, team) => {
+            setRawPicks((prev) => {
+              const next = { ...prev };
+              if (team) next[slotKey] = team;
+              else delete next[slotKey];
+              return next;
+            });
+          }}
+          onUpdatePickedMembers={(archetypeId, members) => {
+            setRawPicks((prev) => {
+              const next = { ...prev };
+              if (next[activeSlotKey]?.archetypeId === archetypeId) {
+                next[activeSlotKey] = { ...next[activeSlotKey], members };
+              }
+              return next;
+            });
+          }}
+          onCloseFocus={() => {
+            const el = returnFocusRef.current;
+            returnFocusRef.current = null;
+            if (el && el.isConnected) el.focus();
+          }}
+        />
+      )}
     </>
   );
 }
@@ -656,13 +1202,39 @@ function StygianBossCard({
   boss,
   sameAs,
   readiness,
+  characters,
+  pick,
+  showPick,
+  otherPickedBySlot,
+  slotLabelMap,
+  savedTeams,
+  atTeamCap,
+  saving,
+  saveBusy,
+  onSelectCharacter,
+  onSavePick,
+  onClearPick,
 }: {
   boss: StygianBoss;
   sameAs: number | null;
   readiness: StygianBossReadiness | null;
+  characters: EndgameCharacter[] | null;
+  pick: EndgamePickedTeam | null;
+  showPick: boolean;
+  otherPickedBySlot: { slotKey: string; members: string[] }[];
+  slotLabelMap: Record<string, string>;
+  savedTeams: SavedTeam[];
+  atTeamCap: boolean;
+  saving: boolean;
+  saveBusy: boolean;
+  onSelectCharacter?: (characterKey: string, trigger: HTMLElement) => void;
+  onSavePick: () => Promise<boolean>;
+  onClearPick: () => void;
 }) {
   const [showMechanics, setShowMechanics] = useState(false);
+  const headingRef = useRef<HTMLHeadingElement>(null);
   const readyCount = readiness?.characters.ready.length ?? 0;
+  const targetLabel = `Battlefield ${boss.battlefield}`;
 
   return (
     <article
@@ -679,8 +1251,10 @@ function StygianBossCard({
                 Battlefield {boss.battlefield}
               </p>
               <h3
+                ref={headingRef}
+                tabIndex={-1}
                 id={`battlefield-${boss.battlefield}-title`}
-                className="text-balance font-display text-base font-semibold tracking-[0.02em] text-foreground"
+                className="text-balance rounded-sm font-display text-base font-semibold tracking-[0.02em] text-foreground outline-none focus-visible:ring-2 focus-visible:ring-ring"
               >
                 {boss.name}
               </h3>
@@ -708,6 +1282,28 @@ function StygianBossCard({
       <p className="mt-1.5 text-pretty text-xs text-muted-foreground">
         {boss.why} Our pick, not the game&apos;s.{sameAs !== null && ` Same elements as Battlefield ${sameAs}.`}
       </p>
+
+      {characters && showPick && (
+        <div className="mt-2.5">
+          <EndgamePickedStrip
+            label={`Picked for ${targetLabel}`}
+            clearTargetLabel={targetLabel}
+            pick={pick}
+            characters={characters}
+            otherPickedBySlot={otherPickedBySlot}
+            slotLabelMap={slotLabelMap}
+            savedTeams={savedTeams}
+            atTeamCap={atTeamCap}
+            saving={saving}
+            saveBusy={saveBusy}
+            onSaveTeam={onSavePick}
+            onClear={() => {
+              onClearPick();
+              requestAnimationFrame(() => headingRef.current?.focus());
+            }}
+          />
+        </div>
+      )}
 
       {boss.mechanics && (
         <div className="mt-2">
@@ -753,6 +1349,7 @@ function StygianBossCard({
               ready={readiness.characters.ready.filter((c) => c.element === e)}
               notReady={readiness.characters.notReady.filter((c) => c.element === e)}
               level={STYGIAN_READY_LEVEL}
+              onSelect={onSelectCharacter}
             />
           ))}
         </div>

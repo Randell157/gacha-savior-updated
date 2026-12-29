@@ -17,6 +17,7 @@ import { useWishData } from "@/hooks/useWishData";
 import { getCharacterDetails, isTraveler } from "@/lib/genshin/characterDetails";
 import { coveringNow, serverClock, type EndgameCharacter } from "@/lib/genshin/endgame";
 import { ABYSS_CYCLES, STYGIAN_SEASONS, THEATER_SEASONS } from "@/lib/genshin/endgameData";
+import { isTeamSaved, MAX_TEAMS, type SavedTeam } from "@/lib/genshin/teams";
 import { serverOffsetOf } from "@/lib/genshin/wishes";
 
 // The Endgame modes tab (Phase 11 step 5; Stygian Onslaught added in Phase 13
@@ -40,10 +41,15 @@ function lastStarted<T extends { start: string }>(entries: T[], now: string): T 
 }
 
 function Endgame({ signedIn }: { signedIn: boolean }) {
-  const { data, travelerElement, lastUploadedAt } = useGenshinData();
+  const { data, travelerElement, lastUploadedAt, teams, setTeams } = useGenshinData();
   const { wishes } = useWishData();
   const now = useNow();
   const [view, setView] = useRememberedState<EndgameView>("endgame:view", "abyss");
+
+  const handleSaveTeam = async (team: SavedTeam): Promise<boolean> => {
+    if (!signedIn || teams.length >= MAX_TEAMS || isTeamSaved(team.slots, teams)) return false;
+    return setTeams([...teams, team]);
+  };
 
   // Abyss and Theater reset at 04:00 on the account's server (Stygian uses its own server times); the saved wish history's UID says which server, else the viewer's clock.
   const offset = signedIn ? serverOffsetOf(wishes?.gameUid) : null;
@@ -101,11 +107,29 @@ function Endgame({ signedIn }: { signedIn: boolean }) {
         ]}
       />
       {view === "abyss" ? (
-        <AbyssView cycle={cycle} last={lastStarted(ABYSS_CYCLES, clock)} characters={characters} uploadedAt={lastUploadedAt} />
+        <AbyssView
+          key={cycle?.start ?? "abyss-none"}
+          cycle={cycle}
+          last={lastStarted(ABYSS_CYCLES, clock)}
+          characters={characters}
+          uploadedAt={lastUploadedAt}
+          travelerElement={travelerElement}
+          savedTeams={teams}
+          onSaveTeam={signedIn && data ? handleSaveTeam : undefined}
+        />
       ) : view === "theater" ? (
         <TheaterView season={season} last={lastStarted(THEATER_SEASONS, clock)} characters={characters} uploadedAt={lastUploadedAt} />
       ) : (
-        <StygianView season={stygian} last={lastStarted(STYGIAN_SEASONS, clock)} characters={characters} uploadedAt={lastUploadedAt} />
+        <StygianView
+          key={stygian ? String(stygian.season) : "stygian-none"}
+          season={stygian}
+          last={lastStarted(STYGIAN_SEASONS, clock)}
+          characters={characters}
+          uploadedAt={lastUploadedAt}
+          travelerElement={travelerElement}
+          savedTeams={teams}
+          onSaveTeam={signedIn && data ? handleSaveTeam : undefined}
+        />
       )}
     </GenshinShell>
   );

@@ -658,7 +658,7 @@
         { "character": "Chasca" },
         { "label": "Pyro or buffer", "options": ["Bennett", "Mavuika", "Furina", "Citlali"] },
         { "label": "Hydro or Cryo", "options": ["Furina", "Citlali", "Shenhe", "Mona", "Layla", "Diona"] },
-        { "label": "Pyro, Hydro, Electro, or Cryo flex", "options": ["Ororon", "Fischl", "Iansan", "Mavuika", "Citlali", "Charlotte"] }
+        { "label": "PHEC flex", "options": ["Ororon", "Fischl", "Iansan", "Mavuika", "Citlali", "Charlotte"] }
       ],
       "source": "https://keqingmains.com/q/chasca-quickguide/"
     },
@@ -670,8 +670,8 @@
       "slots": [
         { "character": "Varka" },
         { "label": "Second Anemo", "options": ["Prune", "Venti", "Faruzan", "Jean"] },
-        { "label": "Pyro, Hydro, Electro, or Cryo core", "options": ["Nicole", "Durin", "Bennett", "Vodyanitsa", "Furina"] },
-        { "label": "Pyro, Hydro, Electro, or Cryo flex", "options": ["Durin", "Bennett", "Furina", "Mona", "Yelan", "Fischl"] }
+        { "label": "PHEC core", "options": ["Nicole", "Durin", "Bennett", "Vodyanitsa", "Furina"] },
+        { "label": "PHEC flex", "options": ["Durin", "Bennett", "Furina", "Mona", "Yelan", "Fischl"] }
       ],
       "source": "https://keqingmains.com/q/varka-quickguide/"
     },

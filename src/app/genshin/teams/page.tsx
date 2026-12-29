@@ -16,10 +16,13 @@ import {
   TeamEditorDialog,
   type DeleteTargetSnapshot,
 } from "@/components/TeamDialogs";
+import TeamSuggestionsDialog, { type TeamSuggestionDraft } from "@/components/TeamSuggestionsDialog";
 import { Button } from "@/components/ui/button";
 import { useGenshinData } from "@/hooks/useGenshinData";
 import { useOfflineLock } from "@/hooks/useOfflineLock";
 import { useRememberedState } from "@/hooks/useRememberedState";
+import { getCharacterDetails, isTraveler } from "@/lib/genshin/characterDetails";
+import type { EndgameCharacter } from "@/lib/genshin/endgame";
 import {
   lineupsUsingTeam,
   MAX_LINEUPS,
@@ -66,6 +69,8 @@ function TeamsContent({ signedIn }: { signedIn: boolean }) {
 
   const [teamDialogOpen, setTeamDialogOpen] = useState(false);
   const [editingTeam, setEditingTeam] = useState<SavedTeam | null>(null);
+  const [teamPrefill, setTeamPrefill] = useState<TeamSuggestionDraft | null>(null);
+  const [suggestDialogOpen, setSuggestDialogOpen] = useState(false);
   const [lineupDialogOpen, setLineupDialogOpen] = useState(false);
   const [editingLineup, setEditingLineup] = useState<SavedLineup | null>(null);
   const [deleteDialogOpen, setDeleteDialogOpen] = useState(false);
@@ -73,8 +78,20 @@ function TeamsContent({ signedIn }: { signedIn: boolean }) {
   const [statusMessage, setStatusMessage] = useState("");
   const statusRef = useRef<HTMLDivElement>(null);
   const returnFocusRef = useRef<HTMLElement | null>(null);
+  const switchingToEditorRef = useRef(false);
 
   const ownedKeys = useMemo(() => (data ? data.characters.map((c) => c.key) : []), [data]);
+  const endgameCharacters = useMemo<EndgameCharacter[]>(
+    () =>
+      data
+        ? data.characters.map((c) => ({
+            key: c.key,
+            level: c.level,
+            element: isTraveler(c.key) ? travelerElement : (getCharacterDetails(c.key)?.element ?? null),
+          }))
+        : [],
+    [data, travelerElement],
+  );
   const teamsById = useMemo(() => new Map(teams.map((t) => [t.id, t])), [teams]);
 
   const pageState = !signedIn ? "signedOut" : data ? "data" : "empty";
@@ -101,13 +118,20 @@ function TeamsContent({ signedIn }: { signedIn: boolean }) {
     if (lock.offline || atTeamCap) return;
     rememberTrigger();
     setEditingTeam(null);
+    setTeamPrefill(null);
     setTeamDialogOpen(true);
+  };
+
+  const openSuggestTeam = () => {
+    rememberTrigger();
+    setSuggestDialogOpen(true);
   };
 
   const openEditTeam = (team: SavedTeam) => {
     if (lock.offline) return;
     rememberTrigger();
     setEditingTeam(team);
+    setTeamPrefill(null);
     setTeamDialogOpen(true);
   };
 
@@ -267,18 +291,28 @@ function TeamsContent({ signedIn }: { signedIn: boolean }) {
             </div>
 
             {view === "teams" ? (
-              <Button
-                type="button"
-                data-guide="teams-new"
-                onClick={openNewTeam}
-                disabled={!lock.offline && atTeamCap}
-                aria-describedby={!lock.offline && atTeamCap ? "teams-cap-note" : undefined}
-                {...lock.control}
-                className="max-sm:min-h-11"
-              >
-                <Plus className="mr-1.5 h-4 w-4" aria-hidden="true" />
-                New team
-              </Button>
+              <div className="flex flex-wrap items-center gap-2 max-sm:w-full max-sm:[&>button]:flex-1">
+                <Button
+                  type="button"
+                  variant="outline"
+                  onClick={openSuggestTeam}
+                  className="max-sm:min-h-11"
+                >
+                  Suggest a team
+                </Button>
+                <Button
+                  type="button"
+                  data-guide="teams-new"
+                  onClick={openNewTeam}
+                  disabled={!lock.offline && atTeamCap}
+                  aria-describedby={!lock.offline && atTeamCap ? "teams-cap-note" : undefined}
+                  {...lock.control}
+                  className="max-sm:min-h-11"
+                >
+                  <Plus className="mr-1.5 h-4 w-4" aria-hidden="true" />
+                  New team
+                </Button>
+              </div>
             ) : (
               <Button
                 type="button"
@@ -339,16 +373,26 @@ function TeamsContent({ signedIn }: { signedIn: boolean }) {
               <div className="border border-dashed border-input bg-card px-5 py-8 text-center">
                 <h2 className="font-display text-lg font-semibold text-foreground">No teams yet</h2>
                 <p className="mx-auto mt-1.5 max-w-[46ch] text-sm text-ink-2">
-                  Build your first team from characters you own. You can use it in any lineup.
+                  Build your first team from characters you own, or start with a KQM team suggestion.
                 </p>
-                <Button
-                  type="button"
-                  onClick={openNewTeam}
-                  {...lock.control}
-                  className="mt-4 max-sm:min-h-11"
-                >
-                  New team
-                </Button>
+                <div className="mt-4 flex flex-wrap items-center justify-center gap-2">
+                  <Button
+                    type="button"
+                    variant="outline"
+                    onClick={openSuggestTeam}
+                    className="max-sm:min-h-11"
+                  >
+                    Suggest a team
+                  </Button>
+                  <Button
+                    type="button"
+                    onClick={openNewTeam}
+                    {...lock.control}
+                    className="max-sm:min-h-11"
+                  >
+                    New team
+                  </Button>
+                </div>
               </div>
             ) : (
               <ul className="grid grid-cols-1 gap-3.5 md:grid-cols-2">
@@ -412,10 +456,39 @@ function TeamsContent({ signedIn }: { signedIn: boolean }) {
             </ul>
           )}
 
+          <TeamSuggestionsDialog
+            open={suggestDialogOpen}
+            onOpenChange={setSuggestDialogOpen}
+            mode="teams"
+            characters={endgameCharacters}
+            travelerElement={travelerElement}
+            savedTeams={teams}
+            onSaveTeam={handleSaveTeam}
+            onEditFirst={(draft) => {
+              if (lock.offline || atTeamCap) return;
+              switchingToEditorRef.current = true;
+              setSuggestDialogOpen(false);
+              setEditingTeam(null);
+              setTeamPrefill(draft);
+              setTeamDialogOpen(true);
+            }}
+            onCloseFocus={() => {
+              if (switchingToEditorRef.current) {
+                switchingToEditorRef.current = false;
+                return;
+              }
+              restoreTriggerFocus();
+            }}
+          />
+
           <TeamEditorDialog
             open={teamDialogOpen}
-            onOpenChange={setTeamDialogOpen}
+            onOpenChange={(next) => {
+              setTeamDialogOpen(next);
+              if (!next) setTeamPrefill(null);
+            }}
             initial={editingTeam}
+            prefill={teamPrefill}
             characterKeys={ownedKeys}
             travelerElement={travelerElement}
             onSave={handleSaveTeam}
