@@ -513,6 +513,8 @@ function TeamsContent({ signedIn }: { signedIn: boolean }) {
               setTeamDialogOpen(next);
               if (!next) {
                 setTeamPrefill(null);
+                if (heldResult.current?.ok === false) reportFailure("team");
+                heldResult.current = null;
                 // ✕ and Escape close the team ideas underneath too.
                 currentVisit.current += 1;
                 setSuggestDialogOpen(false);

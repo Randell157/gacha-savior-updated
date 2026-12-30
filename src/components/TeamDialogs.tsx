@@ -160,7 +160,8 @@ function TeamEditorForm({
     }
     const copy = findTeamCopy(slots, savedTeams, initial);
     if (copy) {
-      setError(`You already saved this team as "${copy.name}". Change a character to save a new one.`);
+      const action = initial ? "save your changes" : "save a new one";
+      setError(`You already saved this team as "${copy.name}". Change a character to ${action}.`);
       return;
     }
     setSaving(true);

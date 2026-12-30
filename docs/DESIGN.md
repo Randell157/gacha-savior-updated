@@ -167,7 +167,20 @@ Finished phases (Phase 0 through Phase 14 and version 1.9.0, including patch ver
 - [x] Exact copies can't be saved (the owner's choice, 2026-12-29): the team editor stops a team with the same characters as a saved one, whatever the name or order, and names it. Renaming still works, and copies saved before are left alone. *(`findTeamCopy` with a unit test; checked on the emulators at 1280 and 375 px: copy, variation, other slot, rename, edit into a copy)*
 - [x] Playtested by the owner (OK to commit given 2026-12-29): Edit first on a saved team, then Save team, shows the message; changing a character lets it save.
 
-**Done when:** Every box in Steps 1–6 is ticked with proof, the owner has playtested and approved the commit, and version 1.9.1 is ready for release steps (bump, release notes, push, deploy—each approved separately).
+### Step 7: Release version 1.9.1
+
+Built and committed on local `version-1.9.1` (`9d5a9d0`, `6264cbf`, `2d0d9ac`), not merged or pushed. The owner asked for the end-to-end tests here (2026-12-29).
+
+- [x] End-to-end tests for Teams and Endgame (`npx playwright test teams.spec.ts endgame.spec.ts`) pass; any failure is explained or fixed. *(2026-12-29: 13/13 passed in 2.9m, all ports free; `e2e/guide.spec.ts:102` updated from 3 to 5 steps after ship check, and `guide.spec.ts` passed 5/5 on 2026-12-30)*
+- [x] Pre-release checks from `docs/RELEASE.md` and `project-habits` `references/releases.md`: security audit `run-16` in diff mode over `main..version-1.9.1`, contradiction check, private-data and `.next` bundle sweep, `npm audit` and `npm outdated`. *(2026-12-29: audit `run-16` 0 findings, gate exit 0; contradiction check clean; commits/diff/`.next` sweep clean; `npm audit --omit=dev` 0, full `npm audit` 8 dev-only: 7 known moderate `firebase-tools` + 1 low `tar`; `npm outdated` major jumps only)*
+- [x] Version bumped to 1.9.1 (`package.json`, `package-lock.json`, `README.md`); no new version name and no About timeline step. Full checks run again. `/privacy` "Last updated" matches the release day. *(2026-12-29/30: bumped to 1.9.1, `/privacy` already December 29, 2026; lint, `tsc --noEmit`, 571/571 unit tests, and 37/37 `next build` passed after bump, after ship-check fixes, and again after the `TeamDialogs.tsx` edit-copy tweak)*
+- [x] Claude Opus 5.6 and Gemini Neon (High) each check the whole diff blind, then both say "ship". *(2026-12-29: saved in `~/security-audit-skill/gacha-savior-updated/ship-check-1.9.1/`; fixed `e2e/guide.spec.ts:102`, `PRODUCT.md:36-38`, `src/app/genshin/teams/page.tsx:514-521`, and at owner's request `src/components/TeamDialogs.tsx:163`; both returned `SHIP` in Round 2)*
+- [x] Release notes written, checked with `humanizer` and approved by the owner. *(2026-12-29/30: drafted and checked with Claude Sonnet 5.6 Medium + `humanizer`, saved in `.mockups/release-notes-1.9.1.md`; approved by owner)*
+- [x] The owner tried the final test build and approved the release commit. *(2026-12-30: owner approved playtest and release commit)*
+- [ ] Merge and tag `v1.9.1`, push, deploy, live checks and the GitHub release, each with the owner's OK.
+- [ ] This section moved to `docs/DESIGN_ARCHIVE.md`; vault `Timeline.md` and `Decisions.md` updated.
+
+**Done when:** Every box in Steps 1–7 is ticked with proof, the owner has playtested and approved the commit, and version 1.9.1 is released and live.
 
 ---
 

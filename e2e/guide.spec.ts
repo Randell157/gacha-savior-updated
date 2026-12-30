@@ -99,7 +99,7 @@ test.describe("Page guides", () => {
     await page.goto("/genshin/endgame");
     await expect(page.getByRole("dialog")).toHaveCount(0);
     await page.getByRole("button", { name: "Guide: Endgame modes" }).click();
-    await expect(page.getByRole("heading", { name: /Step 1 of 3: Pick a mode/ })).toBeFocused();
+    await expect(page.getByRole("heading", { name: /Step 1 of 5: Pick a mode/ })).toBeFocused();
     await page.getByRole("button", { name: "Skip" }).click();
     await expect(page.getByRole("dialog")).toHaveCount(0);
   });
