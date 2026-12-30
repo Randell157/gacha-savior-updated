@@ -62,7 +62,7 @@ Each phase builds on the one before it. Phase 2 comes first so later phases buil
 | 1.7.2 | Package updates: Next.js 16.5.3, `firebase-tools` 16, Genshin 7.3 data from `genshin-db`, small fixes, unoptimized small icons | 1.7.1 | **Done** (2026-12-26, released as v1.7.2) |
 | 13 | Version 1.8 ("The Onslaught & Guide Update"): enemy icons without resizing, Excel reader limit + tests, small UI polish + Features card icons, local specialties by region, Stygian Onslaught on Endgame, quick website tutorial, page guides, Privacy/Terms, share image and search basics | 1.7.2 | **Done** (2026-12-28, released as v1.8.0) |
 | 14 | Version 1.9 ("The Squads Update"): Firebase project transfer to main Google account, Firebase 13 upgrade, curated KQM team archetypes + lineup helpers, My teams tab (4-character squads + 2-team Abyss / 3-team Stygian lineups + Page guide), Endgame team suggestions dialog on Abyss & Stygian, picked teams saved as a lineup | 13 | **Done** (2026-12-29, released as v1.9.0) |
-| 1.9.1 | [A character outside the guide in team ideas](#version-191-a-character-outside-the-guide-in-team-ideas) | 14 | Built on local `version-1.9.1` (2026-12-29); playtested by the owner; page guide updates next, then release |
+| 1.9.1 | [A character outside the guide in team ideas](#version-191-a-character-outside-the-guide-in-team-ideas) | 14 | Built on local `version-1.9.1` (2026-12-29); built and playtested, with new page guides and Back to team ideas (2026-12-29); release next |
 
 ---
 
@@ -139,7 +139,20 @@ Finished phases (Phase 0 through Phase 14 and version 1.9.0, including patch ver
 - [x] **Your call:** the owner chose to stay on the card after saving. *(2026-12-29: focus goes to the card's "Saved to My teams" text; on the emulators the card moved 0 px at 1280 and 375 px, where it had moved about 1,900 px)*
 
 
-**Done when:** Every box in Steps 1–4 is ticked with proof, the owner has playtested and approved the commit, and version 1.9.1 is ready for release steps (bump, release notes, push, deploy—each approved separately).
+### Step 5: My teams and Endgame page guides (asked 2026-12-29, after the playtest)
+
+- [x] The owner picked **A, five steps** for both guides from `.mockups/guides-1.9.1.html` (2026-12-29).
+- [x] Design critique and `humanizer` copy check by Claude Sonnet 5.6 (Medium), with the findings checked against the code and folded into the mockup *(2026-12-29: 3 must-fixes and the smaller ones; 24 of 24 combinations pass)*.
+- [x] The owner approved the final mockup (2026-12-29).
+- [x] `PageGuide.tsx`, `PageGuideArt.tsx`, the specs, `PRODUCT.md` and `ARCHITECTURE.md` updated, and checked on the emulators *(2026-12-29: 210 step views across both guides, three visitor states, 1280 to 320 px, dark and light: no overflow, axe violations or console errors; focus moves to each title and back to the button)*.
+- [x] Reviewed by Gemini Helium (Medium), and full checks passed *(2026-12-29: no bugs; one missing name in `ARCHITECTURE.md` added; lint, types, 570/570 tests and build pass)*.
+- [x] Playtested by the owner (OK to commit given 2026-12-29) on http://localhost:3000:
+  - [x] My teams, **Guide**: five steps, and steps 1, 2 and 4 point at New team, Suggest a team and the Teams / Lineups switch when there is room.
+  - [x] Endgame, **Guide**: five steps, and step 1 points at the mode switch.
+  - [x] Phone: the text is easy to read and the buttons are easy to press.
+  - [x] Team ideas: saving on a lower card keeps you on that card.
+
+**Done when:** Every box in Steps 1–5 is ticked with proof, the owner has playtested and approved the commit, and version 1.9.1 is ready for release steps (bump, release notes, push, deploy—each approved separately).
 
 ---
 

@@ -302,6 +302,7 @@ function TeamsContent({ signedIn }: { signedIn: boolean }) {
                 <Button
                   type="button"
                   variant="outline"
+                  data-guide="teams-suggest"
                   onClick={openSuggestTeam}
                   className="max-sm:min-h-11"
                 >

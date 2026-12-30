@@ -13,7 +13,12 @@ test.describe("signed out", () => {
     await page.getByRole("button", { name: "Guide: My teams" }).click();
     const guide = page.getByRole("dialog");
     await expect(guide).toBeVisible();
-    await expect(guide.getByRole("heading", { name: "Build 4-character teams" })).toBeVisible();
+    await expect(guide.getByRole("heading", { name: "Build your own teams" })).toBeVisible();
+    await expect(guide.getByText(/^Log in and upload an export on the Genshin overview first/)).toBeVisible();
+    await guide.getByRole("button", { name: "Next", exact: true }).click();
+    await expect(guide.getByRole("heading", { name: "Start from a KQM team" })).toBeVisible();
+    await guide.getByRole("button", { name: "Next", exact: true }).click();
+    await expect(guide.getByRole("heading", { name: "Swap in your own picks" })).toBeVisible();
     await guide.getByRole("button", { name: "Next", exact: true }).click();
     await expect(guide.getByRole("heading", { name: "Group them into lineups" })).toBeVisible();
     await guide.getByRole("button", { name: "Next", exact: true }).click();

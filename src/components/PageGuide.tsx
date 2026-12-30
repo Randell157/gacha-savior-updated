@@ -1,7 +1,7 @@
 "use client";
 
 import { useRef, useState } from "react";
-import { HelpCircle } from "lucide-react";
+import { ArrowLeftRight, HelpCircle } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { ExternalTextLink } from "@/components/ExporterLinks";
 import PageGuideArt, { type GuidePageId } from "@/components/PageGuideArt";
@@ -163,33 +163,73 @@ function buildSteps(page: GuidePageId, state: GuidePageState): SteppedGuideStep[
     ];
   }
 
+  /** What a visitor without an upload does first */
+  const firstUpload =
+    state === "signedOut" ? "Log in and upload an export on the Genshin overview" : "Upload an export on the Genshin overview";
+  const swapIcon = (
+    <>
+      <ArrowLeftRight className="inline h-3.5 w-3.5 align-[-0.125em] text-gold" aria-hidden="true" />
+      <span className="sr-only">swap</span>
+    </>
+  );
+
   if (page === "teams") {
     return [
       {
-        title: "Build 4-character teams",
+        title: "Build your own teams",
         target: "teams-new",
         art: <PageGuideArt page="teams" step={0} />,
         body: (
           <p>
-            Press <b>New team</b>, name it and pick up to 4 characters from your latest upload. You can save up to 20 teams.
-            Only you can see them, and they don&apos;t appear on your public profile. Press <b>Suggest a team</b> to start with
-            a KQM team of characters you own.
+            {state === "data" ? (
+              <>
+                Press <b>New team</b>, name it and pick up to 4 characters from your latest upload.
+              </>
+            ) : (
+              <>
+                {firstUpload} first. Then press <b>New team</b>, name it and pick up to 4 characters.
+              </>
+            )}{" "}
+            You can save up to 20 teams. Only you can see them, and they don&apos;t appear on your public profile.
+          </p>
+        ),
+      },
+      {
+        title: "Start from a KQM team",
+        target: "teams-suggest",
+        art: <PageGuideArt page="teams" step={1} />,
+        body: (
+          <p>
+            Press <b>Suggest a team</b> and choose a character to build around. You&apos;ll see KQM team ideas made from
+            characters you own. Press <b>Save team</b> to keep one, or <b>Edit first</b> to change it before you save.
+          </p>
+        ),
+      },
+      {
+        title: "Swap in your own picks",
+        art: <PageGuideArt page="teams" step={2} />,
+        body: (
+          <p>
+            Select a character marked {swapIcon} to see who else you own that the guide suggests. Press{" "}
+            <b>Choose another character…</b> to use anyone else you own. If the guide doesn&apos;t list them, the card tags
+            them <b>Your pick</b>. You can&apos;t swap <b>Core</b> characters or the one you build around.
           </p>
         ),
       },
       {
         title: "Group them into lineups",
         target: "teams-views",
-        art: <PageGuideArt page="teams" step={1} />,
+        art: <PageGuideArt page="teams" step={3} />,
         body: (
           <p>
-            Switch to <b>Lineups</b>. Pick 2 teams for Spiral Abyss or 3 for Stygian Onslaught. You can save up to 10 lineups.
+            Switch to <b>Lineups</b> and press <b>New lineup</b>. Pick 2 teams for Spiral Abyss or 3 for Stygian Onslaught.
+            You can save up to 10 lineups. You can also save one straight from Endgame.
           </p>
         ),
       },
       {
         title: "Catch repeats and missing gear",
-        art: <PageGuideArt page="teams" step={2} />,
+        art: <PageGuideArt page="teams" step={4} />,
         body: (
           <p>
             A lineup flags characters on more than one team. The Traveler counts once, whatever the element. Team and lineup
@@ -208,8 +248,8 @@ function buildSteps(page: GuidePageId, state: GuidePageState): SteppedGuideStep[
       art: <PageGuideArt page="endgame" step={0} />,
       body: (
         <p>
-          Switch between <b>Spiral Abyss</b>, <b>Imaginarium Theater</b> and <b>Stygian Onslaught</b> to see the current
-          rotation, bosses and rules.
+          Switch between <b>Spiral Abyss</b>, <b>Imaginarium Theater</b> and <b>Stygian Onslaught</b> to see what&apos;s
+          running now and its rules.
         </p>
       ),
     },
@@ -218,20 +258,45 @@ function buildSteps(page: GuidePageId, state: GuidePageState): SteppedGuideStep[
       art: <PageGuideArt page="endgame" step={1} />,
       body: (
         <p>
-          After you upload an export, each mode checks your characters&apos; levels and elements against what it asks for. You
-          can see who is ready and what you&apos;re missing. In Spiral Abyss or Stygian Onslaught, select a character to see
-          KQM team ideas you can save to My teams. Once you&apos;ve picked a team for every half or battlefield, press{" "}
-          <b>Save as a lineup</b>.
+          {state === "data"
+            ? "Each mode checks your characters' levels and elements, so you can see who is ready and what you're missing."
+            : `${firstUpload}. Each mode then checks your characters' levels and elements.`}{" "}
+          Talents and artifacts aren&apos;t checked.
+        </p>
+      ),
+    },
+    {
+      title: "Get team ideas",
+      art: <PageGuideArt page="endgame" step={2} />,
+      body: (
+        <p>
+          {state === "data"
+            ? "In Spiral Abyss or Stygian Onslaught, select"
+            : "Once your characters show up, go to Spiral Abyss or Stygian Onslaught and select"}{" "}
+          a character to see KQM teams made from characters you own. In a team, select a character marked {swapIcon} to swap in
+          anyone you own, even outside the guide. Press the team&apos;s <b>Pick</b> button or <b>Save to My teams</b>.
+        </p>
+      ),
+    },
+    {
+      title: "Save your picks",
+      art: <PageGuideArt page="endgame" step={3} />,
+      body: (
+        <p>
+          Your picks stay on the page until you close this browser tab. After your first pick, turn on{" "}
+          <b>Hide teams with repeats</b> in the team ideas to avoid using someone twice. When both halves of a floor, or all
+          three battlefields, have a team, press <b>Save as a lineup</b> to keep them in My teams.
         </p>
       ),
     },
     {
       title: "Reset times and fresh data",
-      art: <PageGuideArt page="endgame" step={2} />,
+      art: <PageGuideArt page="endgame" step={4} />,
       body: (
         <p>
-          Reset times follow your game server if your wish history shows which one it is. If not, they follow your device&apos;s
-          clock. After you level up characters, upload a new export to see who is ready now.
+          New rotations show up on your game server&apos;s time if your wish history says which server you&apos;re on. If not,
+          the page goes by your device&apos;s clock. After you level up characters, upload a new export to see who is ready
+          now.
         </p>
       ),
     },
@@ -240,7 +305,8 @@ function buildSteps(page: GuidePageId, state: GuidePageState): SteppedGuideStep[
 
 /**
  * Quiet outline "Guide" button (44×44 icon-only `?` on phones, `? Guide` from
- * `sm` up) plus the three-step page guide dialog (Phase 13 Step 8, picks 1A + 2A).
+ * `sm` up) plus the page guide dialog (Phase 13 Step 8, picks 1A + 2A): three steps, or
+ * five on My teams and Endgame (version 1.9.1).
  * Never auto-opens; focus returns to the button on close.
  */
 export default function PageGuide({

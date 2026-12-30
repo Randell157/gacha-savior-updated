@@ -1,6 +1,7 @@
-// Fallback drawings for the four Step 8 page guides (`.mockups/page-guides.html`):
+// Fallback drawings for the page guides (`.mockups/page-guides.html`, `.mockups/guides-1.9.1.html`):
 // theme colors only, 13 px text in a 320 px viewBox, matching QuickGuideArt.
 
+import { ArrowLeftRight } from "lucide-react";
 import { GuideArrow, GuideDrawing } from "@/components/QuickGuideArt";
 
 export type GuidePageId = "wishes" | "planner" | "artifacts" | "endgame" | "teams";
@@ -170,6 +171,43 @@ export default function PageGuideArt({ page, step }: { page: GuidePageId; step: 
     }
     if (step === 1) {
       return (
+        <GuideDrawing
+          width={320}
+          height={66}
+          label="Suggest a team button leading to KQM team ideas from characters you own"
+        >
+          <rect className={BOX} x="4" y="15" width="122" height="36" />
+          <text x="65" y="38" textAnchor="middle">Suggest a team</text>
+          <GuideArrow from={[130, 33]} to={[148, 33]} />
+          <rect className={BOX} x="154" y="6" width="162" height="54" />
+          <text x="235" y="28" textAnchor="middle" className={GOLD}>KQM team ideas</text>
+          <text x="235" y="47" textAnchor="middle" className={DIM}>Characters you own</text>
+        </GuideDrawing>
+      );
+    }
+    if (step === 2) {
+      return (
+        <GuideDrawing
+          width={320}
+          height={66}
+          label="A swappable slot leading to the guide's options, or any character you own as Your pick"
+        >
+          <rect className={BOX} x="4" y="6" width="92" height="54" />
+          <text x="50" y="28" textAnchor="middle">Cryo</text>
+          <ArrowLeftRight x="32" y="36" width="13" height="13" className="fill-none text-gold" />
+          <text x="58" y="47" textAnchor="middle" className={GOLD}>5</text>
+          <GuideArrow from={[100, 33]} to={[118, 33]} />
+          <rect className={BOX} x="124" y="6" width="88" height="54" />
+          <text x="168" y="28" textAnchor="middle">Guide</text>
+          <text x="168" y="47" textAnchor="middle" className={DIM}>options</text>
+          <rect className={DASH} strokeDasharray="4 3" x="220" y="6" width="96" height="54" />
+          <text x="268" y="28" textAnchor="middle">Anyone</text>
+          <text x="268" y="47" textAnchor="middle" className={GOLD}>Your pick</text>
+        </GuideDrawing>
+      );
+    }
+    if (step === 3) {
+      return (
         <GuideDrawing width={320} height={66} label="Teams and Lineups switcher above Abyss 2-team and Stygian 3-team lineups">
           <rect className={BOX} x="60" y="4" width="200" height="28" />
           <text x="112" y="23" textAnchor="middle" className={DIM}>Teams</text>
@@ -189,7 +227,7 @@ export default function PageGuideArt({ page, step }: { page: GuidePageId; step: 
         <text x="79" y="47" textAnchor="middle" className={DIM}>Traveler once</text>
         <rect className={BOX} x="166" y="6" width="150" height="54" />
         <text x="241" y="28" textAnchor="middle" className={GOLD}>! Gear checks</text>
-        <text x="241" y="47" textAnchor="middle" className={DIM}>Lv. 80 · Weapon · 5</text>
+        <text x="241" y="47" textAnchor="middle" className={DIM}>Lv. · weapon · artifacts</text>
       </GuideDrawing>
     );
   }
@@ -220,6 +258,32 @@ export default function PageGuideArt({ page, step }: { page: GuidePageId; step: 
         <text x="240" y="28" textAnchor="middle">Ready: 18 / 22</text>
         <text x="240" y="47" textAnchor="middle" className={DIM}>4 more Lv 70</text>
         <GuideArrow from={[134, 33]} to={[160, 33]} />
+      </GuideDrawing>
+    );
+  }
+  if (step === 2) {
+    return (
+      <GuideDrawing width={320} height={66} label="A character you own leading to KQM team ideas you can pick for a half">
+        <rect className={BOX} x="4" y="6" width="104" height="54" />
+        <text x="56" y="28" textAnchor="middle">A character</text>
+        <text x="56" y="47" textAnchor="middle" className={DIM}>you own</text>
+        <GuideArrow from={[112, 33]} to={[130, 33]} />
+        <rect className={BOX} x="136" y="6" width="180" height="54" />
+        <text x="226" y="28" textAnchor="middle" className={GOLD}>KQM team ideas</text>
+        <text x="226" y="47" textAnchor="middle" className={DIM}>Pick for First half</text>
+      </GuideDrawing>
+    );
+  }
+  if (step === 3) {
+    return (
+      <GuideDrawing width={320} height={66} label="Picked first and second halves leading to Save as a lineup">
+        <rect className={BOX} x="4" y="4" width="140" height="26" />
+        <text x="74" y="22" textAnchor="middle">First half ✓</text>
+        <rect className={BOX} x="4" y="36" width="140" height="26" />
+        <text x="74" y="54" textAnchor="middle">Second half ✓</text>
+        <GuideArrow from={[150, 33]} to={[170, 33]} />
+        <rect className={PRI} x="176" y="15" width="140" height="36" rx="3" />
+        <text x="246" y="38" textAnchor="middle" className={PRI_T}>Save as a lineup</text>
       </GuideDrawing>
     );
   }
