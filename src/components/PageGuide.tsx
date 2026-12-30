@@ -220,7 +220,8 @@ function buildSteps(page: GuidePageId, state: GuidePageState): SteppedGuideStep[
         <p>
           After you upload an export, each mode checks your characters&apos; levels and elements against what it asks for. You
           can see who is ready and what you&apos;re missing. In Spiral Abyss or Stygian Onslaught, select a character to see
-          KQM team ideas you can save to My teams.
+          KQM team ideas you can save to My teams. Once you&apos;ve picked a team for every half or battlefield, press{" "}
+          <b>Save as a lineup</b>.
         </p>
       ),
     },

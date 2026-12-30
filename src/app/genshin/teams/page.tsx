@@ -188,8 +188,14 @@ function TeamsContent({ signedIn }: { signedIn: boolean }) {
     setDeleteDialogOpen(true);
   };
 
+  /** For a save that failed after its dialog, which would have said so, was closed. */
+  const reportFailure = (what: "team" | "lineup" | "changes") =>
+    setStatusMessage(`Couldn't save your ${what}. Check your connection and try again.`);
+
   const handleSaveTeam = async (saved: SavedTeam): Promise<boolean> => {
     const exists = teams.some((t) => t.id === saved.id);
+    // The list can fill up while the dialog is open (a reload after another tab saved one).
+    if (!exists && atTeamCap) return false;
     const next = exists ? teams.map((t) => (t.id === saved.id ? saved : t)) : [...teams, saved];
     const ok = await setTeams(next);
     if (ok) {
@@ -200,6 +206,7 @@ function TeamsContent({ signedIn }: { signedIn: boolean }) {
 
   const handleSaveLineup = async (saved: SavedLineup): Promise<boolean> => {
     const exists = lineups.some((l) => l.id === saved.id);
+    if (!exists && atLineupCap) return false;
     const next = exists ? lineups.map((l) => (l.id === saved.id ? saved : l)) : [...lineups, saved];
     const ok = await setLineups(next);
     if (ok) {
@@ -464,6 +471,7 @@ function TeamsContent({ signedIn }: { signedIn: boolean }) {
             travelerElement={travelerElement}
             savedTeams={teams}
             onSaveTeam={handleSaveTeam}
+            onFailedAfterClose={() => reportFailure("team")}
             onEditFirst={(draft) => {
               if (lock.offline || atTeamCap) return;
               switchingToEditorRef.current = true;
@@ -492,6 +500,7 @@ function TeamsContent({ signedIn }: { signedIn: boolean }) {
             characterKeys={ownedKeys}
             travelerElement={travelerElement}
             onSave={handleSaveTeam}
+            onFailedAfterClose={() => reportFailure("team")}
             onCloseFocus={restoreTriggerFocus}
           />
 
@@ -501,6 +510,7 @@ function TeamsContent({ signedIn }: { signedIn: boolean }) {
             initial={editingLineup}
             teams={teams}
             onSave={handleSaveLineup}
+            onFailedAfterClose={() => reportFailure("lineup")}
             onCloseFocus={restoreTriggerFocus}
           />
 
@@ -509,6 +519,7 @@ function TeamsContent({ signedIn }: { signedIn: boolean }) {
             onOpenChange={setDeleteDialogOpen}
             target={pendingDelete?.snapshot ?? null}
             onConfirm={handleConfirmDelete}
+            onFailedAfterClose={() => reportFailure("changes")}
             onAfterDeleteFocus={() => statusRef.current?.focus()}
             onCancelFocus={restoreTriggerFocus}
           />

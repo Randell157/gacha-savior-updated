@@ -15,6 +15,7 @@ import {
   type SavedTeam,
 } from "@/lib/genshin/teams";
 import { characterPageName, getCharacterPortrait, getCharacterRarity, rarityEdge } from "@/lib/genshinCharacters";
+import { NOT_CONFIRMED } from "@/lib/offline";
 import { isSmallIcon } from "@/lib/smallIcons";
 import { cn, ownEntry } from "@/lib/utils";
 
@@ -84,7 +85,8 @@ export default function EndgamePickedStrip({
   const isSaved = isTeamSaved(pick.members, savedTeams);
 
   // Build exact named overlap sentences grouped by other slot label.
-  const repeatsById = new Map<string, string>();
+  // How many picked teams each repeated character is on, this one included.
+  const repeatsById = new Map<string, number>();
   const overlapSentences: string[] = [];
   for (const other of otherPickedBySlot) {
     const otherSet = new Set(other.members.map(characterIdentity));
@@ -92,9 +94,8 @@ export default function EndgamePickedStrip({
     for (const key of pick.members) {
       const id = characterIdentity(key);
       if (otherSet.has(id)) {
-        const display = characterPageName(key);
-        repeatsById.set(id, display);
-        sharedNames.push(display);
+        repeatsById.set(id, (repeatsById.get(id) ?? 1) + 1);
+        sharedNames.push(characterPageName(key));
       }
     }
     if (sharedNames.length > 0) {
@@ -176,7 +177,7 @@ export default function EndgamePickedStrip({
           const name = characterPageName(key);
           const elClass = char?.element ? ownEntry(ELEMENT_CLASS, char.element) : undefined;
           const portrait = getCharacterPortrait(key);
-          const repeated = repeatsById.has(id);
+          const repeatCount = repeatsById.get(id) ?? 1;
           const low = char !== undefined && char.level < TEAM_READY_LEVEL;
           return (
             <li key={key} className="inline-flex items-center gap-1.5 text-xs font-bold text-foreground">
@@ -196,13 +197,13 @@ export default function EndgamePickedStrip({
                   className="object-cover"
                 />
                 {elClass && <span aria-hidden="true" className="ornament el-pip absolute left-0.5 top-0.5 !h-[6px] !w-[6px] !shadow-none" />}
-                {repeated && (
+                {repeatCount > 1 && (
                   <>
                     <span
                       aria-hidden="true"
                       className="absolute right-0.5 top-0.5 inline-grid min-w-[16px] place-items-center rounded-[2px] border border-danger-text bg-card px-0.5 text-[10px] font-bold leading-none text-danger-text"
                     >
-                      2×
+                      {repeatCount}×
                     </span>
                     <span className="sr-only">repeated character</span>
                   </>
@@ -230,7 +231,11 @@ export default function EndgamePickedStrip({
           You&apos;ve reached the 20-team limit. Delete a team in My teams to make room.
         </p>
       )}
-      {!isSaved && <OfflineNote lock={stripLock} className="mt-2">You&apos;re offline. Saving needs a connection.</OfflineNote>}
+      {(saving || !isSaved) && (
+        <OfflineNote lock={stripLock} className="mt-2">
+          {saving ? NOT_CONFIRMED : "You're offline. Saving needs a connection."}
+        </OfflineNote>
+      )}
       {!isSaved && saveError && (
         <p
           ref={errorRef}

@@ -1,4 +1,4 @@
-import { expect, test } from "@playwright/test";
+import { expect, test, type Locator } from "@playwright/test";
 import { createUser, logIn, uploadSample } from "./helpers";
 
 // The Endgame tab (Phase 11 step 5; Stygian Onslaught added in Phase 13 step 6).
@@ -170,5 +170,62 @@ test.describe("signed in", () => {
     await floor12.getByRole("button", { name: /^Team ideas for Skirk/ }).first().click();
     await expect(skirkDialog).toBeVisible();
     await expect(skirkDialog.getByText("You're offline. Saving to My teams needs a connection.")).toBeVisible();
+  });
+
+  test("picked teams save as one lineup, on both floors and in Stygian Onslaught", async ({ page }) => {
+    await logIn(page, await createUser("endgame-lineup"));
+    await uploadSample(page);
+    await page.clock.setFixedTime(COVERED);
+    await page.goto("/genshin/endgame");
+    const main = page.locator("main");
+    const dialog = page.getByRole("dialog");
+
+    /** Opens a character's team ideas and picks the first team with this button. */
+    const pick = async (area: Locator, character: string, button: string | RegExp) => {
+      await area.getByRole("button", { name: new RegExp(`^Team ideas for ${character}`) }).first().click();
+      await dialog.getByRole("button", { name: button }).first().click();
+      await page.keyboard.press("Escape");
+      await expect(dialog).toHaveCount(0);
+    };
+
+    // Floor 11: identical halves in one card. Nothing before a first pick, then a hint, then the button.
+    const floor11 = main.locator("#floor-11");
+    const bar11 = floor11.getByRole("group", { name: "Floor 11 lineup" });
+    await expect(floor11.getByText(/as a lineup/)).toHaveCount(0);
+    await pick(floor11, "Navia", "Pick First half");
+    await expect(floor11.getByText("Pick a team for the second half to save both as a lineup.")).toBeVisible();
+    await pick(floor11, "Raiden Shogun", "Pick Second half");
+    await expect(main.getByText("Both teams picked. You can save them as a lineup below.")).toBeVisible();
+    await expect(bar11.getByText(/^Name: Floor 11, [A-Z][a-z]{2} \d+\. You can rename it in My teams\.$/)).toBeVisible();
+    await expect(bar11.getByText(/Also saves both teams to My teams\./)).toBeVisible();
+    await bar11.getByRole("button", { name: "Save as a lineup" }).click();
+    await expect(bar11.getByText("Saved as a lineup")).toBeVisible();
+    await expect(floor11.getByText("Saved to My teams")).toHaveCount(2);
+
+    // The picks and the saved lineup are still known after a reload, so it can't be saved twice.
+    await page.reload();
+    await expect(bar11.getByText("Saved as a lineup")).toBeVisible();
+    await expect(bar11.getByRole("button", { name: "Save as a lineup" })).toHaveCount(0);
+
+    // Stygian Onslaught names every empty battlefield, and needs all three.
+    await main.getByRole("button", { name: "Stygian Onslaught" }).click();
+    const boss = (n: number) => main.locator(`#battlefield-${n}`);
+    await pick(boss(1), "Skirk", "Pick for Battlefield 1");
+    await expect(main.getByText("Pick teams for Battlefields 2 and 3 to save all three as a lineup.")).toBeVisible();
+    await pick(boss(3), "Xiao", "Pick for Battlefield 3");
+    await expect(main.getByText("Pick a team for Battlefield 2 to save all three as a lineup.")).toBeVisible();
+    await pick(boss(2), "Raiden Shogun", "Pick for Battlefield 2");
+    const stygianBar = main.getByRole("group", { name: "Stygian Onslaught lineup" });
+    await stygianBar.getByRole("button", { name: "Save as a lineup" }).click();
+    await expect(stygianBar.getByText("Saved as a lineup")).toBeVisible();
+
+    // My teams opens on Lineups, with both teams in it.
+    await main.getByRole("button", { name: "Spiral Abyss" }).click();
+    await bar11.getByRole("link", { name: "Open in My teams" }).click();
+    await expect(page).toHaveURL(/\/genshin\/teams$/);
+    await expect(page.getByRole("button", { name: "Lineups" })).toHaveAttribute("aria-pressed", "true");
+    await expect(page.getByRole("heading", { name: /^Floor 11, / })).toBeVisible();
+    await expect(page.getByRole("heading", { name: /^Stygian Onslaught, / })).toBeVisible();
+    await expect(page.getByText("2 of 10 lineups")).toBeVisible();
   });
 });

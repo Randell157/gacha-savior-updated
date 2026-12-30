@@ -110,9 +110,10 @@ const FEATURES: Feature[] = [
   {
     icon: Trophy,
     title: "Endgame modes",
-    text: "See the enemies, bosses and elements in the current Spiral Abyss, Imaginarium Theater and Stygian Onslaught, and which of your characters meet the level requirement.",
+    text: "See the enemies, bosses and elements in the current Spiral Abyss, Imaginarium Theater and Stygian Onslaught, and which of your characters meet the level requirement. Press a character in Abyss or Stygian to see KQM guide teams made from characters you own. You can also save your own teams and lineups on the Teams tab, which checks them for repeated characters and missing gear.",
     links: [
       { icon: Trophy, label: "Open Endgame", href: "/genshin/endgame" },
+      { icon: Users, label: "Open Teams", href: "/genshin/teams" },
     ],
   },
   {

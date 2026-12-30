@@ -5,6 +5,7 @@ import {
   MAX_TEAMS,
   abyssFloorPickKeys,
   abyssPickKey,
+  addPickedLineup,
   alignTravelerTeams,
   applyEndgamePickedMembers,
   checkLineup,
@@ -16,6 +17,7 @@ import {
   isKqmInfographicUrl,
   isKqmSourceUrl,
   isNoGuideYet,
+  isSamePick,
   isTeamSaved,
   isValidTeamName,
   lineupsUsingTeam,
@@ -25,6 +27,7 @@ import {
   normalizeTeams,
   otherPickedCharacters,
   otherPickedTeamsBySlot,
+  pickedLineupStatus,
   removeTeamFromLineups,
   sameAbyssHalves,
   stygianPickKey,
@@ -703,6 +706,28 @@ test("review fixes: applyEndgamePickedMembers, computeSuggestionOverlaps, and Tr
     ["Mavuika", "Escoffier", "Iansan", "Bennett"],
   );
 
+  // "Team ideas for X" never restores a pick that swapped X out
+  const pickedMembers = swappedPicks["stygian-1"].members;
+  const clickedOut = applyEndgamePickedMembers(cleanMatch, swappedPicks, ["stygian-1"], ["Pyro"], 80, "Xilonen");
+  assert.deepEqual(clickedOut, cleanMatch);
+  const clickedIn = applyEndgamePickedMembers(cleanMatch, swappedPicks, ["stygian-1"], ["Pyro"], 80, "Escoffier");
+  assert.deepEqual(clickedIn[0].members.map((m) => m.key), pickedMembers);
+
+  // With the same team type in both halves, it restores the one that has the clicked character
+  const bothHalves = {
+    "abyss-11-first": { archetypeId: "mavuika-melt", name: "Mavuika Melt", members: ["Mavuika", "Citlali", "Xilonen", "Bennett"] },
+    "abyss-11-second": swappedPicks["stygian-1"],
+  };
+  const fromSecond = applyEndgamePickedMembers(cleanMatch, bothHalves, ["abyss-11-first", "abyss-11-second"], ["Pyro"], 80, "Escoffier");
+  assert.deepEqual(fromSecond[0].members.map((m) => m.key), pickedMembers);
+
+  // A card is the pick only with the same characters, in any order
+  const pick = swappedPicks["stygian-1"];
+  assert.equal(isSamePick(pick, "mavuika-melt", [...pickedMembers].reverse()), true);
+  assert.equal(isSamePick(pick, "mavuika-melt", ["Mavuika", "Citlali", "Xilonen", "Bennett"]), false);
+  assert.equal(isSamePick(pick, "other-team", pickedMembers), false);
+  assert.equal(isSamePick(undefined, "mavuika-melt", pickedMembers), false);
+
   // Re-sorts restored under-80 swapped pick below a ready Lv 80+ team
   const mixedRoster: EndgameCharacter[] = [
     ...roster.filter((c) => c.key !== "Escoffier"),
@@ -756,6 +781,21 @@ test("review fixes: applyEndgamePickedMembers, computeSuggestionOverlaps, and Tr
   assert.equal(stygianOverlap.ids.size, 4);
   assert.deepEqual(stygianOverlap.sentences, ["Repeats Mavuika, Citlali, Xilonen, and Bennett from Battlefield 1"]);
 
+  // Counts every team a character would be on, this one included
+  const threeTeams = computeSuggestionOverlaps({
+    memberKeys: ["Mavuika", "Citlali", "Xilonen", "Bennett"],
+    archetypeId: "mavuika-melt",
+    otherPickedBySlot: [
+      { slotKey: "stygian-1", members: ["Bennett", "Xiangling", "Xingqiu", "Citlali"] },
+      { slotKey: "stygian-2", members: ["Bennett", "Fischl", "Sucrose", "Beidou"] },
+    ],
+    currentPicks: {},
+    controlledSlotKeys: ["stygian-3"],
+    slotLabelMap: { "stygian-1": "Battlefield 1", "stygian-2": "Battlefield 2", "stygian-3": "Battlefield 3" },
+    displayName: (k) => k,
+  });
+  assert.deepEqual([...threeTeams.ids].sort(), [["bennett", 3], ["citlali", 2]]);
+
   const unmergedOverlap = computeSuggestionOverlaps({
     memberKeys: ["Mavuika", "Citlali", "Xilonen", "Bennett"],
     archetypeId: "mavuika-melt",
@@ -795,6 +835,20 @@ test("review fixes: applyEndgamePickedMembers, computeSuggestionOverlaps, and Tr
   assert.deepEqual(mergedOther.sentences, ["Repeats Bennett and Citlali from First half"]);
   assert.ok(mergedOther.otherPickedIds.has("bennett"));
 
+  // On a merged floor, a different four of the picked team type is another team, so it's flagged
+  const mergedOtherFour = computeSuggestionOverlaps({
+    memberKeys: ["Mavuika", "Escoffier", "Iansan", "Bennett"],
+    archetypeId: "mavuika-melt",
+    otherPickedBySlot: [{ slotKey: "abyss-11-first", members: ["Mavuika", "Citlali", "Xilonen", "Bennett"] }],
+    currentPicks: {
+      "abyss-11-first": { archetypeId: "mavuika-melt", name: "Mavuika Melt", members: ["Mavuika", "Citlali", "Xilonen", "Bennett"] },
+    },
+    controlledSlotKeys: ["abyss-11-first", "abyss-11-second"],
+    slotLabelMap: { "abyss-11-first": "First half", "abyss-11-second": "Second half" },
+    displayName: (k) => k,
+  });
+  assert.deepEqual(mergedOtherFour.sentences, ["Repeats Mavuika and Bennett from First half"]);
+
   // Bug 9: normalizeEndgamePicks drops a Traveler pick whose element no longer matches
   const travelerCatalog: TeamArchetype[] = [
     {
@@ -829,4 +883,78 @@ test("review fixes: applyEndgamePickedMembers, computeSuggestionOverlaps, and Tr
     Object.keys(normalizeEndgamePicks(rawTravelerPicks, ["s1", "s2"], allOwned, { travelerElement: "Dendro", catalog: travelerCatalog })),
     ["s1", "s2"],
   );
+});
+
+const pickOf = (name: string, members: string[]): EndgamePickedTeam => ({ archetypeId: name.toLowerCase(), name, members });
+const MELT = pickOf("Melt", ["Mavuika", "Citlali", "Xilonen", "Bennett"]);
+const NATIONAL = pickOf("National", ["RaidenShogun", "Xiangling", "Xingqiu", "Bennett"]);
+const FREEZE = pickOf("Freeze", ["Skirk", "Furina", "Escoffier", "Shenhe"]);
+const savedAs = (id: string, pick: EndgamePickedTeam): SavedTeam => ({ id, name: pick.name, slots: [...pick.members] });
+const fillerTeams = (count: number): SavedTeam[] =>
+  Array.from({ length: count }, (_, i) => ({ id: `filler-${i}`, name: `Filler ${i}`, slots: [`Someone${i}`, null, null, null] }));
+
+test("pickedLineupStatus names the empty slots, repeats, new teams and a pair that's the same", () => {
+  const base = { mode: "stygian" as const, baseName: "Stygian Onslaught, Dec 23", savedTeams: [], lineups: [] };
+  assert.deepEqual(pickedLineupStatus({ ...base, picks: [undefined, MELT, undefined] }).empty, [0, 2]);
+
+  const full = pickedLineupStatus({ ...base, picks: [MELT, NATIONAL, FREEZE] });
+  assert.deepEqual(full, { empty: [], samePair: null, saved: null, name: "Stygian Onslaught, Dec 23", newTeams: 3, repeated: 1 });
+
+  // The same four in another order are the same team
+  const reordered = pickOf("Melt", [...MELT.members].reverse());
+  assert.deepEqual(pickedLineupStatus({ ...base, picks: [MELT, FREEZE, reordered] }).samePair, [0, 2]);
+
+  const oneSaved = pickedLineupStatus({ ...base, picks: [MELT, NATIONAL, FREEZE], savedTeams: [savedAs("t1", reordered)] });
+  assert.equal(oneSaved.newTeams, 2);
+});
+
+test("addPickedLineup adds only the missing teams, keeps the slot order and never saves twice", () => {
+  const input = { mode: "abyss" as const, baseName: "Floor 12, Dec 16", picks: [NATIONAL, MELT], savedTeams: [savedAs("t1", MELT)], lineups: [] };
+  const first = addPickedLineup(input);
+  assert.ok(first);
+  assert.equal(first.teams.length, 2);
+  assert.equal(first.teams[1].name, "National");
+  assert.deepEqual(first.lineups[0].teamIds, [first.teams[1].id, "t1"]);
+  assert.equal(first.lineups[0].name, "Floor 12, Dec 16");
+  // What it saves reads back unchanged
+  assert.deepEqual(normalizeTeams(first.teams), first.teams);
+  assert.deepEqual(normalizeLineups(first.lineups, new Set(first.teams.map((t) => t.id))), first.lineups);
+
+  // Already saved: found again, and not added twice
+  const after = { ...input, savedTeams: first.teams, lineups: first.lineups };
+  assert.equal(pickedLineupStatus(after).saved?.id, first.lineups[0].id);
+  assert.equal(addPickedLineup(after), null);
+
+  // The halves the other way round are another lineup, numbered, with no new teams
+  const swapped = addPickedLineup({ ...after, picks: [MELT, NATIONAL] });
+  assert.ok(swapped);
+  assert.equal(swapped.name, "Floor 12, Dec 16 (2)");
+  assert.equal(swapped.teams, first.teams);
+  const third = addPickedLineup({ ...after, lineups: swapped.lineups, picks: [MELT, FREEZE] });
+  assert.equal(third?.name, "Floor 12, Dec 16 (3)");
+
+  // A lineup of the other mode, or one that lost a team, doesn't count as saved
+  const otherMode: SavedLineup = { ...first.lineups[0], mode: "stygian" };
+  assert.equal(pickedLineupStatus({ ...after, lineups: [otherMode] }).saved, null);
+  assert.equal(pickedLineupStatus({ ...after, lineups: removeTeamFromLineups(first.lineups, "t1") }).saved, null);
+});
+
+test("addPickedLineup refuses a missing team, the same team twice and full lists", () => {
+  const input = { mode: "abyss" as const, baseName: "Floor 12, Dec 16", savedTeams: [], lineups: [] };
+  assert.equal(addPickedLineup({ ...input, picks: [MELT, undefined] }), null);
+  assert.equal(addPickedLineup({ ...input, picks: [MELT, MELT] }), null);
+
+  const fullLineups: SavedLineup[] = Array.from({ length: MAX_LINEUPS }, (_, i) => ({
+    id: `l${i}`,
+    name: `Lineup ${i}`,
+    mode: "abyss",
+    teamIds: [null, null],
+  }));
+  assert.equal(addPickedLineup({ ...input, picks: [MELT, FREEZE], lineups: fullLineups }), null);
+
+  // Two new teams need two places; with both saved already, a full list is no problem
+  assert.equal(addPickedLineup({ ...input, picks: [MELT, FREEZE], savedTeams: fillerTeams(MAX_TEAMS - 1) }), null);
+  assert.ok(addPickedLineup({ ...input, picks: [MELT, FREEZE], savedTeams: fillerTeams(MAX_TEAMS - 2) }));
+  const bothSaved = [...fillerTeams(MAX_TEAMS - 2), savedAs("t1", MELT), savedAs("t2", FREEZE)];
+  assert.ok(addPickedLineup({ ...input, picks: [MELT, FREEZE], savedTeams: bothSaved }));
 });

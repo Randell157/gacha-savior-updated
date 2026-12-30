@@ -17,7 +17,7 @@ import { useWishData } from "@/hooks/useWishData";
 import { getCharacterDetails, isTraveler } from "@/lib/genshin/characterDetails";
 import { coveringNow, serverClock, type EndgameCharacter } from "@/lib/genshin/endgame";
 import { ABYSS_CYCLES, STYGIAN_SEASONS, THEATER_SEASONS } from "@/lib/genshin/endgameData";
-import { isTeamSaved, MAX_TEAMS, type SavedTeam } from "@/lib/genshin/teams";
+import { isTeamSaved, MAX_TEAMS, type SavedLineup, type SavedTeam } from "@/lib/genshin/teams";
 import { serverOffsetOf } from "@/lib/genshin/wishes";
 
 // The Endgame modes tab (Phase 11 step 5; Stygian Onslaught added in Phase 13
@@ -41,7 +41,7 @@ function lastStarted<T extends { start: string }>(entries: T[], now: string): T 
 }
 
 function Endgame({ signedIn }: { signedIn: boolean }) {
-  const { data, travelerElement, lastUploadedAt, teams, setTeams } = useGenshinData();
+  const { data, travelerElement, lastUploadedAt, teams, lineups, setTeams, setLineups, setTeamsAndLineups } = useGenshinData();
   const { wishes } = useWishData();
   const now = useNow();
   const [view, setView] = useRememberedState<EndgameView>("endgame:view", "abyss");
@@ -50,6 +50,10 @@ function Endgame({ signedIn }: { signedIn: boolean }) {
     if (!signedIn || teams.length >= MAX_TEAMS || isTeamSaved(team.slots, teams)) return false;
     return setTeams([...teams, team]);
   };
+
+  // A lineup made only of teams already saved leaves the teams alone.
+  const handleSaveSquads = async (nextTeams: SavedTeam[], nextLineups: SavedLineup[]): Promise<boolean> =>
+    nextTeams === teams ? setLineups(nextLineups) : setTeamsAndLineups(nextTeams, nextLineups);
 
   // Abyss and Theater reset at 04:00 on the account's server (Stygian uses its own server times); the saved wish history's UID says which server, else the viewer's clock.
   const offset = signedIn ? serverOffsetOf(wishes?.gameUid) : null;
@@ -115,7 +119,9 @@ function Endgame({ signedIn }: { signedIn: boolean }) {
           uploadedAt={lastUploadedAt}
           travelerElement={travelerElement}
           savedTeams={teams}
+          lineups={lineups}
           onSaveTeam={signedIn && data ? handleSaveTeam : undefined}
+          onSaveSquads={signedIn && data ? handleSaveSquads : undefined}
         />
       ) : view === "theater" ? (
         <TheaterView season={season} last={lastStarted(THEATER_SEASONS, clock)} characters={characters} uploadedAt={lastUploadedAt} />
@@ -128,7 +134,9 @@ function Endgame({ signedIn }: { signedIn: boolean }) {
           uploadedAt={lastUploadedAt}
           travelerElement={travelerElement}
           savedTeams={teams}
+          lineups={lineups}
           onSaveTeam={signedIn && data ? handleSaveTeam : undefined}
+          onSaveSquads={signedIn && data ? handleSaveSquads : undefined}
         />
       )}
     </GenshinShell>

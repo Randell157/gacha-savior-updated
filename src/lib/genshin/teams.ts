@@ -626,7 +626,8 @@ export function normalizeEndgamePicks(
 /**
  * Restores currently picked members (including manual flex swaps and merged-floor
  * picks that were excluded from the solver) onto matched suggestions so reopening
- * a dialog always shows the exact picked team.
+ * a dialog always shows the exact picked team. With `clickedKey`, a pick without
+ * that character is left alone, so "Team ideas for X" always shows teams with X.
  */
 export function applyEndgamePickedMembers(
   suggestions: readonly MatchedEndgameTeam[],
@@ -634,14 +635,19 @@ export function applyEndgamePickedMembers(
   controlledSlotKeys: readonly string[],
   suggestedElements: readonly string[],
   readyLevel = TEAM_READY_LEVEL,
+  clickedKey?: string,
 ): MatchedEndgameTeam[] {
+  const clickedId = clickedKey === undefined ? null : characterIdentity(clickedKey);
   const suggestedSet = new Set(suggestedElements);
   const updated = suggestions.map((item, index) => {
-    const pickedSlotKey = controlledSlotKeys.find(
-      (slotKey) => currentPicks[slotKey]?.archetypeId === item.archetype.id,
-    );
-    if (!pickedSlotKey) return { item, index };
-    const pick = currentPicks[pickedSlotKey];
+    // On a merged floor both halves can hold this team type, so take the one with the clicked character.
+    const pick = controlledSlotKeys
+      .map((slotKey) => currentPicks[slotKey])
+      .find(
+        (p) =>
+          p?.archetypeId === item.archetype.id &&
+          (clickedId === null || p.members.some((k) => characterIdentity(k) === clickedId)),
+      );
     if (!pick || pick.members.length !== item.members.length) return { item, index };
 
     const restored: ResolvedTeamMember[] = [];
@@ -705,11 +711,28 @@ export function applyEndgamePickedMembers(
   return updated.map((entry) => entry.item);
 }
 
+export interface SuggestionOverlaps {
+  /** Each repeated character's identity, with how many teams they'd be on (this one included) */
+  ids: Map<string, number>;
+  sentences: string[];
+  otherPickedIds: Set<string>;
+}
+
+/** True when `pick` is this archetype with these same characters (the same team type can be filled differently). */
+export function isSamePick(
+  pick: EndgamePickedTeam | undefined,
+  archetypeId: string,
+  memberKeys: readonly string[],
+): boolean {
+  return pick?.archetypeId === archetypeId && teamCharacterSignature(pick.members) === teamCharacterSignature(memberKeys);
+}
+
 /**
  * Computes character overlaps for a suggestion card against other picked slots.
  * Skips a slot only when it is controlled by the open dialog (merged floors)
- * AND holds the same archetype, so unmerged halves and Stygian battlefields
- * still flag picking the exact same team twice.
+ * AND holds this very team, so unmerged halves and Stygian battlefields still
+ * flag picking the exact same team twice, and a different four of the same team
+ * type is flagged everywhere.
  */
 export function computeSuggestionOverlaps(options: {
   memberKeys: readonly string[];
@@ -719,16 +742,16 @@ export function computeSuggestionOverlaps(options: {
   controlledSlotKeys: readonly string[];
   slotLabelMap: Readonly<Record<string, string>>;
   displayName: (key: string) => string;
-}): { ids: Set<string>; sentences: string[]; otherPickedIds: Set<string> } {
+}): SuggestionOverlaps {
   const controlledSet = new Set(options.controlledSlotKeys);
-  const ids = new Set<string>();
+  const ids = new Map<string, number>();
   const sentences: string[] = [];
   const otherPickedIds = new Set<string>();
 
   for (const other of options.otherPickedBySlot) {
     if (
       controlledSet.has(other.slotKey) &&
-      options.currentPicks[other.slotKey]?.archetypeId === options.archetypeId
+      isSamePick(options.currentPicks[other.slotKey], options.archetypeId, options.memberKeys)
     ) {
       continue;
     }
@@ -742,7 +765,7 @@ export function computeSuggestionOverlaps(options: {
     for (const k of options.memberKeys) {
       const id = characterIdentity(k);
       if (otherIds.has(id)) {
-        ids.add(id);
+        ids.set(id, (ids.get(id) ?? 1) + 1);
         sharedNames.push(options.displayName(k));
       }
     }
@@ -753,6 +776,113 @@ export function computeSuggestionOverlaps(options: {
   }
 
   return { ids, sentences, otherPickedIds };
+}
+
+/** A new id for a saved team or lineup. */
+export function makeSquadId(kind: "team" | "lineup"): string {
+  if (typeof crypto !== "undefined" && typeof crypto.randomUUID === "function") {
+    return `${kind}-${crypto.randomUUID()}`;
+  }
+  return `${kind}-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 8)}`;
+}
+
+interface PickedLineupInput {
+  mode: LineupMode;
+  /** The name to start from, like "Floor 12, Dec 16" */
+  baseName: string;
+  /** One entry per half or boss, in order */
+  picks: readonly (EndgamePickedTeam | undefined)[];
+  savedTeams: readonly SavedTeam[];
+  lineups: readonly SavedLineup[];
+}
+
+export interface PickedLineupStatus {
+  /** Positions with no team picked */
+  empty: number[];
+  /** Two positions with the same characters: they'd be one saved team, which a lineup holds once */
+  samePair: [number, number] | null;
+  /** The saved lineup that already has these teams in this order */
+  saved: SavedLineup | null;
+  /** The name a new lineup would get, numbered when another one has it */
+  name: string;
+  /** How many of the teams aren't in My teams yet */
+  newTeams: number;
+  /** How many characters are on more than one of the teams */
+  repeated: number;
+}
+
+/** What "Save as a lineup" would do with an Endgame floor's or season's picked teams. */
+export function pickedLineupStatus({ mode, baseName, picks, savedTeams, lineups }: PickedLineupInput): PickedLineupStatus {
+  const signatures = picks.map((pick) => (pick ? teamCharacterSignature(pick.members) : ""));
+  const empty = signatures.flatMap((signature, i) => (signature ? [] : [i]));
+
+  let samePair: [number, number] | null = null;
+  signatures.forEach((signature, i) => {
+    const first = signatures.indexOf(signature);
+    if (signature && first < i) samePair ??= [first, i];
+  });
+
+  const signatureById = new Map(savedTeams.map((team) => [team.id, teamCharacterSignature(team.slots)]));
+  const saved =
+    empty.length > 0
+      ? null
+      : (lineups.find(
+          (lineup) =>
+            lineup.mode === mode &&
+            lineup.teamIds.length === signatures.length &&
+            lineup.teamIds.every((id, i) => id !== null && signatureById.get(id) === signatures[i]),
+        ) ?? null);
+
+  const names = new Set(lineups.map((lineup) => lineup.name));
+  let name = baseName;
+  for (let n = 2; names.has(name); n++) name = `${baseName} (${n})`;
+
+  const timesPicked = new Map<string, number>();
+  for (const pick of picks) {
+    for (const id of new Set(pick?.members.map(characterIdentity))) {
+      timesPicked.set(id, (timesPicked.get(id) ?? 0) + 1);
+    }
+  }
+
+  return {
+    empty,
+    samePair,
+    saved,
+    name,
+    newTeams: picks.filter((pick) => pick && !isTeamSaved(pick.members, savedTeams)).length,
+    repeated: [...timesPicked.values()].filter((times) => times > 1).length,
+  };
+}
+
+/**
+ * The lists after saving the picked teams as a lineup: teams already in My teams are used
+ * as they are, and the rest are added. Null when it can't be saved (a team is missing, two
+ * are the same, it's saved already, or there's no room). `teams` is the same array when
+ * nothing was added to it.
+ */
+export function addPickedLineup(
+  input: PickedLineupInput,
+): { name: string; teams: SavedTeam[]; lineups: SavedLineup[] } | null {
+  const { mode, picks, savedTeams, lineups } = input;
+  const status = pickedLineupStatus(input);
+  if (status.empty.length > 0 || status.samePair || status.saved) return null;
+  if (lineups.length >= MAX_LINEUPS || savedTeams.length + status.newTeams > MAX_TEAMS) return null;
+
+  const added: SavedTeam[] = [];
+  const teamIds = picks.map((pick) => {
+    if (!pick) return null;
+    const signature = teamCharacterSignature(pick.members);
+    const existing = savedTeams.find((team) => teamCharacterSignature(team.slots) === signature);
+    if (existing) return existing.id;
+    const team: SavedTeam = { id: makeSquadId("team"), name: cleanName(pick.name), slots: [...pick.members] };
+    added.push(team);
+    return team.id;
+  });
+  return {
+    name: status.name,
+    teams: added.length > 0 ? [...savedTeams, ...added] : (savedTeams as SavedTeam[]),
+    lineups: [...lineups, { id: makeSquadId("lineup"), name: status.name, mode, teamIds }],
+  };
 }
 
 /** Lists picked teams from other slots of the same Abyss floor or Stygian season. */

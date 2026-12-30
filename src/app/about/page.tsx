@@ -27,6 +27,7 @@ const STORY = [
   { title: "Version 1.6, December 2026: The Endgame Update", text: "Crafting hints in the planner, an Endgame modes tab for Spiral Abyss and Imaginarium Theater, public profiles you can share, and a site you can install and read offline." },
   { title: "Version 1.7, December 2026: The Fresh Coat Update", text: "Clearer wording across the site, a faster planner, showcase editing that's easier on phones, and new Features cards that link to your own pages." },
   { title: "Version 1.8, December 2026: The Onslaught & Guide Update", text: "Stygian Onslaught in Endgame modes, a Quick guide and page guides for key tabs, local specialties grouped by region, small layout fixes, and Privacy and Terms pages." },
+  { title: "Version 1.9, December 2026: The Squads Update", text: "A Teams tab for your own teams and endgame lineups, checks for repeated characters and missing gear, and team suggestions from KQM guides for Spiral Abyss and Stygian Onslaught." },
 ];
 
 const PLANNED_GAMES = GAMES.filter((game) => !game.href);
@@ -76,7 +77,7 @@ const CREDITS: { title: string; items: Credit[] }[] = [
       },
       {
         who: [["KQM (KeqingMains)", "https://keqingmains.com/"]],
-        what: ["The character quick guides and infographics behind the site's reactions, artifact substat weights, and Endgame team suggestions."],
+        what: ["The character quick guides and infographics behind the site's reactions, artifact substat weights, and team suggestions."],
       },
       {
         who: [["paimon.moe", "https://github.com/MadeBaruna/paimon-moe"], " by Made Baruna"],

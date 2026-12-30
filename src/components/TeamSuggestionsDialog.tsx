@@ -19,6 +19,7 @@ import {
 } from "@/components/ui/dialog";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { useOfflineLock } from "@/hooks/useOfflineLock";
+import { useStillOpen } from "@/hooks/useStillOpen";
 import type { EndgameCharacter } from "@/lib/genshin/endgame";
 import { TEAM_CATALOG } from "@/lib/genshin/teamCatalog";
 import {
@@ -29,7 +30,9 @@ import {
   isKqmInfographicUrl,
   isKqmSourceUrl,
   isNoGuideYet,
+  isSamePick,
   isTeamSaved,
+  makeSquadId,
   matchEndgameTeams,
   MAX_TEAMS,
   TEAM_READY_LEVEL,
@@ -38,17 +41,12 @@ import {
   type OwnedFlexOption,
   type ResolvedTeamMember,
   type SavedTeam,
+  type SuggestionOverlaps,
 } from "@/lib/genshin/teams";
 import { characterPageName, getCharacterPortrait, getCharacterRarity, rarityEdge } from "@/lib/genshinCharacters";
+import { NOT_CONFIRMED } from "@/lib/offline";
 import { isSmallIcon } from "@/lib/smallIcons";
 import { cn, ownEntry } from "@/lib/utils";
-
-function makeTeamId(): string {
-  if (typeof crypto !== "undefined" && typeof crypto.randomUUID === "function") {
-    return `team-${crypto.randomUUID()}`;
-  }
-  return `team-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 8)}`;
-}
 
 export interface EndgamePickSlotOption {
   slotKey: string;
@@ -72,6 +70,8 @@ interface CommonProps {
   travelerElement: string | null;
   savedTeams: SavedTeam[];
   onSaveTeam: (team: SavedTeam) => Promise<boolean>;
+  /** A save failed after the dialog was closed, so the page has to say so */
+  onFailedAfterClose: () => void;
   onCloseFocus: () => void;
 }
 
@@ -91,8 +91,8 @@ interface EndgameProps extends CommonProps {
   currentPicks: Record<string, EndgamePickedTeam>;
   /** Called when picking or toggling a team for a slot; clears `moveFromSlotKey` if moving on merged floor */
   onPickTeam: (slotKey: string, team: EndgamePickedTeam | null, moveFromSlotKey?: string) => void;
-  /** Called when a flex swap modifies an already-picked card so the picked strip updates live */
-  onUpdatePickedMembers: (archetypeId: string, members: string[]) => void;
+  /** Called when a flex swap modifies an already-picked card, with the slot it's picked for, so that strip updates live */
+  onUpdatePickedMembers: (slotKey: string, members: string[]) => void;
 }
 
 interface TeamsProps extends CommonProps {
@@ -136,6 +136,7 @@ export default function TeamSuggestionsDialog(props: TeamSuggestionsDialogProps)
 
 function SuggestionsBody(props: TeamSuggestionsDialogProps) {
   const lock = useOfflineLock();
+  const stillOpen = useStillOpen();
   const isEndgame = props.mode === "endgame";
   const controlledSlotKeys = isEndgame ? props.pickSlotOptions.map((o) => o.slotKey) : [];
 
@@ -145,6 +146,8 @@ function SuggestionsBody(props: TeamSuggestionsDialogProps) {
   const [hideRepeats, setHideRepeats] = useState(false);
   // Keep manual flex slot swaps per archetype id; never re-sort open cards when swapping.
   const [overrides, setOverrides] = useState<Record<string, Record<number, string>>>({});
+  // The slot each card (by archetype id) was last picked for or edited in, for merged floors.
+  const cardSlots = useRef<Record<string, string | undefined>>({});
   const [savingId, setSavingId] = useState<string | null>(null);
   const [statusMessage, setStatusMessage] = useState("");
   const [showOpenTeamsLink, setShowOpenTeamsLink] = useState(false);
@@ -193,6 +196,8 @@ function SuggestionsBody(props: TeamSuggestionsDialogProps) {
         props.currentPicks,
         controlledSlotKeys,
         props.suggestedElements,
+        TEAM_READY_LEVEL,
+        props.clickedKey,
       );
       return { forKey: props.clickedKey, items: restored, travelerUnpicked: res.travelerUnpicked };
     }
@@ -241,10 +246,8 @@ function SuggestionsBody(props: TeamSuggestionsDialogProps) {
     });
   };
 
-  const computeOverlaps = (memberKeys: string[], archetypeId: string) => {
-    if (!isEndgame) {
-      return { ids: new Set<string>(), sentences: [] as string[], otherPickedIds: new Set<string>() };
-    }
+  const computeOverlaps = (memberKeys: string[], archetypeId: string): SuggestionOverlaps => {
+    if (!isEndgame) return { ids: new Map(), sentences: [], otherPickedIds: new Set() };
     return computeSuggestionOverlaps({
       memberKeys,
       archetypeId,
@@ -257,8 +260,8 @@ function SuggestionsBody(props: TeamSuggestionsDialogProps) {
   };
 
   const handleSwap = (matched: MatchedEndgameTeam, slotIdx: number, opt: OwnedFlexOption, label: string) => {
-    const currentMembers = resolveCurrentMembers(matched).map((m) => m.key);
-    currentMembers[slotIdx] = opt.key;
+    const membersBefore = resolveCurrentMembers(matched).map((m) => m.key);
+    const currentMembers = membersBefore.map((key, i) => (i === slotIdx ? opt.key : key));
     setOverrides((prev) => ({
       ...prev,
       [matched.archetype.id]: { ...(prev[matched.archetype.id] ?? {}), [slotIdx]: opt.key },
@@ -266,13 +269,17 @@ function SuggestionsBody(props: TeamSuggestionsDialogProps) {
     setSaveError("");
     setShowOpenTeamsLink(false);
     setStatusMessage(`${label} is now ${characterPageName(opt.key)}, level ${opt.level}.`);
-    // Live-sync picked strip if this archetype is currently picked (owner decision A2).
+    // Live-sync picked strip if this team is currently picked (owner decision A2).
     if (isEndgame) {
-      const isPickedAnywhere = props.pickSlotOptions.some(
-        (s) => props.currentPicks[s.slotKey]?.archetypeId === matched.archetype.id,
-      );
-      if (isPickedAnywhere) {
-        props.onUpdatePickedMembers(matched.archetype.id, currentMembers);
+      const pickedFor = props.pickSlotOptions
+        .map((s) => s.slotKey)
+        .filter((key) => isSamePick(props.currentPicks[key], matched.archetype.id, membersBefore));
+      // A swap can make both halves the same team; later swaps keep changing only the half it began with.
+      const editing = cardSlots.current[matched.archetype.id];
+      const slotKey = editing && pickedFor.includes(editing) ? editing : pickedFor[0];
+      if (slotKey) {
+        cardSlots.current[matched.archetype.id] = slotKey;
+        props.onUpdatePickedMembers(slotKey, currentMembers);
       }
     }
   };
@@ -283,10 +290,14 @@ function SuggestionsBody(props: TeamSuggestionsDialogProps) {
     setSavingId(matched.archetype.id);
     setSaveError("");
     const ok = await props.onSaveTeam({
-      id: makeTeamId(),
+      id: makeSquadId("team"),
       name: matched.archetype.name,
       slots: memberKeys,
     });
+    if (!stillOpen.current) {
+      if (!ok) props.onFailedAfterClose();
+      return;
+    }
     setSavingId(null);
     if (ok) {
       setStatusMessage(isEndgame ? "Saved to My teams." : `Saved "${matched.archetype.name}".`);
@@ -318,17 +329,18 @@ function SuggestionsBody(props: TeamSuggestionsDialogProps) {
 
   const handlePickSlot = (slot: EndgamePickSlotOption, matched: MatchedEndgameTeam, memberKeys: string[]) => {
     if (!isEndgame) return;
-    const isAlreadyHere = props.currentPicks[slot.slotKey]?.archetypeId === matched.archetype.id;
+    const isAlreadyHere = isSamePick(props.currentPicks[slot.slotKey], matched.archetype.id, memberKeys);
     if (isAlreadyHere) {
       props.onPickTeam(slot.slotKey, null);
       setStatusMessage(`Cleared ${slot.shortLabel} pick.`);
       setShowOpenTeamsLink(false);
       return;
     }
-    // On merged Floor 11, move the pick from the other half automatically if the same archetype is there.
+    // On merged Floor 11, move the pick from the other half automatically if this very team is there.
     const moveFrom = props.pickSlotOptions.find(
-      (o) => o.slotKey !== slot.slotKey && props.currentPicks[o.slotKey]?.archetypeId === matched.archetype.id,
+      (o) => o.slotKey !== slot.slotKey && isSamePick(props.currentPicks[o.slotKey], matched.archetype.id, memberKeys),
     );
+    cardSlots.current[matched.archetype.id] = slot.slotKey;
     props.onPickTeam(
       slot.slotKey,
       { archetypeId: matched.archetype.id, name: matched.archetype.name, members: memberKeys },
@@ -445,9 +457,11 @@ function SuggestionsBody(props: TeamSuggestionsDialogProps) {
         )}
 
         <OfflineNote lock={lock} className="mb-3 mt-0">
-          {isEndgame
-            ? "You're offline. Saving to My teams needs a connection."
-            : "You're offline. Saving and editing need a connection."}
+          {savingId
+            ? NOT_CONFIRMED
+            : isEndgame
+              ? "You're offline. Saving to My teams needs a connection."
+              : "You're offline. Saving and editing need a connection."}
         </OfflineNote>
 
         {saveError && (
@@ -601,7 +615,7 @@ interface DecoratedSuggestion {
   item: MatchedEndgameTeam;
   members: ResolvedTeamMember[];
   memberKeys: string[];
-  overlaps: { ids: Set<string>; sentences: string[]; otherPickedIds: Set<string> };
+  overlaps: SuggestionOverlaps;
 }
 
 function SuggestionCard({
@@ -639,7 +653,7 @@ function SuggestionCard({
   const archetype = item.archetype;
   const isSaved = isTeamSaved(memberKeys, savedTeams);
   const needsLeveling = members.some((m) => m.needsLeveling);
-  const isPicked = isEndgame && pickSlotOptions.some((s) => currentPicks[s.slotKey]?.archetypeId === archetype.id);
+  const isPicked = isEndgame && pickSlotOptions.some((s) => isSamePick(currentPicks[s.slotKey], archetype.id, memberKeys));
   const capNoteId = `sugg-cap-${archetype.id}`;
   const showCapNote = atTeamCap && !lock.offline && (!isSaved || !isEndgame);
   const validSource = isKqmSourceUrl(archetype.source);
@@ -762,12 +776,11 @@ function SuggestionCard({
           const validOptions = member.flexOptions.filter(
             (opt) => !otherIdsOnCard.has(characterIdentity(opt.key)),
           );
-          const isRepeated = overlaps.ids.has(characterIdentity(member.key));
           return (
             <MemberCell
               key={slotIdx}
               member={member}
-              isRepeated={isRepeated}
+              repeatCount={overlaps.ids.get(characterIdentity(member.key)) ?? 1}
               validOptions={validOptions}
               otherPickedIds={overlaps.otherPickedIds}
               charById={charById}
@@ -785,7 +798,7 @@ function SuggestionCard({
             <>
               <div className="grid grid-cols-2 gap-2">
                 {pickSlotOptions.map((slot) => {
-                  const active = currentPicks[slot.slotKey]?.archetypeId === archetype.id;
+                  const active = isSamePick(currentPicks[slot.slotKey], archetype.id, memberKeys);
                   return (
                     <Button
                       key={slot.slotKey}
@@ -796,7 +809,7 @@ function SuggestionCard({
                       onClick={() => onPickSlot(slot, item, memberKeys)}
                       className={cn(
                         "max-sm:min-h-11",
-                        active && "border-gold bg-gold/15 text-gold hover:bg-gold/20",
+                        active && "border-gold bg-gold/15 text-gold hover:bg-accent",
                       )}
                     >
                       {active ? `✓ ${slot.pickedLabel}` : slot.fullLabel}
@@ -810,7 +823,7 @@ function SuggestionCard({
             <div className="flex flex-wrap items-center gap-2 max-sm:[&>button]:flex-1">
               {pickSlotOptions[0] && (() => {
                 const slot = pickSlotOptions[0];
-                const active = currentPicks[slot.slotKey]?.archetypeId === archetype.id;
+                const active = isSamePick(currentPicks[slot.slotKey], archetype.id, memberKeys);
                 return (
                   <Button
                     type="button"
@@ -820,7 +833,7 @@ function SuggestionCard({
                     onClick={() => onPickSlot(slot, item, memberKeys)}
                     className={cn(
                       "max-sm:min-h-11",
-                      active && "border-gold bg-gold/15 text-gold hover:bg-gold/20",
+                      active && "border-gold bg-gold/15 text-gold hover:bg-accent",
                     )}
                   >
                     {active ? `✓ ${slot.pickedLabel}` : slot.fullLabel}
@@ -874,14 +887,15 @@ function SuggestionCard({
 
 function MemberCell({
   member,
-  isRepeated,
+  repeatCount,
   validOptions,
   otherPickedIds,
   charById,
   onSwap,
 }: {
   member: ResolvedTeamMember;
-  isRepeated: boolean;
+  /** How many picked teams they'd be on, this one included */
+  repeatCount: number;
   validOptions: OwnedFlexOption[];
   otherPickedIds: Set<string>;
   charById: Map<string, EndgameCharacter>;
@@ -913,13 +927,13 @@ function MemberCell({
           className="object-cover"
         />
         {elClass && <span aria-hidden="true" className="ornament el-pip absolute left-1 top-1 !h-[7px] !w-[7px] !shadow-none" />}
-        {isRepeated && (
+        {repeatCount > 1 && (
           <>
             <span
               aria-hidden="true"
               className="absolute right-0.5 top-0.5 inline-grid min-w-[18px] place-items-center rounded-[2px] border border-danger-text bg-card px-0.5 text-[11px] font-bold leading-none text-danger-text"
             >
-              2×
+              {repeatCount}×
             </span>
             <span className="sr-only">repeated character</span>
           </>

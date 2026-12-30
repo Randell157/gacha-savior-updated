@@ -1,6 +1,7 @@
 "use client";
 
-import { Fragment, useMemo, useRef, useState } from "react";
+import { Fragment, useEffect, useMemo, useRef, useState } from "react";
+import EndgameLineupBar from "@/components/EndgameLineupBar";
 import EndgamePickedStrip from "@/components/EndgamePickedStrip";
 import { CharacterTile, ElementChip, ElementGroup, EnemyIcon, fileDay, Label, NothingOnFile, Waves } from "@/components/EndgameParts";
 import TeamSuggestionsDialog, { type EndgamePickSlotOption } from "@/components/TeamSuggestionsDialog";
@@ -36,23 +37,104 @@ import { TEAM_CATALOG } from "@/lib/genshin/teamCatalog";
 import {
   abyssFloorPickKeys,
   abyssPickKey,
+  addPickedLineup,
+  isTeamSaved,
+  makeSquadId,
   MAX_TEAMS,
   normalizeEndgamePicks,
   otherPickedTeamsBySlot,
   sameAbyssHalves,
   stygianPickKey,
   type EndgamePickedTeam,
+  type LineupMode,
+  type SavedLineup,
   type SavedTeam,
 } from "@/lib/genshin/teams";
 import { dateLabel } from "@/lib/dates";
 import { cn } from "@/lib/utils";
 
-function makeTeamId(): string {
-  if (typeof crypto !== "undefined" && typeof crypto.randomUUID === "function") {
-    return `team-${crypto.randomUUID()}`;
-  }
-  return `team-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 8)}`;
+type SaveTeam = (team: SavedTeam) => Promise<boolean>;
+type SaveSquads = (teams: SavedTeam[], lineups: SavedLineup[]) => Promise<boolean>;
+
+const SAVE_TEAM_FAILED = "Couldn't save your team. Check your connection and try again.";
+const SAVE_LINEUP_FAILED = "Couldn't save your lineup. Check your connection and try again.";
+
+/** Saving picked teams, one at a time or together as a lineup, with one save from the page at a time. */
+function useEndgameSaves({
+  picks,
+  savedTeams,
+  lineups,
+  onSaveTeam,
+  onSaveSquads,
+  onStatus,
+}: {
+  picks: Record<string, EndgamePickedTeam>;
+  savedTeams: SavedTeam[];
+  lineups: SavedLineup[];
+  onSaveTeam?: SaveTeam;
+  onSaveSquads?: SaveSquads;
+  onStatus: (message: string) => void;
+}) {
+  const lock = useOfflineLock();
+  const [savingSlots, setSavingSlots] = useState<string[] | null>(null);
+  const atTeamCap = savedTeams.length >= MAX_TEAMS;
+  const saveBusy = savingSlots !== null;
+
+  const picksNow = useRef(picks);
+  useEffect(() => {
+    picksNow.current = picks;
+  }, [picks]);
+  /** The strip and the bar show a failed save themselves, unless its picks have changed since. */
+  const failedMessage = (slotKeys: string[], message: string) => {
+    const teams = (from: Record<string, EndgamePickedTeam>) => slotKeys.map((k) => from[k]?.members.join(",")).join("|");
+    return teams(picks) === teams(picksNow.current) ? "" : message;
+  };
+
+  /** Says when a pick gives the last empty slot its team, and that they can be saved together if they can. */
+  const announcePick = (
+    mode: LineupMode,
+    baseName: string,
+    slotKeys: string[],
+    slotKey: string,
+    team: EndgamePickedTeam | null,
+    moveFrom?: string,
+  ) => {
+    const after = slotKeys.map((k) => (k === slotKey ? (team ?? undefined) : k === moveFrom ? undefined : picks[k]));
+    if (slotKeys.every((k) => picks[k]) || !after.every(Boolean)) {
+      onStatus("");
+      return;
+    }
+    const canSave = !lock.offline && addPickedLineup({ mode, baseName, picks: after, savedTeams, lineups }) !== null;
+    onStatus(
+      `${slotKeys.length === 2 ? "Both" : "All three"} teams picked.${canSave ? " You can save them as a lineup below." : ""}`,
+    );
+  };
+
+  const savePick = async (slotKey: string, pick: EndgamePickedTeam): Promise<boolean> => {
+    if (!onSaveTeam || lock.offline || atTeamCap || saveBusy) return false;
+    setSavingSlots([slotKey]);
+    const ok = await onSaveTeam({ id: makeSquadId("team"), name: pick.name, slots: pick.members });
+    setSavingSlots(null);
+    onStatus(ok ? `Saved "${pick.name}" to My teams.` : failedMessage([slotKey], SAVE_TEAM_FAILED));
+    return ok;
+  };
+
+  const saveLineup = async (mode: LineupMode, baseName: string, slotKeys: string[]): Promise<boolean> => {
+    if (!onSaveSquads || lock.offline || saveBusy) return false;
+    const next = addPickedLineup({ mode, baseName, picks: slotKeys.map((k) => picks[k]), savedTeams, lineups });
+    if (!next) return false;
+    setSavingSlots(slotKeys.filter((k) => !isTeamSaved(picks[k].members, savedTeams)));
+    const ok = await onSaveSquads(next.teams, next.lineups);
+    setSavingSlots(null);
+    onStatus(ok ? `Saved "${next.name}" to My teams.` : failedMessage(slotKeys, SAVE_LINEUP_FAILED));
+    return ok;
+  };
+
+  return { atTeamCap, saveBusy, savingSlots: savingSlots ?? [], announcePick, savePick, saveLineup };
 }
+
+/** "Dec 16", for a lineup's name */
+const shortDay = (start: string) => fileDay(start).split(",")[0];
 
 const CLICK_TILE_CUE = "Select a character to see KQM team ideas built from characters you own.";
 
@@ -96,7 +178,9 @@ export function AbyssView({
   uploadedAt,
   travelerElement = null,
   savedTeams = [],
+  lineups = [],
   onSaveTeam,
+  onSaveSquads,
 }: {
   cycle: AbyssCycle | undefined;
   last: AbyssCycle | undefined;
@@ -104,7 +188,9 @@ export function AbyssView({
   uploadedAt: Date | null;
   travelerElement?: string | null;
   savedTeams?: SavedTeam[];
-  onSaveTeam?: (team: SavedTeam) => Promise<boolean>;
+  lineups?: SavedLineup[];
+  onSaveTeam?: SaveTeam;
+  onSaveSquads?: SaveSquads;
 }) {
   if (!cycle) return <NothingOnFile title="Spiral Abyss" what="Spiral Abyss cycle" last={last} />;
   return (
@@ -114,7 +200,9 @@ export function AbyssView({
       uploadedAt={uploadedAt}
       travelerElement={travelerElement}
       savedTeams={savedTeams}
+      lineups={lineups}
       onSaveTeam={onSaveTeam}
+      onSaveSquads={onSaveSquads}
     />
   );
 }
@@ -131,16 +219,19 @@ function AbyssLoaded({
   uploadedAt,
   travelerElement,
   savedTeams,
+  lineups,
   onSaveTeam,
+  onSaveSquads,
 }: {
   cycle: AbyssCycle;
   characters: EndgameCharacter[] | null;
   uploadedAt: Date | null;
   travelerElement: string | null;
   savedTeams: SavedTeam[];
-  onSaveTeam?: (team: SavedTeam) => Promise<boolean>;
+  lineups: SavedLineup[];
+  onSaveTeam?: SaveTeam;
+  onSaveSquads?: SaveSquads;
 }) {
-  const lock = useOfflineLock();
   const ownedKeys = useMemo(() => (characters ? characters.map((c) => c.key) : []), [characters]);
   const validSlotKeys = useMemo(
     () => cycle.floors.flatMap((floor) => abyssFloorPickKeys(floor)),
@@ -163,12 +254,18 @@ function AbyssLoaded({
 
   const [dialogOpen, setDialogOpen] = useState(false);
   const [dialogTarget, setDialogTarget] = useState<AbyssDialogTarget | null>(null);
-  const [savingSlotKey, setSavingSlotKey] = useState<string | null>(null);
   const [statusMessage, setStatusMessage] = useState("");
   const returnFocusRef = useRef<HTMLElement | null>(null);
+  const { atTeamCap, saveBusy, savingSlots, announcePick, savePick, saveLineup } = useEndgameSaves({
+    picks,
+    savedTeams,
+    lineups,
+    onSaveTeam,
+    onSaveSquads,
+    onStatus: setStatusMessage,
+  });
 
   const floors = characters ? abyssReadiness(cycle, characters) : null;
-  const atTeamCap = savedTeams.length >= MAX_TEAMS;
 
   const openSuggestions = (floor: AbyssFloor, halves: AbyssHalfName[], characterKey: string, trigger: HTMLElement) => {
     returnFocusRef.current = trigger;
@@ -176,13 +273,28 @@ function AbyssLoaded({
     setDialogOpen(true);
   };
 
-  const handleSavePickFromStrip = async (slotKey: string, pick: EndgamePickedTeam): Promise<boolean> => {
-    if (!onSaveTeam || lock.offline || atTeamCap || savingSlotKey) return false;
-    setSavingSlotKey(slotKey);
-    const ok = await onSaveTeam({ id: makeTeamId(), name: pick.name, slots: pick.members });
-    setSavingSlotKey(null);
-    setStatusMessage(ok ? `Saved "${pick.name}" to My teams.` : "");
-    return ok;
+  const lineupName = (floor: AbyssFloor) => `Floor ${floor.floor}, ${shortDay(cycle.start)}`;
+
+  /** Under both cards, or on a floor with identical halves inside its one card, right under the two teams. */
+  const lineupBar = (floor: AbyssFloor) => {
+    const slotKeys = abyssFloorPickKeys(floor);
+    if (!characters || !onSaveSquads || !slotKeys.some((k) => picks[k])) return null;
+    const title = `Floor ${floor.floor}`;
+    const baseName = lineupName(floor);
+    return (
+      <EndgameLineupBar
+        title={title}
+        mode="abyss"
+        slots={slotKeys.map((slotKey, i) => ({ slotKey, label: HALF_TITLE[ABYSS_HALVES[i]] }))}
+        picks={picks}
+        baseName={baseName}
+        savedTeams={savedTeams}
+        lineups={lineups}
+        saveBusy={saveBusy}
+        onSave={() => saveLineup("abyss", baseName, slotKeys)}
+        className={sameHalves(floor) ? "mb-3 bg-background" : undefined}
+      />
+    );
   };
 
   const slotLabelMap: Record<string, string> = {};
@@ -273,13 +385,15 @@ function AbyssLoaded({
           picks={picks}
           savedTeams={savedTeams}
           atTeamCap={atTeamCap}
-          savingSlotKey={savingSlotKey}
+          savingSlots={savingSlots}
+          saveBusy={saveBusy}
+          lineupBar={lineupBar(floor)}
           onSelectCharacter={
             characters && onSaveTeam
               ? (halves, key, trigger) => openSuggestions(floor, halves, key, trigger)
               : undefined
           }
-          onSavePick={handleSavePickFromStrip}
+          onSavePick={savePick}
           onClearPick={(slotKey, label) => {
             setRawPicks((prev) => {
               const next = { ...prev };
@@ -308,7 +422,9 @@ function AbyssLoaded({
           travelerElement={travelerElement}
           savedTeams={savedTeams}
           onSaveTeam={onSaveTeam}
+          onFailedAfterClose={() => setStatusMessage(SAVE_TEAM_FAILED)}
           onPickTeam={(slotKey, team, moveFromSlotKey) => {
+            announcePick("abyss", lineupName(dialogTarget.floor), targetScopeKeys, slotKey, team, moveFromSlotKey);
             setRawPicks((prev) => {
               const next = { ...prev };
               if (moveFromSlotKey) delete next[moveFromSlotKey];
@@ -317,16 +433,8 @@ function AbyssLoaded({
               return next;
             });
           }}
-          onUpdatePickedMembers={(archetypeId, members) => {
-            setRawPicks((prev) => {
-              const next = { ...prev };
-              for (const key of targetScopeKeys) {
-                if (next[key]?.archetypeId === archetypeId) {
-                  next[key] = { ...next[key], members };
-                }
-              }
-              return next;
-            });
+          onUpdatePickedMembers={(slotKey, members) => {
+            setRawPicks((prev) => (prev[slotKey] ? { ...prev, [slotKey]: { ...prev[slotKey], members } } : prev));
           }}
           onCloseFocus={() => {
             const el = returnFocusRef.current;
@@ -387,7 +495,9 @@ function FloorSection({
   picks,
   savedTeams,
   atTeamCap,
-  savingSlotKey,
+  savingSlots,
+  saveBusy,
+  lineupBar,
   onSelectCharacter,
   onSavePick,
   onClearPick,
@@ -398,7 +508,10 @@ function FloorSection({
   picks: Record<string, EndgamePickedTeam>;
   savedTeams: SavedTeam[];
   atTeamCap: boolean;
-  savingSlotKey: string | null;
+  /** Slots whose picked team is being saved */
+  savingSlots: string[];
+  saveBusy: boolean;
+  lineupBar: React.ReactNode;
   onSelectCharacter?: (halves: AbyssHalfName[], characterKey: string, trigger: HTMLElement) => void;
   onSavePick: (slotKey: string, pick: EndgamePickedTeam) => Promise<boolean>;
   onClearPick: (slotKey: string, label: string) => void;
@@ -441,7 +554,9 @@ function FloorSection({
             showPicks={floorHasAnyPick}
             savedTeams={savedTeams}
             atTeamCap={atTeamCap}
-            savingSlotKey={savingSlotKey}
+            savingSlots={savingSlots}
+            saveBusy={saveBusy}
+            lineupBar={lineupBar}
             onSelectCharacter={onSelectCharacter ? (key, trigger) => onSelectCharacter(ABYSS_HALVES, key, trigger) : undefined}
             onSavePick={onSavePick}
             onClearPick={onClearPick}
@@ -458,7 +573,8 @@ function FloorSection({
               showPicks={floorHasAnyPick}
               savedTeams={savedTeams}
               atTeamCap={atTeamCap}
-              savingSlotKey={savingSlotKey}
+              savingSlots={savingSlots}
+              saveBusy={saveBusy}
               onSelectCharacter={onSelectCharacter ? (key, trigger) => onSelectCharacter([h], key, trigger) : undefined}
               onSavePick={onSavePick}
               onClearPick={onClearPick}
@@ -466,6 +582,7 @@ function FloorSection({
           ))
         )}
       </div>
+      {!merged && lineupBar}
     </section>
   );
 }
@@ -528,7 +645,9 @@ function TeamCard({
   showPicks,
   savedTeams,
   atTeamCap,
-  savingSlotKey,
+  savingSlots,
+  saveBusy,
+  lineupBar,
   onSelectCharacter,
   onSavePick,
   onClearPick,
@@ -541,7 +660,10 @@ function TeamCard({
   showPicks: boolean;
   savedTeams: SavedTeam[];
   atTeamCap: boolean;
-  savingSlotKey: string | null;
+  savingSlots: string[];
+  saveBusy: boolean;
+  /** Only on a card with both halves */
+  lineupBar?: React.ReactNode;
   onSelectCharacter?: (characterKey: string, trigger: HTMLElement) => void;
   onSavePick: (slotKey: string, pick: EndgamePickedTeam) => Promise<boolean>;
   onClearPick: (slotKey: string, label: string) => void;
@@ -602,13 +724,14 @@ function TeamCard({
                   slotLabelMap={slotLabelMap}
                   savedTeams={savedTeams}
                   atTeamCap={atTeamCap}
-                  saving={savingSlotKey === slotKey}
-                  saveBusy={Boolean(savingSlotKey)}
+                  saving={savingSlots.includes(slotKey)}
+                  saveBusy={saveBusy}
                   onSaveTeam={async () => (pick ? onSavePick(slotKey, pick) : false)}
                   onClear={() => handleClear(slotKey, targetLabel)}
                 />
               );
             })}
+            {lineupBar && <div className="md:col-span-2">{lineupBar}</div>}
           </div>
         ) : (
           <EndgamePickedStrip
@@ -620,8 +743,8 @@ function TeamCard({
             slotLabelMap={slotLabelMap}
             savedTeams={savedTeams}
             atTeamCap={atTeamCap}
-            saving={savingSlotKey === singleSlotKey}
-            saveBusy={Boolean(savingSlotKey)}
+            saving={savingSlots.includes(singleSlotKey)}
+            saveBusy={saveBusy}
             onSaveTeam={async () => (singlePick ? onSavePick(singleSlotKey, singlePick) : false)}
             onClear={() => handleClear(singleSlotKey, singleTargetLabel)}
           />
@@ -893,7 +1016,9 @@ export function StygianView({
   uploadedAt,
   travelerElement = null,
   savedTeams = [],
+  lineups = [],
   onSaveTeam,
+  onSaveSquads,
 }: {
   season: StygianSeason | undefined;
   last: StygianSeason | undefined;
@@ -901,7 +1026,9 @@ export function StygianView({
   uploadedAt: Date | null;
   travelerElement?: string | null;
   savedTeams?: SavedTeam[];
-  onSaveTeam?: (team: SavedTeam) => Promise<boolean>;
+  lineups?: SavedLineup[];
+  onSaveTeam?: SaveTeam;
+  onSaveSquads?: SaveSquads;
 }) {
   if (!season) return <NothingOnFile title="Stygian Onslaught" what="Stygian Onslaught season" last={last} endDayBefore={false} />;
   return (
@@ -911,7 +1038,9 @@ export function StygianView({
       uploadedAt={uploadedAt}
       travelerElement={travelerElement}
       savedTeams={savedTeams}
+      lineups={lineups}
       onSaveTeam={onSaveTeam}
+      onSaveSquads={onSaveSquads}
     />
   );
 }
@@ -922,16 +1051,19 @@ function StygianLoaded({
   uploadedAt,
   travelerElement,
   savedTeams,
+  lineups,
   onSaveTeam,
+  onSaveSquads,
 }: {
   season: StygianSeason;
   characters: EndgameCharacter[] | null;
   uploadedAt: Date | null;
   travelerElement: string | null;
   savedTeams: SavedTeam[];
-  onSaveTeam?: (team: SavedTeam) => Promise<boolean>;
+  lineups: SavedLineup[];
+  onSaveTeam?: SaveTeam;
+  onSaveSquads?: SaveSquads;
 }) {
-  const lock = useOfflineLock();
   const ownedKeys = useMemo(() => (characters ? characters.map((c) => c.key) : []), [characters]);
   const validSlotKeys = useMemo(() => season.bosses.map((b) => stygianPickKey(b)), [season]);
   const slotLabelMap = useMemo(() => {
@@ -957,23 +1089,21 @@ function StygianLoaded({
 
   const [dialogOpen, setDialogOpen] = useState(false);
   const [dialogTarget, setDialogTarget] = useState<{ boss: StygianBoss; clickedKey: string } | null>(null);
-  const [savingSlotKey, setSavingSlotKey] = useState<string | null>(null);
   const [statusMessage, setStatusMessage] = useState("");
   const returnFocusRef = useRef<HTMLElement | null>(null);
+  const { atTeamCap, saveBusy, savingSlots, announcePick, savePick, saveLineup } = useEndgameSaves({
+    picks,
+    savedTeams,
+    lineups,
+    onSaveTeam,
+    onSaveSquads,
+    onStatus: setStatusMessage,
+  });
+  const lineupName = `Stygian Onslaught, ${shortDay(season.start)}`;
 
   const r = characters ? stygianReadiness(season, characters) : null;
   const thin = r ? stygianThinSpots(season, r) : [];
   const { shared, perDifficulty } = splitDifficultyRules(season.difficulties);
-  const atTeamCap = savedTeams.length >= MAX_TEAMS;
-
-  const handleSavePickFromStrip = async (slotKey: string, pick: EndgamePickedTeam): Promise<boolean> => {
-    if (!onSaveTeam || lock.offline || atTeamCap || savingSlotKey) return false;
-    setSavingSlotKey(slotKey);
-    const ok = await onSaveTeam({ id: makeTeamId(), name: pick.name, slots: pick.members });
-    setSavingSlotKey(null);
-    setStatusMessage(ok ? `Saved "${pick.name}" to My teams.` : "");
-    return ok;
-  };
 
   const activeSlotKey = dialogTarget ? stygianPickKey(dialogTarget.boss) : "";
   const activeLabel = dialogTarget ? `Battlefield ${dialogTarget.boss.battlefield}` : "";
@@ -1120,8 +1250,8 @@ function StygianLoaded({
                 slotLabelMap={slotLabelMap}
                 savedTeams={savedTeams}
                 atTeamCap={atTeamCap}
-                saving={savingSlotKey === slotKey}
-                saveBusy={Boolean(savingSlotKey)}
+                saving={savingSlots.includes(slotKey)}
+                saveBusy={saveBusy}
                 onSelectCharacter={
                   characters && onSaveTeam
                     ? (key, trigger) => {
@@ -1131,7 +1261,7 @@ function StygianLoaded({
                       }
                     : undefined
                 }
-                onSavePick={async () => (pick ? handleSavePickFromStrip(slotKey, pick) : false)}
+                onSavePick={async () => (pick ? savePick(slotKey, pick) : false)}
                 onClearPick={() => {
                   setRawPicks((prev) => {
                     const next = { ...prev };
@@ -1143,6 +1273,19 @@ function StygianLoaded({
               />
             );
           })}
+          {characters && onSaveSquads && hasAnyPick && (
+            <EndgameLineupBar
+              title="Stygian Onslaught"
+              mode="stygian"
+              slots={validSlotKeys.map((slotKey) => ({ slotKey, label: slotLabelMap[slotKey] }))}
+              picks={picks}
+              baseName={lineupName}
+              savedTeams={savedTeams}
+              lineups={lineups}
+              saveBusy={saveBusy}
+              onSave={() => saveLineup("stygian", lineupName, validSlotKeys)}
+            />
+          )}
         </div>
       </section>
 
@@ -1170,7 +1313,9 @@ function StygianLoaded({
           travelerElement={travelerElement}
           savedTeams={savedTeams}
           onSaveTeam={onSaveTeam}
+          onFailedAfterClose={() => setStatusMessage(SAVE_TEAM_FAILED)}
           onPickTeam={(slotKey, team) => {
+            announcePick("stygian", lineupName, validSlotKeys, slotKey, team);
             setRawPicks((prev) => {
               const next = { ...prev };
               if (team) next[slotKey] = team;
@@ -1178,14 +1323,8 @@ function StygianLoaded({
               return next;
             });
           }}
-          onUpdatePickedMembers={(archetypeId, members) => {
-            setRawPicks((prev) => {
-              const next = { ...prev };
-              if (next[activeSlotKey]?.archetypeId === archetypeId) {
-                next[activeSlotKey] = { ...next[activeSlotKey], members };
-              }
-              return next;
-            });
+          onUpdatePickedMembers={(slotKey, members) => {
+            setRawPicks((prev) => (prev[slotKey] ? { ...prev, [slotKey]: { ...prev[slotKey], members } } : prev));
           }}
           onCloseFocus={() => {
             const el = returnFocusRef.current;

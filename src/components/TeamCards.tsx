@@ -83,12 +83,21 @@ function CharacterSlotTile({
   const resolvedKey = ownedCharacterKey(slotKey, ownedKeys);
   const name = displayName(resolvedKey);
   const repeated = repeatCount > 1;
+  const repeatBadge = repeated && (
+    <span
+      aria-hidden="true"
+      className="absolute right-1 top-1 inline-grid h-[18px] min-w-[18px] place-items-center rounded-[2px] border border-danger-text bg-card px-1 text-[10.5px] font-bold leading-none text-danger-text"
+    >
+      {repeatCount}×
+    </span>
+  );
 
   if (missing) {
     return (
       <div className="flex min-w-0 flex-col">
         <div className="relative grid aspect-square w-full max-w-[96px] place-items-center rounded-br-[10px] border border-dashed border-danger-text bg-background text-xs font-bold text-danger-text">
           <span aria-hidden="true">?</span>
+          {repeatBadge}
           <span
             aria-hidden="true"
             className="absolute bottom-1 right-1 inline-grid h-[18px] min-w-[18px] place-items-center rounded-[2px] border border-gold bg-card px-1 text-[10.5px] font-bold leading-none text-gold"
@@ -100,7 +109,9 @@ function CharacterSlotTile({
           {name}
         </span>
         <span className="text-[11px] font-semibold text-danger-text">Missing</span>
-        <span className="sr-only">{name}: not in your latest upload</span>
+        <span className="sr-only">
+          {name}: {repeated ? `used in ${repeatCount} teams; ` : ""}not in your latest upload
+        </span>
       </div>
     );
   }
@@ -137,14 +148,7 @@ function CharacterSlotTile({
           className="object-cover"
         />
         {elClass && <span aria-hidden="true" className="el-pip absolute left-[5px] top-[5px]" />}
-        {repeated && (
-          <span
-            aria-hidden="true"
-            className="absolute right-1 top-1 inline-grid h-[18px] min-w-[18px] place-items-center rounded-[2px] border border-danger-text bg-card px-1 text-[10.5px] font-bold leading-none text-danger-text"
-          >
-            {repeatCount}×
-          </span>
-        )}
+        {repeatBadge}
         {hasGear && (
           <span
             aria-hidden="true"

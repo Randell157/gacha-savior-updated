@@ -191,6 +191,9 @@ function withStored(s: LoadedState | null, change: Partial<StoredGenshin>): Load
 type RunKey = "characterNotes" | "favorites";
 type RunWrites = { [K in RunKey]: { inFlight: number; saved: StoredGenshin[K] } };
 
+/** The My teams lists, which can be saved together. */
+type SquadLists = Pick<StoredGenshin, "teams" | "lineups">;
+
 export function GenshinDataProvider({ children }: { children: React.ReactNode }) {
   const { user, loading: authLoading, username, avatar, avatarImage, publicProfile } = useAuth();
   const uid = user?.uid;
@@ -398,7 +401,7 @@ export function GenshinDataProvider({ children }: { children: React.ReactNode })
    * saveShownChange, and `shownSaveFailed` tells the page it was put back.
    */
   const changeField = useCallback(
-    async <K extends keyof ShownChange | "plans" | "farmingTicks" | "teams" | "lineups">(
+    async <K extends keyof ShownChange | "plans" | "farmingTicks">(
       key: K,
       value: StoredGenshin[K],
       name: string
@@ -406,7 +409,7 @@ export function GenshinDataProvider({ children }: { children: React.ReactNode })
       const stored = current?.stored;
       if (!uid || !stored || isOffline()) return false;
       const change = { [key]: value } as ShownChange & PrivateChange;
-      const shown = key !== "plans" && key !== "farmingTicks" && key !== "teams" && key !== "lineups";
+      const shown = key !== "plans" && key !== "farmingTicks";
       edits.current++;
       if (shown) setShownSaveFailed(null);
       setState((s) => withStored(s, change));
@@ -442,28 +445,63 @@ export function GenshinDataProvider({ children }: { children: React.ReactNode })
     async (ticks: FarmingTicks) => void (await changeField("farmingTicks", ticks, "farming ticks")),
     [changeField]
   );
-  const setTeams = useCallback((teams: SavedTeam[]) => changeField("teams", teams, "teams"), [changeField]);
-  const setLineups = useCallback((lineups: SavedLineup[]) => changeField("lineups", lineups, "lineups"), [changeField]);
-  const setTeamsAndLineups = useCallback(
-    async (teams: SavedTeam[], lineups: SavedLineup[]) => {
+
+  // A dialog can be closed while its save is on the way, so two saves can overlap. A failed
+  // one goes back to the lists last saved for sure, not to a change whose own write failed too.
+  const squadWrites = useRef<{ inFlight: number; failed: boolean; saved: SquadLists }>({
+    inFlight: 0,
+    failed: false,
+    saved: { teams: NO_TEAMS, lineups: NO_LINEUPS },
+  });
+  const changeSquads = useCallback(
+    async (asked: Partial<SquadLists>) => {
       const stored = current?.stored;
       if (!uid || !stored || isOffline()) return false;
       edits.current++;
-      setState((s) => withStored(s, { teams, lineups }));
+      const w = squadWrites.current;
+      // With nothing in flight, the lists on screen are the saved ones.
+      if (w.inFlight === 0) {
+        w.saved = { teams: stored.teams, lineups: stored.lineups };
+        w.failed = false;
+      }
+      // A lineup can hold a team whose own save is still on its way: send the teams along, so it
+      // can't end up pointing at one that was never saved.
+      const change = w.inFlight > 0 && asked.lineups && !asked.teams ? { ...asked, teams: stored.teams } : asked;
+      w.inFlight++;
+      setState((s) => (s?.uid === uid ? withStored(s, change) : s));
       try {
-        await savePrivate(uid, { teams, lineups });
+        await savePrivate(uid, change);
+        w.saved = { ...w.saved, ...change };
         return true;
       } catch (error) {
-        console.error("Saving teams and lineups failed:", error);
-        setState((s) =>
-          s?.uid === uid && s.stored?.teams === teams && s.stored?.lineups === lineups
-            ? withStored(s, { teams: stored.teams, lineups: stored.lineups })
-            : s
-        );
+        console.error("Saving teams or lineups failed:", error);
+        w.failed = true;
+        const saved = w.saved;
+        // Only the lists still showing this change: a later one carries its own.
+        setState((s) => {
+          if (s?.uid !== uid || !s.stored) return s;
+          const back: Partial<SquadLists> = {};
+          if (change.teams && s.stored.teams === change.teams) back.teams = saved.teams;
+          if (change.lineups && s.stored.lineups === change.lineups) back.lineups = saved.lineups;
+          return withStored(s, back);
+        });
         return false;
+      } finally {
+        w.inFlight--;
+        // After a failure among several, a later save may have stored what the failed one took off the screen.
+        if (w.inFlight === 0 && w.failed) {
+          const saved = w.saved;
+          setState((s) => (s?.uid === uid ? withStored(s, saved) : s));
+        }
       }
     },
     [uid, current?.stored]
+  );
+  const setTeams = useCallback((teams: SavedTeam[]) => changeSquads({ teams }), [changeSquads]);
+  const setLineups = useCallback((lineups: SavedLineup[]) => changeSquads({ lineups }), [changeSquads]);
+  const setTeamsAndLineups = useCallback(
+    (teams: SavedTeam[], lineups: SavedLineup[]) => changeSquads({ teams, lineups }),
+    [changeSquads]
   );
 
   // Keep is pressed in quick runs, so several saves can be in flight at once.

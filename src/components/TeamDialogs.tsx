@@ -18,6 +18,8 @@ import {
 import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { useOfflineLock } from "@/hooks/useOfflineLock";
+import { useStillOpen } from "@/hooks/useStillOpen";
+import { NOT_CONFIRMED } from "@/lib/offline";
 import { getCharacterDetails, isTraveler } from "@/lib/genshin/characterDetails";
 import { ownedCharacterKey } from "@/lib/genshin/equipment";
 import {
@@ -25,6 +27,7 @@ import {
   cleanName,
   LINEUP_NAME_MAX,
   LINEUP_TEAM_COUNT,
+  makeSquadId,
   TEAM_NAME_MAX,
   TEAM_SIZE,
   type LineupMode,
@@ -42,12 +45,9 @@ const LINEUP_SLOT_LABELS: Record<LineupMode, readonly string[]> = {
   stygian: ["Boss 1", "Boss 2", "Boss 3"],
 };
 
-function makeId(prefix: string): string {
-  if (typeof crypto !== "undefined" && typeof crypto.randomUUID === "function") {
-    return `${prefix}-${crypto.randomUUID()}`;
-  }
-  return `${prefix}-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 8)}`;
-}
+// These dialogs can always be closed, even mid-save: with no connection Firestore holds the write
+// until it's back, so waiting for it would trap the player. A save that fails after its dialog was
+// closed is reported by the page instead (`onFailedAfterClose`).
 
 export function TeamEditorDialog({
   open,
@@ -57,6 +57,7 @@ export function TeamEditorDialog({
   characterKeys,
   travelerElement,
   onSave,
+  onFailedAfterClose,
   onCloseFocus,
 }: {
   open: boolean;
@@ -68,26 +69,13 @@ export function TeamEditorDialog({
   characterKeys: string[];
   travelerElement: string | null;
   onSave: (team: SavedTeam) => Promise<boolean>;
+  onFailedAfterClose: () => void;
   onCloseFocus: () => void;
 }) {
-  const [saving, setSaving] = useState(false);
-
   return (
-    <Dialog
-      open={open}
-      onOpenChange={(next) => {
-        if (saving) return;
-        onOpenChange(next);
-      }}
-    >
+    <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent
         className="max-h-[90dvh] max-w-[540px] overflow-y-auto"
-        onEscapeKeyDown={(e) => {
-          if (saving) e.preventDefault();
-        }}
-        onPointerDownOutside={(e) => {
-          if (saving) e.preventDefault();
-        }}
         onCloseAutoFocus={(e) => {
           e.preventDefault();
           onCloseFocus();
@@ -100,10 +88,9 @@ export function TeamEditorDialog({
             prefill={prefill}
             characterKeys={characterKeys}
             travelerElement={travelerElement}
-            saving={saving}
-            setSaving={setSaving}
             onClose={() => onOpenChange(false)}
             onSave={onSave}
+            onFailedAfterClose={onFailedAfterClose}
           />
         )}
       </DialogContent>
@@ -116,21 +103,21 @@ function TeamEditorForm({
   prefill,
   characterKeys,
   travelerElement,
-  saving,
-  setSaving,
   onClose,
   onSave,
+  onFailedAfterClose,
 }: {
   initial: SavedTeam | null;
   prefill: { name: string; slots: (string | null)[] } | null;
   characterKeys: string[];
   travelerElement: string | null;
-  saving: boolean;
-  setSaving: (saving: boolean) => void;
   onClose: () => void;
   onSave: (team: SavedTeam) => Promise<boolean>;
+  onFailedAfterClose: () => void;
 }) {
   const lock = useOfflineLock();
+  const stillOpen = useStillOpen();
+  const [saving, setSaving] = useState(false);
   const [name, setName] = useState(initial?.name ?? prefill?.name ?? "");
   const [slots, setSlots] = useState<(string | null)[]>(() => {
     const source = initial?.slots ?? prefill?.slots;
@@ -160,10 +147,14 @@ function TeamEditorForm({
     setSaving(true);
     setError("");
     const ok = await onSave({
-      id: initial?.id ?? makeId("team"),
+      id: initial?.id ?? makeSquadId("team"),
       name: cleaned,
       slots,
     });
+    if (!stillOpen.current) {
+      if (!ok) onFailedAfterClose();
+      return;
+    }
     setSaving(false);
     if (ok) {
       onClose();
@@ -304,14 +295,14 @@ function TeamEditorForm({
           {error}
         </p>
       )}
-      <OfflineNote lock={lock} />
+      <OfflineNote lock={lock}>{saving ? NOT_CONFIRMED : undefined}</OfflineNote>
 
       <DialogFooter className="gap-2 sm:gap-0">
-        <Button type="button" variant="outline" disabled={saving} onClick={onClose}>
+        <Button type="button" variant="outline" onClick={onClose}>
           Cancel
         </Button>
-        <Button type="submit" disabled={saving} {...lock.control}>
-          {saving ? "Saving…" : "Save team"}
+        <Button type="submit" disabled={saving && !lock.offline} {...lock.control}>
+          {saving && !lock.offline ? "Saving…" : "Save team"}
         </Button>
       </DialogFooter>
     </form>
@@ -324,6 +315,7 @@ export function LineupEditorDialog({
   initial,
   teams,
   onSave,
+  onFailedAfterClose,
   onCloseFocus,
 }: {
   open: boolean;
@@ -331,26 +323,13 @@ export function LineupEditorDialog({
   initial: SavedLineup | null;
   teams: SavedTeam[];
   onSave: (lineup: SavedLineup) => Promise<boolean>;
+  onFailedAfterClose: () => void;
   onCloseFocus: () => void;
 }) {
-  const [saving, setSaving] = useState(false);
-
   return (
-    <Dialog
-      open={open}
-      onOpenChange={(next) => {
-        if (saving) return;
-        onOpenChange(next);
-      }}
-    >
+    <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent
         className="max-h-[90dvh] max-w-[540px] overflow-y-auto"
-        onEscapeKeyDown={(e) => {
-          if (saving) e.preventDefault();
-        }}
-        onPointerDownOutside={(e) => {
-          if (saving) e.preventDefault();
-        }}
         onCloseAutoFocus={(e) => {
           e.preventDefault();
           onCloseFocus();
@@ -361,10 +340,9 @@ export function LineupEditorDialog({
             key={initial?.id ?? "new-lineup"}
             initial={initial}
             teams={teams}
-            saving={saving}
-            setSaving={setSaving}
             onClose={() => onOpenChange(false)}
             onSave={onSave}
+            onFailedAfterClose={onFailedAfterClose}
           />
         )}
       </DialogContent>
@@ -375,19 +353,19 @@ export function LineupEditorDialog({
 function LineupEditorForm({
   initial,
   teams,
-  saving,
-  setSaving,
   onClose,
   onSave,
+  onFailedAfterClose,
 }: {
   initial: SavedLineup | null;
   teams: SavedTeam[];
-  saving: boolean;
-  setSaving: (saving: boolean) => void;
   onClose: () => void;
   onSave: (lineup: SavedLineup) => Promise<boolean>;
+  onFailedAfterClose: () => void;
 }) {
   const lock = useOfflineLock();
+  const stillOpen = useStillOpen();
+  const [saving, setSaving] = useState(false);
   const [name, setName] = useState(initial?.name ?? "");
   const [mode, setMode] = useState<LineupMode>(initial?.mode ?? "abyss");
   // Keep 3 slots internally so switching Stygian -> Abyss -> Stygian before saving doesn't lose Boss 3,
@@ -438,11 +416,15 @@ function LineupEditorForm({
     setSaving(true);
     setError("");
     const ok = await onSave({
-      id: initial?.id ?? makeId("lineup"),
+      id: initial?.id ?? makeSquadId("lineup"),
       name: cleaned,
       mode,
       teamIds: activeIds,
     });
+    if (!stillOpen.current) {
+      if (!ok) onFailedAfterClose();
+      return;
+    }
     setSaving(false);
     if (ok) {
       onClose();
@@ -547,14 +529,14 @@ function LineupEditorForm({
           {error}
         </p>
       )}
-      <OfflineNote lock={lock} />
+      <OfflineNote lock={lock}>{saving ? NOT_CONFIRMED : undefined}</OfflineNote>
 
       <DialogFooter className="gap-2 sm:gap-0">
-        <Button type="button" variant="outline" disabled={saving} onClick={onClose}>
+        <Button type="button" variant="outline" onClick={onClose}>
           Cancel
         </Button>
-        <Button type="submit" disabled={saving} {...lock.control}>
-          {saving ? "Saving…" : "Save lineup"}
+        <Button type="submit" disabled={saving && !lock.offline} {...lock.control}>
+          {saving && !lock.offline ? "Saving…" : "Save lineup"}
         </Button>
       </DialogFooter>
     </form>
@@ -573,6 +555,7 @@ export function DeleteConfirmDialog({
   onOpenChange,
   target,
   onConfirm,
+  onFailedAfterClose,
   onAfterDeleteFocus,
   onCancelFocus,
 }: {
@@ -581,28 +564,16 @@ export function DeleteConfirmDialog({
   /** Frozen snapshot of what's being deleted so title/description stay steady during Deleting… and close animation */
   target: DeleteTargetSnapshot | null;
   onConfirm: () => Promise<boolean>;
+  onFailedAfterClose: () => void;
   onAfterDeleteFocus: () => void;
   onCancelFocus: () => void;
 }) {
-  const [deleting, setDeleting] = useState(false);
   const deleted = useRef(false);
 
   return (
-    <Dialog
-      open={open}
-      onOpenChange={(next) => {
-        if (deleting) return;
-        onOpenChange(next);
-      }}
-    >
+    <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent
         className="max-w-md"
-        onEscapeKeyDown={(e) => {
-          if (deleting) e.preventDefault();
-        }}
-        onPointerDownOutside={(e) => {
-          if (deleting) e.preventDefault();
-        }}
         onCloseAutoFocus={(e) => {
           e.preventDefault();
           if (deleted.current) {
@@ -617,15 +588,11 @@ export function DeleteConfirmDialog({
           <DeleteConfirmBody
             key={`${target.key}-${open}`}
             target={target}
-            deleting={deleting}
-            setDeleting={setDeleting}
-            onConfirm={async () => {
-              const ok = await onConfirm();
-              if (ok) {
-                deleted.current = true;
-                onOpenChange(false);
-              }
-              return ok;
+            onConfirm={onConfirm}
+            onFailedAfterClose={onFailedAfterClose}
+            onDeleted={() => {
+              deleted.current = true;
+              onOpenChange(false);
             }}
             onCancel={() => onOpenChange(false)}
           />
@@ -637,18 +604,20 @@ export function DeleteConfirmDialog({
 
 function DeleteConfirmBody({
   target,
-  deleting,
-  setDeleting,
   onConfirm,
+  onFailedAfterClose,
+  onDeleted,
   onCancel,
 }: {
   target: DeleteTargetSnapshot;
-  deleting: boolean;
-  setDeleting: (deleting: boolean) => void;
   onConfirm: () => Promise<boolean>;
+  onFailedAfterClose: () => void;
+  onDeleted: () => void;
   onCancel: () => void;
 }) {
   const lock = useOfflineLock();
+  const stillOpen = useStillOpen();
+  const [deleting, setDeleting] = useState(false);
   const [error, setError] = useState("");
 
   const handleConfirm = async () => {
@@ -656,8 +625,14 @@ function DeleteConfirmBody({
     setDeleting(true);
     setError("");
     const ok = await onConfirm();
-    setDeleting(false);
-    if (!ok) {
+    if (!stillOpen.current) {
+      if (!ok) onFailedAfterClose();
+      return;
+    }
+    if (ok) {
+      onDeleted();
+    } else {
+      setDeleting(false);
       setError("Couldn't save your changes. Check your connection and try again.");
     }
   };
@@ -673,19 +648,19 @@ function DeleteConfirmBody({
           {error}
         </p>
       )}
-      <OfflineNote lock={lock} />
+      <OfflineNote lock={lock}>{deleting ? NOT_CONFIRMED : undefined}</OfflineNote>
       <DialogFooter className="gap-2 sm:gap-0">
-        <Button type="button" variant="outline" disabled={deleting} onClick={onCancel}>
+        <Button type="button" variant="outline" onClick={onCancel}>
           Cancel
         </Button>
         <Button
           type="button"
           variant="destructive"
-          disabled={deleting}
+          disabled={deleting && !lock.offline}
           onClick={handleConfirm}
           {...lock.control}
         >
-          {deleting ? "Deleting…" : target.confirmLabel}
+          {deleting && !lock.offline ? "Deleting…" : target.confirmLabel}
         </Button>
       </DialogFooter>
     </>

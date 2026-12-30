@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test";
-import { createUser, logIn, uploadSample } from "./helpers";
+import { createUser, firestoreAs, logIn, uploadSample } from "./helpers";
 
 // My teams tab (/genshin/teams, Phase 14 Step 4).
 
@@ -146,6 +146,76 @@ test.describe("signed in", () => {
     const dialog = page.getByRole("dialog", { name: "Suggest a team" });
     await expect(dialog).toBeVisible();
     await expect(dialog.getByText("You're offline. Saving and editing need a connection.")).toBeVisible();
+  });
+
+  test("a connection lost mid-save doesn't trap the player, and the team is saved once it's back", async ({ page, context }) => {
+    await logIn(page, await createUser("teams-midsave"));
+    await uploadSample(page);
+    await page.goto("/genshin/teams");
+    await page.locator("main").getByRole("button", { name: "New team" }).first().click();
+    const dialog = page.getByRole("dialog");
+    await dialog.getByLabel("Team name").fill("Slow Squad");
+    await dialog.getByRole("button", { name: "Choose character for slot 1" }).click();
+    const search = page.locator('[data-state="open"] input[aria-label="Search characters"]');
+    await search.fill("Bennett");
+    await search.press("Enter");
+    await expect(search).toHaveCount(0);
+
+    // Hold Firestore's write until the end, so the save stays in progress.
+    let release = () => {};
+    const held = new Promise<void>((resolve) => (release = resolve));
+    await page.route(/Firestore\/Write\/channel/, async (route) => {
+      await held;
+      await route.continue().catch(() => {});
+    });
+    await dialog.getByRole("button", { name: "Save team" }).click();
+    await expect(dialog.getByRole("button", { name: "Saving…" })).toBeVisible();
+    // Closing is never blocked: the browser can say it's online when the internet is gone.
+    await expect(dialog.getByRole("button", { name: "Cancel" })).toBeEnabled();
+
+    await context.setOffline(true);
+    await expect(dialog.getByText("Not confirmed yet. It will finish when you're back online.")).toBeVisible();
+    await dialog.getByRole("button", { name: "Cancel" }).click();
+    await expect(dialog).toHaveCount(0);
+
+    await context.setOffline(false);
+    release();
+    await expect(page.getByText('Added "Slow Squad".')).toBeVisible({ timeout: 45_000 });
+    await page.reload();
+    await expect(page.getByRole("heading", { name: "Slow Squad", level: 2 })).toBeVisible();
+  });
+
+  test("a save refused after its dialog was closed says so on the page", async ({ page }) => {
+    const user = await createUser("teams-refused");
+    await logIn(page, user);
+    await uploadSample(page);
+    await page.goto("/genshin/teams");
+    await page.locator("main").getByRole("button", { name: "New team" }).first().click();
+    const dialog = page.getByRole("dialog");
+    await dialog.getByLabel("Team name").fill("Lost Squad");
+    await dialog.getByRole("button", { name: "Choose character for slot 1" }).click();
+    const search = page.locator('[data-state="open"] input[aria-label="Search characters"]');
+    await search.fill("Bennett");
+    await search.press("Enter");
+    await expect(search).toHaveCount(0);
+
+    let release = () => {};
+    const held = new Promise<void>((resolve) => (release = resolve));
+    await page.route(/Firestore\/Write\/channel/, async (route) => {
+      await held;
+      await route.continue().catch(() => {});
+    });
+    await dialog.getByRole("button", { name: "Save team" }).click();
+    await expect(dialog.getByRole("button", { name: "Saving…" })).toBeVisible();
+    await page.keyboard.press("Escape");
+    await expect(dialog).toHaveCount(0);
+
+    // Another device deletes the upload, so Firestore has nothing to add the team to.
+    const removed = await firestoreAs("owner", `users/${user.uid}/games/genshin`, "DELETE");
+    expect(removed.ok).toBe(true);
+    release();
+    await expect(page.getByText("Couldn't save your team. Check your connection and try again.")).toBeVisible({ timeout: 45_000 });
+    await expect(page.getByRole("heading", { name: "Lost Squad", level: 2 })).toHaveCount(0);
   });
 
   test("Suggest a team opens KQM ideas, prefills Edit first, and saves in one click", async ({ page }) => {
