@@ -23,7 +23,7 @@ import { cn, ownEntry } from "@/lib/utils";
 
 const SLOT_LABELS: Record<LineupMode, readonly string[]> = {
   abyss: ["First half", "Second half"],
-  stygian: ["Boss 1", "Boss 2", "Boss 3"],
+  stygian: ["Battlefield 1", "Battlefield 2", "Battlefield 3"],
 };
 
 function formatIssues(warning: CharacterGearWarning): string[] {

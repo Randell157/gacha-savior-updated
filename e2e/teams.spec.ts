@@ -250,5 +250,24 @@ test.describe("signed in", () => {
     await search.press("Enter");
     await suggestDialog.getByRole("button", { name: "Save team" }).first().click();
     await expect(suggestDialog.getByText("Saved to My teams").first()).toBeVisible();
+
+    // A flex slot takes any owned character, tagged "Your pick"; Escape in the search closes only the popover
+    const card = suggestDialog.locator("article").first();
+    await card.getByRole("button", { name: /^Swap / }).first().click();
+    await page.getByRole("button", { name: "Choose another character…" }).click();
+    await expect(search).toBeFocused();
+    await expect(page.getByRole("group", { name: "Characters" }).getByRole("button", { name: /Neuvillette/ })).toBeDisabled();
+    await page.keyboard.press("Escape");
+    await expect(search).toHaveCount(0);
+    await expect(suggestDialog).toBeVisible();
+    await card.getByRole("button", { name: /^Swap / }).first().click();
+    await page.getByRole("button", { name: "Choose another character…" }).click();
+    await search.fill("Qiqi");
+    await search.press("Enter");
+    await expect(card.getByText("Your pick", { exact: true })).toBeVisible();
+    await expect(card.getByText("Not every character here is in the KQM guide for this team.")).toBeVisible();
+    await expect(suggestDialog.getByRole("status")).toContainText(/ is now Qiqi, level \d+\. Your pick\./);
+    await card.getByRole("button", { name: "Save team" }).click();
+    await expect(card.getByText("Saved to My teams")).toBeVisible();
   });
 });

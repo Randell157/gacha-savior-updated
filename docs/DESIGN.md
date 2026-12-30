@@ -62,11 +62,84 @@ Each phase builds on the one before it. Phase 2 comes first so later phases buil
 | 1.7.2 | Package updates: Next.js 16.5.3, `firebase-tools` 16, Genshin 7.3 data from `genshin-db`, small fixes, unoptimized small icons | 1.7.1 | **Done** (2026-12-26, released as v1.7.2) |
 | 13 | Version 1.8 ("The Onslaught & Guide Update"): enemy icons without resizing, Excel reader limit + tests, small UI polish + Features card icons, local specialties by region, Stygian Onslaught on Endgame, quick website tutorial, page guides, Privacy/Terms, share image and search basics | 1.7.2 | **Done** (2026-12-28, released as v1.8.0) |
 | 14 | Version 1.9 ("The Squads Update"): Firebase project transfer to main Google account, Firebase 13 upgrade, curated KQM team archetypes + lineup helpers, My teams tab (4-character squads + 2-team Abyss / 3-team Stygian lineups + Page guide), Endgame team suggestions dialog on Abyss & Stygian, picked teams saved as a lineup | 13 | **Done** (2026-12-29, released as v1.9.0) |
-| 1.9.1 | A character outside the guide in team ideas (picks under [Later](#later)) | 14 | Planned (2026-12-29); mockup critique next |
+| 1.9.1 | [A character outside the guide in team ideas](#version-191-a-character-outside-the-guide-in-team-ideas) | 14 | Built on local `version-1.9.1` (2026-12-29); playtested by the owner; page guide updates next, then release |
 
 ---
 
 Finished phases (Phase 0 through Phase 14 and version 1.9.0, including patch versions, UI additions and the Games hub) live in [DESIGN_ARCHIVE.md](DESIGN_ARCHIVE.md).
+
+---
+
+## Version 1.9.1: A character outside the guide in team ideas
+
+**Goal:** Let players swap any flexible slot in team ideas (on both Endgame and My teams) to any owned character—even one the KQM guide doesn't list—while keeping Core slots fixed, preventing duplicates, requiring a picked Traveler element, and clearly marking custom picks.
+
+**Decisions (locked 2026-12-29):**
+
+- **1A — Switch to search:** Pressing **"Choose another character…"** at the bottom of a slot's swap list switches the popover to a search of every owned character, with a **"← Guide options"** link back and the **"Swap \<role\>"** heading kept above it.
+- **2A — Flexible slots only:** Only flexible slots can change, including flexible slots with 1 owned guide option (shown with a bare `⇄` and no number) or 0 guide options left (hide `(N owned)` at 0). Core slots stay fixed.
+- **3A — Tag and guide note:** An outside character gets a **"Your pick"** tag on the slot cell and `Lv. N · Your pick` (plus `· Under 80` / `· Repeats` when relevant) in the swap list, and the team card shows: *"Not every character here is in the KQM guide for this team."*
+- **Saved team name:** Keep the guide's team name (e.g., `"Mavuika Melt"`).
+- **Tag scope:** Show **"Your pick"** inside the team ideas dialog only (not on the Endgame picked strip or My teams list).
+- **Build-around lock:** In My teams' "Build around" mode, lock the character you built around if they sit in a flexible slot so *"Team ideas for X"* always keeps X.
+- **Unavailable tiles & Traveler:** Fade only the portrait of disabled tiles, keep names in `text-muted-foreground`, and show **"On team"** for teammates already on the card (current slot's character is shown as selected). Deduplicate the Traveler with `characterIdentity`; if the Traveler has no picked element, disable the tile with **"No element"** and show *"Pick an element on the Traveler page to choose them here."* under the grid.
+
+### Step 1: Final mockup, copy approval, and plan sign-off
+
+- [x] Run design critique and `humanizer` copy check with Claude Sonnet 5.6 (Medium) on `.mockups/custom-character.html` (2026-12-29; Must-fix, Worth-fixing, copy updates, and 4 open questions reviewed with the owner).
+- [x] Fold accepted fixes, owner decisions, and visual ride-alongs (both `Repeats · Under 80` on guide rows, Traveler no-element empty state, and Stygian `Battlefield 1–3` labels) into `.mockups/custom-character.html` (2026-12-29).
+- [x] Owner approved all 5 `humanizer`-checked before/after copy lines for `DeleteData.tsx` and `/privacy` (2026-12-29).
+- [x] Owner reviewed and approved the final `.mockups/custom-character.html` mockup (2026-12-29; `checkAll` 24/24 passed across Dark/Light × Wide/Phone × all 3 tabs and 4 views).
+
+### Step 2: Core logic and unit tests (`src/lib/genshin/teams.ts`, `teams.test.ts`)
+
+- [x] Update `applyEndgamePickedMembers` to accept and restore any owned character placed in a flexible slot (not only `member.flexOptions`), recalculating `needsLeveling`, `elementMatchCount`, and `fitsSuggestedElements`. *(2026-12-29: through the new `swapFlexMember`; unit test "custom picks")*
+- [x] Update `normalizeEndgamePicks` so a Traveler in a flexible slot only requires a picked `travelerElement` (while fixed Traveler slots still require the guide's element spec). *(2026-12-29: same test, with Anemo, Pyro and no element)*
+- [x] Add unit tests in `src/lib/genshin/teams.test.ts` covering: restoring an outside character in a flexible slot, rejecting duplicates or unowned keys, keeping Core slots fixed, and accepting/rejecting a custom Traveler pick with and without a picked element. *(2026-12-29: one new test, 14 in the file)*
+- [x] Targeted `npm test` passes. *(2026-12-29: 14/14, then the whole suite 570/570)*
+
+### Step 3: Shared picker grid and team ideas UI (`CharacterPicker.tsx`, `TeamSuggestionsDialog.tsx`)
+
+- [x] Extract a reusable character search grid from `CharacterPicker.tsx` (or share its grid component) with search input, Enter-to-pick-first, portrait-only dimming, visible reason captions (`"On team"`, `"No element"`), optional level display, current-slot selected state, and optional footer note. *(2026-12-29: `src/components/CharacterGrid.tsx`; the team editor's picker checked in the browser too)*
+- [x] Update `TeamSuggestionsDialog.tsx`: *(2026-12-29: scripted emulator run of every flow below, all passed. The empty box is hidden only when building around the Traveler, as the mockup's note says. Save scroll: saving on the last of 9 cards moved the player about 1,900 px up to the status line, fixed after the playtest)*
+  - `resolveCurrentMembers` resolves outside owned characters in flexible slots (preserving level, element, `needsLeveling`, and marking custom picks).
+  - `MemberCell` opens for any flexible slot (except the locked "Build around" character in My teams), shows bare `⇄` for 1 guide option, hides `(N owned)` at 0, and switches between guide list (`role="listbox"`) and search view (`role="group"`) with `"Choose another character…"` outside the listbox, `"Swap <role>"` kept above `"← Guide options"` and `"Close"`, 44 px phone touch targets, available-height scroll, and `Escape` closing only the popover.
+  - Show `"Your pick"` tag on custom cells, `Lv. N · Your pick` (plus `Under 80` / `Repeats`) in the swap list, `"Not every character here is in the KQM guide for this team."` on the card, and `"Your pick."` in the status announcement.
+  - Show both `Repeats` and `Under 80` on guide swap rows too (not one or the other).
+  - Keep a swapped card visible when *"Hide teams with repeats"* is on until the filter is toggled again (so swapping in a repeated character doesn't vanish the card and drop focus).
+  - Make the *"Open My teams"* status link switch `teams:view` to `"teams"` so saved teams are immediately visible.
+  - Hide the misleading *"No matching teams yet"* empty box when `travelerUnpicked` is true in *"Suggest a team"*.
+  - Verify custom picks carry through **"Pick for …"**, live `onUpdatePickedMembers` sync, **"Save to My teams"**, **"Edit first"**, **"Save as a lineup"**, and repeat warnings. (Also check whether saving a team scrolls the player away from a lower card.)
+- [x] Ride-along polish & safe patch updates: *(2026-12-29: labels and copy read back in the browser; `/privacy` already said December 29, 2026; `npm outdated` lists only the skipped major versions)*
+  - Align Stygian slot labels in `TeamCards.tsx` and `TeamDialogs.tsx` to `"Battlefield 1"`, `"Battlefield 2"`, `"Battlefield 3"` (matching Endgame).
+  - Apply owner-approved `DeleteData.tsx` and `/privacy` copy updates (and bump `/privacy` "Last updated" date).
+  - Apply safe patch-level npm updates (`@radix-ui/react-*`, `@types/node` 25.9.13, `eslint` 10.17.0; skip major jumps).
+- [x] Update Playwright E2E specs if any selectors or copy changed (do not run E2E unless asked). *(2026-12-29: `teams.spec.ts` covers a custom pick; not run)*
+- [x] Verify locally on emulators (`dev:emu:3200`) in light and dark, desktop/tablet/phone, and reduced motion with zero console errors. *(2026-12-29: 24 states at 1280, 768, 375, 320 and 740×360 px, dark and light, light with reduced motion: no axe violations, overflow, phone targets under 44 px or console errors)*
+
+### Step 4: Review, build checks, and release prep (version 1.9.1)
+
+- [x] Fresh code review against `docs/REVIEW_RUBRIC.md` by **Gemini Neon (Medium)** (cross-model review for Claude's build); fix any valid findings. *(2026-12-29: one round, every line pass or n/a, no bugs found)*
+- [x] Run full checks: `npm run lint`, `npx tsc --noEmit`, `npm test`, and `npm run build`. *(2026-12-29: all exit 0, 570/570 tests)*
+- [x] Update `docs/ARCHITECTURE.md` (and `CLAUDE.md` if needed) to document custom picks in team ideas. *(2026-12-29: new entry after "My teams"; `CLAUDE.md` needed no change)*
+- [x] Run the production test build on port 3000, verify it read-only, and give the owner a playtest list before asking to commit. *(2026-12-29: signed-in read-only check passed: teammates disabled, tag, note and status line; list below)*
+
+**Playtest list (test build on http://localhost:3000, your real account):** the owner said all good on 2026-12-29. The Traveler with no element was checked on the emulators only.
+
+- [x] **Endgame:** open team ideas for a character, press a slot with ⇄, then "Choose another character…", and pick someone outside the guide. The slot says "Your pick" and the card says not everyone is in the guide.
+- [x] Press "Pick for …", close the dialog and open it again. Your character is still there, and the strip under the floor shows them without a tag.
+- [x] Swap again on a picked team. The strip changes with it.
+- [x] **Repeats:** pick a team on the other half too, turn on "Hide teams with repeats", and swap in someone from the first team. The card stays and warns about the repeat. Turn the switch off and on, and it hides.
+- [x] **My teams, "Suggest a team":** the character you build around can't be swapped, even in a flexible slot.
+- [x] "Save team" keeps the guide's name, and "Edit first" opens with your character in it. (These save to your real account; delete the team afterwards.)
+- [x] With the Traveler's element not picked, their tile says "No element" with a note under the grid. With one picked, you can choose them.
+- [x] **Phone:** the search, "← Guide options" and "Close" are easy to press, and the keyboard doesn't cover what you need.
+- [x] A Stygian lineup in My teams says "Battlefield 1", "2" and "3".
+- [x] **Profile, "Delete my upload":** read the new text, then press Cancel. Read the two changed lines on Privacy.
+- [x] **Your call:** the owner chose to stay on the card after saving. *(2026-12-29: focus goes to the card's "Saved to My teams" text; on the emulators the card moved 0 px at 1280 and 375 px, where it had moved about 1,900 px)*
+
+
+**Done when:** Every box in Steps 1–4 is ticked with proof, the owner has playtested and approved the commit, and version 1.9.1 is ready for release steps (bump, release notes, push, deploy—each approved separately).
 
 ---
 
@@ -85,8 +158,6 @@ Ideas that came up but aren't scheduled yet:
 **Saved for 1.10 or later (not picked for 1.9):**
 
 - **Saved gear loadouts ("Swap-back" snapshots)** *(liked 2026-12-26, not picked for 1.9; inspired by Genshin Optimizer)*: snapshot a character's current weapon and 5 artifacts (using Keep-mark style matching) so you can see who took which piece after swapping gear for Abyss, Theater, or Stygian.
-- **`DeleteData.tsx` upload-delete dialog copy** *(optional follow-up noted after 1.8.0 release, 2026-12-28; not picked yet)*: small wording pass on the upload-delete confirmation dialog.
-- **Soften `/privacy` wording for third-party chat-app preview caches** *(optional follow-up noted after 1.8.0 release, 2026-12-28; not picked yet)*: clarify that chat apps like Discord or X can cache a link preview longer than Gacha Savior's own 1-minute server cache.
 - **`modern-web-guidance` codebase scan** *(noted in Obsidian `Tools and plugins.md`, not picked for 1.9)*: run Google Chrome's `modern-web-guidance` plugin after the owner installs it to spot legacy HTML/CSS/browser API patterns.
 
 **New ideas liked by the user for later versions (not scheduled yet, 2026-12-26):**
@@ -134,7 +205,6 @@ Ideas that came up but aren't scheduled yet:
 - **Honkai: Star Rail and Zenless Zone Zero**, using the `games/{gameId}` structure from Phase 1.
 - **Security audit run 8 leads** (2026-12-05, both `needs_validation`, details in `~/security-audit-skill/gacha-savior-updated/run-8/NEEDS-VALIDATION.md`): (1) the 100-a-day reset cap can still be drained by someone with about 20 IPs, and a direct Identity Toolkit reset call with the public key may skip the server while App Check is off (an owner check with a test account; App Check on the `app-check` branch would close it); (2) the per-instance route ceiling still multiplies by instance count: using up Firestore's free daily quota takes about 10 warm instances all day, with username login (no daily per-IP cap) the remaining cost; fixes: a daily per-IP cap for login in the same document, or a Vercel Firewall rule on `/api/auth/*`. Not yet planned.
 - **An old tab can overwrite newer changes** (Phase 14 ship check, 2026-12-29; the owner chose to fix it later for everything at once): teams, lineups, plans, notes and favorites are each saved as a whole list, so a tab or second device that loaded earlier, including one that uploads, can overwrite what was saved elsewhere since. Fix all of them together in one tested change. In the same change, have a finished upload set `squadWrites.current.saved` (`GenshinDataContext.tsx`) to the lists it stored: if a lineup save waiting since before the upload is refused while a later team save succeeds, the screen now goes back to lists from before the upload.
-- **A character outside the guide in team ideas** (owner's idea, 2026-12-29; planned for version 1.9.1): "Choose another character…" at the bottom of the swap list opens every character the player owns, for that slot. Picks from `.mockups/custom-character.html`: **1A** (the list switches to a search, with a link back to the guide's options), **2A** (flexible slots only, including those with one owned option; Core stays) and **3A** (a "Your pick" tag and a line saying the team isn't the one in the KQM guide). Anyone already on the team can't be chosen, and the Traveler needs a picked element. Next: a design critique and copy check, then the owner's approval of the final mockup, before building.
 - **Stale-tab chunk delete edge case** (noted in security audit run 14, 2026-12-28; pre-existing): `deleteUpload` (`GenshinDataContext.tsx`) and `deleteHistory` (`WishDataContext.tsx`) delete up to the chunk count that tab last loaded; if another device saved extra chunks since, leftovers can stay in the user's private area until a full account delete (`recursiveDelete`). Fix when touching those stores: read the current chunk count from Firestore inside each delete.
 - **Public profile reads and the free daily quota** (security audit run 10, 2026-12-21, `needs_validation`, details in `~/security-audit-skill/gacha-savior-updated/run-10/NEEDS-VALIDATION.md`): anyone may read a public profile, and those reads share Firestore's free daily reads with the rest of the site. 1.6 caches and limits the server's own reads; the browser's read goes straight to Firestore under `firestore.rules`, kept as it is for 1.6. App Check (below) would limit it. The two run 8 leads above were checked again in runs 9 and 10 and stay deferred.
 - **Public profiles**: moved to [Phase 11](DESIGN_ARCHIVE.md#phase-11-version-16-crafting-endgame-modes-public-profiles-installable-app) (2026-12-04).

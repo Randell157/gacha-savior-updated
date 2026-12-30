@@ -546,7 +546,9 @@ export interface NormalizeEndgamePicksOptions {
 /**
  * Normalizes remembered Endgame picks from `sessionStorage`: enforces valid
  * slot keys, unique 4-character teams, owned characters, and (when `options`
- * is passed) valid catalog IDs and Traveler element matching.
+ * is passed) valid catalog IDs and a picked Traveler element. A fixed Traveler
+ * slot needs the guide's element; a flex slot takes any, since players can put
+ * characters from outside the guide there.
  */
 export function normalizeEndgamePicks(
   raw: unknown,
@@ -595,14 +597,10 @@ export function normalizeEndgamePicks(
           valid = false;
           break;
         }
-        if (archetype) {
-          const slot = archetype.slots[i];
-          const specs = isFixedSlot(slot) ? [slot.character] : slot.options;
-          const matchesTraveler = specs.some((spec) => {
-            const parsed = parseSlotEntry(spec);
-            return parsed.isTraveler && (parsed.element === null || parsed.element === travelerElement);
-          });
-          if (!matchesTraveler) {
+        const slot = archetype?.slots[i];
+        if (slot && isFixedSlot(slot)) {
+          const parsed = parseSlotEntry(slot.character);
+          if (!parsed.isTraveler || (parsed.element !== null && parsed.element !== travelerElement)) {
             valid = false;
             break;
           }
@@ -623,10 +621,55 @@ export function normalizeEndgamePicks(
   return out;
 }
 
+/** Owned characters by identity, so the Traveler is there once; the highest-level copy wins, as in the matcher. */
+export function ownedByCharacterIdentity(
+  characters: readonly EndgameCharacter[],
+): Map<string, EndgameCharacter> {
+  const owned = new Map<string, EndgameCharacter>();
+  for (const char of characters) {
+    const id = characterIdentity(char.key);
+    const prev = owned.get(id);
+    if (!prev || char.level > prev.level) owned.set(id, char);
+  }
+  return owned;
+}
+
 /**
- * Restores currently picked members (including manual flex swaps and merged-floor
- * picks that were excluded from the solver) onto matched suggestions so reopening
- * a dialog always shows the exact picked team. With `clickedKey`, a pick without
+ * The member a flex slot gets when `key` is put there: one of the guide's options, or any other
+ * owned character (a custom pick). Null for a fixed slot, a character who isn't owned, and a
+ * Traveler with no element picked. The caller checks that they aren't on the team already.
+ */
+export function swapFlexMember(
+  member: ResolvedTeamMember,
+  key: string,
+  owned: ReadonlyMap<string, EndgameCharacter>,
+  readyLevel = TEAM_READY_LEVEL,
+): ResolvedTeamMember | null {
+  if (member.flexLabel === null) return null;
+  const id = characterIdentity(key);
+  const option = member.flexOptions.find((o) => characterIdentity(o.key) === id);
+  const character = option ?? owned.get(id);
+  if (!character || (id === "traveler" && character.element === null)) return null;
+  return {
+    ...member,
+    key: character.key,
+    level: character.level,
+    element: character.element ?? "",
+    needsLeveling: character.level < readyLevel,
+  };
+}
+
+/** True when a flex slot holds a character the guide doesn't list for it ("Your pick"). */
+export function isCustomPick(member: ResolvedTeamMember): boolean {
+  if (member.flexLabel === null) return false;
+  const id = characterIdentity(member.key);
+  return !member.flexOptions.some((o) => characterIdentity(o.key) === id);
+}
+
+/**
+ * Restores currently picked members (including manual flex swaps, characters from
+ * outside the guide, and merged-floor picks that were excluded from the solver) onto
+ * matched suggestions so reopening a dialog always shows the exact picked team. With `clickedKey`, a pick without
  * that character is left alone, so "Team ideas for X" always shows teams with X.
  */
 export function applyEndgamePickedMembers(
@@ -634,9 +677,11 @@ export function applyEndgamePickedMembers(
   currentPicks: Readonly<Record<string, EndgamePickedTeam>>,
   controlledSlotKeys: readonly string[],
   suggestedElements: readonly string[],
+  characters: readonly EndgameCharacter[],
   readyLevel = TEAM_READY_LEVEL,
   clickedKey?: string,
 ): MatchedEndgameTeam[] {
+  const owned = ownedByCharacterIdentity(characters);
   const clickedId = clickedKey === undefined ? null : characterIdentity(clickedKey);
   const suggestedSet = new Set(suggestedElements);
   const updated = suggestions.map((item, index) => {
@@ -662,16 +707,10 @@ export function applyEndgamePickedMembers(
         seen.add(pickId);
         restored.push(member);
       } else {
-        const opt = member.flexOptions.find((o) => characterIdentity(o.key) === pickId);
-        if (!opt) return { item, index };
+        const swapped = swapFlexMember(member, pickKey, owned, readyLevel);
+        if (!swapped) return { item, index };
         seen.add(pickId);
-        restored.push({
-          ...member,
-          key: opt.key,
-          level: opt.level,
-          element: opt.element,
-          needsLeveling: opt.level < readyLevel,
-        });
+        restored.push(swapped);
       }
     }
 

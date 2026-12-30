@@ -95,8 +95,8 @@ export default function DeleteData() {
             title="Delete my upload"
             text={
               publicProfile
-                ? "Removes your Genshin data, timeline and public profile, but keeps your account and your wish history."
-                : "Removes your Genshin data and timeline but keeps your account and your wish history."
+                ? "Removes your upload, everything saved with it and your public profile. Your account and wish history stay."
+                : "Removes your upload and everything saved with it. Your account and wish history stay."
             }
             action={
               <DeleteUpload
@@ -238,10 +238,11 @@ function DeleteUpload({
       <DialogHeader className="space-y-2.5 pr-6 text-left">
         <DialogTitle>Delete your upload?</DialogTitle>
         <DialogDescription className="text-foreground">
-          This permanently removes your Genshin characters, weapons, artifacts, materials, showcases, saved teams, lineups
-          and Traveler element
+          This permanently removes your upload and everything saved with it: characters, weapons, artifacts, materials,
+          showcases, Traveler element, owned dates, notes, tags, favorites, Keep marks, planner goals, farming ticks, saved
+          teams and lineups
           {timeline.length > 0
-            ? `, and your timeline (${timeline.length} upload${timeline.length === 1 ? "" : "s"} since ${dateLabel(new Date(timeline[0].at))})`
+            ? `, plus your timeline (${timeline.length} upload${timeline.length === 1 ? "" : "s"} since ${dateLabel(new Date(timeline[0].at))})`
             : ""}
           .
         </DialogDescription>

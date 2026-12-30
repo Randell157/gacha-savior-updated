@@ -1,10 +1,11 @@
 "use client";
 
-import { useMemo, useRef, useState } from "react";
+import { useMemo, useRef, useState, type RefObject } from "react";
 import Image from "next/image";
 import Link from "next/link";
 import { ArrowLeftRight, ExternalLink } from "lucide-react";
 import { ELEMENT_CLASS } from "@/components/CharacterGameInfo";
+import CharacterGrid from "@/components/CharacterGrid";
 import CharacterPicker from "@/components/CharacterPicker";
 import OfflineNote from "@/components/OfflineNote";
 import { TermGuideRow } from "@/components/TeamTermGuide";
@@ -19,14 +20,17 @@ import {
 } from "@/components/ui/dialog";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { useOfflineLock } from "@/hooks/useOfflineLock";
+import { setRememberedTabState } from "@/hooks/useRememberedState";
 import { useStillOpen } from "@/hooks/useStillOpen";
 import type { EndgameCharacter } from "@/lib/genshin/endgame";
+import { isTravelerKey } from "@/lib/genshin/equipment";
 import { TEAM_CATALOG } from "@/lib/genshin/teamCatalog";
 import {
   applyEndgamePickedMembers,
   characterIdentity,
   computeSuggestionOverlaps,
   findCommunityTerms,
+  isCustomPick,
   isKqmInfographicUrl,
   isKqmSourceUrl,
   isNoGuideYet,
@@ -35,10 +39,11 @@ import {
   makeSquadId,
   matchEndgameTeams,
   MAX_TEAMS,
+  ownedByCharacterIdentity,
+  swapFlexMember,
   TEAM_READY_LEVEL,
   type EndgamePickedTeam,
   type MatchedEndgameTeam,
-  type OwnedFlexOption,
   type ResolvedTeamMember,
   type SavedTeam,
   type SuggestionOverlaps,
@@ -144,6 +149,8 @@ function SuggestionsBody(props: TeamSuggestionsDialogProps) {
     props.mode === "endgame" ? props.clickedKey : null,
   );
   const [hideRepeats, setHideRepeats] = useState(false);
+  // Cards swapped while the repeat filter is on stay until it's switched again, so a swap never makes its own card vanish.
+  const [keptVisible, setKeptVisible] = useState<ReadonlySet<string>>(new Set());
   // Keep manual flex slot swaps per archetype id; never re-sort open cards when swapping.
   const [overrides, setOverrides] = useState<Record<string, Record<number, string>>>({});
   // The slot each card (by archetype id) was last picked for or edited in, for merged floors.
@@ -152,14 +159,12 @@ function SuggestionsBody(props: TeamSuggestionsDialogProps) {
   const [statusMessage, setStatusMessage] = useState("");
   const [showOpenTeamsLink, setShowOpenTeamsLink] = useState(false);
   const [saveError, setSaveError] = useState("");
-  const statusRef = useRef<HTMLDivElement>(null);
+  /** Each card's "Saved to My teams" text, by archetype id */
+  const savedNotes = useRef(new Map<string, HTMLElement>());
   const errorRef = useRef<HTMLParagraphElement>(null);
 
   const ownedKeys = useMemo(() => props.characters.map((c) => c.key), [props.characters]);
-  const charById = useMemo(
-    () => new Map(props.characters.map((c) => [characterIdentity(c.key), c])),
-    [props.characters],
-  );
+  const charById = useMemo(() => ownedByCharacterIdentity(props.characters), [props.characters]);
 
   // Deduplicated characters picked on the other half/battlefields (Traveler counted once).
   const otherPickedKeys = useMemo(() => {
@@ -196,6 +201,7 @@ function SuggestionsBody(props: TeamSuggestionsDialogProps) {
         props.currentPicks,
         controlledSlotKeys,
         props.suggestedElements,
+        props.characters,
         TEAM_READY_LEVEL,
         props.clickedKey,
       );
@@ -228,21 +234,16 @@ function SuggestionsBody(props: TeamSuggestionsDialogProps) {
   const atTeamCap = props.savedTeams.length >= MAX_TEAMS;
   const noGuide = activeKey ? isNoGuideYet(activeKey, props.travelerElement, TEAM_CATALOG.noGuideYet) : false;
 
+  // The notice about picking an element already says why there are no teams.
+  const travelerNeedsElement =
+    activeKey !== null && isTravelerKey(activeKey) && frozenSuggestions.travelerUnpicked && frozenSuggestions.items.length === 0;
+
   const resolveCurrentMembers = (matched: MatchedEndgameTeam): ResolvedTeamMember[] => {
     const cardOverrides = overrides[matched.archetype.id];
     if (!cardOverrides) return matched.members;
     return matched.members.map((member, idx) => {
       const swapKey = cardOverrides[idx];
-      if (!swapKey) return member;
-      const opt = member.flexOptions.find((o) => o.key === swapKey);
-      if (!opt) return member;
-      return {
-        ...member,
-        key: opt.key,
-        level: opt.level,
-        element: opt.element,
-        needsLeveling: opt.needsLeveling,
-      };
+      return (swapKey && swapFlexMember(member, swapKey, charById)) || member;
     });
   };
 
@@ -259,16 +260,22 @@ function SuggestionsBody(props: TeamSuggestionsDialogProps) {
     });
   };
 
-  const handleSwap = (matched: MatchedEndgameTeam, slotIdx: number, opt: OwnedFlexOption, label: string) => {
-    const membersBefore = resolveCurrentMembers(matched).map((m) => m.key);
-    const currentMembers = membersBefore.map((key, i) => (i === slotIdx ? opt.key : key));
+  const handleSwap = (matched: MatchedEndgameTeam, slotIdx: number, nextKey: string) => {
+    const before = resolveCurrentMembers(matched);
+    const next = swapFlexMember(before[slotIdx], nextKey, charById);
+    if (!next) return;
+    const membersBefore = before.map((m) => m.key);
+    const currentMembers = membersBefore.map((key, i) => (i === slotIdx ? next.key : key));
     setOverrides((prev) => ({
       ...prev,
-      [matched.archetype.id]: { ...(prev[matched.archetype.id] ?? {}), [slotIdx]: opt.key },
+      [matched.archetype.id]: { ...(prev[matched.archetype.id] ?? {}), [slotIdx]: next.key },
     }));
+    if (hideRepeats) setKeptVisible((prev) => new Set(prev).add(matched.archetype.id));
     setSaveError("");
     setShowOpenTeamsLink(false);
-    setStatusMessage(`${label} is now ${characterPageName(opt.key)}, level ${opt.level}.`);
+    setStatusMessage(
+      `${next.flexLabel} is now ${characterPageName(next.key)}, level ${next.level}.${isCustomPick(next) ? " Your pick." : ""}`,
+    );
     // Live-sync picked strip if this team is currently picked (owner decision A2).
     if (isEndgame) {
       const pickedFor = props.pickSlotOptions
@@ -302,8 +309,10 @@ function SuggestionsBody(props: TeamSuggestionsDialogProps) {
     if (ok) {
       setStatusMessage(isEndgame ? "Saved to My teams." : `Saved "${matched.archetype.name}".`);
       setShowOpenTeamsLink(isEndgame);
-      // The clicked Save button unmounts into plain "Saved to My teams" text; keep focus inside the dialog.
-      requestAnimationFrame(() => statusRef.current?.focus());
+      // The clicked Save button turns into plain "Saved to My teams" text. Focus goes there, so the player stays on
+      // that card; the status line above is still read out.
+      const cardId = matched.archetype.id;
+      requestAnimationFrame(() => savedNotes.current.get(cardId)?.focus({ preventScroll: true }));
     } else {
       setSaveError("Couldn't save your team. Check your connection and try again.");
       requestAnimationFrame(() => {
@@ -315,6 +324,7 @@ function SuggestionsBody(props: TeamSuggestionsDialogProps) {
 
   const handleToggleRepeats = (next: boolean) => {
     setHideRepeats(next);
+    setKeptVisible(new Set());
     setShowOpenTeamsLink(false);
     if (!next) {
       setStatusMessage("Repeat filter off.");
@@ -362,7 +372,9 @@ function SuggestionsBody(props: TeamSuggestionsDialogProps) {
     return { item, members, memberKeys, overlaps };
   });
   const shouldFilter = isEndgame && hideRepeats && otherPickedKeys.length > 0;
-  const visible = shouldFilter ? decorated.filter((d) => d.overlaps.ids.size === 0) : decorated;
+  const visible = shouldFilter
+    ? decorated.filter((d) => d.overlaps.ids.size === 0 || keptVisible.has(d.item.archetype.id))
+    : decorated;
   const hiddenCount = decorated.length - visible.length;
   const fitsList = isEndgame ? visible.filter((d) => d.item.fitsSuggestedElements) : visible;
   const otherList = isEndgame ? visible.filter((d) => !d.item.fitsSuggestedElements) : [];
@@ -477,12 +489,9 @@ function SuggestionsBody(props: TeamSuggestionsDialogProps) {
 
         {/* Kept mounted so screen readers reliably announce swaps, repeat filter changes, picks, and saves */}
         <div
-          ref={statusRef}
-          tabIndex={-1}
           role="status"
           aria-live="polite"
           className={cn(
-            "outline-none focus-visible:ring-2 focus-visible:ring-ring",
             statusMessage
               ? "mb-3 flex flex-wrap items-center justify-between gap-2 border border-gold bg-accent px-3 py-2 text-xs text-foreground"
               : "sr-only",
@@ -492,6 +501,7 @@ function SuggestionsBody(props: TeamSuggestionsDialogProps) {
           {showOpenTeamsLink && statusMessage && (
             <Link
               href="/genshin/teams"
+              onClick={() => setRememberedTabState({ "teams:view": "teams" })}
               className="inline-flex min-h-8 items-center font-bold text-gold underline underline-offset-2 hover:text-foreground max-sm:min-h-11"
             >
               Open My teams
@@ -527,7 +537,7 @@ function SuggestionsBody(props: TeamSuggestionsDialogProps) {
               When a KeqingMains guide or infographic comes out, team ideas for {activeName} will show up here.
             </p>
           </div>
-        ) : decorated.length === 0 ? (
+        ) : travelerNeedsElement ? null : decorated.length === 0 ? (
           <div className="border border-dashed border-input bg-background px-4 py-8 text-center">
             <h3 className="font-display text-base font-semibold text-foreground">No matching teams yet</h3>
             <p className="mx-auto mt-1.5 max-w-[44ch] text-sm text-ink-2">
@@ -558,6 +568,7 @@ function SuggestionsBody(props: TeamSuggestionsDialogProps) {
                       key={entry.item.archetype.id}
                       entry={entry}
                       isEndgame={isEndgame}
+                      lockedId={!isEndgame && activeKey ? characterIdentity(activeKey) : null}
                       savedTeams={props.savedTeams}
                       atTeamCap={atTeamCap}
                       lock={lock}
@@ -568,6 +579,7 @@ function SuggestionsBody(props: TeamSuggestionsDialogProps) {
                       currentPicks={isEndgame ? props.currentPicks : {}}
                       onSwap={handleSwap}
                       onSave={handleSave}
+                      savedNotes={savedNotes}
                       onPickSlot={handlePickSlot}
                       onEditFirst={!isEndgame ? props.onEditFirst : undefined}
                     />
@@ -598,6 +610,7 @@ function SuggestionsBody(props: TeamSuggestionsDialogProps) {
                       currentPicks={isEndgame ? props.currentPicks : {}}
                       onSwap={handleSwap}
                       onSave={handleSave}
+                      savedNotes={savedNotes}
                       onPickSlot={handlePickSlot}
                     />
                   ))}
@@ -621,6 +634,7 @@ interface DecoratedSuggestion {
 function SuggestionCard({
   entry,
   isEndgame,
+  lockedId = null,
   savedTeams,
   atTeamCap,
   lock,
@@ -631,11 +645,14 @@ function SuggestionCard({
   currentPicks,
   onSwap,
   onSave,
+  savedNotes,
   onPickSlot,
   onEditFirst,
 }: {
   entry: DecoratedSuggestion;
   isEndgame: boolean;
+  /** The "Build around" character, who can't be swapped out */
+  lockedId?: string | null;
   savedTeams: SavedTeam[];
   atTeamCap: boolean;
   lock: ReturnType<typeof useOfflineLock>;
@@ -644,8 +661,9 @@ function SuggestionCard({
   charById: Map<string, EndgameCharacter>;
   pickSlotOptions: EndgamePickSlotOption[];
   currentPicks: Record<string, EndgamePickedTeam>;
-  onSwap: (matched: MatchedEndgameTeam, slotIdx: number, opt: OwnedFlexOption, label: string) => void;
+  onSwap: (matched: MatchedEndgameTeam, slotIdx: number, nextKey: string) => void;
   onSave: (matched: MatchedEndgameTeam, memberKeys: string[]) => void;
+  savedNotes: RefObject<Map<string, HTMLElement>>;
   onPickSlot: (slot: EndgamePickSlotOption, matched: MatchedEndgameTeam, memberKeys: string[]) => void;
   onEditFirst?: (draft: TeamSuggestionDraft) => void;
 }) {
@@ -678,7 +696,15 @@ function SuggestionCard({
     }
     if (isSaved) {
       return (
-        <span className="inline-flex min-h-9 items-center gap-1 text-xs font-bold text-gold max-sm:min-h-11">
+        <span
+          ref={(el) => {
+            const notes = savedNotes.current;
+            if (el) notes.set(archetype.id, el);
+            return () => void notes.delete(archetype.id);
+          }}
+          tabIndex={-1}
+          className="inline-flex min-h-9 items-center gap-1 rounded-sm text-xs font-bold text-gold outline-none focus-visible:ring-2 focus-visible:ring-ring max-sm:min-h-11"
+        >
           <span aria-hidden="true">✓ </span>Saved to My teams
         </span>
       );
@@ -773,22 +799,24 @@ function SuggestionCard({
           const otherIdsOnCard = new Set(
             members.filter((_, i) => i !== slotIdx).map((m) => characterIdentity(m.key)),
           );
-          const validOptions = member.flexOptions.filter(
-            (opt) => !otherIdsOnCard.has(characterIdentity(opt.key)),
-          );
           return (
             <MemberCell
               key={slotIdx}
               member={member}
               repeatCount={overlaps.ids.get(characterIdentity(member.key)) ?? 1}
-              validOptions={validOptions}
+              locked={characterIdentity(member.key) === lockedId}
+              teammateIds={otherIdsOnCard}
               otherPickedIds={overlaps.otherPickedIds}
               charById={charById}
-              onSwap={(opt) => onSwap(item, slotIdx, opt, member.flexLabel ?? "Flex slot")}
+              onSwap={(nextKey) => onSwap(item, slotIdx, nextKey)}
             />
           );
         })}
       </div>
+
+      {members.some(isCustomPick) && (
+        <p className="mt-2.5 text-xs text-ink-2">Not every character here is in the KQM guide for this team.</p>
+      )}
 
       <TermGuideRow terms={cardTerms} />
 
@@ -885,10 +913,14 @@ function SuggestionCard({
   );
 }
 
+const SWAP_TEXT_BUTTON =
+  "inline-flex min-h-8 items-center rounded-sm px-1.5 text-xs font-semibold text-ink-2 underline decoration-line underline-offset-2 hover:bg-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring max-sm:min-h-11 max-sm:min-w-11 max-sm:justify-center";
+
 function MemberCell({
   member,
   repeatCount,
-  validOptions,
+  locked,
+  teammateIds,
   otherPickedIds,
   charById,
   onSwap,
@@ -896,18 +928,34 @@ function MemberCell({
   member: ResolvedTeamMember;
   /** How many picked teams they'd be on, this one included */
   repeatCount: number;
-  validOptions: OwnedFlexOption[];
+  /** Can't be swapped even in a flex slot */
+  locked: boolean;
+  /** Everyone else on the card */
+  teammateIds: Set<string>;
   otherPickedIds: Set<string>;
   charById: Map<string, EndgameCharacter>;
-  onSwap: (option: OwnedFlexOption) => void;
+  onSwap: (characterKey: string) => void;
 }) {
   const [swapOpen, setSwapOpen] = useState(false);
+  /** The search of every owned character, instead of the guide's options */
+  const [searching, setSearching] = useState(false);
+  const otherButtonRef = useRef<HTMLButtonElement>(null);
   const listboxRef = useRef<HTMLDivElement>(null);
   const name = characterPageName(member.key);
   const elClass = ownEntry(ELEMENT_CLASS, member.element) || "";
   const portrait = getCharacterPortrait(member.key);
-  const canSwap = member.flexLabel !== null && validOptions.length > 1;
-  const optWord = validOptions.length === 1 ? "option" : "options";
+  const memberId = characterIdentity(member.key);
+  const canSwap = member.flexLabel !== null && !locked;
+  const custom = isCustomPick(member);
+  const guideOptions = member.flexOptions.filter((opt) => !teammateIds.has(characterIdentity(opt.key)));
+  // The player's own pick is listed too, under the guide's options.
+  const rows = custom ? [...guideOptions, member] : guideOptions;
+  const travelerNoElement = charById.get("traveler")?.element === null;
+
+  const swapTo = (key: string) => {
+    onSwap(key);
+    setSwapOpen(false);
+  };
 
   const inner = (
     <>
@@ -959,13 +1007,24 @@ function MemberCell({
       <span className="mt-0.5 break-words text-xs leading-tight text-ink-2">
         {member.flexLabel ?? "Core"}
       </span>
+      {custom && (
+        <span className="mt-1 max-w-full rounded-[2px] border border-gold px-1 text-[11px] font-bold leading-snug text-gold">
+          Your pick
+        </span>
+      )}
       {canSwap && (
         <span className="mt-1 inline-flex items-center gap-0.5 text-xs font-bold text-gold" aria-hidden="true">
           <ArrowLeftRight className="h-3 w-3" />
-          {validOptions.length}
+          {guideOptions.length > 1 && guideOptions.length}
         </span>
       )}
     </>
+  );
+
+  const closeButton = (
+    <button type="button" onClick={() => setSwapOpen(false)} className={SWAP_TEXT_BUTTON}>
+      Close
+    </button>
   );
 
   if (!canSwap) {
@@ -977,12 +1036,16 @@ function MemberCell({
   }
 
   return (
-    <Popover open={swapOpen} onOpenChange={setSwapOpen}>
+    <Popover
+      open={swapOpen}
+      onOpenChange={(next) => {
+        setSwapOpen(next);
+        if (next) setSearching(false);
+      }}
+    >
       <PopoverTrigger asChild>
         <button
           type="button"
-          aria-haspopup="listbox"
-          aria-expanded={swapOpen}
           className={cn(
             "press flex min-h-[112px] w-full min-w-0 flex-col items-center rounded-sm border bg-card px-1 py-1.5 text-center transition-colors hover:border-gold hover:bg-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
             swapOpen ? "border-gold bg-accent" : "border-line/75",
@@ -990,7 +1053,11 @@ function MemberCell({
         >
           <span className="sr-only">Swap {member.flexLabel}: </span>
           {inner}
-          <span className="sr-only">, {validOptions.length} owned {optWord}</span>
+          {guideOptions.length > 0 && (
+            <span className="sr-only">
+              , {guideOptions.length} owned guide {guideOptions.length === 1 ? "option" : "options"}
+            </span>
+          )}
         </button>
       </PopoverTrigger>
       <PopoverContent
@@ -1004,95 +1071,161 @@ function MemberCell({
             listboxRef.current?.querySelector<HTMLButtonElement>('[role="option"]');
           selected?.focus();
         }}
-        className="w-[min(22rem,calc(100vw-1.5rem))] border-gold bg-card p-2.5 shadow-pop"
+        aria-label={`Swap ${member.flexLabel}`}
+        className="flex max-h-[var(--radix-popover-content-available-height)] w-[min(23rem,calc(100vw-1.5rem))] flex-col overflow-y-auto border-gold bg-card p-2.5 shadow-pop"
       >
-        <div className="mb-2 flex items-center justify-between gap-2">
-          <span className="text-xs font-bold text-gold">
-            Swap {member.flexLabel} ({validOptions.length} owned)
-          </span>
-          <button
-            type="button"
-            onClick={() => setSwapOpen(false)}
-            className="rounded-sm px-1.5 py-0.5 text-xs font-semibold text-ink-2 underline decoration-line underline-offset-2 hover:bg-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring max-sm:min-h-11 max-sm:min-w-11"
-          >
-            Close
-          </button>
-        </div>
-        <div
-          ref={listboxRef}
-          role="listbox"
-          aria-label={`Choose ${member.flexLabel}`}
-          onKeyDown={(e) => {
-            const buttons = [...(listboxRef.current?.querySelectorAll<HTMLButtonElement>('[role="option"]') ?? [])];
-            if (buttons.length === 0) return;
-            const currentIdx = buttons.indexOf(document.activeElement as HTMLButtonElement);
-            let nextIdx = -1;
-            if (e.key === "ArrowDown") nextIdx = currentIdx < 0 ? 0 : (currentIdx + 1) % buttons.length;
-            else if (e.key === "ArrowUp") nextIdx = currentIdx < 0 ? buttons.length - 1 : (currentIdx - 1 + buttons.length) % buttons.length;
-            else if (e.key === "Home") nextIdx = 0;
-            else if (e.key === "End") nextIdx = buttons.length - 1;
-            if (nextIdx >= 0) {
-              e.preventDefault();
-              buttons[nextIdx].focus();
-            }
-          }}
-          className="max-h-60 space-y-1 overflow-y-auto"
-        >
-          {validOptions.map((opt) => {
-            const optId = characterIdentity(opt.key);
-            const selected = optId === characterIdentity(member.key);
-            const optName = characterPageName(opt.key);
-            const optEl = ownEntry(ELEMENT_CLASS, charById.get(optId)?.element ?? opt.element) || "";
-            const optPortrait = getCharacterPortrait(opt.key);
-            const repeats = otherPickedIds.has(optId);
-            return (
+        {searching ? (
+          <>
+            <span className="shrink-0 text-xs font-bold text-gold">Swap {member.flexLabel}</span>
+            <div className="mb-1 flex shrink-0 items-center justify-between gap-2">
               <button
-                key={opt.key}
                 type="button"
-                role="option"
-                aria-selected={selected}
                 onClick={() => {
-                  onSwap(opt);
-                  setSwapOpen(false);
+                  setSearching(false);
+                  requestAnimationFrame(() => otherButtonRef.current?.focus());
                 }}
-                className={cn(
-                  "flex min-h-11 w-full items-center gap-2 rounded-sm border px-2 py-1.5 text-left text-xs transition-colors hover:border-gold hover:bg-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
-                  selected ? "border-gold bg-accent font-bold" : "border-line/60 bg-background",
-                )}
+                className={cn(SWAP_TEXT_BUTTON, "-ml-1.5")}
               >
-                <span
-                  className={cn(
-                    "relative h-[34px] w-[34px] shrink-0 overflow-hidden rounded-br-[6px] border bg-art",
-                    rarityEdge(getCharacterRarity(opt.key)),
-                    optEl && [optEl, "el-glow"],
-                  )}
-                >
-                  <Image
-                    src={optPortrait}
-                    alt=""
-                    fill
-                    sizes="34px"
-                    unoptimized={isSmallIcon(optPortrait)}
-                    className="object-cover"
-                  />
-                  {optEl && <span aria-hidden="true" className="ornament el-pip absolute left-0.5 top-0.5 !h-[6px] !w-[6px] !shadow-none" />}
-                </span>
-                <span className="min-w-0 flex-1">
-                  <span className="block truncate font-bold text-foreground">{optName}</span>
-                  <span className="block tabular-nums text-ink-2">
-                    Lv. {opt.level}
-                    {repeats ? " · Repeats" : opt.needsLeveling ? " · Under 80" : ""}
-                  </span>
-                </span>
-                {selected && (
-                  <span aria-hidden="true" className="font-bold text-gold">
-                    ✓
-                  </span>
-                )}
+                <span aria-hidden="true">←&nbsp;</span>Guide options
               </button>
-            );
-          })}
-        </div>
+              {closeButton}
+            </div>
+            <p className="mb-2 shrink-0 text-xs text-ink-2">
+              All your characters, including ones the KQM guide doesn&apos;t suggest for this team.
+            </p>
+            <CharacterGrid
+              autoFocus
+              value={charById.get(memberId)?.key ?? member.key}
+              characterKeys={[...charById.values()].map((c) => c.key)}
+              onChoose={swapTo}
+              nameOf={characterPageName}
+              detailsOf={(key) => {
+                const owned = charById.get(characterIdentity(key));
+                return owned
+                  ? { level: owned.level, low: owned.level < TEAM_READY_LEVEL, element: owned.element }
+                  : null;
+              }}
+              unavailable={(key) => {
+                const id = characterIdentity(key);
+                if (teammateIds.has(id)) return "On team";
+                return id === "traveler" && travelerNoElement ? "No element" : null;
+              }}
+              searchClassName="max-sm:h-11"
+              gridClassName="max-h-[19rem] min-h-28 shrink"
+              footer={
+                travelerNoElement && (
+                  <p className="mt-2 shrink-0 border-t border-line/45 pt-2 text-xs text-ink-2">
+                    Pick an element on the{" "}
+                    <Link
+                      href="/genshin/characters/Traveler"
+                      className="font-bold text-gold underline underline-offset-2 hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                    >
+                      Traveler page
+                    </Link>{" "}
+                    to choose them here.
+                  </p>
+                )
+              }
+            />
+          </>
+        ) : (
+          <>
+            <div className="mb-2 flex shrink-0 items-center justify-between gap-2">
+              <span className="text-xs font-bold text-gold">
+                Swap {member.flexLabel}
+                {guideOptions.length > 0 && ` (${guideOptions.length} owned)`}
+              </span>
+              {closeButton}
+            </div>
+            <div
+              ref={listboxRef}
+              role="listbox"
+              aria-label={`Swap ${member.flexLabel}`}
+              onKeyDown={(e) => {
+                const buttons = [...(listboxRef.current?.querySelectorAll<HTMLButtonElement>('[role="option"]') ?? [])];
+                if (buttons.length === 0) return;
+                const currentIdx = buttons.indexOf(document.activeElement as HTMLButtonElement);
+                let nextIdx = -1;
+                if (e.key === "ArrowDown") nextIdx = currentIdx < 0 ? 0 : (currentIdx + 1) % buttons.length;
+                else if (e.key === "ArrowUp") nextIdx = currentIdx < 0 ? buttons.length - 1 : (currentIdx - 1 + buttons.length) % buttons.length;
+                else if (e.key === "Home") nextIdx = 0;
+                else if (e.key === "End") nextIdx = buttons.length - 1;
+                if (nextIdx >= 0) {
+                  e.preventDefault();
+                  buttons[nextIdx].focus();
+                }
+              }}
+              className="max-h-60 min-h-12 shrink space-y-1 overflow-y-auto"
+            >
+              {rows.map((opt) => {
+                const optId = characterIdentity(opt.key);
+                const selected = optId === memberId;
+                const optName = characterPageName(opt.key);
+                const optEl = ownEntry(ELEMENT_CLASS, charById.get(optId)?.element ?? opt.element) || "";
+                const optPortrait = getCharacterPortrait(opt.key);
+                const repeats = otherPickedIds.has(optId);
+                return (
+                  <button
+                    key={opt.key}
+                    type="button"
+                    role="option"
+                    aria-selected={selected}
+                    onClick={() => swapTo(opt.key)}
+                    className={cn(
+                      "flex min-h-11 w-full items-center gap-2 rounded-sm border px-2 py-1.5 text-left text-xs transition-colors hover:border-gold hover:bg-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
+                      selected ? "border-gold bg-accent font-bold" : "border-line/60 bg-background",
+                    )}
+                  >
+                    <span
+                      className={cn(
+                        "relative h-[34px] w-[34px] shrink-0 overflow-hidden rounded-br-[6px] border bg-art",
+                        rarityEdge(getCharacterRarity(opt.key)),
+                        optEl && [optEl, "el-glow"],
+                      )}
+                    >
+                      <Image
+                        src={optPortrait}
+                        alt=""
+                        fill
+                        sizes="34px"
+                        unoptimized={isSmallIcon(optPortrait)}
+                        className="object-cover"
+                      />
+                      {optEl && <span aria-hidden="true" className="ornament el-pip absolute left-0.5 top-0.5 !h-[6px] !w-[6px] !shadow-none" />}
+                    </span>
+                    <span className="min-w-0 flex-1">
+                      <span className="block truncate font-bold text-foreground">{optName}</span>
+                      <span className="block tabular-nums text-ink-2">
+                        Lv. {opt.level}
+                        {selected && custom && " · Your pick"}
+                        {repeats && (
+                          <>
+                            {" · "}
+                            <span className="font-bold text-danger-text">Repeats</span>
+                          </>
+                        )}
+                        {opt.needsLeveling && " · Under 80"}
+                      </span>
+                    </span>
+                    {selected && (
+                      <span aria-hidden="true" className="font-bold text-gold">
+                        ✓
+                      </span>
+                    )}
+                  </button>
+                );
+              })}
+            </div>
+            <button
+              ref={otherButtonRef}
+              type="button"
+              onClick={() => setSearching(true)}
+              className="mt-2 min-h-11 w-full shrink-0 rounded-sm border border-dashed border-input px-2 text-xs font-bold text-gold hover:bg-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring"
+            >
+              Choose another character…
+            </button>
+          </>
+        )}
       </PopoverContent>
     </Popover>
   );

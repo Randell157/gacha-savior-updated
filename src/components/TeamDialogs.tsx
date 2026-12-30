@@ -42,7 +42,7 @@ const CLEAR_VALUE = "__clear__";
 
 const LINEUP_SLOT_LABELS: Record<LineupMode, readonly string[]> = {
   abyss: ["First half", "Second half"],
-  stygian: ["Boss 1", "Boss 2", "Boss 3"],
+  stygian: ["Battlefield 1", "Battlefield 2", "Battlefield 3"],
 };
 
 // These dialogs can always be closed, even mid-save: with no connection Firestore holds the write
@@ -475,7 +475,7 @@ function LineupEditorForm({
         />
         {droppedThirdTeam && (
           <p className="mt-2 text-xs font-semibold text-gold">
-            Switching to Spiral Abyss drops Boss 3 (&ldquo;{droppedThirdTeam.name}&rdquo;).
+            Switching to Spiral Abyss drops Battlefield 3 (&ldquo;{droppedThirdTeam.name}&rdquo;).
           </p>
         )}
       </div>

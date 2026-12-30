@@ -47,8 +47,8 @@ export default function PrivacyPage() {
         </ul>
         <p className="mb-2.5">
           Your email, game UID, full inventory, wish history, notes, tags, planner, teams and lineups stay private. If you
-          turn off your public profile or delete your upload, the public copy is removed right away. Link previews can take up
-          to a minute to clear.
+          turn off your public profile or delete your upload, the public copy is removed right away. Gacha
+          Savior&apos;s own link preview clears within a minute. Apps such as Discord or X can keep their cached copy longer.
         </p>
 
         <h2 className="section-title mb-2.5 mt-7">What stays in your browser</h2>
@@ -96,8 +96,8 @@ export default function PrivacyPage() {
         </p>
         <ul className="mb-2.5 list-disc space-y-1 pl-5">
           <li>
-            delete your Genshin upload, which also removes your timeline, notes, tags, favorites, Keep marks, planner goals,
-            teams, lineups and public profile
+            delete your Genshin upload, which also removes your timeline, showcases, Traveler element, owned dates, notes,
+            tags, favorites, Keep marks, planner goals, farming ticks, teams, lineups and public profile
           </li>
           <li>delete your wish history (when you have saved wishes), which also removes your Pull savings numbers</li>
           <li>delete your whole account, after entering your password</li>

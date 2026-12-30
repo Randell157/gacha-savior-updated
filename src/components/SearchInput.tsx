@@ -9,13 +9,17 @@ export default function SearchInput({
   onChange,
   label,
   onKeyDown,
+  autoFocus,
   className,
+  inputClassName,
 }: {
   value: string;
   onChange: (value: string) => void;
   label: string;
   onKeyDown?: KeyboardEventHandler<HTMLInputElement>;
+  autoFocus?: boolean;
   className?: string;
+  inputClassName?: string;
 }) {
   return (
     <div className={cn("relative w-full sm:w-56", className)}>
@@ -26,7 +30,8 @@ export default function SearchInput({
         placeholder={label}
         aria-label={label}
         onKeyDown={onKeyDown}
-        className="pl-9"
+        autoFocus={autoFocus}
+        className={cn("pl-9", inputClassName)}
       />
     </div>
   );

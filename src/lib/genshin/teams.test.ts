@@ -14,6 +14,7 @@ import {
   cleanName,
   countCharacterRepeats,
   findRepeatedCharacters,
+  isCustomPick,
   isKqmInfographicUrl,
   isKqmSourceUrl,
   isNoGuideYet,
@@ -27,10 +28,12 @@ import {
   normalizeTeams,
   otherPickedCharacters,
   otherPickedTeamsBySlot,
+  ownedByCharacterIdentity,
   pickedLineupStatus,
   removeTeamFromLineups,
   sameAbyssHalves,
   stygianPickKey,
+  swapFlexMember,
   teamCharacterSignature,
   teamOverlaps,
   findCommunityTerms,
@@ -678,6 +681,7 @@ test("review fixes: applyEndgamePickedMembers, computeSuggestionOverlaps, and Tr
     picks,
     ["abyss-11-first", "abyss-11-second"],
     ["Electro", "Geo"],
+    roster,
   );
   assert.deepEqual(
     restored[0].members.map((m) => m.key),
@@ -700,7 +704,7 @@ test("review fixes: applyEndgamePickedMembers, computeSuggestionOverlaps, and Tr
     characters: roster,
     catalog: mavuikaCatalog,
   }).suggestions;
-  const restoredSwap = applyEndgamePickedMembers(cleanMatch, swappedPicks, ["stygian-1"], ["Pyro"]);
+  const restoredSwap = applyEndgamePickedMembers(cleanMatch, swappedPicks, ["stygian-1"], ["Pyro"], roster);
   assert.deepEqual(
     restoredSwap[0].members.map((m) => m.key),
     ["Mavuika", "Escoffier", "Iansan", "Bennett"],
@@ -708,9 +712,9 @@ test("review fixes: applyEndgamePickedMembers, computeSuggestionOverlaps, and Tr
 
   // "Team ideas for X" never restores a pick that swapped X out
   const pickedMembers = swappedPicks["stygian-1"].members;
-  const clickedOut = applyEndgamePickedMembers(cleanMatch, swappedPicks, ["stygian-1"], ["Pyro"], 80, "Xilonen");
+  const clickedOut = applyEndgamePickedMembers(cleanMatch, swappedPicks, ["stygian-1"], ["Pyro"], roster, 80, "Xilonen");
   assert.deepEqual(clickedOut, cleanMatch);
-  const clickedIn = applyEndgamePickedMembers(cleanMatch, swappedPicks, ["stygian-1"], ["Pyro"], 80, "Escoffier");
+  const clickedIn = applyEndgamePickedMembers(cleanMatch, swappedPicks, ["stygian-1"], ["Pyro"], roster, 80, "Escoffier");
   assert.deepEqual(clickedIn[0].members.map((m) => m.key), pickedMembers);
 
   // With the same team type in both halves, it restores the one that has the clicked character
@@ -718,7 +722,7 @@ test("review fixes: applyEndgamePickedMembers, computeSuggestionOverlaps, and Tr
     "abyss-11-first": { archetypeId: "mavuika-melt", name: "Mavuika Melt", members: ["Mavuika", "Citlali", "Xilonen", "Bennett"] },
     "abyss-11-second": swappedPicks["stygian-1"],
   };
-  const fromSecond = applyEndgamePickedMembers(cleanMatch, bothHalves, ["abyss-11-first", "abyss-11-second"], ["Pyro"], 80, "Escoffier");
+  const fromSecond = applyEndgamePickedMembers(cleanMatch, bothHalves, ["abyss-11-first", "abyss-11-second"], ["Pyro"], roster, 80, "Escoffier");
   assert.deepEqual(fromSecond[0].members.map((m) => m.key), pickedMembers);
 
   // A card is the pick only with the same characters, in any order
@@ -757,7 +761,7 @@ test("review fixes: applyEndgamePickedMembers, computeSuggestionOverlaps, and Tr
     catalog: twoTeamCatalog,
   }).suggestions;
   assert.equal(mixedMatch[0].archetype.id, "mavuika-melt");
-  const resorted = applyEndgamePickedMembers(mixedMatch, swappedPicks, ["stygian-1"], ["Pyro"]);
+  const resorted = applyEndgamePickedMembers(mixedMatch, swappedPicks, ["stygian-1"], ["Pyro"], mixedRoster);
   assert.deepEqual(
     resorted.map((t) => ({ id: t.archetype.id, needsLeveling: t.needsLeveling })),
     [
@@ -883,6 +887,99 @@ test("review fixes: applyEndgamePickedMembers, computeSuggestionOverlaps, and Tr
     Object.keys(normalizeEndgamePicks(rawTravelerPicks, ["s1", "s2"], allOwned, { travelerElement: "Dendro", catalog: travelerCatalog })),
     ["s1", "s2"],
   );
+});
+
+test("custom picks: any owned character in a flex slot, with Core slots, duplicates, and the Traveler checked", () => {
+  const catalog: TeamArchetype[] = [
+    {
+      id: "melt",
+      name: "Mavuika Melt",
+      elements: ["Pyro", "Cryo"],
+      reactions: ["Melt"],
+      slots: [
+        { character: "Mavuika" },
+        { label: "Cryo", options: ["Citlali"] },
+        { label: "Flex", options: ["Xilonen", "Traveler:Pyro"] },
+        { character: "Bennett" },
+      ],
+      source: "https://keqingmains.com/q/mavuika-quickguide/",
+    },
+  ];
+  const roster: EndgameCharacter[] = [
+    { key: "Mavuika", level: 90, element: "Pyro" },
+    { key: "Citlali", level: 90, element: "Cryo" },
+    { key: "Xilonen", level: 90, element: "Geo" },
+    { key: "Bennett", level: 90, element: "Pyro" },
+    { key: "Furina", level: 90, element: "Hydro" },
+    { key: "Qiqi", level: 70, element: "Cryo" },
+    { key: "Traveler", level: 90, element: "Anemo" },
+  ];
+  const { suggestions } = matchEndgameTeams({ clickedKey: "Mavuika", suggestedElements: ["Cryo"], characters: roster, catalog });
+  const restore = (members: string[], characters = roster, elements = ["Cryo"]) =>
+    applyEndgamePickedMembers(
+      suggestions,
+      { s1: { archetypeId: "melt", name: "Mavuika Melt", members } },
+      ["s1"],
+      elements,
+      characters,
+    )[0];
+  const keysOf = (team: { members: { key: string }[] }) => team.members.map((m) => m.key);
+  const guideTeam = ["Mavuika", "Citlali", "Xilonen", "Bennett"];
+  assert.deepEqual(keysOf(suggestions[0]), guideTeam);
+  assert.equal(suggestions[0].members.some(isCustomPick), false);
+
+  // Outside characters come back with their own level and element, and the card is worked out again
+  const custom = restore(["Mavuika", "Furina", "Qiqi", "Bennett"]);
+  assert.deepEqual(keysOf(custom), ["Mavuika", "Furina", "Qiqi", "Bennett"]);
+  assert.deepEqual(custom.members.map(isCustomPick), [false, true, true, false]);
+  assert.deepEqual(
+    custom.members.map((m) => [m.level, m.element, m.needsLeveling]),
+    [[90, "Pyro", false], [90, "Hydro", false], [70, "Cryo", true], [90, "Pyro", false]],
+  );
+  assert.equal(custom.members[1].flexLabel, "Cryo");
+  assert.equal(custom.needsLeveling, true);
+  assert.equal(custom.elementMatchCount, 1);
+  const noCryo = restore(["Mavuika", "Furina", "Xilonen", "Bennett"]);
+  assert.equal(noCryo.elementMatchCount, 0);
+  assert.equal(noCryo.fitsSuggestedElements, false);
+  assert.equal(restore(["Mavuika", "Furina", "Xilonen", "Bennett"], roster, ["Hydro", "Pyro"]).elementMatchCount, 2);
+
+  // A duplicate, someone not owned, or a changed Core slot leaves the guide's team
+  assert.deepEqual(keysOf(restore(["Mavuika", "Furina", "Furina", "Bennett"])), guideTeam);
+  assert.deepEqual(keysOf(restore(["Mavuika", "Bennett", "Xilonen", "Bennett"])), guideTeam);
+  assert.deepEqual(keysOf(restore(["Mavuika", "Ganyu", "Xilonen", "Bennett"])), guideTeam);
+  assert.deepEqual(keysOf(restore(["Furina", "Citlali", "Xilonen", "Bennett"])), guideTeam);
+  const owned = ownedByCharacterIdentity(roster);
+  assert.equal(swapFlexMember(suggestions[0].members[0], "Furina", owned), null);
+
+  // The Traveler needs an element, but in a flex slot not the guide's
+  const withTraveler = ["Mavuika", "Citlali", "Traveler", "Bennett"];
+  const anemo = restore(withTraveler);
+  assert.deepEqual(keysOf(anemo), withTraveler);
+  assert.equal(anemo.members[2].element, "Anemo");
+  assert.equal(isCustomPick(anemo.members[2]), true);
+  const unpicked = roster.map((c) => (c.key === "Traveler" ? { ...c, element: null } : c));
+  assert.deepEqual(keysOf(restore(withTraveler, unpicked)), guideTeam);
+
+  const savedPicks = { s1: { archetypeId: "melt", name: "Mavuika Melt", members: withTraveler } };
+  const ownedKeys = roster.map((c) => c.key);
+  const slotsKept = (travelerElement: string | null, picks: unknown = savedPicks) =>
+    Object.keys(normalizeEndgamePicks(picks, ["s1"], ownedKeys, { travelerElement, catalog }));
+  assert.deepEqual(slotsKept("Anemo"), ["s1"]);
+  assert.deepEqual(slotsKept("Pyro"), ["s1"]);
+  assert.deepEqual(slotsKept(null), []);
+  // Never in a fixed slot that isn't theirs
+  assert.deepEqual(
+    slotsKept("Anemo", { s1: { ...savedPicks.s1, members: ["Traveler", "Citlali", "Xilonen", "Bennett"] } }),
+    [],
+  );
+
+  // Two spellings of the Traveler are one character, at the higher level
+  const twoTravelers = ownedByCharacterIdentity([
+    { key: "TravelerAnemo", level: 80, element: "Pyro" },
+    { key: "TravelerPyro", level: 90, element: "Pyro" },
+  ]);
+  assert.deepEqual([...twoTravelers.values()].map((c) => c.key), ["TravelerPyro"]);
 });
 
 const pickOf = (name: string, members: string[]): EndgamePickedTeam => ({ archetypeId: name.toLowerCase(), name, members });
