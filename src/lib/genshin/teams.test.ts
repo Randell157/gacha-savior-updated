@@ -14,6 +14,7 @@ import {
   cleanName,
   countCharacterRepeats,
   findRepeatedCharacters,
+  findTeamCopy,
   isCustomPick,
   isKqmInfographicUrl,
   isKqmSourceUrl,
@@ -980,6 +981,23 @@ test("custom picks: any owned character in a flex slot, with Core slots, duplica
     { key: "TravelerPyro", level: 90, element: "Pyro" },
   ]);
   assert.deepEqual([...twoTravelers.values()].map((c) => c.key), ["TravelerPyro"]);
+});
+
+test("findTeamCopy finds a team with the same characters, but lets a team be renamed", () => {
+  const a: SavedTeam = { id: "a", name: "Vaporize", slots: ["Arlecchino", "Yelan", "Bennett", "TravelerAnemo"] };
+  const b: SavedTeam = { id: "b", name: "Pair", slots: ["Skirk", "Furina", null, null] };
+  const copyOfA: SavedTeam = { id: "c", name: "Copy", slots: [...a.slots] };
+
+  // New teams: any order, any Traveler spelling
+  assert.equal(findTeamCopy(["Traveler", "Bennett", "Yelan", "Arlecchino"], [a, b])?.id, "a");
+  assert.equal(findTeamCopy([null, "Furina", null, "Skirk"], [a, b])?.id, "b");
+  assert.equal(findTeamCopy(["Arlecchino", "Yelan", "Bennett", null], [a, b]), null);
+  assert.equal(findTeamCopy([null, null, null, null], [a, { ...b, slots: [null, null, null, null] }]), null);
+
+  // Edited teams: into another one's characters is a copy; keeping their own never is
+  assert.equal(findTeamCopy(a.slots, [a, b], b)?.id, "a");
+  assert.equal(findTeamCopy(a.slots, [a, b], a), null);
+  assert.equal(findTeamCopy(a.slots, [a, copyOfA], copyOfA), null);
 });
 
 const pickOf = (name: string, members: string[]): EndgamePickedTeam => ({ archetypeId: name.toLowerCase(), name, members });

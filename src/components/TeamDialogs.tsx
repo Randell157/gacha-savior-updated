@@ -27,6 +27,7 @@ import {
   cleanName,
   LINEUP_NAME_MAX,
   LINEUP_TEAM_COUNT,
+  findTeamCopy,
   makeSquadId,
   TEAM_NAME_MAX,
   TEAM_SIZE,
@@ -56,7 +57,9 @@ export function TeamEditorDialog({
   prefill = null,
   characterKeys,
   travelerElement,
+  savedTeams,
   onSave,
+  onBack,
   onFailedAfterClose,
   onCloseFocus,
 }: {
@@ -68,7 +71,11 @@ export function TeamEditorDialog({
   prefill?: { name: string; slots: (string | null)[] } | null;
   characterKeys: string[];
   travelerElement: string | null;
+  /** To stop a copy of one of them from being saved */
+  savedTeams: SavedTeam[];
   onSave: (team: SavedTeam) => Promise<boolean>;
+  /** Opened over the team ideas: goes back to them, in place of Cancel and after a save */
+  onBack?: () => void;
   onFailedAfterClose: () => void;
   onCloseFocus: () => void;
 }) {
@@ -88,8 +95,10 @@ export function TeamEditorDialog({
             prefill={prefill}
             characterKeys={characterKeys}
             travelerElement={travelerElement}
+            savedTeams={savedTeams}
             onClose={() => onOpenChange(false)}
             onSave={onSave}
+            onBack={onBack}
             onFailedAfterClose={onFailedAfterClose}
           />
         )}
@@ -103,16 +112,21 @@ function TeamEditorForm({
   prefill,
   characterKeys,
   travelerElement,
+  savedTeams,
   onClose,
   onSave,
+  onBack,
   onFailedAfterClose,
 }: {
   initial: SavedTeam | null;
   prefill: { name: string; slots: (string | null)[] } | null;
   characterKeys: string[];
   travelerElement: string | null;
+  /** To stop a copy of one of them from being saved */
+  savedTeams: SavedTeam[];
   onClose: () => void;
   onSave: (team: SavedTeam) => Promise<boolean>;
+  onBack?: () => void;
   onFailedAfterClose: () => void;
 }) {
   const lock = useOfflineLock();
@@ -144,6 +158,11 @@ function TeamEditorForm({
       setError("Choose at least one character.");
       return;
     }
+    const copy = findTeamCopy(slots, savedTeams, initial);
+    if (copy) {
+      setError(`You already saved this team as "${copy.name}". Change a character to save a new one.`);
+      return;
+    }
     setSaving(true);
     setError("");
     const ok = await onSave({
@@ -157,7 +176,7 @@ function TeamEditorForm({
     }
     setSaving(false);
     if (ok) {
-      onClose();
+      (onBack ?? onClose)();
     } else {
       setError("Couldn't save your team. Check your connection and try again.");
     }
@@ -298,8 +317,8 @@ function TeamEditorForm({
       <OfflineNote lock={lock}>{saving ? NOT_CONFIRMED : undefined}</OfflineNote>
 
       <DialogFooter className="gap-2 sm:gap-0">
-        <Button type="button" variant="outline" onClick={onClose}>
-          Cancel
+        <Button type="button" variant="outline" onClick={onBack ?? onClose}>
+          {onBack ? "Back to team ideas" : "Cancel"}
         </Button>
         <Button type="submit" disabled={saving && !lock.offline} {...lock.control}>
           {saving && !lock.offline ? "Saving…" : "Save team"}

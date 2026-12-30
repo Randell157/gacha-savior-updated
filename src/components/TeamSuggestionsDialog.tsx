@@ -68,6 +68,11 @@ export interface TeamSuggestionDraft {
   slots: string[];
 }
 
+/** How a save from the team editor opened over this dialog ended */
+export type EditorResult = { ok: true; name: string } | { ok: false };
+
+const SAVE_FAILED = "Couldn't save your team. Check your connection and try again.";
+
 interface CommonProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
@@ -102,7 +107,11 @@ interface EndgameProps extends CommonProps {
 
 interface TeamsProps extends CommonProps {
   mode: "teams";
-  onEditFirst: (draft: TeamSuggestionDraft) => void;
+  /** The team editor is open over this dialog, which stays mounted so going back finds everything as it was */
+  covered: boolean;
+  /** That editor's last save, for the status line; a new object for each one */
+  editorResult: EditorResult | null;
+  onEditFirst: (draft: TeamSuggestionDraft, button: HTMLElement) => void;
 }
 
 export type TeamSuggestionsDialogProps = EndgameProps | TeamsProps;
@@ -126,6 +135,7 @@ export default function TeamSuggestionsDialog(props: TeamSuggestionsDialogProps)
           "flex max-h-[88dvh] flex-col gap-0 overflow-hidden p-0 sm:max-w-[680px]",
           // Full-width bottom sheet on phones (pick 5A, critique #13: no fake handle, bottom slide, safe-area padding)
           "max-sm:inset-x-0 max-sm:bottom-0 max-sm:left-0 max-sm:top-auto max-sm:w-full max-sm:max-w-none max-sm:translate-x-0 max-sm:translate-y-0 max-sm:rounded-none max-sm:border-x-0 max-sm:border-b-0 max-sm:pb-[env(safe-area-inset-bottom)]",
+          props.mode === "teams" && props.covered && "invisible",
           "max-sm:data-[state=closed]:slide-out-to-bottom-4 max-sm:data-[state=closed]:slide-out-to-left-0 max-sm:data-[state=closed]:slide-out-to-top-0 max-sm:data-[state=open]:slide-in-from-bottom-4 max-sm:data-[state=open]:slide-in-from-left-0 max-sm:data-[state=open]:slide-in-from-top-0",
         )}
         onCloseAutoFocus={(e) => {
@@ -159,6 +169,15 @@ function SuggestionsBody(props: TeamSuggestionsDialogProps) {
   const [statusMessage, setStatusMessage] = useState("");
   const [showOpenTeamsLink, setShowOpenTeamsLink] = useState(false);
   const [saveError, setSaveError] = useState("");
+  const editorResult = props.mode === "teams" ? props.editorResult : null;
+  const [shownResult, setShownResult] = useState(editorResult);
+  if (editorResult !== shownResult) {
+    setShownResult(editorResult);
+    if (editorResult) {
+      setStatusMessage(editorResult.ok ? `Saved "${editorResult.name}".` : "");
+      setSaveError(editorResult.ok ? "" : SAVE_FAILED);
+    }
+  }
   /** Each card's "Saved to My teams" text, by archetype id */
   const savedNotes = useRef(new Map<string, HTMLElement>());
   const errorRef = useRef<HTMLParagraphElement>(null);
@@ -314,7 +333,7 @@ function SuggestionsBody(props: TeamSuggestionsDialogProps) {
       const cardId = matched.archetype.id;
       requestAnimationFrame(() => savedNotes.current.get(cardId)?.focus({ preventScroll: true }));
     } else {
-      setSaveError("Couldn't save your team. Check your connection and try again.");
+      setSaveError(SAVE_FAILED);
       requestAnimationFrame(() => {
         errorRef.current?.scrollIntoView({ block: "nearest" });
         errorRef.current?.focus();
@@ -665,7 +684,7 @@ function SuggestionCard({
   onSave: (matched: MatchedEndgameTeam, memberKeys: string[]) => void;
   savedNotes: RefObject<Map<string, HTMLElement>>;
   onPickSlot: (slot: EndgamePickSlotOption, matched: MatchedEndgameTeam, memberKeys: string[]) => void;
-  onEditFirst?: (draft: TeamSuggestionDraft) => void;
+  onEditFirst?: (draft: TeamSuggestionDraft, button: HTMLElement) => void;
 }) {
   const { item, members, memberKeys, overlaps } = entry;
   const archetype = item.archetype;
@@ -894,7 +913,8 @@ function SuggestionCard({
                 type="button"
                 size="sm"
                 variant="outline"
-                onClick={() => onEditFirst?.({ name: archetype.name, slots: memberKeys })}
+                disabled={saveBusy}
+                onClick={(e) => onEditFirst?.({ name: archetype.name, slots: memberKeys }, e.currentTarget)}
                 className="max-sm:min-h-11"
               >
                 Edit first

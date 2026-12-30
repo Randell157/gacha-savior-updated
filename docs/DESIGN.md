@@ -152,7 +152,22 @@ Finished phases (Phase 0 through Phase 14 and version 1.9.0, including patch ver
   - [x] Phone: the text is easy to read and the buttons are easy to press.
   - [x] Team ideas: saving on a lower card keeps you on that card.
 
-**Done when:** Every box in Steps 1–5 is ticked with proof, the owner has playtested and approved the commit, and version 1.9.1 is ready for release steps (bump, release notes, push, deploy—each approved separately).
+### Step 6: Back to team ideas from "Edit first" (the owner's idea, 2026-12-29)
+
+**Goal:** leaving "Edit first" returns to the same team ideas, with the "Build around" character, swaps and place in the list kept, instead of closing everything.
+
+- [x] The owner picked **A** (a "Back to team ideas" button in place of Cancel) and **A** (back to team ideas after saving) from `.mockups/edit-first-back.html`, and asked to build it (2026-12-29).
+- [x] Built, `teams.spec.ts` and `ARCHITECTURE.md` updated, and checked on the emulators *(2026-12-29: at 1280, 768 and 375 px, going back and saving keep the character, swap and place in the list, to the pixel; focus returns to Edit first; ✕ and Escape close everything; New team keeps Cancel; no axe violations or console errors)*.
+- [x] Reviewed by Gemini Neon (Medium), and full checks passed *(2026-12-29: 5 findings; 4 fixed (late save failures and stale results after going back, the screen reader message, focus in Safari), and for the fifth only the unnoticed failure was real, fixed by locking Edit first during a save; 10 of 10 emulator checks pass; Safari itself not tested)*.
+- [x] Playtested by the owner (OK to commit given 2026-12-29) on http://localhost:3000:
+  - [x] My teams, Suggest a team, Arlecchino, swap someone, scroll down, **Edit first**, then **Back to team ideas**: Arlecchino, the swap and your place are kept.
+  - [x] **Edit first**, then **Save team**: back on the ideas with "Saved" at the top of the list.
+  - [x] **Edit first**, then ✕: everything closes.
+  - [x] **New team** still has Cancel.
+- [x] Exact copies can't be saved (the owner's choice, 2026-12-29): the team editor stops a team with the same characters as a saved one, whatever the name or order, and names it. Renaming still works, and copies saved before are left alone. *(`findTeamCopy` with a unit test; checked on the emulators at 1280 and 375 px: copy, variation, other slot, rename, edit into a copy)*
+- [x] Playtested by the owner (OK to commit given 2026-12-29): Edit first on a saved team, then Save team, shows the message; changing a character lets it save.
+
+**Done when:** Every box in Steps 1–6 is ticked with proof, the owner has playtested and approved the commit, and version 1.9.1 is ready for release steps (bump, release notes, push, deploy—each approved separately).
 
 ---
 

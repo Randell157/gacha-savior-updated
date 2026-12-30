@@ -246,15 +246,23 @@ test.describe("signed in", () => {
     const editorDialog = page.getByRole("dialog", { name: "New team" });
     await expect(editorDialog.getByRole("heading", { name: "New team" })).toBeVisible();
     await expect(editorDialog.getByLabel("Team name")).toHaveValue("Neuvillette Hypercarry");
-    await editorDialog.getByRole("button", { name: "Cancel" }).click();
+
+    // Back to team ideas keeps the character
+    await editorDialog.getByRole("button", { name: "Back to team ideas" }).click();
+    await expect(editorDialog).toHaveCount(0);
+    await expect(suggestDialog.getByText("Neuvillette Hypercarry")).toBeVisible();
 
     // 1-click Save team persists and switches card to Saved to My teams
-    await main.getByRole("button", { name: "Suggest a team" }).first().click();
-    await suggestDialog.getByRole("button", { name: "Choose character" }).click();
-    await search.fill("Neuvillette");
-    await search.press("Enter");
     await suggestDialog.getByRole("button", { name: "Save team" }).first().click();
     await expect(suggestDialog.getByText("Saved to My teams").first()).toBeVisible();
+
+    // The editor won't save an exact copy, and stays open to change it
+    await suggestDialog.getByRole("button", { name: "Edit first" }).first().click();
+    await editorDialog.getByRole("button", { name: "Save team" }).click();
+    await expect(editorDialog.getByRole("alert")).toHaveText(
+      'You already saved this team as "Neuvillette Hypercarry". Change a character to save a new one.',
+    );
+    await editorDialog.getByRole("button", { name: "Back to team ideas" }).click();
 
     // A flex slot takes any owned character, tagged "Your pick"; Escape in the search closes only the popover
     const card = suggestDialog.locator("article").first();

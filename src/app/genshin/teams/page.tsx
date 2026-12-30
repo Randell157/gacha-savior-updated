@@ -16,7 +16,7 @@ import {
   TeamEditorDialog,
   type DeleteTargetSnapshot,
 } from "@/components/TeamDialogs";
-import TeamSuggestionsDialog, { type TeamSuggestionDraft } from "@/components/TeamSuggestionsDialog";
+import TeamSuggestionsDialog, { type EditorResult, type TeamSuggestionDraft } from "@/components/TeamSuggestionsDialog";
 import { Button } from "@/components/ui/button";
 import { useGenshinData } from "@/hooks/useGenshinData";
 import { useOfflineLock } from "@/hooks/useOfflineLock";
@@ -78,7 +78,19 @@ function TeamsContent({ signedIn }: { signedIn: boolean }) {
   const [statusMessage, setStatusMessage] = useState("");
   const statusRef = useRef<HTMLDivElement>(null);
   const returnFocusRef = useRef<HTMLElement | null>(null);
-  const switchingToEditorRef = useRef(false);
+  // "Edit first" opens the team editor over the team ideas, which stay open (but hidden) to go back to.
+  // Holds that visit's number, so a save that finishes late can't report to team ideas opened since.
+  const [ideaVisit, setIdeaVisit] = useState<number | null>(null);
+  const [editorResult, setEditorResult] = useState<EditorResult | null>(null);
+  const currentVisit = useRef(0);
+  const editFirstRef = useRef<HTMLElement | null>(null);
+  /** Kept until the editor is gone: screen readers skip what changes under an open dialog */
+  const heldResult = useRef<EditorResult | null>(null);
+
+  const reportToIdeas = (result: EditorResult) => {
+    if (editFirstRef.current) heldResult.current = result;
+    else setEditorResult(result);
+  };
 
   const ownedKeys = useMemo(() => (data ? data.characters.map((c) => c.key) : []), [data]);
   const endgameCharacters = useMemo<EndgameCharacter[]>(
@@ -117,6 +129,7 @@ function TeamsContent({ signedIn }: { signedIn: boolean }) {
   const openNewTeam = () => {
     if (lock.offline || atTeamCap) return;
     rememberTrigger();
+    setIdeaVisit(null);
     setEditingTeam(null);
     setTeamPrefill(null);
     setTeamDialogOpen(true);
@@ -124,12 +137,16 @@ function TeamsContent({ signedIn }: { signedIn: boolean }) {
 
   const openSuggestTeam = () => {
     rememberTrigger();
+    currentVisit.current += 1;
+    setIdeaVisit(null);
+    setEditorResult(null);
     setSuggestDialogOpen(true);
   };
 
   const openEditTeam = (team: SavedTeam) => {
     if (lock.offline) return;
     rememberTrigger();
+    setIdeaVisit(null);
     setEditingTeam(team);
     setTeamPrefill(null);
     setTeamDialogOpen(true);
@@ -466,43 +483,73 @@ function TeamsContent({ signedIn }: { signedIn: boolean }) {
 
           <TeamSuggestionsDialog
             open={suggestDialogOpen}
-            onOpenChange={setSuggestDialogOpen}
+            onOpenChange={(next) => {
+              if (!next) currentVisit.current += 1;
+              setSuggestDialogOpen(next);
+            }}
             mode="teams"
             characters={endgameCharacters}
             travelerElement={travelerElement}
             savedTeams={teams}
             onSaveTeam={handleSaveTeam}
             onFailedAfterClose={() => reportFailure("team")}
-            onEditFirst={(draft) => {
+            covered={ideaVisit !== null}
+            editorResult={editorResult}
+            onEditFirst={(draft, button) => {
               if (lock.offline || atTeamCap) return;
-              switchingToEditorRef.current = true;
-              setSuggestDialogOpen(false);
+              editFirstRef.current = button;
+              heldResult.current = null;
+              setIdeaVisit(currentVisit.current);
               setEditingTeam(null);
               setTeamPrefill(draft);
               setTeamDialogOpen(true);
             }}
-            onCloseFocus={() => {
-              if (switchingToEditorRef.current) {
-                switchingToEditorRef.current = false;
-                return;
-              }
-              restoreTriggerFocus();
-            }}
+            onCloseFocus={restoreTriggerFocus}
           />
 
           <TeamEditorDialog
             open={teamDialogOpen}
             onOpenChange={(next) => {
               setTeamDialogOpen(next);
-              if (!next) setTeamPrefill(null);
+              if (!next) {
+                setTeamPrefill(null);
+                // ✕ and Escape close the team ideas underneath too.
+                currentVisit.current += 1;
+                setSuggestDialogOpen(false);
+              }
             }}
+            onBack={
+              ideaVisit !== null
+                ? () => {
+                    setIdeaVisit(null);
+                    setTeamDialogOpen(false);
+                    setTeamPrefill(null);
+                  }
+                : undefined
+            }
             initial={editingTeam}
             prefill={teamPrefill}
             characterKeys={ownedKeys}
             travelerElement={travelerElement}
-            onSave={handleSaveTeam}
-            onFailedAfterClose={() => reportFailure("team")}
-            onCloseFocus={restoreTriggerFocus}
+            savedTeams={teams}
+            onSave={async (team) => {
+              const ok = await handleSaveTeam(team);
+              if (ok && ideaVisit === currentVisit.current) reportToIdeas({ ok, name: team.name });
+              return ok;
+            }}
+            onFailedAfterClose={() => {
+              if (ideaVisit === currentVisit.current) reportToIdeas({ ok: false });
+              else reportFailure("team");
+            }}
+            onCloseFocus={() => {
+              const editFirst = editFirstRef.current;
+              editFirstRef.current = null;
+              if (heldResult.current) setEditorResult(heldResult.current);
+              heldResult.current = null;
+              if (!editFirst) restoreTriggerFocus();
+              // Closing everything unmounts this button, and the team ideas put focus back on the page.
+              else if (editFirst.isConnected) editFirst.focus({ preventScroll: true });
+            }}
           />
 
           <LineupEditorDialog

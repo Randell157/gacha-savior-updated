@@ -296,6 +296,21 @@ export function isTeamSaved(
   return savedTeams.some((team) => teamCharacterSignature(team.slots) === target);
 }
 
+/**
+ * The saved team a new or edited one would copy: the same characters, whatever the name or
+ * order. An edited team (`editing`) that keeps its characters is never a copy, so a team
+ * that already has one can still be renamed.
+ */
+export function findTeamCopy(
+  slots: readonly (string | null)[],
+  savedTeams: readonly SavedTeam[],
+  editing: SavedTeam | null = null,
+): SavedTeam | null {
+  const target = teamCharacterSignature(slots);
+  if (!target || (editing && teamCharacterSignature(editing.slots) === target)) return null;
+  return savedTeams.find((team) => team.id !== editing?.id && teamCharacterSignature(team.slots) === target) ?? null;
+}
+
 /** True when a character (or Traveler with their picked element) is listed in `noGuideYet`. */
 export function isNoGuideYet(
   characterKey: string,
