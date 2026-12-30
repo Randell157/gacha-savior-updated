@@ -1,6 +1,6 @@
 # Gacha Savior: Design Archive
 
-Finished phases (Phase 0 through Phase 14 and version 1.9.0, including patch versions, UI additions and the Games hub), moved here word for word from [DESIGN.md](DESIGN.md) on 2026-12-22 (Phase 13 moved on 2026-12-28, Phase 14 on 2026-12-29). Kept for history; read a section only when you need an old decision.
+Finished phases (Phase 0 through Phase 14, version 1.9.0 and version 1.9.1, including patch versions, UI additions and the Games hub), moved here word for word from [DESIGN.md](DESIGN.md) on 2026-12-22 (Phase 13 moved on 2026-12-28, Phase 14 on 2026-12-29, version 1.9.1 on 2026-12-30). Kept for history; read a section only when you need an old decision.
 
 ---
 
@@ -2323,5 +2323,119 @@ Move the Firebase project cleanly under the owner's main Google account (staying
   - [x] Endgame: press a character you swapped out of a pick; "Team ideas" shows only teams with them.
   - [x] Features (longer Endgame modes card, "Open Teams" link) and About (1.9 row) read well, also on a phone-sized window.
 - [x] **Owner approves the final `localhost:3000` test build** and gives separate explicit OKs for: commit on `phase-14`, fast-forward merge into `main` + tag `v1.9.0`, push to GitHub, deploy (`npx vercel --prod`), live read-only + signed-in checks, GitHub release publication, and archiving Phase 14 into `docs/DESIGN_ARCHIVE.md`. *(2026-12-29: the owner approved the test build and the commit, then the merge, tag and all remaining steps in one message. Commit `6a92ebc` merged into `main` and tagged `v1.9.0`, pushed and deployed. Live checks: 25 pages and files return 200, `/dev/design` and a made-up address 404, security headers and the new About and Privacy lines in place; signed in and only looking, 12 teams, 4 lineups, both floors, all three bosses and team ideas show, every portrait loads and there are no console errors. GitHub release published with the approved notes.)*
+
+---
+
+## Version 1.9.1: A character outside the guide in team ideas
+
+**Goal:** Let players swap any flexible slot in team ideas (on both Endgame and My teams) to any owned character—even one the KQM guide doesn't list—while keeping Core slots fixed, preventing duplicates, requiring a picked Traveler element, and clearly marking custom picks.
+
+**Decisions (locked 2026-12-29):**
+
+- **1A — Switch to search:** Pressing **"Choose another character…"** at the bottom of a slot's swap list switches the popover to a search of every owned character, with a **"← Guide options"** link back and the **"Swap \<role\>"** heading kept above it.
+- **2A — Flexible slots only:** Only flexible slots can change, including flexible slots with 1 owned guide option (shown with a bare `⇄` and no number) or 0 guide options left (hide `(N owned)` at 0). Core slots stay fixed.
+- **3A — Tag and guide note:** An outside character gets a **"Your pick"** tag on the slot cell and `Lv. N · Your pick` (plus `· Under 80` / `· Repeats` when relevant) in the swap list, and the team card shows: *"Not every character here is in the KQM guide for this team."*
+- **Saved team name:** Keep the guide's team name (e.g., `"Mavuika Melt"`).
+- **Tag scope:** Show **"Your pick"** inside the team ideas dialog only (not on the Endgame picked strip or My teams list).
+- **Build-around lock:** In My teams' "Build around" mode, lock the character you built around if they sit in a flexible slot so *"Team ideas for X"* always keeps X.
+- **Unavailable tiles & Traveler:** Fade only the portrait of disabled tiles, keep names in `text-muted-foreground`, and show **"On team"** for teammates already on the card (current slot's character is shown as selected). Deduplicate the Traveler with `characterIdentity`; if the Traveler has no picked element, disable the tile with **"No element"** and show *"Pick an element on the Traveler page to choose them here."* under the grid.
+
+### Step 1: Final mockup, copy approval, and plan sign-off
+
+- [x] Run design critique and `humanizer` copy check with Claude Sonnet 5.6 (Medium) on `.mockups/custom-character.html` (2026-12-29; Must-fix, Worth-fixing, copy updates, and 4 open questions reviewed with the owner).
+- [x] Fold accepted fixes, owner decisions, and visual ride-alongs (both `Repeats · Under 80` on guide rows, Traveler no-element empty state, and Stygian `Battlefield 1–3` labels) into `.mockups/custom-character.html` (2026-12-29).
+- [x] Owner approved all 5 `humanizer`-checked before/after copy lines for `DeleteData.tsx` and `/privacy` (2026-12-29).
+- [x] Owner reviewed and approved the final `.mockups/custom-character.html` mockup (2026-12-29; `checkAll` 24/24 passed across Dark/Light × Wide/Phone × all 3 tabs and 4 views).
+
+### Step 2: Core logic and unit tests (`src/lib/genshin/teams.ts`, `teams.test.ts`)
+
+- [x] Update `applyEndgamePickedMembers` to accept and restore any owned character placed in a flexible slot (not only `member.flexOptions`), recalculating `needsLeveling`, `elementMatchCount`, and `fitsSuggestedElements`. *(2026-12-29: through the new `swapFlexMember`; unit test "custom picks")*
+- [x] Update `normalizeEndgamePicks` so a Traveler in a flexible slot only requires a picked `travelerElement` (while fixed Traveler slots still require the guide's element spec). *(2026-12-29: same test, with Anemo, Pyro and no element)*
+- [x] Add unit tests in `src/lib/genshin/teams.test.ts` covering: restoring an outside character in a flexible slot, rejecting duplicates or unowned keys, keeping Core slots fixed, and accepting/rejecting a custom Traveler pick with and without a picked element. *(2026-12-29: one new test, 14 in the file)*
+- [x] Targeted `npm test` passes. *(2026-12-29: 14/14, then the whole suite 570/570)*
+
+### Step 3: Shared picker grid and team ideas UI (`CharacterPicker.tsx`, `TeamSuggestionsDialog.tsx`)
+
+- [x] Extract a reusable character search grid from `CharacterPicker.tsx` (or share its grid component) with search input, Enter-to-pick-first, portrait-only dimming, visible reason captions (`"On team"`, `"No element"`), optional level display, current-slot selected state, and optional footer note. *(2026-12-29: `src/components/CharacterGrid.tsx`; the team editor's picker checked in the browser too)*
+- [x] Update `TeamSuggestionsDialog.tsx`: *(2026-12-29: scripted emulator run of every flow below, all passed. The empty box is hidden only when building around the Traveler, as the mockup's note says. Save scroll: saving on the last of 9 cards moved the player about 1,900 px up to the status line, fixed after the playtest)*
+  - `resolveCurrentMembers` resolves outside owned characters in flexible slots (preserving level, element, `needsLeveling`, and marking custom picks).
+  - `MemberCell` opens for any flexible slot (except the locked "Build around" character in My teams), shows bare `⇄` for 1 guide option, hides `(N owned)` at 0, and switches between guide list (`role="listbox"`) and search view (`role="group"`) with `"Choose another character…"` outside the listbox, `"Swap <role>"` kept above `"← Guide options"` and `"Close"`, 44 px phone touch targets, available-height scroll, and `Escape` closing only the popover.
+  - Show `"Your pick"` tag on custom cells, `Lv. N · Your pick` (plus `Under 80` / `Repeats`) in the swap list, `"Not every character here is in the KQM guide for this team."` on the card, and `"Your pick."` in the status announcement.
+  - Show both `Repeats` and `Under 80` on guide swap rows too (not one or the other).
+  - Keep a swapped card visible when *"Hide teams with repeats"* is on until the filter is toggled again (so swapping in a repeated character doesn't vanish the card and drop focus).
+  - Make the *"Open My teams"* status link switch `teams:view` to `"teams"` so saved teams are immediately visible.
+  - Hide the misleading *"No matching teams yet"* empty box when `travelerUnpicked` is true in *"Suggest a team"*.
+  - Verify custom picks carry through **"Pick for …"**, live `onUpdatePickedMembers` sync, **"Save to My teams"**, **"Edit first"**, **"Save as a lineup"**, and repeat warnings. (Also check whether saving a team scrolls the player away from a lower card.)
+- [x] Ride-along polish & safe patch updates: *(2026-12-29: labels and copy read back in the browser; `/privacy` already said December 29, 2026; `npm outdated` lists only the skipped major versions)*
+  - Align Stygian slot labels in `TeamCards.tsx` and `TeamDialogs.tsx` to `"Battlefield 1"`, `"Battlefield 2"`, `"Battlefield 3"` (matching Endgame).
+  - Apply owner-approved `DeleteData.tsx` and `/privacy` copy updates (and bump `/privacy` "Last updated" date).
+  - Apply safe patch-level npm updates (`@radix-ui/react-*`, `@types/node` 25.9.13, `eslint` 10.17.0; skip major jumps).
+- [x] Update Playwright E2E specs if any selectors or copy changed (do not run E2E unless asked). *(2026-12-29: `teams.spec.ts` covers a custom pick; not run)*
+- [x] Verify locally on emulators (`dev:emu:3200`) in light and dark, desktop/tablet/phone, and reduced motion with zero console errors. *(2026-12-29: 24 states at 1280, 768, 375, 320 and 740×360 px, dark and light, light with reduced motion: no axe violations, overflow, phone targets under 44 px or console errors)*
+
+### Step 4: Review, build checks, and release prep (version 1.9.1)
+
+- [x] Fresh code review against `docs/REVIEW_RUBRIC.md` by **Gemini Neon (Medium)** (cross-model review for Claude's build); fix any valid findings. *(2026-12-29: one round, every line pass or n/a, no bugs found)*
+- [x] Run full checks: `npm run lint`, `npx tsc --noEmit`, `npm test`, and `npm run build`. *(2026-12-29: all exit 0, 570/570 tests)*
+- [x] Update `docs/ARCHITECTURE.md` (and `CLAUDE.md` if needed) to document custom picks in team ideas. *(2026-12-29: new entry after "My teams"; `CLAUDE.md` needed no change)*
+- [x] Run the production test build on port 3000, verify it read-only, and give the owner a playtest list before asking to commit. *(2026-12-29: signed-in read-only check passed: teammates disabled, tag, note and status line; list below)*
+
+**Playtest list (test build on http://localhost:3000, your real account):** the owner said all good on 2026-12-29. The Traveler with no element was checked on the emulators only.
+
+- [x] **Endgame:** open team ideas for a character, press a slot with ⇄, then "Choose another character…", and pick someone outside the guide. The slot says "Your pick" and the card says not everyone is in the guide.
+- [x] Press "Pick for …", close the dialog and open it again. Your character is still there, and the strip under the floor shows them without a tag.
+- [x] Swap again on a picked team. The strip changes with it.
+- [x] **Repeats:** pick a team on the other half too, turn on "Hide teams with repeats", and swap in someone from the first team. The card stays and warns about the repeat. Turn the switch off and on, and it hides.
+- [x] **My teams, "Suggest a team":** the character you build around can't be swapped, even in a flexible slot.
+- [x] "Save team" keeps the guide's name, and "Edit first" opens with your character in it. (These save to your real account; delete the team afterwards.)
+- [x] With the Traveler's element not picked, their tile says "No element" with a note under the grid. With one picked, you can choose them.
+- [x] **Phone:** the search, "← Guide options" and "Close" are easy to press, and the keyboard doesn't cover what you need.
+- [x] A Stygian lineup in My teams says "Battlefield 1", "2" and "3".
+- [x] **Profile, "Delete my upload":** read the new text, then press Cancel. Read the two changed lines on Privacy.
+- [x] **Your call:** the owner chose to stay on the card after saving. *(2026-12-29: focus goes to the card's "Saved to My teams" text; on the emulators the card moved 0 px at 1280 and 375 px, where it had moved about 1,900 px)*
+
+
+### Step 5: My teams and Endgame page guides (asked 2026-12-29, after the playtest)
+
+- [x] The owner picked **A, five steps** for both guides from `.mockups/guides-1.9.1.html` (2026-12-29).
+- [x] Design critique and `humanizer` copy check by Claude Sonnet 5.6 (Medium), with the findings checked against the code and folded into the mockup *(2026-12-29: 3 must-fixes and the smaller ones; 24 of 24 combinations pass)*.
+- [x] The owner approved the final mockup (2026-12-29).
+- [x] `PageGuide.tsx`, `PageGuideArt.tsx`, the specs, `PRODUCT.md` and `ARCHITECTURE.md` updated, and checked on the emulators *(2026-12-29: 210 step views across both guides, three visitor states, 1280 to 320 px, dark and light: no overflow, axe violations or console errors; focus moves to each title and back to the button)*.
+- [x] Reviewed by Gemini Helium (Medium), and full checks passed *(2026-12-29: no bugs; one missing name in `ARCHITECTURE.md` added; lint, types, 570/570 tests and build pass)*.
+- [x] Playtested by the owner (OK to commit given 2026-12-29) on http://localhost:3000:
+  - [x] My teams, **Guide**: five steps, and steps 1, 2 and 4 point at New team, Suggest a team and the Teams / Lineups switch when there is room.
+  - [x] Endgame, **Guide**: five steps, and step 1 points at the mode switch.
+  - [x] Phone: the text is easy to read and the buttons are easy to press.
+  - [x] Team ideas: saving on a lower card keeps you on that card.
+
+### Step 6: Back to team ideas from "Edit first" (the owner's idea, 2026-12-29)
+
+**Goal:** leaving "Edit first" returns to the same team ideas, with the "Build around" character, swaps and place in the list kept, instead of closing everything.
+
+- [x] The owner picked **A** (a "Back to team ideas" button in place of Cancel) and **A** (back to team ideas after saving) from `.mockups/edit-first-back.html`, and asked to build it (2026-12-29).
+- [x] Built, `teams.spec.ts` and `ARCHITECTURE.md` updated, and checked on the emulators *(2026-12-29: at 1280, 768 and 375 px, going back and saving keep the character, swap and place in the list, to the pixel; focus returns to Edit first; ✕ and Escape close everything; New team keeps Cancel; no axe violations or console errors)*.
+- [x] Reviewed by Gemini Neon (Medium), and full checks passed *(2026-12-29: 5 findings; 4 fixed (late save failures and stale results after going back, the screen reader message, focus in Safari), and for the fifth only the unnoticed failure was real, fixed by locking Edit first during a save; 10 of 10 emulator checks pass; Safari itself not tested)*.
+- [x] Playtested by the owner (OK to commit given 2026-12-29) on http://localhost:3000:
+  - [x] My teams, Suggest a team, Arlecchino, swap someone, scroll down, **Edit first**, then **Back to team ideas**: Arlecchino, the swap and your place are kept.
+  - [x] **Edit first**, then **Save team**: back on the ideas with "Saved" at the top of the list.
+  - [x] **Edit first**, then ✕: everything closes.
+  - [x] **New team** still has Cancel.
+- [x] Exact copies can't be saved (the owner's choice, 2026-12-29): the team editor stops a team with the same characters as a saved one, whatever the name or order, and names it. Renaming still works, and copies saved before are left alone. *(`findTeamCopy` with a unit test; checked on the emulators at 1280 and 375 px: copy, variation, other slot, rename, edit into a copy)*
+- [x] Playtested by the owner (OK to commit given 2026-12-29): Edit first on a saved team, then Save team, shows the message; changing a character lets it save.
+
+### Step 7: Release version 1.9.1
+
+Built and committed on local `version-1.9.1` (`9d5a9d0`, `6264cbf`, `2d0d9ac`), not merged or pushed. The owner asked for the end-to-end tests here (2026-12-29).
+
+- [x] End-to-end tests for Teams and Endgame (`npx playwright test teams.spec.ts endgame.spec.ts`) pass; any failure is explained or fixed. *(2026-12-29: 13/13 passed in 2.9m, all ports free; `e2e/guide.spec.ts:102` updated from 3 to 5 steps after ship check, and `guide.spec.ts` passed 5/5 on 2026-12-30)*
+- [x] Pre-release checks from `docs/RELEASE.md` and `project-habits` `references/releases.md`: security audit `run-16` in diff mode over `main..version-1.9.1`, contradiction check, private-data and `.next` bundle sweep, `npm audit` and `npm outdated`. *(2026-12-29: audit `run-16` 0 findings, gate exit 0; contradiction check clean; commits/diff/`.next` sweep clean; `npm audit --omit=dev` 0, full `npm audit` 8 dev-only: 7 known moderate `firebase-tools` + 1 low `tar`; `npm outdated` major jumps only)*
+- [x] Version bumped to 1.9.1 (`package.json`, `package-lock.json`, `README.md`); no new version name and no About timeline step. Full checks run again. `/privacy` "Last updated" matches the release day. *(2026-12-29/30: bumped to 1.9.1; `/privacy` says December 29, 2026, the date the text last changed; lint, `tsc --noEmit`, 571/571 unit tests, and 37/37 `next build` passed after bump, after ship-check fixes, and again after the `TeamDialogs.tsx` edit-copy tweak)*
+- [x] Claude Opus 5.6 and Gemini Neon (High) each check the whole diff blind, then both say "ship". *(2026-12-29: saved in `~/security-audit-skill/gacha-savior-updated/ship-check-1.9.1/`; fixed `e2e/guide.spec.ts:102`, `PRODUCT.md:36-38`, `src/app/genshin/teams/page.tsx:514-521`, and at owner's request `src/components/TeamDialogs.tsx:163`; both returned `SHIP` in Round 2)*
+- [x] Release notes written, checked with `humanizer` and approved by the owner. *(2026-12-29/30: drafted and checked with Claude Sonnet 5.6 Medium + `humanizer`, saved in `.mockups/release-notes-1.9.1.md`; approved by owner)*
+- [x] The owner tried the final test build and approved the release commit. *(2026-12-30: owner approved playtest and release commit)*
+- [x] Merge and tag `v1.9.1`, push, deploy, live checks and the GitHub release, each with the owner's OK. *(2026-12-30: `main` fast-forwarded to `baf065f`, tagged `v1.9.1`, pushed `main` and `v1.9.1` to `origin`; deployed to Vercel production `dpl_6qZaV5kFKq7q25Lg9Jab1chgou8s` → `https://gacha-savior-updated.vercel.app`; live checks passed — HTTP 200 on `/`, `/genshin/teams`, `/genshin/endgame`, `/privacy`, `/about`, `/features`, `/robots.txt`, `/sitemap.xml`, `/privacy` shows `December 29, 2026` and the Discord/X cached link preview note, `POST /api/auth/username-login` 401, `POST /api/auth/reset-password` 200; GitHub release published as Latest at https://github.com/Randell157/gacha-savior-updated/releases/tag/v1.9.1)*
+- [x] This section moved to `docs/DESIGN_ARCHIVE.md`; vault `Timeline.md` and `Decisions.md` updated. *(2026-12-30: archived here; vault `Home.md` and `Timeline.md` updated; `Decisions.md` already holds the 2026-12-30 entry)*
+
+**Done when:** Every box in Steps 1–7 is ticked with proof, the owner has playtested and approved the commit, and version 1.9.1 is released and live.
 
 ---
